@@ -52,13 +52,21 @@ const assert = require('node:assert/strict');
 
 const CARDS = path.join(__dirname, '..', '..', 'cards');
 
+const readyEvents = new WeakMap();
 function mount(slug) {
   const dom = new JSDOM(fs.readFileSync(path.join(CARDS, slug + '.html'), 'utf8'), {
     runScripts: 'dangerously', pretendToBeVisual: false
   });
-  return dom.window;
+  const window = dom.window;
+  // `readyState` is already `interactive` while jsdom's DOMContentLoaded event
+  // is still queued. Waiting one Node tick races that event under `node --test`,
+  // leaving the card's documented init guard unrun and every result as an em dash.
+  readyEvents.set(window, new Promise(function (resolve) {
+    window.document.addEventListener('DOMContentLoaded', resolve, { once: true });
+  }));
+  return window;
 }
-const tick = () => new Promise(function (resolve) { setTimeout(resolve, 0); });
+const ready = (window) => readyEvents.get(window);
 function input(w, id, value) {
   const e = w.document.getElementById(id);
   assert.ok(e, 'no #' + id);
@@ -89,7 +97,7 @@ function shortFmt(d) { return d.getUTCDate() + ' ' + MONTHS[d.getUTCMonth()] + '
 
   /* ---- 1. Calories and portions ------------------------------------------ */
   {
-    const w = mount('cat-calorie-portion-calculator'); await tick();
+    const w = mount('cat-calorie-portion-calculator'); await ready(w);
 
     // Defaults: 4.5 kg neutered indoor adult, half dry and half wet.
     assert.equal(num(w, 'ccp-res-kcal'), 260, '4.5 kg neutered cat: RER 216 x 1.2 = 260 kcal a day');
@@ -132,7 +140,7 @@ function shortFmt(d) { return d.getUTCDate() + ' ' + MONTHS[d.getUTCMonth()] + '
 
   /* ---- 2. Age and life stage --------------------------------------------- */
   {
-    const w = mount('cat-age-life-stage-calculator'); await tick();
+    const w = mount('cat-age-life-stage-calculator'); await ready(w);
     input(w, 'cas-asat', '2026-10-04');
 
     input(w, 'cas-dob', '2023-06-01');
@@ -176,7 +184,7 @@ function shortFmt(d) { return d.getUTCDate() + ' ' + MONTHS[d.getUTCMonth()] + '
 
   /* ---- 3. Poison and hazard checker -------------------------------------- */
   {
-    const w = mount('cat-poison-household-hazard-checker'); await tick();
+    const w = mount('cat-poison-household-hazard-checker'); await ready(w);
     const body = w.document.body.textContent.replace(/\s+/g, ' ');
 
     assert.match(text(w, 'cph-count'), /Showing (\d+) of \1 entries/, 'the full list is shown by default');
@@ -217,7 +225,7 @@ function shortFmt(d) { return d.getUTCDate() + ' ' + MONTHS[d.getUTCMonth()] + '
 
   /* ---- 4. Pregnancy and kittens ------------------------------------------ */
   {
-    const w = mount('cat-pregnancy-kitten-timeline'); await tick();
+    const w = mount('cat-pregnancy-kitten-timeline'); await ready(w);
 
     // A queen mated 30 days ago: due 63-65 days after mating.
     input(w, 'cpk-mating', dateFromOffset(-30).toISOString().slice(0, 10));
@@ -253,7 +261,7 @@ function shortFmt(d) { return d.getUTCDate() + ' ' + MONTHS[d.getUTCMonth()] + '
 
   /* ---- 5. Litter and trays ----------------------------------------------- */
   {
-    const w = mount('cat-litter-tray-planner'); await tick();
+    const w = mount('cat-litter-tray-planner'); await ready(w);
 
     // Defaults: one cat, a 45 cm cat, the XL tray.
     assert.equal(num(w, 'clt-res-trays'), 2, 'one cat needs two trays (n+1)');
