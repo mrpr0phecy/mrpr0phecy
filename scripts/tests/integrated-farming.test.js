@@ -151,3 +151,30 @@ test('a saved plan from the previous page version migrates without losing crop m
   assert.match(d.querySelector('#farmList .crop-items').textContent, /75 kg × 2 mo/);
   dom.window.close();
 });
+
+test('growing guide covers sustainable practices and soil/companion notes for every listed crop', () => {
+  const dom = mount(); const w = dom.window; const d = w.document;
+  const selector = d.getElementById('cropGuideSelect');
+  assert.ok(selector, 'crop selector is present');
+  assert.equal(selector.options.length, 12, 'the guide lists twelve common crops');
+  assert.equal(d.querySelectorAll('.practice-card').length, 4, 'four sustainable farming principles are described');
+
+  for (const option of selector.options) {
+    selector.value = option.value;
+    selector.dispatchEvent(new w.Event('change', { bubbles: true }));
+    assert.ok(d.getElementById('guideCropName').textContent.length > 0, option.value + ' has a crop title');
+    assert.ok(d.getElementById('guidePH').textContent.length > 0, option.value + ' has a pH starting range');
+    assert.ok(d.getElementById('guideTexture').textContent.length > 0, option.value + ' has a soil texture note');
+    assert.ok(d.getElementById('guideMoisture').textContent.length > 0, option.value + ' has a moisture/drainage note');
+    assert.ok(d.querySelectorAll('#guideCompanions .companion-item').length > 0, option.value + ' has companion ideas');
+    assert.ok(d.getElementById('guideCaution').textContent.length > 0, option.value + ' has a limitation or planning caveat');
+  }
+
+  selector.value = 'carrot'; selector.dispatchEvent(new w.Event('change', { bubbles: true }));
+  assert.match(d.querySelector('#guideCompanions').textContent, /Onions or leeks/);
+  assert.match(d.getElementById('guideCaution').textContent, /fork/);
+  selector.value = 'sweetcorn'; selector.dispatchEvent(new w.Event('change', { bubbles: true }));
+  assert.match(d.getElementById('guideCaution').textContent, /not automatically more productive/);
+  assert.ok(d.querySelectorAll('.guide-reading a[target="_blank"][rel~="noopener"]').length >= 5, 'guide sources open safely');
+  dom.window.close();
+});
