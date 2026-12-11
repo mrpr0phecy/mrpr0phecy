@@ -85,6 +85,12 @@ function submit(window, id) {
   assert.ok(form, 'missing #' + id);
   form.dispatchEvent(new window.Event('submit', { bubbles: true, cancelable: true }));
 }
+function setMonth(window, index, checked = true) {
+  const checkbox = window.document.querySelector('#monthChoices input[value="' + index + '"]');
+  assert.ok(checkbox, 'missing month checkbox ' + index);
+  checkbox.checked = checked;
+  checkbox.dispatchEvent(new window.Event('change', { bubbles: true }));
+}
 
  test('crop calculator uses sellable yield and the gross-margin floor formula', async () => {
   const dom = mount(); const w = dom.window;
@@ -107,9 +113,13 @@ function submit(window, id) {
 test('food planner saves locally, counts distinct partners and renders imported names as text', async () => {
   const dom = mount(); const w = dom.window; const d = w.document;
   assert.equal(d.querySelectorAll('#farmList .farm-card').length, 4, 'a clearly marked demo plan is available by default');
+  assert.equal(d.getElementById('planFarm').disabled, true, 'example farms cannot be mistaken for real partners');
+  assert.equal(d.querySelectorAll('#farmList .remove-farm').length, 0, 'the example network cannot be edited in place');
+  assert.equal(d.querySelectorAll('#monthChoices input:checked').length, 0, 'monthly availability starts unselected');
   input(w, 'farmName', 'Test <farm>'); submit(w, 'addFarmForm');
   assert.equal(d.querySelectorAll('#farmList .farm-card').length, 1, 'adding a real partner replaces the untouched example plan');
-  input(w, 'cropName', '<img src=x onerror=alert(1)>'); input(w, 'cropKg', 100); submit(w, 'cropForm');
+  input(w, 'cropName', '<img src=x onerror=alert(1)>'); input(w, 'cropKg', 100); setMonth(w, 0); submit(w, 'cropForm');
+  assert.equal(d.getElementById('selectedMonthCount').textContent, '0 / 12 selected', 'adding supply clears availability before the next crop');
   assert.equal(d.querySelector('#farmList .farm-card-name').textContent, 'Test <farm>');
   assert.equal(d.querySelector('#farmList .crop-items').textContent.includes('<img src=x onerror=alert(1)>'), true);
   assert.equal(d.querySelectorAll('#farmList img, #farmList script').length, 0, 'user-entered text never becomes markup');
@@ -117,12 +127,53 @@ test('food planner saves locally, counts distinct partners and renders imported 
 
   input(w, 'farmName', 'Second partner'); submit(w, 'addFarmForm');
   const select = d.getElementById('planFarm'); select.value = select.options[1].value;
-  input(w, 'cropName', 'Turnips'); input(w, 'cropKg', 100); submit(w, 'cropForm');
+  input(w, 'cropName', 'Turnips'); input(w, 'cropKg', 100); setMonth(w, 0); submit(w, 'cropForm');
   const january = d.querySelector('#coverageBody tr:first-child td:nth-child(2)');
   assert.match(january.getAttribute('aria-label'), /2 farms, 200 kilograms/);
   const stored = JSON.parse(w.localStorage.getItem('fieldwork-integrated-farming-plan-v1'));
   assert.equal(stored.farms.length, 2);
   assert.equal(stored.farms[1].crops[0].name, 'Turnips');
+  dom.window.close();
+});
+
+test('crop guide and price calculator hand a crop into a deliberate seasonal plan', () => {
+  const dom = mount(); const w = dom.window; const d = w.document;
+  const guide = d.getElementById('cropGuideSelect');
+  assert.equal(d.getElementById('priceToPlanner').disabled, true, 'an unnamed crop cannot be sent to the planner');
+  guide.value = 'carrot'; guide.dispatchEvent(new w.Event('change', { bubbles: true }));
+  d.getElementById('priceCropAction').click();
+  assert.equal(d.getElementById('priceCropName').value, 'Carrots');
+  assert.match(d.getElementById('outCrop').textContent, /^Carrots ·/);
+  assert.equal(d.getElementById('area').value, '5', 'crop handoff does not invent a new area');
+  assert.equal(d.getElementById('yield').value, '5000', 'crop handoff leaves example yield visible for review');
+
+  d.getElementById('priceToPlanner').click();
+  assert.equal(d.getElementById('cropName').value, 'Carrots');
+  assert.equal(d.getElementById('foodGroup').value, '2', 'carrots get a suggested roots category that can still be changed');
+  assert.equal(d.getElementById('cropKg').value, '', 'no monthly quantity is carried or invented');
+  assert.equal(d.querySelectorAll('#monthChoices input:checked').length, 0, 'no seasonal availability is assumed');
+  assert.equal(d.getElementById('planFarm').disabled, true, 'the sample network remains read-only');
+  assert.equal(d.querySelectorAll('#farmList .farm-card').length, 4, 'the example network remains untouched until a real farm is added');
+
+  input(w, 'farmName', 'North Field'); submit(w, 'addFarmForm');
+  assert.equal(d.querySelectorAll('#farmList .farm-card').length, 1, 'starting a real plan replaces example partners');
+  assert.equal(d.getElementById('cropName').value, 'Carrots', 'crop context survives creating a real farm');
+  submit(w, 'cropForm');
+  assert.match(d.getElementById('plannerMessage').textContent, /planned monthly amount greater than zero/);
+  input(w, 'cropKg', 25); submit(w, 'cropForm');
+  assert.match(d.getElementById('plannerMessage').textContent, /Select at least one available month/);
+  assert.equal(d.querySelectorAll('#farmList .crop-items li').length, 0, 'a crop is not saved with guessed availability');
+  setMonth(w, 2); setMonth(w, 3); submit(w, 'cropForm');
+  const saved = JSON.parse(w.localStorage.getItem('fieldwork-integrated-farming-plan-v1'));
+  assert.equal(saved.farms[0].crops[0].name, 'Carrots');
+  assert.equal(saved.farms[0].crops[0].group, 2);
+  assert.deepEqual(saved.farms[0].crops[0].months.map((selected, index) => selected ? index : -1).filter((index) => index >= 0), [2, 3]);
+
+  guide.value = 'sweetcorn'; guide.dispatchEvent(new w.Event('change', { bubbles: true }));
+  d.getElementById('planCropAction').click();
+  assert.equal(d.getElementById('cropName').value, 'Sweetcorn', 'the guide can also pass a crop directly into the planner');
+  assert.equal(d.getElementById('foodGroup').value, '2');
+  assert.equal(d.querySelectorAll('#monthChoices input:checked').length, 0, 'each handoff clears stale month choices');
   dom.window.close();
 });
 
