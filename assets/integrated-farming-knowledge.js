@@ -10,7 +10,7 @@
   const SOURCES = {
     'fao-soil-guidelines': {
       title: 'Voluntary Guidelines for Sustainable Soil Management', publisher: 'FAO · Global Soil Partnership',
-      url: 'https://www.fao.org/land-water/land/land-governance/land-resources-planning-toolbox/category/details/en/c/1043063/',
+      url: 'https://openknowledge.fao.org/handle/20.500.14283/i6874en',
       type: 'International technical framework', scope: 'Global principles; not a farm-specific fertiliser or amendment recommendation.',
       summary: 'A broad framework for soil health, erosion, organic matter, nutrients, salinity, contamination, compaction and water management.',
       limit: 'Translate the principles through representative field sampling, local crop needs, water quality and a competent local adviser.'
@@ -38,7 +38,7 @@
     },
     'fao-ipm': {
       title: 'Integrated Pest Management (IPM)', publisher: 'FAO · Pest and Pesticide Management',
-      url: 'https://www.fao.org/pest-and-pesticide-management/ipm/integrated-pest-management/en/',
+      url: 'https://www.fao.org/agriculture/crops/thematic-sitemap/theme/pests/ipm/en/',
       type: 'International technical framework', scope: 'General IPM principles; local pest identification, thresholds, registrations and laws still apply.',
       summary: 'Identify and monitor pests, combine appropriate cultural, physical and biological options, and use other interventions only when justified.',
       limit: 'The pest, crop, threshold and beneficial species are place- and season-specific. This guide gives no pesticide dose or spray schedule.'
