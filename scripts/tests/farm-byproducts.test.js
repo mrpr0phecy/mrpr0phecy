@@ -18,7 +18,7 @@ const SCRIPT_SOURCE = fs.readFileSync(path.join(ROOT, 'assets', 'farm-byproducts
 
 function pageWithInlineAssets() {
   let html = PAGE_SOURCE;
-  for (const asset of ['integrated-farming-translation.js', 'farm-byproducts.js']) {
+  for (const asset of ['integrated-farming-country-support.js', 'integrated-farming-translation.js', 'farm-byproducts.js']) {
     const source = fs.readFileSync(path.join(ROOT, 'assets', asset), 'utf8');
     const pattern = new RegExp('<script defer src="assets/' + asset.replace(/[.*+?^${}()|[\\]\\]/g, '\\$&') + '(?:\\?v=[^\"]+)?"><\\/script>');
     const updated = html.replace(pattern, () => '<script>' + source + '</script>');
@@ -38,6 +38,12 @@ function mount(options = {}) {
     beforeParse(window) {
       if (options.language) Object.defineProperty(window.navigator, 'language', { configurable: true, value: options.language });
       if (options.languages) Object.defineProperty(window.navigator, 'languages', { configurable: true, value: options.languages });
+      if (options.timeZone) {
+        const resolvedOptions = window.Intl.DateTimeFormat.prototype.resolvedOptions;
+        window.Intl.DateTimeFormat.prototype.resolvedOptions = function () {
+          return Object.assign({}, resolvedOptions.call(this), { timeZone: options.timeZone });
+        };
+      }
       window.__fetches = [];
       window.fetch = async (resource) => { window.__fetches.push(String(resource)); throw new Error('Live requests are not allowed in this test'); };
       window.__downloadCaptured = null;
@@ -115,6 +121,27 @@ test('the by-product page is indexable, source-linked, caveated and cross-linked
   assert.equal(graph['@context'], 'https://schema.org');
   assert.ok(graph['@graph'].some((item) => item['@type'] === 'WebPage' && item.dateModified === '2026-12-11'));
   assert.ok(graph['@graph'].some((item) => item['@type'] === 'WebApplication' && /no account/.test(item.browserRequirements)));
+
+  const materialFigure = d.querySelector('.materials-context-figure');
+  assert.ok(materialFigure, 'the materials library has a clear visual section marker');
+  const materialImage = materialFigure.querySelector('img');
+  assert.match(materialImage.alt, /straw, fibres and dark compost-like material/);
+  assert.equal(materialImage.getAttribute('loading'), 'lazy', 'the contextual image loads as readers approach the library');
+  assert.match(materialFigure.querySelector('figcaption').textContent, /AI-generated.*not a quality or market assessment/);
+  const materialImagePath = path.join(ROOT, materialImage.getAttribute('src'));
+  assert.ok(fs.existsSync(materialImagePath), 'the materials image asset exists');
+  assert.ok(fs.statSync(materialImagePath).size < 200_000, 'the materials image stays below 200 KB');
+
+  const decisionSection = d.querySelector('.decision-section');
+  const decisionSteps = Array.from(decisionSection.querySelectorAll('.decision-grid > li'));
+  assert.equal(decisionSteps.length, 6, 'the decision path is a six-stop process infographic');
+  assert.deepEqual(decisionSteps.map((step) => step.querySelector('span').textContent), ['01', '02', '03', '04', '05', '06']);
+  assert.deepEqual(decisionSteps.map((step) => step.querySelector('h3').textContent), [
+    'Prevent avoidable loss', 'Map current uses', 'Describe the stream',
+    'Ask a likely user', 'Price the whole route', 'Pilot, measure, decide'
+  ]);
+  assert.match(decisionSection.querySelector('.section-heading > p:last-child').textContent, /who already depends on it/);
+  assert.match(decisionSection.querySelector('.decision-source-note').textContent, /do not create a local buyer or prove a farm-level business case/);
 
   const cards = Array.from(d.querySelectorAll('[data-material-card]'));
   assert.equal(cards.length, 9, 'nine source-linked examples are available without JavaScript');
@@ -347,6 +374,27 @@ test('Google Translate remains unloaded until the visitor opts in on this page',
   assert.equal(d.querySelector('script[src*="translate.google.com"]')?.src, 'https://translate.google.com/translate_a/element.js?cb=googleTranslateElementInit');
   assert.match(d.getElementById('translationStatus').textContent, /Loading Google Translate/);
   assert.deepEqual(w.__fetches, [], 'the third-party script is consent-gated and no farm form value is sent by this app');
+  dom.window.close();
+});
+
+test('an Indonesian device time-zone hint exposes an opt-in language suggestion on the by-product page', async () => {
+  const dom = mount({ language: 'en-GB', languages: ['en-GB'], timeZone: 'Asia/Jakarta' });
+  const w = dom.window; const d = w.document;
+  await until(w, () => !d.getElementById('opportunityForm').hidden, 'page did not initialize');
+
+  const suggestedButton = d.getElementById('translateSuggestedButton');
+  assert.equal(suggestedButton.hidden, false);
+  assert.equal(suggestedButton.textContent, 'Translate to Indonesian (Bahasa Indonesia)');
+  assert.match(d.getElementById('translationStatus').textContent, /device time zone \(Asia\/Jakarta\) suggests Indonesia, so Indonesian is suggested/);
+  assert.match(d.getElementById('translationStatus').textContent, /no pop-up appears automatically/);
+  assert.match(d.getElementById('translationStatus').textContent, /no GPS or IP lookup is used/);
+  assert.equal(d.querySelector('script[src*="translate.google.com"]'), null, 'a time-zone hint does not load the third-party translator');
+  assert.equal(d.documentElement.lang, 'en-GB');
+
+  suggestedButton.click();
+  assert.equal(w.localStorage.getItem('fieldwork-google-translate-consent-v1'), 'google');
+  assert.equal(d.querySelector('script[src*="translate.google.com"]')?.src, 'https://translate.google.com/translate_a/element.js?cb=googleTranslateElementInit');
+  assert.match(d.getElementById('translationStatus').textContent, /Loading Google Translate/);
   dom.window.close();
 });
 

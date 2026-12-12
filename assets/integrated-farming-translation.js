@@ -1,4 +1,4 @@
-/* Consent-gated, browser-first Google Translate controls for the integrated-farming page. */
+/* Consent-gated Google Translate controls with privacy-preserving language hints for shared pages. */
 (() => {
   'use strict';
 
@@ -9,7 +9,7 @@
   const GOOGLE_TRANSLATE_URL = 'https://translate.google.com/translate_a/element.js?cb=googleTranslateElementInit';
   const $ = (id) => document.getElementById(id);
   const state = {
-    alpha2: '', suggestion: null, consented: false, manualLanguage: '',
+    alpha2: '', countrySource: '', countryDetail: '', suggestion: null, consented: false, manualLanguage: '',
     combo: null, widgetReady: false, widgetConstructed: false, script: null, loading: false,
     applying: false, pendingTarget: null, initialized: false
   };
@@ -45,15 +45,16 @@
   }
 
   function languageName(target) {
-    const tag = typeof target === 'string' ? target : (target && (target.tag || target.code)) || SOURCE_LANGUAGE;
+    const code = typeof target === 'string' ? target : (target && (target.code || target.tag)) || SOURCE_LANGUAGE;
+    const displayTag = typeof target === 'object' && target && target.code === 'zh' && target.tag ? target.tag : code;
     const preferences = Array.isArray(navigator.languages) && navigator.languages.length
       ? navigator.languages.filter(Boolean)
       : [navigator.language || 'en-GB'];
     try {
-      return new Intl.DisplayNames(preferences, { type: 'language' }).of(tag) || tag;
+      return new Intl.DisplayNames(preferences, { type: 'language' }).of(displayTag) || displayTag;
     } catch (error) {
-      try { return new Intl.DisplayNames(['en-GB'], { type: 'language' }).of(tag) || tag; }
-      catch (ignored) { return tag; }
+      try { return new Intl.DisplayNames(['en-GB'], { type: 'language' }).of(displayTag) || displayTag; }
+      catch (ignored) { return displayTag; }
     }
   }
 
@@ -69,7 +70,7 @@
   }
 
   function countryLanguage() {
-    if (!/^[A-Z]{2}$/.test(state.alpha2)) return null;
+    if (!/^[A-Z]{2}$/.test(state.alpha2) || state.countrySource === 'fallback') return null;
     try {
       const locale = new Intl.Locale('und-' + state.alpha2).maximize();
       if (!locale.language || locale.language === 'und') return null;
@@ -79,14 +80,55 @@
     }
   }
 
+  function detectDeviceCountry() {
+    const support = window.FIELDWORK_COUNTRY_SUPPORT || {};
+    let timeZone = '';
+    try { timeZone = new Intl.DateTimeFormat().resolvedOptions().timeZone || ''; } catch (error) { /* no time-zone hint */ }
+    const timeZoneRegion = support.timeZonesByRegion && support.timeZonesByRegion[timeZone];
+    if (/^[A-Z]{2}$/.test(String(timeZoneRegion || ''))) {
+      return { alpha2: String(timeZoneRegion), source: 'timezone', detail: timeZone };
+    }
+
+    const tags = [];
+    if (Array.isArray(navigator.languages)) tags.push(...navigator.languages);
+    if (navigator.language) tags.push(navigator.language);
+    for (const tag of tags) {
+      try {
+        const region = new Intl.Locale(String(tag)).region;
+        if (region && /^[A-Z]{2}$/.test(region)) return { alpha2: region, source: 'locale', detail: String(tag) };
+      } catch (error) { /* ignore malformed or generic language tags */ }
+    }
+    return null;
+  }
+
   function getSuggestion() {
-    return browserLanguage() || countryLanguage() || fromLanguageTag(SOURCE_DOCUMENT_LANGUAGE, 'fallback');
+    const browser = browserLanguage();
+    if (browser && browser.code !== SOURCE_LANGUAGE) return browser;
+
+    // When the browser is already set to this page's English, a non-English
+    // country hint can still offer a useful opt-in suggestion. Never auto-translate.
+    const country = countryLanguage();
+    if (country && country.code !== SOURCE_LANGUAGE) return country;
+    return browser || country || fromLanguageTag(SOURCE_DOCUMENT_LANGUAGE, 'fallback');
   }
 
   function countryName() {
     if (!state.alpha2) return 'the selected country';
     try { return new Intl.DisplayNames(['en-GB'], { type: 'region' }).of(state.alpha2) || state.alpha2; }
     catch (error) { return state.alpha2; }
+  }
+
+  function countryHintDescription() {
+    const name = countryName();
+    if (state.countrySource === 'timezone') {
+      return 'Your device time zone' + (state.countryDetail ? ' (' + state.countryDetail + ')' : '') + ' suggests ' + name;
+    }
+    if (state.countrySource === 'locale') {
+      return 'Your browser region' + (state.countryDetail ? ' (' + state.countryDetail + ')' : '') + ' suggests ' + name;
+    }
+    if (state.countrySource === 'saved') return 'Your saved country preference is ' + name;
+    if (state.countrySource === 'manual') return 'Your selected country is ' + name;
+    return 'The country context is ' + name;
   }
 
   function renderSuggestion() {
@@ -96,16 +138,23 @@
     const translateButton = $('translateSuggestedButton');
     const chooseButton = $('chooseLanguageButton');
     if (translateButton) {
+      const buttonName = target && target.code === 'id' ? 'Indonesian (Bahasa Indonesia)' : name;
       translateButton.hidden = !target || target.code === SOURCE_LANGUAGE || state.widgetReady;
-      translateButton.textContent = 'Translate to ' + name;
+      translateButton.textContent = 'Translate to ' + buttonName;
     }
-    if (chooseButton && !state.widgetReady) chooseButton.textContent = 'Choose another language';
+    if (chooseButton && !state.widgetReady) {
+      chooseButton.textContent = target && target.code !== SOURCE_LANGUAGE ? 'Choose another language' : 'Choose a language';
+    }
 
     if (!state.widgetReady && !state.loading) {
-      if (target.source === 'browser') {
-        setStatus('Suggested from your browser language (' + target.originalTag + '): ' + name + '. Google Translate stays off until you choose to use it.');
+      if (target.source === 'browser' && target.code !== SOURCE_LANGUAGE) {
+        setStatus('Suggested from your browser language (' + target.originalTag + '): ' + name + '. Google Translate stays off until you choose to use it; no pop-up appears automatically.');
+      } else if (target.source === 'country') {
+        setStatus(countryHintDescription() + ', so ' + name + ' is suggested. This is only a hint; no GPS or IP lookup is used. Choose another language if you prefer. Google Translate stays off until you opt in; no pop-up appears automatically.');
+      } else if (target.source === 'browser') {
+        setStatus('Your browser language is English. Choose a language below if you prefer another; Google Translate stays off until you opt in. No pop-up appears automatically.');
       } else {
-        setStatus('No browser language was available, so ' + name + ' is suggested from ' + countryName() + '. Country-language matches are only a starting point; you can choose another.');
+        setStatus('No browser or device-region language hint was available. The page remains in English; choose a language below if you want to translate it. Google Translate stays off until you opt in.');
       }
     }
     return target;
@@ -329,8 +378,10 @@
     }, 15000);
   }
 
-  function refreshForCountry(alpha2) {
+  function refreshForCountry(alpha2, context = {}) {
     state.alpha2 = String(alpha2 || '').toUpperCase();
+    state.countrySource = String(context.source || 'manual');
+    state.countryDetail = String(context.detail || '');
     const target = renderSuggestion();
     if (!state.initialized || !state.consented || state.manualLanguage) return;
     if (state.loading && state.pendingTarget && state.pendingTarget !== false) state.pendingTarget = target;
@@ -384,6 +435,14 @@
   function init() {
     if (state.initialized) return;
     state.initialized = true;
+    if (!state.alpha2) {
+      const countryHint = detectDeviceCountry();
+      if (countryHint) {
+        state.alpha2 = countryHint.alpha2;
+        state.countrySource = countryHint.source;
+        state.countryDetail = countryHint.detail;
+      }
+    }
     const translateButton = $('translateSuggestedButton');
     const chooseButton = $('chooseLanguageButton');
     const suggestedButton = $('useSuggestedLanguageButton');
@@ -392,6 +451,8 @@
     if (!translateButton || !chooseButton) return;
 
     translateButton.addEventListener('click', () => {
+      state.manualLanguage = '';
+      removeStorage(LANGUAGE_KEY);
       const target = state.suggestion || renderSuggestion();
       if (!target || target.code === SOURCE_LANGUAGE) {
         setStatus('The page is already in English. Choose another language to translate it.');
