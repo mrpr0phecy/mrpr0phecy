@@ -15,7 +15,10 @@ const PAGE = path.join(ROOT, 'intergratedfarming.html');
 let html = fs.readFileSync(PAGE, 'utf8');
 for (const asset of ['integrated-farming-country-support.js', 'integrated-farming-legal-sources.js', 'integrated-farming-knowledge.js', 'integrated-farming-translation.js']) {
   const source = fs.readFileSync(path.join(ROOT, 'assets', asset), 'utf8');
-  html = html.replace('<script src="assets/' + asset + '"></script>', '<script>' + source + '</script>');
+  const pattern = new RegExp('<script src="assets/' + asset.replace(/\./g, '\\.') + '(?:\\?v=[^\"]+)?"></script>');
+  const updated = html.replace(pattern, () => '<script>' + source + '</script>');
+  assert.notEqual(updated, html, 'test must inline ' + asset);
+  html = updated;
 }
 const geo = {
   type: 'FeatureCollection',
@@ -144,6 +147,54 @@ function addFarm(window, name, location) {
   submit(window, 'addFarmForm');
 }
 
+test('guide reading position, isometric atlas and contextual photos stay legible and clearly illustrative', async () => {
+  const dom = mount(); const w = dom.window; const d = w.document;
+  const progress = d.getElementById('guideProgress');
+  assert.equal(progress.getAttribute('role'), 'progressbar');
+  assert.equal(progress.getAttribute('aria-valuenow'), '0');
+  assert.equal(d.getElementById('navCurrentSection').textContent, 'Start here');
+  assert.equal(d.getElementById('navCurrentCount').textContent, '01 / 08');
+
+  const atlas = d.querySelector('.farm-diorama');
+  assert.ok(atlas, 'the decision sequence is introduced with an original field-systems atlas');
+  const atlasSvg = atlas.querySelector('svg[role="img"]');
+  assert.ok(atlasSvg.querySelector('title')?.textContent.includes('Illustrative isometric mixed-farm'));
+  assert.match(atlasSvg.querySelector('desc').textContent, /not measured flows or a recommended layout/);
+  assert.deepEqual(Array.from(atlasSvg.querySelectorAll('text'), (marker) => marker.textContent), ['01', '02', '03', '04', '05', '06']);
+  assert.match(atlas.querySelector('figcaption').textContent, /not measured flows, instructions or a site-specific plan/);
+  const guideStops = Array.from(d.querySelectorAll('.workflow-grid .workflow-step'));
+  assert.deepEqual(guideStops.map((stop) => stop.querySelector('.workflow-number').textContent), ['01', '02', '03', '04', '05', '06']);
+  assert.deepEqual(guideStops.map((stop) => stop.getAttribute('href')), ['#global', '#growing', '#field-guide', '#livestock', '#pricing', '#planner']);
+
+  const figures = Array.from(d.querySelectorAll('.section-opener .context-figure'));
+  assert.equal(figures.length, 3, 'soil, animal-care and seasonal-planning sections each have one scene-setting image');
+  for (const figure of figures) {
+    const image = figure.querySelector('img');
+    assert.ok(image.alt.length > 20, 'each contextual image has a useful alternative text');
+    assert.equal(image.getAttribute('loading'), 'lazy', 'below-the-fold scenes do not compete with the hero for first-screen loading');
+    assert.match(figure.querySelector('figcaption').textContent, /AI-generated/);
+    const imagePath = path.join(ROOT, image.getAttribute('src'));
+    assert.ok(fs.existsSync(imagePath), 'the contextual image exists at ' + image.getAttribute('src'));
+    assert.ok(fs.statSync(imagePath).size < 400_000, 'the responsive image asset stays below 400 KB');
+  }
+
+  Object.defineProperty(d.documentElement, 'scrollHeight', { configurable: true, value: 2000 });
+  Object.defineProperty(w, 'innerHeight', { configurable: true, value: 500 });
+  Object.defineProperty(w, 'scrollY', { configurable: true, value: 700 });
+  d.getElementById('siteHeader').getBoundingClientRect = () => ({ height: 76 });
+  const sectionTops = { top: -1600, global: -700, growing: 70, 'field-guide': 500, livestock: 900, pricing: 1200, planner: 1450, sources: 1750 };
+  for (const [id, top] of Object.entries(sectionTops)) d.getElementById(id).getBoundingClientRect = () => ({ top });
+  w.dispatchEvent(new w.Event('scroll'));
+  await new Promise((resolve) => setTimeout(resolve, 25));
+  assert.equal(d.getElementById('navCurrentSection').textContent, 'Crops & water');
+  assert.equal(d.getElementById('navCurrentCount').textContent, '03 / 08');
+  assert.equal(progress.getAttribute('aria-valuenow'), '47');
+  assert.equal(d.querySelector('.site-nav a[href="#growing"]').getAttribute('aria-current'), 'location');
+  assert.equal(d.querySelector('.site-nav .nav-cta').hasAttribute('aria-current'), false, 'the duplicate planner call-to-action is not marked as a second current section');
+  assert.equal(d.querySelectorAll('.site-nav a[aria-current="location"]').length, 1);
+  dom.window.close();
+});
+
 /* Optional page translation ----------------------------------------------- */
 test('browser language is suggested first and Google Translate stays unloaded until the visitor opts in', () => {
   const dom = mount({ countryContext: { alpha2: 'ID', countryCode: 'IDN' }, language: 'es-ES', languages: ['es-ES', 'id-ID'] });
@@ -159,6 +210,41 @@ test('browser language is suggested first and Google Translate stays unloaded un
   assert.equal(d.querySelector('script[src*="translate.google.com"]').src, 'https://translate.google.com/translate_a/element.js?cb=googleTranslateElementInit');
   assert.match(d.getElementById('translationStatus').textContent, /Loading Google Translate/);
   dom.window.close();
+});
+
+test('an Indonesian country hint offers Bahasa Indonesia to English browsers without loading translation automatically', async () => {
+  const dom = mount({
+    countryContext: { alpha2: 'ID', countryCode: 'IDN' },
+    language: 'en-GB', languages: ['en-GB'], mockGoogleTranslate: true
+  });
+  const w = dom.window; const d = w.document;
+  const suggestedButton = d.getElementById('translateSuggestedButton');
+  assert.equal(suggestedButton.hidden, false);
+  assert.equal(suggestedButton.textContent, 'Translate to Indonesian (Bahasa Indonesia)');
+  assert.match(d.getElementById('translationStatus').textContent, /saved country preference is Indonesia, so Indonesian is suggested/);
+  assert.match(d.getElementById('translationStatus').textContent, /no pop-up appears automatically/);
+  assert.match(d.getElementById('translationStatus').textContent, /no GPS or IP lookup is used/);
+  assert.equal(d.querySelector('script[src*="translate.google.com"]'), null, 'the country hint never loads Google Translate by itself');
+  assert.equal(d.documentElement.lang, 'en-GB', 'the original English page remains unchanged until the visitor opts in');
+
+  suggestedButton.click();
+  assert.equal(w.localStorage.getItem('fieldwork-google-translate-consent-v1'), 'google');
+  await until(w, () => d.getElementById('googleTranslateSelect')?.value === 'id', 'Indonesian was not selected after opting in');
+  assert.equal(w.__googleTranslateConfig.autoDisplay, false);
+  assert.equal(d.documentElement.lang, 'id-Latn-ID');
+  dom.window.close();
+
+  const savedEnglishDom = mount({
+    countryContext: { alpha2: 'ID', countryCode: 'IDN' },
+    language: 'en-GB', languages: ['en-GB'], translationConsent: true,
+    manualTranslation: 'en', mockGoogleTranslate: true
+  });
+  const savedEnglishWindow = savedEnglishDom.window; const savedEnglishDoc = savedEnglishWindow.document;
+  assert.equal(savedEnglishDoc.querySelector('script[src*="translate.google.com"]'), null, 'a saved English preference is not changed without a click');
+  savedEnglishDoc.getElementById('translateSuggestedButton').click();
+  await until(savedEnglishWindow, () => savedEnglishDoc.getElementById('googleTranslateSelect')?.value === 'id', 'the visitor could not replace saved English with Indonesian');
+  assert.equal(savedEnglishWindow.localStorage.getItem('fieldwork-google-translate-language-v1'), null, 'using the country suggestion clears the saved English override');
+  savedEnglishDom.window.close();
 });
 
 test('Google fallback uses the selected country when browser language is unavailable; manual choice then wins', async () => {
@@ -543,6 +629,8 @@ test('browser language is a secondary hint and an editorial fallback is labelled
   const fallbackDoc = fallbackDom.window.document;
   assert.equal(fallbackDoc.getElementById('countrySelect').value, 'IDN');
   assert.match(fallbackDoc.getElementById('countryContextStatus').textContent, /editorial starting view, not an inferred location/);
+  assert.equal(fallbackDoc.getElementById('translateSuggestedButton').hidden, true, 'the editorial Indonesia fallback is not treated as a location-based language hint');
+  assert.match(fallbackDoc.getElementById('translationStatus').textContent, /browser language is English/);
   fallbackDom.window.close();
 });
 
