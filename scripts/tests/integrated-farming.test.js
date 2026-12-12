@@ -10,8 +10,13 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const { JSDOM } = require('/tmp/tenv/node_modules/jsdom');
 
-const PAGE = path.join(__dirname, '..', '..', 'intergratedfarming.html');
-const html = fs.readFileSync(PAGE, 'utf8');
+const ROOT = path.join(__dirname, '..', '..');
+const PAGE = path.join(ROOT, 'intergratedfarming.html');
+let html = fs.readFileSync(PAGE, 'utf8');
+for (const asset of ['integrated-farming-country-support.js', 'integrated-farming-legal-sources.js']) {
+  const source = fs.readFileSync(path.join(ROOT, 'assets', asset), 'utf8');
+  html = html.replace('<script src="assets/' + asset + '"></script>', '<script>' + source + '</script>');
+}
 const geo = {
   type: 'FeatureCollection',
   features: [
@@ -51,7 +56,19 @@ function mount(options = {}) {
     pretendToBeVisual: true,
     url: 'https://farm.test/intergratedfarming.html',
     beforeParse(window) {
+      if (options.countryContext !== false) {
+        const context = options.countryContext || { alpha2: 'ID', countryCode: 'IDN' };
+        window.localStorage.setItem('fieldwork-country-context-v1', JSON.stringify(context));
+      }
       if (options.legacyPlan) window.localStorage.setItem('intfarm-share-v2', JSON.stringify(options.legacyPlan));
+      if (options.language) Object.defineProperty(window.navigator, 'language', { configurable: true, value: options.language });
+      if (options.languages) Object.defineProperty(window.navigator, 'languages', { configurable: true, value: options.languages });
+      if (options.timeZone) {
+        const resolvedOptions = window.Intl.DateTimeFormat.prototype.resolvedOptions;
+        window.Intl.DateTimeFormat.prototype.resolvedOptions = function () {
+          return Object.assign({}, resolvedOptions.call(this), { timeZone: options.timeZone });
+        };
+      }
       window.fetch = async (resource) => {
         const url = new URL(String(resource), window.location.href);
         return { ok: true, status: 200, json: async () => apiResponse(url) };
@@ -99,8 +116,8 @@ function addFarm(window, name, location) {
   submit(window, 'addFarmForm');
 }
 
-/* IDR calculator --------------------------------------------------------- */
-test('IDR price calculator starts blank, models entered assumptions and clears cleanly', async () => {
+/* Currency-aware calculator ---------------------------------------------- */
+test('Indonesia defaults to IDR; the calculator starts blank, models entered assumptions and clears cleanly', async () => {
   const dom = mount(); const w = dom.window; const d = w.document;
   const numericIds = ['area','yield','loss','seedCost','labourCost','overheadCost','targetMargin','offerPrice','competitorPrice','localPremium','directUplift'];
   assert.equal(d.getElementById('currency').value, 'IDR', 'rupiah is the local default');
@@ -132,7 +149,7 @@ test('IDR price calculator starts blank, models entered assumptions and clears c
 });
 
 /* Farmer-entered farms and seasonal commitments ------------------------- */
-test('planner starts empty and saves only farmer-entered Indonesian partners and seasonal supply', () => {
+test('planner starts empty and saves only farmer-entered partners and seasonal supply', () => {
   const dom = mount(); const w = dom.window; const d = w.document;
   assert.equal(d.querySelectorAll('#farmList .farm-card').length, 0, 'no farms or fictional examples are preloaded');
   assert.equal(d.getElementById('planFarm').disabled, true);
@@ -217,22 +234,115 @@ test('crop guide and price handoffs preserve a deliberate, amount-free farm plan
   dom.window.close();
 });
 
-/* Indonesia context and continuity -------------------------------------- */
-test('Indonesia is the initial country context while weather and indicators remain broad samples', async () => {
-  const dom = mount(); const w = dom.window; const d = w.document;
-  await until(w, () => d.querySelectorAll('#countrySelect option').length === 5 && d.querySelectorAll('#topCountries .rank-button').length === 4, 'map and country indicators did not load');
-  assert.equal(d.getElementById('countrySelect').value, 'IDN', 'Indonesia is selected by default');
+/* Country context and continuity ---------------------------------------- */
+test('saved Indonesia context and map selection keep broad indicators and weather separate from farm locations', async () => {
+  const dom = mount({ countryContext: { alpha2: 'ID', countryCode: 'IDN' } }); const w = dom.window; const d = w.document;
+  await until(w, () => d.querySelectorAll('#countrySelect option').length >= 200 && d.querySelectorAll('#topCountries .rank-button').length === 4, 'map and country indicators did not load');
+  const countrySelect = d.getElementById('countrySelect');
+  assert.equal(countrySelect.value, 'IDN', 'the saved Indonesia context is selected');
+  assert.ok(countrySelect.options.length >= 200, 'the selector includes a broad ISO country and territory list');
+  assert.equal(new Set(Array.from(countrySelect.options).map((option) => option.value)).size, countrySelect.options.length, 'country options have unique ISO codes');
+  assert.ok(Array.from(countrySelect.options).some((option) => option.value === 'GBR' && option.textContent === 'United Kingdom'));
+  assert.ok(Array.from(countrySelect.options).some((option) => option.value === 'USA'));
   assert.match(d.getElementById('countryInfo').textContent, /Indonesia/);
+  assert.equal(d.getElementById('currency').value, 'IDR');
   assert.match(d.querySelector('#topCountries').textContent, /United States/);
 
-  d.getElementById('countrySelect').value = 'GBR';
+  countrySelect.value = 'GBR';
   d.getElementById('countrySelect').dispatchEvent(new w.Event('change', { bubbles: true }));
   await until(w, () => d.getElementById('countryInfo').textContent.includes('18.4°C'), 'selected-country forecast did not load');
   assert.match(d.querySelector('#countryInfo').textContent, /United Kingdom/);
+  assert.equal(d.getElementById('currency').value, 'GBP', 'currency default follows the UK context');
+  input(w, 'area', 1); input(w, 'yield', 1000); input(w, 'loss', 0);
+  input(w, 'seedCost', 100); input(w, 'labourCost', 0); input(w, 'overheadCost', 0);
+  input(w, 'targetMargin', 20); input(w, 'offerPrice', 1); input(w, 'competitorPrice', 1);
+  input(w, 'localPremium', 0); input(w, 'directUplift', 0);
+  assert.match(d.getElementById('outCost').textContent, /£0\.10 \/ kg/, 'currency output uses the selected-country convention');
+  assert.equal(d.getElementById('legalStatus').textContent, 'UK · nation selection required');
+  assert.equal(d.getElementById('legalJurisdictionSelect').hidden, false);
+  assert.equal(d.querySelectorAll('#legalJurisdictionList .legal-jurisdiction-item').length, 4);
+  assert.equal(d.querySelectorAll('#guideReading a[data-region="GB"]:not([hidden])').length, 5);
+  assert.equal(d.querySelectorAll('#guideReading a[data-region="ID"]:not([hidden])').length, 0);
+  const nationSelect = d.getElementById('legalJurisdictionSelect');
+  nationSelect.value = 'england';
+  nationSelect.dispatchEvent(new w.Event('change', { bubbles: true }));
+  assert.match(d.getElementById('legalStatus').textContent, /Limited references · England/);
+  assert.equal(d.querySelectorAll('#legalSourceList li').length, 3);
+  assert.match(d.getElementById('legalScopeNote').textContent, /England/);
+  d.getElementById('legalAnimalSelect').value = 'fish';
+  d.getElementById('legalAnimalSelect').dispatchEvent(new w.Event('change', { bubbles: true }));
+  assert.match(d.getElementById('legalScopeNote').textContent, /not verified how the 2007 England Regulations apply to farmed fish/);
+  d.getElementById('legalActivitySelect').value = 'aquaculture';
+  d.getElementById('legalActivitySelect').dispatchEvent(new w.Event('change', { bubbles: true }));
+  assert.match(d.getElementById('legalScopeNote').textContent, /do not establish fish-farm duties/);
+  assert.equal(d.getElementById('localSourceCardTitle').textContent, 'UK · England');
+  assert.equal(JSON.parse(w.localStorage.getItem('fieldwork-country-context-v1')).jurisdiction, 'england');
   d.getElementById('weatherSelect').value = 'rain';
   d.getElementById('weatherSelect').dispatchEvent(new w.Event('change', { bubbles: true }));
   await until(w, () => d.getElementById('weatherStatus').textContent.includes('broad global context'), 'weather overlay did not load');
   assert.equal(d.getElementById('retryWeather').hidden, true);
+  dom.window.close();
+});
+
+test('browser time-zone hints suggest a country, then explicit currency and country choices stay under user control', () => {
+  const dom = mount({ countryContext: false, timeZone: 'Europe/London', language: 'en-US' });
+  const w = dom.window; const d = w.document;
+  assert.equal(d.getElementById('countrySelect').value, 'GBR', 'the time-zone country hint wins over the conflicting language region');
+  assert.equal(d.getElementById('currency').value, 'GBP');
+  assert.match(d.getElementById('countryContextStatus').textContent, /browser time zone \(Europe\/London\)/);
+  assert.equal(d.querySelectorAll('#farmList .farm-card').length, 0, 'country detection does not create farms');
+  assert.equal(d.getElementById('farmLocation').value, '', 'country detection does not invent a farm location');
+
+  const currency = d.getElementById('currency');
+  currency.value = 'USD'; currency.dispatchEvent(new w.Event('change', { bubbles: true }));
+  d.getElementById('countrySelect').value = 'IDN';
+  d.getElementById('countrySelect').dispatchEvent(new w.Event('change', { bubbles: true }));
+  assert.equal(d.getElementById('countrySelect').value, 'IDN');
+  assert.equal(currency.value, 'USD', 'a manually chosen currency is not silently changed');
+  assert.match(d.getElementById('currencyHint').textContent, /previous currency was retained/);
+  assert.match(d.getElementById('localSourceCardText').textContent, /Kementan \(Ministry of Agriculture\) JDIH/);
+  const saved = JSON.parse(w.localStorage.getItem('fieldwork-country-context-v1'));
+  assert.equal(saved.alpha2, 'ID');
+  assert.equal(saved.countryCode, 'IDN');
+  dom.window.close();
+});
+
+test('browser language is a secondary hint and an editorial fallback is labelled, never treated as location', () => {
+  const localeDom = mount({ countryContext: false, timeZone: 'Etc/UTC', language: 'en-GB', languages: ['en-GB'] });
+  const localeDoc = localeDom.window.document;
+  assert.equal(localeDoc.getElementById('countrySelect').value, 'GBR');
+  assert.match(localeDoc.getElementById('countryContextStatus').textContent, /browser regional language/);
+  localeDom.window.close();
+
+  const fallbackDom = mount({ countryContext: false, timeZone: 'Etc/UTC', language: 'en', languages: ['en'] });
+  const fallbackDoc = fallbackDom.window.document;
+  assert.equal(fallbackDoc.getElementById('countrySelect').value, 'IDN');
+  assert.match(fallbackDoc.getElementById('countryContextStatus').textContent, /editorial starting view, not an inferred location/);
+  fallbackDom.window.close();
+});
+
+test('unreviewed countries get an explicit legal unknown and do not inherit Indonesian guidance', () => {
+  const dom = mount({ countryContext: false, timeZone: 'Etc/UTC', language: 'en-US', languages: ['en-US'] });
+  const d = dom.window.document;
+  assert.equal(d.getElementById('countrySelect').value, 'USA');
+  assert.equal(d.getElementById('currency').value, 'USD');
+  assert.match(d.getElementById('legalStatus').textContent, /Not reviewed for this country/);
+  assert.match(d.getElementById('legalSummary').textContent, /unknown, not evidence that no law applies/);
+  assert.equal(d.getElementById('legalStatus').classList.contains('is-unknown'), true);
+  assert.equal(d.querySelectorAll('#guideReading a[data-region="ID"]:not([hidden])').length, 0);
+  assert.equal(d.querySelectorAll('#guideReading a[data-region="US"]:not([hidden])').length, 1);
+  d.getElementById('cropGuideSelect').value = 'turmeric';
+  d.getElementById('cropGuideSelect').dispatchEvent(new dom.window.Event('change', { bubbles: true }));
+  assert.match(d.getElementById('guidePH').textContent, /No United States-specific pH range is verified here/);
+  dom.window.close();
+});
+
+test('a saved country choice takes precedence over conflicting browser hints', () => {
+  const dom = mount({ countryContext: { alpha2: 'ID', countryCode: 'IDN' }, timeZone: 'Europe/London', language: 'en-GB' });
+  const d = dom.window.document;
+  assert.equal(d.getElementById('countrySelect').value, 'IDN');
+  assert.equal(d.getElementById('currency').value, 'IDR');
+  assert.match(d.getElementById('countryContextStatus').textContent, /previously chose/);
   dom.window.close();
 });
 
@@ -249,7 +359,7 @@ test('legacy plans preserve genuine farms and crop months while dropping marked 
   assert.match(d.querySelector('#farmList .crop-items').textContent, /Kale/);
   assert.match(d.querySelector('#farmList .crop-items').textContent, /75 kg × 2 mo/);
   assert.doesNotMatch(d.querySelector('#farmList').textContent, /Demonstration farm|Example crop/);
-  assert.match(d.querySelector('#farmList .farm-location-details').textContent, /Add Indonesian location/);
+  assert.match(d.querySelector('#farmList .farm-location-details').textContent, /Add saved location/);
   const locationForm = d.querySelector('#farmList form[data-location-farm]');
   locationForm.querySelector('input').value = 'Desa X, Kabupaten Sleman, DI Yogyakarta';
   locationForm.dispatchEvent(new dom.window.Event('submit', { bubbles: true, cancelable: true }));
@@ -287,7 +397,7 @@ test('growing guide covers soil, irrigation, light and caveats for all fifteen c
   const dom = mount(); const w = dom.window; const d = w.document;
   const selector = d.getElementById('cropGuideSelect');
   assert.ok(selector, 'crop selector is present');
-  assert.equal(selector.options.length, 15, 'the guide includes vegetables, fruit and Indonesian spices');
+  assert.equal(selector.options.length, 15, 'the guide includes vegetables, fruit and spice crops');
   assert.equal(d.querySelectorAll('.practice-card').length, 4, 'four sustainable farming principles are described');
 
   for (const option of selector.options) {
@@ -326,7 +436,8 @@ test('livestock welfare, fish-pond safeguards and housing prompts adapt to speci
   assert.match(d.getElementById('livestock').textContent, /deplete dissolved oxygen and kill fish/);
   assert.match(d.getElementById('livestock').textContent, /Regulation No\. 32 of 2025/);
   assert.match(d.querySelector('.manure-safety-panel').textContent, /does not prescribe manure rates/);
-  assert.match(d.querySelector('.manure-safety-panel').textContent, /ask Indonesian extension staff/);
+  assert.match(d.querySelector('.manure-safety-panel').textContent, /relevant local agriculture or environment authority/);
+  assert.match(d.getElementById('livestockMethodNote').textContent, /Kementan \/ KKP extension staff/);
   assert.doesNotMatch(d.getElementById('livestock').textContent, /compound/);
   assert.ok(Array.from(d.querySelectorAll('.livestock-reading a')).some((link) => link.href.includes('kkp.go.id')), 'local KKP fish guidance is linked');
 
