@@ -112,7 +112,7 @@ function enterScreeningValues(window, overrides = {}) {
 test('the by-product page is indexable, source-linked, caveated and cross-linked without entering the home catalogue', () => {
   const dom = new JSDOM(PAGE_SOURCE, { url: 'https://farm.test/farm-byproducts.html' });
   const d = dom.window.document;
-  assert.equal(d.title, 'Farm By-Product Uses & Local Value Checker | Fieldwork');
+  assert.equal(d.title, 'Farm By-Product Uses & Local Value Checker | FIELDWORK');
   assert.equal(d.querySelector('link[rel="canonical"]')?.href, 'https://www.themostusefulsiteintheworld.com/farm-byproducts.html');
   assert.equal(d.querySelector('meta[name="robots"]')?.content, 'index, follow');
   assert.ok(d.querySelector('meta[name="description"]')?.content.length <= 160, 'search description stays concise');
@@ -404,4 +404,18 @@ test('the value checker adds no browser-location inference, exchange-rate lookup
   assert.match(PAGE_SOURCE, /Use the same currency for all values; there is no exchange-rate lookup/);
   assert.match(PAGE_SOURCE, /no assumed prices/i);
   assert.match(PAGE_SOURCE, /not detect or redact them/);
+});
+
+test('FIELDWORK brand text is marked non-translatable in the by-products page', () => {
+  const dom = mount(); const d = dom.window.document;
+  const brandWords = Array.from(d.querySelectorAll('.brand-word'));
+  assert.equal(d.querySelector('title').getAttribute('translate'), 'no');
+  assert.match(d.title, /\| FIELDWORK$/);
+  assert.equal(brandWords.length, 3, 'header, translation disclosure and footer protect FIELDWORK');
+  for (const word of brandWords) {
+    assert.equal(word.textContent, 'FIELDWORK');
+    assert.equal(word.getAttribute('translate'), 'no');
+    assert.ok(word.classList.contains('notranslate'));
+  }
+  dom.window.close();
 });

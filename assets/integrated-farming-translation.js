@@ -140,10 +140,15 @@
     if (translateButton) {
       const buttonName = target && target.code === 'id' ? 'Indonesian (Bahasa Indonesia)' : name;
       translateButton.hidden = !target || target.code === SOURCE_LANGUAGE || state.widgetReady;
-      translateButton.textContent = 'Translate to ' + buttonName;
+      const label = translateButton.querySelector('[data-translate-label]');
+      if (label) label.textContent = 'Translate to ' + buttonName;
+      else translateButton.textContent = 'Translate to ' + buttonName;
     }
     if (chooseButton && !state.widgetReady) {
-      chooseButton.textContent = target && target.code !== SOURCE_LANGUAGE ? 'Choose another language' : 'Choose a language';
+      const label = target && target.code !== SOURCE_LANGUAGE ? 'Choose another language' : 'Choose a language';
+      const labelNode = chooseButton.querySelector('[data-language-label]');
+      if (labelNode) labelNode.textContent = label;
+      else chooseButton.textContent = label;
     }
 
     if (!state.widgetReady && !state.loading) {

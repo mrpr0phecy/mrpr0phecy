@@ -13,7 +13,7 @@ const { JSDOM } = require('/tmp/tenv/node_modules/jsdom');
 const ROOT = path.join(__dirname, '..', '..');
 const PAGE = path.join(ROOT, 'intergratedfarming.html');
 let html = fs.readFileSync(PAGE, 'utf8');
-for (const asset of ['integrated-farming-country-support.js', 'integrated-farming-legal-sources.js', 'integrated-farming-knowledge.js', 'integrated-farming-translation.js']) {
+for (const asset of ['integrated-farming-country-support.js', 'integrated-farming-legal-sources.js', 'integrated-farming-knowledge.js', 'integrated-farming-translation.js', 'integrated-farming-guide-tools.js']) {
   const source = fs.readFileSync(path.join(ROOT, 'assets', asset), 'utf8');
   const pattern = new RegExp('<script src="assets/' + asset.replace(/\./g, '\\.') + '(?:\\?v=[^\"]+)?"></script>');
   const updated = html.replace(pattern, () => '<script>' + source + '</script>');
@@ -153,7 +153,7 @@ test('guide reading position, isometric atlas and contextual photos stay legible
   assert.equal(progress.getAttribute('role'), 'progressbar');
   assert.equal(progress.getAttribute('aria-valuenow'), '0');
   assert.equal(d.getElementById('navCurrentSection').textContent, 'Start here');
-  assert.equal(d.getElementById('navCurrentCount').textContent, '01 / 08');
+  assert.equal(d.getElementById('navCurrentCount').textContent, '01 / 10');
 
   const atlas = d.querySelector('.farm-diorama');
   assert.ok(atlas, 'the decision sequence is introduced with an original field-systems atlas');
@@ -182,16 +182,22 @@ test('guide reading position, isometric atlas and contextual photos stay legible
   Object.defineProperty(w, 'innerHeight', { configurable: true, value: 500 });
   Object.defineProperty(w, 'scrollY', { configurable: true, value: 700 });
   d.getElementById('siteHeader').getBoundingClientRect = () => ({ height: 76 });
-  const sectionTops = { top: -1600, global: -700, growing: 70, 'field-guide': 500, livestock: 900, pricing: 1200, planner: 1450, sources: 1750 };
-  for (const [id, top] of Object.entries(sectionTops)) d.getElementById(id).getBoundingClientRect = () => ({ top });
+  const sectionTops = { top: -1600, global: -700, growing: 70, rhythms: 260, 'equipment-safety': 400, 'field-guide': 500, livestock: 900, pricing: 1200, planner: 1450, sources: 1750 };
+  for (const id of Object.keys(sectionTops)) d.getElementById(id).getBoundingClientRect = () => ({ top: sectionTops[id] });
   w.dispatchEvent(new w.Event('scroll'));
   await new Promise((resolve) => setTimeout(resolve, 25));
   assert.equal(d.getElementById('navCurrentSection').textContent, 'Crops & water');
-  assert.equal(d.getElementById('navCurrentCount').textContent, '03 / 08');
+  assert.equal(d.getElementById('navCurrentCount').textContent, '03 / 10');
   assert.equal(progress.getAttribute('aria-valuenow'), '47');
   assert.equal(d.querySelector('.site-nav a[href="#growing"]').getAttribute('aria-current'), 'location');
   assert.equal(d.querySelector('.site-nav .nav-cta').hasAttribute('aria-current'), false, 'the duplicate planner call-to-action is not marked as a second current section');
   assert.equal(d.querySelectorAll('.site-nav a[aria-current="location"]').length, 1);
+  sectionTops['equipment-safety'] = 100;
+  w.dispatchEvent(new w.Event('scroll'));
+  await new Promise((resolve) => setTimeout(resolve, 25));
+  assert.equal(d.getElementById('navCurrentSection').textContent, 'Equipment & safety');
+  assert.equal(d.getElementById('navCurrentCount').textContent, '05 / 10');
+  assert.equal(d.querySelector('.guide-tool-shortcuts a[href="#equipment-safety"]').getAttribute('aria-current'), 'location');
   dom.window.close();
 });
 
@@ -222,6 +228,8 @@ test('an Indonesian country hint offers Bahasa Indonesia to English browsers wit
   assert.equal(suggestedButton.hidden, false);
   assert.equal(suggestedButton.textContent, 'Translate to Indonesian (Bahasa Indonesia)');
   assert.match(d.getElementById('translationStatus').textContent, /saved country preference is Indonesia, so Indonesian is suggested/);
+  assert.equal(d.querySelector('#chooseLanguageButton [data-language-label]').textContent, 'Choose another language');
+  assert.ok(d.querySelector('#chooseLanguageButton svg'), 'a changing suggestion label preserves the language icon');
   assert.match(d.getElementById('translationStatus').textContent, /no pop-up appears automatically/);
   assert.match(d.getElementById('translationStatus').textContent, /no GPS or IP lookup is used/);
   assert.equal(d.querySelector('script[src*="translate.google.com"]'), null, 'the country hint never loads Google Translate by itself');
@@ -711,7 +719,7 @@ test('growing guide covers soil, irrigation, light and caveats for all fifteen c
   const selector = d.getElementById('cropGuideSelect');
   assert.ok(selector, 'crop selector is present');
   assert.equal(selector.options.length, 15, 'the guide includes vegetables, fruit and spice crops');
-  assert.equal(d.querySelectorAll('.practice-card').length, 4, 'four sustainable farming principles are described');
+  assert.equal(d.querySelectorAll('#growing .practice-card').length, 4, 'four sustainable farming principles are described');
 
   for (const option of selector.options) {
     selector.value = option.value;
@@ -743,7 +751,7 @@ test('growing guide covers soil, irrigation, light and caveats for all fifteen c
 /* Livestock and farmer-defined links ------------------------------------ */
 test('livestock welfare, fish-pond safeguards and housing prompts adapt to species and climate', () => {
   const dom = mount(); const w = dom.window; const d = w.document;
-  assert.equal(d.querySelectorAll('.care-card').length, 4, 'fish, cattle, sheep and chicken guidance is present');
+  assert.equal(d.querySelectorAll('#livestock .care-card').length, 4, 'fish, cattle, sheep and chicken guidance is present');
   assert.match(d.getElementById('livestock').textContent, /clean drinking water available at all times/);
   assert.match(d.getElementById('livestock').textContent, /dissolved oxygen/);
   assert.match(d.getElementById('livestock').textContent, /deplete dissolved oxygen and kill fish/);
@@ -803,5 +811,157 @@ test('farmers choose crop–livestock links and fish options exclude raw-manure 
   d.querySelector('#farmList .remove-link').click();
   const afterRemoval = JSON.parse(w.localStorage.getItem('fieldwork-integrated-farming-plan-v1'));
   assert.equal(afterRemoval.farms[0].connections.length, 1, 'the farmer can remove a chosen link');
+  dom.window.close();
+});
+
+test('FIELDWORK brand text is marked non-translatable in the farming guide', () => {
+  const dom = mount(); const d = dom.window.document;
+  const brandWords = Array.from(d.querySelectorAll('.brand-word'));
+  assert.equal(brandWords.length, 2, 'header and footer both contain the visible brand');
+  assert.equal(d.querySelector('footer .brand').getAttribute('translate'), 'no', 'the footer wordmark and its accessible label are excluded from translation');
+  for (const word of brandWords) {
+    assert.equal(word.textContent, 'FIELDWORK');
+    assert.equal(word.getAttribute('translate'), 'no');
+    assert.ok(word.classList.contains('notranslate'));
+  }
+  dom.window.close();
+});
+
+test('guide tools expose local full-guide search and keep translation inside an opt-in menu', () => {
+  const dom = mount(); const w = dom.window; const d = w.document;
+  const toggle = d.getElementById('guideToolsToggle');
+  const menu = d.getElementById('guideToolsMenu');
+  assert.equal(menu.hidden, true, 'the tools drawer starts closed');
+  toggle.click();
+  assert.equal(menu.hidden, false);
+  assert.equal(toggle.getAttribute('aria-expanded'), 'true');
+  assert.equal(d.getElementById('translationStartActions').closest('#guideToolsMenu'), menu);
+  assert.equal(d.getElementById('translationMenu').hidden, true, 'the Google language selector stays consent-gated');
+  assert.match(d.getElementById('translationPrivacyNote').textContent, /if you opt in/);
+
+  const input = d.getElementById('guideSearchInput');
+  input.value = 'fertilizer';
+  input.dispatchEvent(new w.Event('input', { bubbles: true }));
+  assert.match(d.getElementById('guideSearchStatus').textContent, /matching passage/i);
+  assert.ok(d.querySelectorAll('#guideSearchResults li').length > 0, 'American spelling finds the British guide copy');
+  for (const link of d.querySelectorAll('#guideSearchResults a')) {
+    assert.ok(d.getElementById(decodeURIComponent(link.hash.slice(1))), 'each result points into the guide');
+  }
+  input.value = 'vaccination';
+  input.dispatchEvent(new w.Event('input', { bubbles: true }));
+  assert.ok(d.querySelectorAll('#guideSearchResults li').length > 0, 'search finds vaccine and vaccination wording');
+  d.getElementById('clearGuideSearch').click();
+  assert.equal(input.value, '');
+  assert.equal(d.getElementById('guideSearchResults').hidden, true);
+  assert.match(d.getElementById('guideSearchStatus').textContent, /Search crop stages/);
+  w.print = () => { w.__printCalled = true; };
+  d.getElementById('printGuideButton').click();
+  assert.equal(w.__printCalled, true, 'the print shortcut invokes the browser print dialog');
+  d.dispatchEvent(new w.KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+  assert.equal(menu.hidden, true, 'Escape closes the tools menu');
+  assert.equal(toggle.getAttribute('aria-expanded'), 'false');
+  dom.window.close();
+});
+
+test('equipment, safety, clothing and protected-growing guidance is practical and locally caveated', () => {
+  const dom = mount(); const w = dom.window; const d = w.document;
+  const guide = d.getElementById('equipment-safety');
+  assert.ok(guide, 'the new guide is part of the main reading path');
+  assert.equal(d.getElementById('navCurrentCount').textContent, '01 / 10');
+  assert.ok(d.querySelector('.guide-tool-shortcuts a[href="#equipment-safety"]'), 'the tools menu offers a direct route to the new guide');
+  assert.equal(d.querySelectorAll('#equipment-library .equipment-grid > article').length, 8, 'the equipment guide covers manual, powered, water, crop, animal and digital tools');
+  assert.equal(d.querySelectorAll('#clothing-guide .clothing-grid > article').length, 6, 'clothing guidance distinguishes common task hazards');
+  assert.equal(d.querySelectorAll('#protected-growing .protected-system-grid > article').length, 7, 'protected-growing options include field microclimates through indoor systems');
+  assert.equal(d.querySelectorAll('#farm-safety .season-stage-grid > li').length, 5, 'hazard controls are ordered before PPE');
+  assert.equal(d.querySelectorAll('#protected-growing .season-stage-grid > li').length, 7, 'greenhouse planning has a clear seven-step sequence');
+
+  const equipment = d.getElementById('equipment-library').textContent;
+  assert.match(equipment, /animal traction|animal-drawn/i);
+  assert.match(equipment, /cooperative|custom hire/i);
+  assert.match(equipment, /PTO/i);
+  assert.match(equipment, /local service|spare parts/i);
+  const safety = d.getElementById('farm-safety').textContent;
+  assert.match(d.querySelector('#farm-safety .season-runbook ol').getAttribute('aria-label'), /hierarchy of hazard controls/i);
+  assert.match(safety, /isolate all energy/i);
+  assert.match(safety, /current local label/i);
+  assert.match(safety, /confined-space plan/i);
+  assert.match(safety, /not a compliance certificate/i);
+  const clothing = d.getElementById('clothing-guide').textContent;
+  assert.match(clothing, /loose sleeves/i);
+  assert.match(clothing, /Gloves may protect/i);
+  assert.match(clothing, /right filter or cartridge, fit, maintenance and training/i);
+  assert.match(clothing, /Ordinary fabric is not a substitute/i);
+  const protectedGrowing = d.getElementById('protected-growing').textContent;
+  assert.match(protectedGrowing, /Do not copy dimensions from a photo or generic plan/i);
+  assert.match(protectedGrowing, /Warmth cannot create sunlight/i);
+  assert.match(protectedGrowing, /Aquaponics & vertical systems/i);
+  assert.match(protectedGrowing, /quarantine and invasive-species rules/i);
+  assert.ok(d.querySelector('a[href="https://openknowledge.fao.org/handle/20.500.14283/cd2358en"]'));
+  assert.ok(d.querySelector('a[href="https://www.osha.gov/agricultural-operations"]'));
+  for (const link of guide.querySelectorAll('a[target="_blank"]')) assert.match(link.rel, /noopener/);
+
+  const toggle = d.getElementById('guideToolsToggle');
+  toggle.click();
+  const search = d.getElementById('guideSearchInput');
+  search.value = 'greenhouse';
+  search.dispatchEvent(new w.Event('input', { bubbles: true }));
+  assert.ok(Array.from(d.querySelectorAll('#guideSearchResults .guide-search-section')).some((node) => /Extend the season/.test(node.textContent)), 'local search finds the protected-growing section');
+  search.value = 'PPE';
+  search.dispatchEvent(new w.Event('input', { bubbles: true }));
+  assert.ok(d.querySelectorAll('#guideSearchResults li').length > 0, 'PPE searches return task-specific clothing and safety guidance');
+  dom.window.close();
+});
+
+test('field-pass sketch adapts to shape and width while stopping on wet or unknown ground', () => {
+  const dom = mount(); const w = dom.window; const d = w.document;
+  const passes = d.getElementById('fieldPlanPasses');
+  assert.match(d.getElementById('fieldPlanPassCount').textContent, /20 lanes/);
+  assert.equal(passes.children.length, 20, 'the example estimates 60 metres across a 3 metre implement');
+
+  d.getElementById('fieldShape').value = 'lshape';
+  d.getElementById('fieldShape').dispatchEvent(new w.Event('change', { bubbles: true }));
+  assert.match(d.getElementById('fieldPlanStatus').textContent, /L-shaped boundary/);
+  assert.ok(passes.children.length > 0);
+  d.getElementById('fieldDirection').value = 'across-long-axis';
+  d.getElementById('fieldDirection').dispatchEvent(new w.Event('change', { bubbles: true }));
+  assert.match(d.getElementById('fieldPlanPassCount').textContent, /40 lanes/);
+
+  d.getElementById('fieldCondition').value = 'wet';
+  d.getElementById('fieldCondition').dispatchEvent(new w.Event('change', { bubbles: true }));
+  assert.equal(d.getElementById('fieldPlanPassCount').textContent, 'PAUSE');
+  assert.equal(passes.children.length, 0);
+  assert.match(d.getElementById('fieldPlanStatus').textContent, /wet|workable/i);
+  d.getElementById('fieldCondition').value = 'workable';
+  d.getElementById('fieldSlope').value = 'unknown';
+  d.getElementById('fieldSlope').dispatchEvent(new w.Event('change', { bubbles: true }));
+  assert.equal(d.getElementById('fieldPlanPassCount').textContent, 'SURVEY');
+  assert.equal(passes.children.length, 0, 'unknown slope pauses planning pending a site-specific survey');
+
+  d.getElementById('resetFieldPlan').click();
+  assert.equal(d.getElementById('fieldPlanTag').textContent, 'ILLUSTRATIVE EXAMPLE');
+  assert.match(d.getElementById('fieldPlanPassCount').textContent, /20 lanes/);
+  assert.ok(d.getElementById('fieldPlanSvg').getAttribute('aria-label').includes('not a surveyed'));
+  dom.window.close();
+});
+
+test('the seasonal guide includes adaptable stages, animal-health triage and commodity-specific storage', () => {
+  const dom = mount(); const d = dom.window.document;
+  assert.equal(d.getElementById('navCurrentCount').textContent, '01 / 10');
+  assert.ok(d.getElementById('rhythms'));
+  assert.match(d.getElementById('rhythms').textContent, /local season, soil, weather, labour and market/i);
+  assert.match(d.getElementById('rhythms').textContent, /Early · before field work/);
+  assert.match(d.getElementById('rhythms').textContent, /recheck at peak heat/i);
+  assert.match(d.getElementById('rhythms').textContent, /not a universal timetable/i);
+  assert.match(d.getElementById('rhythms').textContent, /FAO Crop Calendar/i);
+  assert.match(d.getElementById('rhythms').textContent, /PPE, weather, drift/);
+  assert.match(d.getElementById('livestock').textContent, /no safe universal vaccine date/i);
+  assert.match(d.getElementById('livestock').textContent, /contact a veterinarian promptly/i);
+  assert.match(d.getElementById('livestock').textContent, /More is not always better/i);
+  assert.match(d.querySelector('.postharvest-panel').textContent, /Tomatoes|Romaine lettuce|Green bananas/);
+  assert.match(d.getElementById('rhythms').textContent, /plough only when soil, crop system and local advice support it/i);
+  assert.match(d.getElementById('rhythms').textContent, /surveyed safe contour/i);
+  assert.ok(d.querySelector('a[href="https://postharvest.ucdavis.edu/produce-facts-sheets/tomato"]'));
+  assert.ok(d.querySelector('a[href="https://postharvest.ucdavis.edu/produce-facts-sheets/lettuce-romaine"]'));
+  assert.ok(d.querySelector('a[href="https://postharvest.ucdavis.edu/produce-facts-sheets/banana"]'));
   dom.window.close();
 });
