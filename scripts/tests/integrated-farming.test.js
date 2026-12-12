@@ -13,7 +13,7 @@ const { JSDOM } = require('/tmp/tenv/node_modules/jsdom');
 const ROOT = path.join(__dirname, '..', '..');
 const PAGE = path.join(ROOT, 'intergratedfarming.html');
 let html = fs.readFileSync(PAGE, 'utf8');
-for (const asset of ['integrated-farming-country-support.js', 'integrated-farming-legal-sources.js']) {
+for (const asset of ['integrated-farming-country-support.js', 'integrated-farming-legal-sources.js', 'integrated-farming-knowledge.js', 'integrated-farming-translation.js']) {
   const source = fs.readFileSync(path.join(ROOT, 'assets', asset), 'utf8');
   html = html.replace('<script src="assets/' + asset + '"></script>', '<script>' + source + '</script>');
 }
@@ -69,6 +69,34 @@ function mount(options = {}) {
           return Object.assign({}, resolvedOptions.call(this), { timeZone: options.timeZone });
         };
       }
+      if (options.translationConsent) window.localStorage.setItem('fieldwork-google-translate-consent-v1', 'google');
+      if (options.manualTranslation) window.localStorage.setItem('fieldwork-google-translate-language-v1', options.manualTranslation);
+      if (options.mockGoogleTranslate) {
+        window.google = { translate: { TranslateElement: function (config, elementId) {
+          window.__googleTranslateConfig = config;
+          const container = window.document.getElementById(elementId);
+          const select = window.document.createElement('select');
+          select.className = 'goog-te-combo';
+          const languageOptions = options.googleTranslateLanguages || [
+            ['', 'Select language'], ['ar', 'Arabic'], ['en', 'English'], ['es', 'Spanish'],
+            ['fr', 'French'], ['hi', 'Hindi'], ['id', 'Indonesian'], ['zh-CN', 'Chinese (Simplified)']
+          ];
+          for (const [value, label] of languageOptions) {
+            const option = window.document.createElement('option'); option.value = value; option.textContent = label; select.append(option);
+          }
+          container.append(select);
+        } } };
+      }
+      window.HTMLAnchorElement.prototype.click = function () {
+        if (this.hasAttribute('download')) {
+          window.__downloadCaptured = { href: this.href, filename: this.download };
+          return;
+        }
+      };
+      if (options.captureDownloads) {
+        window.URL.createObjectURL = undefined;
+        window.URL.revokeObjectURL = undefined;
+      }
       window.fetch = async (resource) => {
         const url = new URL(String(resource), window.location.href);
         return { ok: true, status: 200, json: async () => apiResponse(url) };
@@ -115,6 +143,203 @@ function addFarm(window, name, location) {
   input(window, 'farmLocation', location);
   submit(window, 'addFarmForm');
 }
+
+/* Optional page translation ----------------------------------------------- */
+test('browser language is suggested first and Google Translate stays unloaded until the visitor opts in', () => {
+  const dom = mount({ countryContext: { alpha2: 'ID', countryCode: 'IDN' }, language: 'es-ES', languages: ['es-ES', 'id-ID'] });
+  const w = dom.window; const d = w.document;
+  assert.match(d.getElementById('translationStatus').textContent, /browser language \(es-ES\): .+Google Translate stays off/);
+  assert.equal(d.querySelector('script[src*="translate.google.com"]'), null, 'the external translation script is not loaded before consent');
+  assert.equal(d.documentElement.lang, 'en-GB', 'the source stays English until the visitor opts in');
+  assert.match(d.getElementById('translateSuggestedButton').textContent, /^Translate to /);
+  assert.match(d.getElementById('translationPrivacyNote').textContent, /including details entered in farm forms/);
+
+  d.getElementById('translateSuggestedButton').click();
+  assert.equal(w.localStorage.getItem('fieldwork-google-translate-consent-v1'), 'google');
+  assert.equal(d.querySelector('script[src*="translate.google.com"]').src, 'https://translate.google.com/translate_a/element.js?cb=googleTranslateElementInit');
+  assert.match(d.getElementById('translationStatus').textContent, /Loading Google Translate/);
+  dom.window.close();
+});
+
+test('Google fallback uses the selected country when browser language is unavailable; manual choice then wins', async () => {
+  const dom = mount({
+    countryContext: { alpha2: 'ID', countryCode: 'IDN' },
+    language: 'zz-ZZ', languages: ['zz-ZZ'], translationConsent: true, mockGoogleTranslate: true
+  });
+  const w = dom.window; const d = w.document;
+  await until(w, () => d.querySelector('#google_translate_element select.goog-te-combo')?.value === 'id', 'country fallback was not applied');
+  const combo = d.getElementById('googleTranslateSelect');
+  assert.equal(combo.getAttribute('aria-label'), 'Choose the language for this page', 'the injected control has its own accessible name');
+  assert.equal(d.querySelector('.language-menu label[for="googleTranslateSelect"]'), null, 'a label does not point at a control that exists only after opt-in');
+  assert.equal(w.__googleTranslateConfig.pageLanguage, 'en');
+  assert.equal(w.__googleTranslateConfig.autoDisplay, false);
+  assert.equal(d.documentElement.lang, 'id-Latn-ID');
+  assert.match(d.getElementById('translationStatus').textContent, /browser language \(zz-ZZ\).*Indonesian/);
+
+  combo.value = 'fr'; combo.dispatchEvent(new w.Event('change', { bubbles: true }));
+  assert.equal(w.localStorage.getItem('fieldwork-google-translate-language-v1'), 'fr');
+  assert.equal(d.documentElement.lang, 'fr');
+  await until(w, () => Array.from(d.getElementById('countrySelect').options).some((option) => option.value === 'GBR'), 'UK country option was not added');
+  d.getElementById('countrySelect').value = 'GBR';
+  d.getElementById('countrySelect').dispatchEvent(new w.Event('change', { bubbles: true }));
+  assert.equal(combo.value, 'fr', 'a manual language choice is not replaced by a country change');
+
+  d.getElementById('showEnglishOriginalButton').click();
+  assert.equal(combo.value, '', 'the original-language control restores the English source');
+  assert.equal(w.localStorage.getItem('fieldwork-google-translate-language-v1'), 'en');
+  assert.equal(d.documentElement.lang, 'en-GB');
+  d.getElementById('turnGoogleTranslationOffButton').click();
+  assert.equal(w.localStorage.getItem('fieldwork-google-translate-consent-v1'), null);
+  assert.equal(w.localStorage.getItem('fieldwork-google-translate-language-v1'), null);
+  assert.equal(d.getElementById('translationMenu').hidden, true);
+  dom.window.close();
+});
+
+test('saved language choice is restored on this browser before browser and country suggestions', async () => {
+  const dom = mount({
+    countryContext: { alpha2: 'GB', countryCode: 'GBR' },
+    language: 'en-GB', languages: ['en-GB'], translationConsent: true,
+    manualTranslation: 'fr', mockGoogleTranslate: true
+  });
+  const w = dom.window; const d = w.document;
+  await until(w, () => d.getElementById('googleTranslateSelect')?.value === 'fr', 'saved manual language was not restored');
+  assert.equal(d.documentElement.lang, 'fr');
+  assert.match(d.getElementById('translationStatus').textContent, /French/);
+  dom.window.close();
+});
+
+/* Research-led field guide and structured local evidence ----------------- */
+test('field guide filters by topic and only shows regional links for the selected country', () => {
+  const dom = mount({ countryContext: { alpha2: 'US', countryCode: 'USA' } });
+  const w = dom.window; const d = w.document;
+  assert.equal(d.querySelectorAll('#knowledgeCards .knowledge-topic-card').length, 10, 'the guide covers ten connected farm topics');
+  const renderedSources = Array.from(d.querySelectorAll('#knowledgeCards .knowledge-source-item > a'));
+  assert.ok(renderedSources.length > 0);
+  for (const link of renderedSources) {
+    assert.equal(new URL(link.href).protocol, 'https:', 'every source uses HTTPS');
+    assert.equal(link.target, '_blank');
+    assert.match(link.rel, /noopener/);
+    assert.ok(link.closest('.knowledge-source-item').querySelector('.knowledge-source-limit'), 'every citation includes an explicit limitation');
+  }
+  assert.match(d.getElementById('knowledgeCoverageStatus').textContent, /one Maryland state-extension soil reference/);
+  assert.equal(d.querySelectorAll('#knowledgeCards a[href*="extension.umd.edu"]').length, 1);
+  assert.equal(d.querySelectorAll('#knowledgeCards a[href*="rhs.org"], #knowledgeCards a[href*="cybex.pertanian.go.id"]').length, 0, 'other-region resources are not presented as local');
+
+  const topic = d.getElementById('knowledgeTopicFilter');
+  topic.value = 'hydroponics'; topic.dispatchEvent(new w.Event('change', { bubbles: true }));
+  assert.equal(d.querySelectorAll('#knowledgeCards .knowledge-topic-card').length, 1);
+  assert.match(d.querySelector('#knowledgeCards').textContent, /water quality|water chemistry/i);
+  d.getElementById('knowledgeSearch').value = 'residue';
+  d.getElementById('knowledgeSearch').dispatchEvent(new w.Event('input', { bubbles: true }));
+  assert.equal(d.querySelectorAll('#knowledgeCards .knowledge-topic-card').length, 0, 'search and topic filters can narrow the guide');
+  assert.match(d.getElementById('knowledgeResultCount').textContent, /No topic or source matches/);
+
+  d.getElementById('knowledgeSearch').value = '';
+  d.getElementById('knowledgeSearch').dispatchEvent(new w.Event('input', { bubbles: true }));
+  topic.value = 'all'; topic.dispatchEvent(new w.Event('change', { bubbles: true }));
+  const country = d.getElementById('countrySelect');
+  country.value = 'GBR'; country.dispatchEvent(new w.Event('change', { bubbles: true }));
+  assert.match(d.getElementById('knowledgeCoverageStatus').textContent, /UK horticultural references and England-only government guidance/);
+  assert.equal(d.querySelectorAll('#knowledgeCards a[href*="rhs.org"]').length, 2);
+  assert.equal(d.querySelectorAll('#knowledgeCards a[href*="extension.umd.edu"]').length, 0);
+
+  country.value = 'IDN'; country.dispatchEvent(new w.Event('change', { bubbles: true }));
+  assert.match(d.getElementById('knowledgeCoverageStatus').textContent, /three Indonesia crop-extension references for ginger, turmeric and banana/);
+  const idExtensionLinks = Array.from(d.querySelectorAll('#knowledgeCards a[href*="cybex.pertanian.go.id"]'));
+  assert.equal(idExtensionLinks.length, 4, 'turmeric appears in both soil-preparation and crop-calendar topics');
+  assert.equal(new Set(idExtensionLinks.map((link) => link.href)).size, 3, 'there are three unique crop-extension references');
+  dom.window.close();
+});
+
+test('evidence export creates a de-identified, country-tagged JSON record and rejects non-HTTPS sources', () => {
+  const dom = mount({ countryContext: { alpha2: 'KE', countryCode: 'KEN' }, captureDownloads: true });
+  const w = dom.window; const d = w.document;
+  const fields = {
+    evidenceArea: 'Kisumu County', evidenceZone: 'Lake Victoria basin',
+    evidenceCrop: 'Maize', evidenceScientific: 'Zea mays', evidenceCultivar: 'Local field variety',
+    evidenceSystem: 'irrigated-field', evidenceTopic: 'soil', evidenceType: 'local-extension',
+    evidenceDescription: 'A composite 0–20 cm sample was tested before nutrient decisions.',
+    evidenceMeasuredValue: '6.4', evidenceUnit: 'pH units', evidenceMethod: 'Composite sample; local extension laboratory method recorded separately.',
+    evidenceObservedOn: '2026-10-18', evidenceReviewStatus: 'local-advisor-reviewed',
+    evidenceSourceTitle: 'District soil sampling note', evidencePublisher: 'County agriculture extension',
+    evidenceSourceUrl: 'https://example.test/soil-note', evidenceSourceDate: '2026-06-20',
+    evidenceReviewerRole: 'County agronomist', evidenceConfidence: 'medium'
+  };
+  for (const [id, value] of Object.entries(fields)) input(w, id, value);
+  const localStorageBeforeExport = Object.keys(w.localStorage).sort();
+  const sessionStorageBeforeExport = Object.keys(w.sessionStorage).sort();
+  w.__downloadCaptured = null;
+  d.getElementById('evidenceSharePermission').checked = false;
+  d.getElementById('downloadEvidenceRecord').click();
+  assert.equal(w.__downloadCaptured, null, 'no record downloads until the visitor reviews the free-text privacy fields');
+  assert.match(d.getElementById('evidenceRecordStatus').textContent, /Review every free-text field/);
+
+  d.getElementById('evidenceDeidentificationConfirmed').checked = true;
+  d.getElementById('downloadEvidenceRecord').click();
+  assert.ok(w.__downloadCaptured, 'the browser receives a local file download after confirmation');
+  assert.match(w.__downloadCaptured.filename, /^fieldwork-evidence-ke-\d{4}-\d{2}-\d{2}\.json$/);
+  const encoded = w.__downloadCaptured.href.slice(w.__downloadCaptured.href.indexOf(',') + 1);
+  const record = JSON.parse(decodeURIComponent(encoded));
+  assert.equal(record.schemaId, 'fieldwork.farming-evidence');
+  assert.equal(record.schemaVersion, '1.0.0');
+  assert.equal(record.jurisdiction.countryCode, 'KE');
+  assert.equal(record.jurisdiction.administrativeArea, 'Kisumu County');
+  assert.equal(record.crop.scientificName, 'Zea mays');
+  assert.equal(record.observation.measuredValue, 6.4);
+  assert.equal(record.observation.unit, 'pH units');
+  assert.equal(record.source.url, 'https://example.test/soil-note');
+  assert.equal(record.source.retrievedOn, record.recordedAt.slice(0, 10));
+  assert.equal(record.privacy.personalNamesIncluded, false);
+  assert.equal(record.privacy.preciseCoordinatesIncluded, false);
+  assert.equal(record.privacy.permissionToShareConfirmed, false);
+  assert.doesNotMatch(JSON.stringify(record), /farmName|latitude|longitude|email/i);
+  assert.match(d.getElementById('evidenceRecordStatus').textContent, /form has been cleared.*Nothing was uploaded or stored/);
+  assert.equal(d.getElementById('evidenceCrop').value, '', 'the open form clears after a successful record download');
+  assert.equal(d.getElementById('evidenceDeidentificationConfirmed').checked, false);
+  assert.deepEqual(Object.keys(w.localStorage).sort(), localStorageBeforeExport, 'the evidence record is not written to local storage');
+  assert.deepEqual(Object.keys(w.sessionStorage).sort(), sessionStorageBeforeExport, 'the evidence record is not written to session storage');
+
+  w.__downloadCaptured = null;
+  input(w, 'evidenceCrop', 'Maize');
+  input(w, 'evidenceSystem', 'irrigated-field');
+  input(w, 'evidenceTopic', 'soil');
+  input(w, 'evidenceType', 'local-extension');
+  input(w, 'evidenceDescription', 'A second record with an intentionally insecure source URL.');
+  input(w, 'evidenceSourceUrl', 'http://not-secure.example/record');
+  d.getElementById('evidenceDeidentificationConfirmed').checked = true;
+  d.getElementById('downloadEvidenceRecord').click();
+  assert.equal(w.__downloadCaptured, null, 'non-HTTPS source URLs are not accepted');
+  assert.match(d.getElementById('evidenceRecordStatus').textContent, /HTTPS source link/);
+  d.getElementById('clearEvidenceRecord').click();
+  assert.equal(d.getElementById('evidenceCrop').value, '', 'the visitor can clear an incomplete form without downloading');
+  assert.equal(d.getElementById('evidenceDeidentificationConfirmed').checked, false);
+  assert.match(d.getElementById('evidenceRecordStatus').textContent, /Form entries cleared/);
+  dom.window.close();
+});
+
+test('blank data template and JSON Schema are versioned, with no automatic sharing', () => {
+  const dom = mount({ countryContext: { alpha2: 'ID', countryCode: 'IDN' }, captureDownloads: true });
+  const w = dom.window; const d = w.document;
+  d.getElementById('downloadEvidenceTemplate').click();
+  assert.equal(w.__downloadCaptured.filename, 'fieldwork-farming-evidence-template-v1.json');
+  const encoded = w.__downloadCaptured.href.slice(w.__downloadCaptured.href.indexOf(',') + 1);
+  const template = JSON.parse(decodeURIComponent(encoded));
+  assert.equal(template.schemaId, 'fieldwork.farming-evidence');
+  assert.equal(template.schemaVersion, '1.0.0');
+  assert.equal(template.recordId, null, 'the blank template is not a fabricated farm observation');
+  assert.equal(template.privacy.personalNamesIncluded, false);
+  assert.equal(template.privacy.preciseCoordinatesIncluded, false);
+  assert.equal(d.querySelector('#evidenceRecordForm a[download]').getAttribute('href'), 'assets/integrated-farming-evidence.schema.json');
+
+  const schema = JSON.parse(fs.readFileSync(path.join(ROOT, 'assets', 'integrated-farming-evidence.schema.json'), 'utf8'));
+  assert.equal(schema.properties.schemaId.const, 'fieldwork.farming-evidence');
+  assert.equal(schema.properties.schemaVersion.const, '1.0.0');
+  assert.equal(schema.properties.jurisdiction.properties.countryCode.pattern, '^[A-Z]{2}$');
+  assert.equal(schema.properties.privacy.properties.personalNamesIncluded.const, false);
+  assert.equal(schema.properties.privacy.properties.preciseCoordinatesIncluded.const, false);
+  assert.match(d.getElementById('knowledgeCoverageStatus').textContent, /three Indonesia crop-extension references/);
+  dom.window.close();
+});
 
 /* Currency-aware calculator ---------------------------------------------- */
 test('Indonesia defaults to IDR; the calculator starts blank, models entered assumptions and clears cleanly', async () => {
