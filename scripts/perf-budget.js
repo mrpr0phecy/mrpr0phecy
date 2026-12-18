@@ -105,15 +105,15 @@ const FILE_BUDGETS = {
     'explore.js': 25 * 1024,
     'toolbox.js': 12 * 1024,
     'fonts/inter-latin.woff2': 50 * 1024,
-    // The catalogue is the biggest transfer on the site. +5.5 KB on 2026-12-18
-    // for 50 practitioner tools added to Wellbeing & Community. It remains
-    // lazy-loaded outside first paint/first screen; the explicit 225.5 KB
-    // ceiling does not change either critical-path budget.
-    'tools-index.json': 225.5 * 1024,
-    // +1.5 KB on 2026-12-18 for 40 practitioner tools. This lite catalogue is
-    // lazy-loaded outside first paint and the first-screen budget; the ceiling
-    // is based on the measured compressed file, not a first-screen increase.
-    'cards/cards-lite.json': 41.5 * 1024,
+    // The catalogue is the biggest transfer on the site. +7.5 KB on 2026-12-18
+    // for 50 practitioner tools and 10 writer tools. It remains lazy-loaded
+    // outside first paint/first screen; the explicit 227.5 KB ceiling does not
+    // change either critical-path budget.
+    'tools-index.json': 227.5 * 1024,
+    // +2 KB on 2026-12-18 for the new practitioner and writer tool sets. This
+    // lite catalogue is lazy-loaded outside first paint and first-screen
+    // budgets; no critical-path ceiling is changed.
+    'cards/cards-lite.json': 42 * 1024,
 };
 
 // ---------------------------------------------------------------------------

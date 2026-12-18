@@ -182,6 +182,16 @@ const aquariumList = [
 // Explicit slug → category map for tools added after 2026-09-05.
 // Checked before every substring list so nothing can steal these.
 const categoryMap = {
+  'writer-timeline-continuity-auditor': 'Writing & Language',
+  'writer-scene-word-budget-planner': 'Writing & Language',
+  'writer-dialogue-voice-balance-analyzer': 'Writing & Language',
+  'writer-pov-signal-scanner': 'Writing & Language',
+  'writer-sensory-detail-sweep': 'Writing & Language',
+  'writer-revision-pass-organizer': 'Writing & Language',
+  'writer-poetry-syllable-sketchpad': 'Writing & Language',
+  'writer-serial-deadline-word-planner': 'Writing & Language',
+  'writer-glossary-consistency-checker': 'Writing & Language',
+  'writer-character-dossier': 'Writing & Language',
   'psych-perinatal-wellbeing-session-map': 'Wellbeing & Community',
   'psych-fertility-journey-support-map': 'Wellbeing & Community',
   'psych-menopause-conversation-prep': 'Wellbeing & Community',
