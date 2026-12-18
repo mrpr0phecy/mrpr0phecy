@@ -336,7 +336,8 @@ _CATEGORY_BADGE = re.compile(r'class="(?:cat-)?count"[^>]*>\s*$')
 
 
 def _plausible(n: int) -> bool:
-    return 200 <= n <= 1500
+    # Keep the upper guard ahead of the catalogue as new cards are added.
+    return 200 <= n <= 2000
 
 
 def fix_text(text: str, n: int, cats: int) -> tuple[str, list[str]]:  # noqa: C901
