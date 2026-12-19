@@ -246,6 +246,31 @@ def block_of(source: str, markers: tuple[str, str]) -> str:
     return source[start:end + len(markers[1])]
 
 
+def compact_formatting(source: str) -> str:
+    """Collapse formatting whitespace without changing rendered content.
+
+    Pretty-printed HTML often has newlines and indentation between tags. Keep
+    one space (rather than deleting it) so inline elements retain their normal
+    separation, and leave raw-text and SVG blocks byte-for-byte untouched.
+    This is a lossless transfer-size optimization for the render-blocking page.
+    """
+    protected = re.compile(r"<(script|style|pre|textarea|code|svg)\b[\s\S]*?</\1\s*>", re.I)
+    output = []
+    last = 0
+
+    def compact(segment: str) -> str:
+        segment = re.sub(r">\s+<", "> <", segment)
+        # Do not leave indentation behind at the end of a joined line.
+        return re.sub(r"[ \t]+(?=\n)", "", segment)
+
+    for match in protected.finditer(source):
+        output.append(compact(source[last:match.start()]))
+        output.append(match.group(0))
+        last = match.end()
+    output.append(compact(source[last:]))
+    return "".join(output)
+
+
 def build() -> str:
     with open(INDEX, encoding="utf-8") as fh:
         source = fh.read()
@@ -255,7 +280,7 @@ def build() -> str:
     out = replace_block(out, TRENDING, trending_rows(catalogue, index), "HOME-TRENDING")
     out = replace_block(out, LATEST, latest_rows(catalogue, index), "HOME-LATEST")
     out = replace_block(out, CATEGORIES, category_tiles(catalogue), "HOME-CATEGORIES")
-    return out
+    return compact_formatting(out)
 
 
 def main() -> int:

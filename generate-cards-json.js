@@ -294,6 +294,17 @@ const categoryMap = {
   'vibraphone-studio': 'Music & Audio',
   'music-box-studio': 'Music & Audio',
   'theremin-studio': 'Music & Audio',
+  // 2026-12-19 — ten additional user-initiated instrument studios.
+  'cello-studio': 'Music & Audio',
+  'clarinet-studio': 'Music & Audio',
+  'saxophone-studio': 'Music & Audio',
+  'violin-studio': 'Music & Audio',
+  'double-bass-studio': 'Music & Audio',
+  'oboe-studio': 'Music & Audio',
+  'bassoon-studio': 'Music & Audio',
+  'harp-studio': 'Music & Audio',
+  'accordion-studio': 'Music & Audio',
+  'bagpipes-studio': 'Music & Audio',
   // 2026-12-19 — local-only privacy, open-format, and digital-independence tools.
   'offline-totp-authenticator': 'Algorithms & Computer Science',
   'open-source-alternatives-finder': 'Productivity & Lifestyle',

@@ -75,6 +75,16 @@ const INSTRUMENT_SLUGS = [
   'vibraphone-studio',
   'music-box-studio',
   'theremin-studio',
+  'cello-studio',
+  'clarinet-studio',
+  'saxophone-studio',
+  'violin-studio',
+  'double-bass-studio',
+  'oboe-studio',
+  'bassoon-studio',
+  'harp-studio',
+  'accordion-studio',
+  'bagpipes-studio',
 ];
 
 function collectHtml(dir, relative = '') {

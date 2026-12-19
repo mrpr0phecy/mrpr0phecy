@@ -1,5 +1,5 @@
 'use strict';
-// Behavioral checks for the ten catalogue instrument cards. These cards are
+// Behavioral checks for the twenty catalogue instrument cards. These cards are
 // deliberately different from Product B's music pages: no autoplay, no
 // artist/channel links, and no audio context until a visitor presses a control.
 const assert = require('node:assert/strict');
@@ -16,6 +16,9 @@ const SLUGS = [
   'piano-keys-studio', 'acoustic-guitar-studio', 'drum-machine-studio',
   'synth-pad-studio', 'bass-guitar-studio', 'flute-studio',
   'trumpet-studio', 'vibraphone-studio', 'music-box-studio', 'theremin-studio',
+  'cello-studio', 'clarinet-studio', 'saxophone-studio', 'violin-studio',
+  'double-bass-studio', 'oboe-studio', 'bassoon-studio', 'harp-studio',
+  'accordion-studio', 'bagpipes-studio',
 ];
 
 function audioMock(window) {
@@ -89,10 +92,10 @@ async function mount(slug) {
 
 const browserTest = (name, fn) => test(name, { skip: !JSDOM && 'jsdom is not installed (see AGENTS.md §2)' }, fn);
 
-test('ten instrument cards are registered in Music & Audio', () => {
+test('twenty instrument cards are registered in Music & Audio', () => {
   const cards = JSON.parse(fs.readFileSync(path.join(ROOT, 'cards', 'cards.json'), 'utf8'));
   const found = cards.filter(card => SLUGS.includes(card.name));
-  assert.equal(found.length, 10);
+  assert.equal(found.length, 20);
   assert.deepEqual(found.map(card => card.name).sort(), [...SLUGS].sort());
   assert.ok(found.every(card => card.category === 'Music & Audio'));
 });
