@@ -182,6 +182,18 @@ const aquariumList = [
 // Explicit slug → category map for tools added after 2026-09-05.
 // Checked before every substring list so nothing can steal these.
 const categoryMap = {
+  // 2026-12-19 — ten practical, visual explorers. Each card is self-contained,
+  // offline and pairs an interactive instrument with plain-language context.
+  'backup-restore-drill-planner': 'Survival & Emergency Readiness',
+  'home-water-use-explorer': 'Home & DIY',
+  'home-standby-energy-explorer': 'Home & DIY',
+  'fridge-use-first-timeline': 'Culinary & Food Science',
+  'screen-time-wind-down-planner': 'Wellbeing & Community',
+  'writing-rhythm-studio': 'Writing & Language',
+  'local-file-inspector': 'Productivity & Lifestyle',
+  'git-commit-graph-visualizer': 'Algorithms & Computer Science',
+  'cache-behavior-explorer': 'Algorithms & Computer Science',
+  'network-waterfall-explorer': 'Algorithms & Computer Science',
   // 2026-12-18 — recent tools reviewed against the current remote catalogue.
   'ai-agent-action-preflight': 'AI & Autonomous Agents',
   'ai-agent-activity-receipt': 'AI & Autonomous Agents',
