@@ -777,7 +777,7 @@ launcher, and a launcher that takes three seconds has failed before anyone taps
 it. Three things make the page fast, and all three are enforced rather than
 remembered.
 
-**The catalogue is not on the first screen.** `tools-index.json` is about 212 KB
+**The catalogue is not on the first screen.** `tools-index.json` is about 259 KB
 gzipped — the largest single thing the page can load — and it fills a section
 four screens down. The home
 page loads it when the visitor is within 1500 px of that section, searches,
