@@ -1,0 +1,55 @@
+<section id="shared-file-privacy-check-root" aria-labelledby="shared-file-privacy-check-title">
+<style>
+#shared-file-privacy-check-root{color:var(--text,#e6faff);font-family:var(--font-sans,system-ui,sans-serif);line-height:1.55}
+#shared-file-privacy-check-root *{box-sizing:border-box}#shared-file-privacy-check-root h2{margin:0 0 6px;color:var(--accent,#2dd4ff)}
+#shared-file-privacy-check-root .shared-file-muted{color:var(--text-secondary,rgba(230,250,255,.72));font-size:.88rem}
+#shared-file-privacy-check-root label{display:block;font-size:.86rem;font-weight:650}#shared-file-privacy-check-root input,#shared-file-privacy-check-root textarea{display:block;width:100%;margin-top:5px;padding:10px;border:1px solid #8a9aa5;border-radius:8px;background:var(--surface,#101c25);color:inherit;font:inherit}
+#shared-file-privacy-check-root textarea{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;resize:vertical}#shared-file-privacy-check-root button{min-height:44px;padding:9px 14px;border:1px solid var(--accent,#2dd4ff);border-radius:8px;background:rgba(45,212,255,.12);color:var(--accent,#2dd4ff);font:inherit;font-weight:750;cursor:pointer}
+#shared-file-privacy-check-root button.secondary{border-color:#8a9aa5;background:rgba(255,255,255,.04);color:inherit}#shared-file-privacy-check-root :focus-visible{outline:3px solid #ffd700;outline-offset:2px}
+#shared-file-privacy-check-root .shared-file-actions{display:flex;flex-wrap:wrap;gap:8px;margin:14px 0}#shared-file-privacy-check-root pre{white-space:pre-wrap;overflow-wrap:anywhere;padding:14px;border:1px solid #8a9aa5;border-radius:10px;background:var(--surface,#101c25);font:inherit}
+#shared-file-privacy-check-root .shared-file-status{min-height:1.5em;color:var(--accent,#2dd4ff);font-size:.85rem}
+</style>
+<h2 id="shared-file-privacy-check-title">🔍 Shared File Privacy Check — Look Before You Send</h2>
+<p id="shared-file-privacy-check-desc" class="small">Screen text, CSV, JSON, Markdown, HTML or subtitle files for emails, phone numbers, links, coordinates and possible tokens before sharing. Files stay on your device.</p>
+<form id="shared-file-privacy-check-form">
+<label for="shared-file-privacy-check-file">Choose a text file (optional; up to 2 MB)<input id="shared-file-privacy-check-file" type="file" accept=".txt,.csv,.json,.md,.html,.xml,.srt,.vtt,text/*"></label>
+<label for="shared-file-privacy-check-input" style="margin-top:12px">…or paste text to screen<textarea id="shared-file-privacy-check-input" rows="7" spellcheck="false">Contact Alex at alex@example.com or +44 7700 900123.
+Meeting notes: https://example.com/private?token=demo123
+Coordinates: 51.9225, -0.4543</textarea></label>
+<div class="shared-file-actions"><button type="submit">Screen this content</button><button type="button" class="secondary" id="shared-file-privacy-check-copy">Copy report</button><button type="button" class="secondary" id="shared-file-privacy-check-download">Download JSON report</button></div>
+</form>
+<p id="shared-file-privacy-check-status" class="shared-file-status" role="status" aria-live="polite"></p>
+<pre id="shared-file-privacy-check-output" aria-label="Privacy screening report"></pre>
+<p class="shared-file-muted">Text screening only: images, PDFs, video and embedded metadata are not inspected. Patterns can miss sensitive information and flag harmless text. Review the file yourself; this is not a guarantee that it is safe to share.</p>
+<script>
+(function(){
+'use strict';
+function init(){
+ const root=document.getElementById('shared-file-privacy-check-root');if(!root||root.dataset.ready)return;root.dataset.ready='true';
+ const get=k=>root.querySelector('#shared-file-privacy-check-'+k),output=get('output'),status=get('status');let lastReport='',loadedName='pasted text',loadedSize=0;
+ function mask(value){return value.length<=4?'••••':value.slice(0,2)+'•••'+value.slice(-2);}
+ function unique(values){return Array.from(new Set(values));}
+ function screen(text){
+  const emails=unique((text.match(/[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}/gi)||[])),phones=unique((text.match(/(?<!\d)(?:\+?\d[\d ()-]{7,}\d)(?!\d)/g)||[]).filter(x=>/\d{8,}/.test(x.replace(/\D/g,'')))),urls=unique((text.match(/\bhttps?:\/\/[^\s<>"']+/gi)||[])),coords=unique((text.match(/(?<!\d)-?\d{1,3}\.\d+\s*,\s*-?\d{1,3}\.\d+(?!\d)/g)||[])),tokens=unique((text.match(/\b(?:api[_-]?key|access[_-]?token|secret|password|passwd|bearer)\s*[:=]\s*[^\s,;]{4,}/gi)||[]));
+  const groups=[['Email addresses',emails],['Possible phone numbers',phones],['URLs',urls],['Coordinate pairs',coords],['Possible credentials or tokens',tokens]];
+  const lines=['SHARED FILE PRIVACY REPORT','Source: '+loadedName,'Size screened: '+loadedSize+' characters','','FINDINGS'];
+  let total=0;groups.forEach(([label,values])=>{total+=values.length;lines.push(label+': '+values.length+(values.length?' — examples: '+values.slice(0,3).map(mask).join(', '):''));});
+  lines.push('','TOTAL PATTERN GROUPS WITH MATCHES: '+groups.filter(x=>x[1].length).length,'TOTAL UNIQUE MATCHES: '+total,'','BEFORE SHARING','• Open the file and inspect every page, comment, hidden sheet and link.','• Remove or replace anything you do not intend to share.','• Check embedded metadata and attachments separately; this tool does not inspect them.','• Use a fresh copy for sharing so your original remains intact.');
+  if(!total)lines.push('','No listed patterns were found. That is not proof that the file contains no private information.');
+  lastReport=JSON.stringify({source:loadedName,characters:loadedSize,findings:Object.fromEntries(groups),totalMatches:total,disclaimer:'Text pattern screening only; review the complete file and metadata before sharing.'},null,2);
+  output.textContent=lines.join('\n');status.textContent='Screened locally · '+total+' unique pattern match(es).';
+ }
+ function run(){const text=get('input').value;if(!text.trim()){output.textContent='';lastReport='';status.textContent='Choose a file or paste some text first.';return;}if(loadedName==='pasted text')loadedSize=text.length;try{screen(text);}catch(e){status.textContent='Could not screen this text: '+e.message;}}
+ get('file').addEventListener('change',()=>{const file=get('file').files&&get('file').files[0];if(!file){loadedName='pasted text';loadedSize=get('input').value.length;return;}if(file.size>2*1024*1024){status.textContent='Choose a text file no larger than 2 MB.';get('file').value='';return;}loadedName=file.name;loadedSize=file.size;const reader=new FileReader();reader.onload=()=>{const text=String(reader.result||'');if(text.includes('\0')){status.textContent='That does not look like a plain text file. Choose a text, CSV, JSON, Markdown, HTML or subtitle file.';return;}get('input').value=text;loadedSize=text.length;screen(text);};reader.onerror=()=>status.textContent='The file could not be read locally.';reader.readAsText(file);});
+ root.querySelector('form').addEventListener('submit',e=>{e.preventDefault();run();});
+ get('copy').addEventListener('click',async()=>{if(!output.textContent){status.textContent='Screen the content first.';return;}try{await navigator.clipboard.writeText(output.textContent);status.textContent='Report copied.';}catch(e){status.textContent='Clipboard unavailable; select the report and copy it manually.';}});
+ get('download').addEventListener('click',()=>{if(!lastReport){status.textContent='Screen the content first.';return;}const blob=new Blob([lastReport],{type:'application/json'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='shared-file-privacy-report.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);status.textContent='JSON report prepared for download.';});
+}
+if (document.readyState === 'loading') {
+ document.addEventListener('DOMContentLoaded', init, { once: true });
+} else {
+ init();
+}
+})();
+</script>
+</section>
