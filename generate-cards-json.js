@@ -1073,6 +1073,18 @@ const categoryMap = {
   'twisted-hyperboloid-studio': 'Interactive Art & Living Worlds',
   'pro-database-grid-studio': 'SaaS & Business Killers',
 
+  // Exact category registrations retained from latest main.
+  'hook-lab': 'Writing & Language',
+  'retention-timeline': 'Algorithms & Computer Science',
+  'loop-worthy-ending': 'Productivity & Lifestyle',
+  'caption-readability': 'Writing & Language',
+  'one-idea-content-map': 'Writing & Language',
+  'admin-handoff-pack': 'Productivity & Lifestyle',
+  'meeting-decision-log': 'Productivity & Lifestyle',
+  'note-context-builder': 'Productivity & Lifestyle',
+  'extension-permission-receipt': 'Algorithms & Computer Science',
+  'shared-file-privacy-check': 'Algorithms & Computer Science',
+
 };
 
 // Wellbeing & Community — tools for the moments when people are scared, confused or alone

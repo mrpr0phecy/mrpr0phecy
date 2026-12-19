@@ -1,6 +1,6 @@
 # Trust — pointers #5 + #6 (YMYL, site-level signals)
 
-Pointer #5 is YMYL. About 119 of 1832 tools touch money or the body. If those
+Pointer #5 is YMYL. About 119 of 1842 tools touch money or the body. If those
 pages feel like a bash-mash of thin fragments with no accountable author,
 Google's quality raters (and users) are right to distrust the whole site.
 This doc is the checklist we hold every deep page and every card to.
@@ -369,3 +369,5 @@ Ten further distinct tools were added on 2026-12-19: `seed-lot-germination-summa
 Ten creative-sprint tools were added on 2026-12-19: `creative-cross-pollination-engine`, `character-contradiction-spark`, `six-panel-comic-beatboard`, `tabletop-quest-seed-mixer`, `fictional-artifact-backstory-studio`, `visual-composition-brief-weaver`, `sound-cue-texture-recipe`, `dialogue-subtext-direction-card`, `poetry-image-tension-generator`, and `five-minute-creative-sprint-deck`. They generate local prompt scaffolds and randomized directions, not finished or originality-checked works; the page does not call an AI service. Review for attribution, representation, permissions, accessibility, and suitability before using or publishing any resulting creative work. **Last reviewed: 2026-12-19.**
 
 Ten offline instrument studios already merged in PR #256 were retained when integrating the current catalogue: cello, clarinet, saxophone, violin, double bass, oboe, bassoon, harp, accordion, and bagpipes. Audio playback is visitor-initiated and local; generated tones are not a substitute for instruction, instrument tuning references, or hearing-safe volume. **Last reviewed: 2026-12-19.**
+
+Ten research-led creative and productivity tools from PR #257 are retained in this catalogue: `admin-handoff-pack`, `caption-readability`, `extension-permission-receipt`, `hook-lab`, `loop-worthy-ending`, `meeting-decision-log`, `note-context-builder`, `one-idea-content-map`, `retention-timeline`, and `shared-file-privacy-check`. These are writing, accessibility, privacy, and coordination aids; their checklists and suggestions do not certify readability, security, compliance, or operational readiness. Verify against the relevant source documents, audience needs, and policies. **Last reviewed: 2026-12-19.**
