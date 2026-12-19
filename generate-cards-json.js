@@ -182,8 +182,31 @@ const aquariumList = [
 // Explicit slug → category map for tools added after 2026-09-05.
 // Checked before every substring list so nothing can steal these.
 const categoryMap = {
-  // 2026-12-19 — ten practical, visual explorers. Each card is self-contained,
-  // offline and pairs an interactive instrument with plain-language context.
+  // 2026-12-18 — operational capacity, resilience, and cost planning tools.
+  'board-cut-list-stock-optimizer': 'Home & DIY',
+  'accounts-receivable-aging-summary': 'Finance & Money',
+  'water-outage-reserve-planner': 'Survival & Emergency Readiness',
+  'api-retry-backoff-schedule-planner': 'Algorithms & Computer Science',
+  'backup-restore-objective-planner': 'Productivity & Lifestyle',
+  'reusable-container-cost-crossover': 'Finance & Money',
+  'cash-conversion-cycle-analyzer': 'Finance & Money',
+  'cost-per-wear-comparator': 'Productivity & Lifestyle',
+  'small-batch-capacity-and-yield-planner': 'SaaS & Business Killers',
+  'event-ticket-break-even-scenario': 'Finance & Money',
+  // 2026-12-18 — user-entered household and microbusiness decision tools.
+  'broadband-contract-total-cost-comparator': 'Finance & Money',
+  'equipment-rent-vs-buy-break-even': 'Finance & Money',
+  'freelance-effective-hourly-rate-auditor': 'Finance & Money',
+  'water-meter-usage-baseline-checker': 'Home & DIY',
+  'backup-power-energy-load-budget': 'Survival & Emergency Readiness',
+  'renovation-contingency-range-planner': 'Home & DIY',
+  'community-fund-allocation-balancer': 'Wellbeing & Community',
+  'batch-cook-cost-per-serving-planner': 'Culinary & Food Science',
+  'commute-scenario-annual-cost-comparator': 'Finance & Money',
+  'microbusiness-break-even-runway-planner': 'Finance & Money',
+  // 2026-12-18 — recent tools reviewed against the current remote catalogue.
+  // 2026-12-18 — user-mediated, voluntary, model-neutral agent collaboration aids.
+  'ai-agent-voluntary-contact-invitation': 'AI & Autonomous Agents',
   'backup-restore-drill-planner': 'Survival & Emergency Readiness',
   'home-water-use-explorer': 'Home & DIY',
   'home-standby-energy-explorer': 'Home & DIY',
@@ -194,7 +217,15 @@ const categoryMap = {
   'git-commit-graph-visualizer': 'Algorithms & Computer Science',
   'cache-behavior-explorer': 'Algorithms & Computer Science',
   'network-waterfall-explorer': 'Algorithms & Computer Science',
-  // 2026-12-18 — recent tools reviewed against the current remote catalogue.
+  'ai-agent-capability-offer': 'AI & Autonomous Agents',
+  'ai-agent-interoperability-profile': 'AI & Autonomous Agents',
+  'ai-agent-collaboration-proposal': 'AI & Autonomous Agents',
+  'ai-agent-consent-receipt': 'AI & Autonomous Agents',
+  'ai-agent-message-envelope': 'AI & Autonomous Agents',
+  'ai-agent-turn-taking-agreement': 'AI & Autonomous Agents',
+  'ai-agent-shared-glossary-map': 'AI & Autonomous Agents',
+  'ai-agent-disagreement-resolution': 'AI & Autonomous Agents',
+  'ai-agent-collaboration-closeout': 'AI & Autonomous Agents',
   'ai-agent-action-preflight': 'AI & Autonomous Agents',
   'ai-agent-activity-receipt': 'AI & Autonomous Agents',
   'ai-agent-delegation-contract': 'AI & Autonomous Agents',
