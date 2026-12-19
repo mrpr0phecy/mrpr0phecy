@@ -1,0 +1,72 @@
+<section id="extension-permission-receipt-root" aria-labelledby="extension-permission-receipt-title">
+<style>
+#extension-permission-receipt-root{color:var(--text,#e6faff);font-family:var(--font-sans,system-ui,sans-serif);line-height:1.55}
+#extension-permission-receipt-root *{box-sizing:border-box}#extension-permission-receipt-root h2{margin:0 0 6px;color:var(--accent,#2dd4ff)}
+#extension-permission-receipt-root .extension-permission-muted{color:var(--text-secondary,rgba(230,250,255,.72));font-size:.88rem}
+#extension-permission-receipt-root .extension-permission-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,210px),1fr));gap:12px}
+#extension-permission-receipt-root label{display:block;font-size:.86rem;font-weight:650}#extension-permission-receipt-root input,#extension-permission-receipt-root select{display:block;width:100%;margin-top:5px;padding:10px;border:1px solid #8a9aa5;border-radius:8px;background:var(--surface,#101c25);color:inherit;font:inherit}
+#extension-permission-receipt-root fieldset{border:1px solid #8a9aa5;border-radius:10px;margin:14px 0;padding:12px;min-width:0}#extension-permission-receipt-root legend{font-weight:700;padding:0 6px}
+#extension-permission-receipt-root .extension-permission-check{display:flex;align-items:flex-start;gap:8px;margin:7px 0;font-weight:500;cursor:pointer}#extension-permission-receipt-root .extension-permission-check input{width:auto;margin:3px 0 0;accent-color:var(--accent,#2dd4ff)}
+#extension-permission-receipt-root button{min-height:44px;padding:9px 14px;border:1px solid var(--accent,#2dd4ff);border-radius:8px;background:rgba(45,212,255,.12);color:var(--accent,#2dd4ff);font:inherit;font-weight:750;cursor:pointer}
+#extension-permission-receipt-root button.secondary{border-color:#8a9aa5;background:rgba(255,255,255,.04);color:inherit}#extension-permission-receipt-root :focus-visible{outline:3px solid #ffd700;outline-offset:2px}
+#extension-permission-receipt-root .extension-permission-actions{display:flex;flex-wrap:wrap;gap:8px;margin:14px 0}#extension-permission-receipt-root pre{white-space:pre-wrap;overflow-wrap:anywhere;padding:14px;border:1px solid #8a9aa5;border-radius:10px;background:var(--surface,#101c25);font:inherit}
+#extension-permission-receipt-root .extension-permission-status{min-height:1.5em;color:var(--accent,#2dd4ff);font-size:.85rem}
+</style>
+<h2 id="extension-permission-receipt-title">🛡️ Extension Permission Receipt — Review Before You Install</h2>
+<p id="extension-permission-receipt-desc" class="small">Turn the permissions shown by your browser into a plain-English review receipt and narrower-access checklist. Enter what you were shown; this cannot inspect your extensions.</p>
+<form id="extension-permission-receipt-form">
+<div class="extension-permission-grid">
+<label for="extension-permission-receipt-name">Extension name<input id="extension-permission-receipt-name" value="Example privacy helper"></label>
+<label for="extension-permission-receipt-developer">Developer<input id="extension-permission-receipt-developer" value="Example Studio"></label>
+<label for="extension-permission-receipt-practices">Data practices shown<select id="extension-permission-receipt-practices"><option value="unknown">Not explained / unknown</option><option value="local">Processes locally only</option><option value="transmits">Collects or transmits data</option></select></label>
+<label for="extension-permission-receipt-source">Developer or store page (optional)<input id="extension-permission-receipt-source" type="url" placeholder="https://developer.example/page"></label>
+</div>
+<fieldset><legend>Permissions shown in the browser prompt</legend>
+<label class="extension-permission-check"><input type="checkbox" id="extension-permission-receipt-activeTab"> activeTab — temporary access after I use the extension</label>
+<label class="extension-permission-check"><input type="checkbox" id="extension-permission-receipt-storage"> storage — save extension data on this device</label>
+<label class="extension-permission-check"><input type="checkbox" id="extension-permission-receipt-tabs"> tabs — read tab titles, URLs and other tab details</label>
+<label class="extension-permission-check"><input type="checkbox" id="extension-permission-receipt-all_urls"> all_urls / broad host access — read or change pages across sites</label>
+<label class="extension-permission-check"><input type="checkbox" id="extension-permission-receipt-cookies"> cookies — read or change browsing cookies</label>
+<label class="extension-permission-check"><input type="checkbox" id="extension-permission-receipt-webRequest"> webRequest — observe or block network requests</label>
+<label class="extension-permission-check"><input type="checkbox" id="extension-permission-receipt-clipboardRead"> clipboardRead — read clipboard contents</label>
+<label class="extension-permission-check"><input type="checkbox" id="extension-permission-receipt-downloads"> downloads — read or change download history and files</label>
+<label class="extension-permission-check"><input type="checkbox" id="extension-permission-receipt-privacy"> privacy — read or change browser privacy settings</label>
+<label class="extension-permission-check"><input type="checkbox" id="extension-permission-receipt-notifications"> notifications — show notifications</label>
+</fieldset>
+<div class="extension-permission-actions"><button type="submit">Create review receipt</button><button type="button" class="secondary" id="extension-permission-receipt-example">Load an example</button><button type="button" class="secondary" id="extension-permission-receipt-copy">Copy receipt</button></div>
+</form>
+<p id="extension-permission-receipt-status" class="extension-permission-status" role="status" aria-live="polite"></p>
+<pre id="extension-permission-receipt-output" aria-label="Permission review receipt"></pre>
+<p class="extension-permission-muted">Permissions can have different names across browsers. Broad access is a review signal, not proof of malicious behavior. Check the developer, store listing, privacy policy and whether each request matches the feature; never enter passwords or browsing data here.</p>
+<script>
+(function(){
+'use strict';
+function init(){
+ const root=document.getElementById('extension-permission-receipt-root');if(!root||root.dataset.ready)return;root.dataset.ready='true';
+ const get=k=>root.querySelector('#extension-permission-receipt-'+k),output=get('output'),status=get('status');
+ const info={activeTab:['Temporary access after you invoke the extension','Prefer activeTab when broad site access is unnecessary.'],storage:['Extension data stored locally','Check what is stored and whether it contains personal data.'],tabs:['Tab titles, URLs and details','Use narrower host or activeTab access where possible.'],all_urls:['Broad access across many or all sites','Ask why all sites are needed; consider optional or site-specific access.'],cookies:['Cookies can contain identity and session information','Avoid this unless a core feature requires it; prefer narrower access.'],webRequest:['Can observe or alter network traffic','Request only the hosts and events the feature needs.'],clipboardRead:['Can read text you copied','Explain why clipboard access is necessary; do not read secrets.'],downloads:['Can see download history and files','Use a narrower file or download interaction where possible.'],privacy:['Can change browser privacy settings','This is high-impact access; verify the feature and developer carefully.'],notifications:['Can display notifications','Check what content and frequency are used.']};
+ function make(){
+  const name=get('name').value.trim(),developer=get('developer').value.trim(),practice=get('practices').value,source=get('source').value.trim();if(source){try{const u=new URL(source);if(u.protocol!=='http:'&&u.protocol!=='https:')throw new Error();}catch(e){status.textContent='Enter a valid http(s) developer or store page, or leave the source blank.';output.textContent='';return;}}const selected=Object.keys(info).filter(k=>get(k).checked),lines=['EXTENSION PERMISSION REVIEW RECEIPT','Extension: '+(name||'NOT NAMED'),'Developer: '+(developer||'NOT NAMED'),'Data practices stated by user: '+get('practices').selectedOptions[0].textContent,'Source entered: '+(source||'not provided'),'','PERMISSIONS SHOWN'];
+  if(!selected.length)lines.push('No permissions selected. Add exactly what the browser displayed.');
+  selected.forEach(k=>lines.push('• '+k+' — '+info[k][0]+'\n  Review: '+info[k][1]));
+  const broad=selected.filter(k=>['all_urls','cookies','webRequest','privacy','tabs'].includes(k));
+  lines.push('','REVIEW DECISION',broad.length?'Pause and ask whether each broad or sensitive request is necessary for the current feature. A permission is not proof of misuse, but broad access deserves a closer look.':'No broad permission selected in this draft. Still verify the developer, privacy policy and data practices.');
+  lines.push('• Does the request match a feature you actually use?','• Is the developer and store listing consistent and recognizable?','• Does the privacy policy explain collection, use and sharing?','• Can you use a narrower permission or optional permission instead?','• Have you reviewed existing extensions and removed ones you no longer trust?');
+  if(practice==='unknown')lines.push('• Data practices are unknown: do not treat “local only” as verified.');
+  if(practice==='transmits')lines.push('• The extension says it collects or transmits data: read the policy before granting access.');
+  lines.push('','This receipt is a manual checklist, not a security scan. It cannot read your installed extensions or verify the developer.');
+  output.textContent=lines.join('\n');status.textContent='Review receipt created for '+selected.length+' permission(s).';
+ }
+ root.querySelector('form').addEventListener('submit',e=>{e.preventDefault();make();});
+ get('example').addEventListener('click',()=>{get('name').value='Example tab helper';get('developer').value='Example Studio';get('practices').value='unknown';get('tabs').checked=true;get('all_urls').checked=true;get('clipboardRead').checked=false;make();});
+ get('copy').addEventListener('click',async()=>{if(!output.textContent){status.textContent='Create the receipt first.';return;}try{await navigator.clipboard.writeText(output.textContent);status.textContent='Receipt copied.';}catch(e){status.textContent='Clipboard unavailable; select the receipt and copy it manually.';}});
+ make();
+}
+if (document.readyState === 'loading') {
+ document.addEventListener('DOMContentLoaded', init, { once: true });
+} else {
+ init();
+}
+})();
+</script>
+</section>

@@ -1,0 +1,62 @@
+<section id="note-context-builder-root" aria-labelledby="note-context-builder-title">
+<style>
+#note-context-builder-root{color:var(--text,#e6faff);font-family:var(--font-sans,system-ui,sans-serif);line-height:1.55}
+#note-context-builder-root *{box-sizing:border-box}#note-context-builder-root h2{margin:0 0 6px;color:var(--accent,#2dd4ff)}
+#note-context-builder-root .note-context-muted{color:var(--text-secondary,rgba(230,250,255,.72));font-size:.88rem}
+#note-context-builder-root .note-context-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr));gap:12px}
+#note-context-builder-root label{display:block;font-size:.86rem;font-weight:650}#note-context-builder-root input,#note-context-builder-root textarea{display:block;width:100%;margin-top:5px;padding:10px;border:1px solid #8a9aa5;border-radius:8px;background:var(--surface,#101c25);color:inherit;font:inherit}
+#note-context-builder-root textarea{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;resize:vertical}#note-context-builder-root button{min-height:44px;padding:9px 14px;border:1px solid var(--accent,#2dd4ff);border-radius:8px;background:rgba(45,212,255,.12);color:var(--accent,#2dd4ff);font:inherit;font-weight:750;cursor:pointer}
+#note-context-builder-root button.secondary{border-color:#8a9aa5;background:rgba(255,255,255,.04);color:inherit}#note-context-builder-root :focus-visible{outline:3px solid #ffd700;outline-offset:2px}
+#note-context-builder-root .note-context-actions{display:flex;flex-wrap:wrap;gap:8px;margin:14px 0}#note-context-builder-root pre{white-space:pre-wrap;overflow-wrap:anywhere;padding:14px;border:1px solid #8a9aa5;border-radius:10px;background:var(--surface,#101c25);font:inherit}
+#note-context-builder-root .note-context-status{min-height:1.5em;color:var(--accent,#2dd4ff);font-size:.85rem}
+</style>
+<h2 id="note-context-builder-title">🧠 Note Context Builder — Reconnect The Notes You Already Have</h2>
+<p id="note-context-builder-desc" class="small">Turn fragmented study notes into a linked review brief with retrieval prompts and context gaps. This is not another flashcard deck.</p>
+<form id="note-context-builder-form">
+<div class="note-context-grid">
+<label for="note-context-builder-subject">Subject<input id="note-context-builder-subject" value="Biology"></label>
+<label for="note-context-builder-source">Source or lecture<input id="note-context-builder-source" value="Week 4 lecture notes"></label>
+</div>
+<label for="note-context-builder-rows" style="margin-top:12px">Notes: Topic | connection or prerequisite | your note — one per line<textarea id="note-context-builder-rows" rows="9" spellcheck="false">Photosynthesis | Sunlight + chlorophyll | Plants convert light energy into chemical energy.
+Respiration | Mitochondria + glucose | Cells release usable energy from glucose.
+Light reactions | Chlorophyll + thylakoid | Light energy is captured in the thylakoid membrane.</textarea></label>
+<div class="note-context-actions"><button type="submit">Build review brief</button><button type="button" class="secondary" id="note-context-builder-copy">Copy brief</button><button type="button" class="secondary" id="note-context-builder-download">Download brief</button></div>
+</form>
+<p id="note-context-builder-status" class="note-context-status" role="status" aria-live="polite"></p>
+<pre id="note-context-builder-output" aria-label="Study review brief"></pre>
+<p class="note-context-muted">Use your own words and check the source. Shared keywords are clues for possible connections, not proof that two ideas are related. Review actively: close the notes and explain each connection aloud.</p>
+<script>
+(function(){
+'use strict';
+function init(){
+ const root=document.getElementById('note-context-builder-root');if(!root||root.dataset.ready)return;root.dataset.ready='true';
+ const get=k=>root.querySelector('#note-context-builder-'+k),output=get('output'),status=get('status');let lastText='';
+ const stop=new Set('about after again against because before between during each from more most other over under than that their there these they this through what when where which while with would your yours'.split(' '));
+ function terms(s){const found={};String(s).toLowerCase().match(/[a-z][a-z0-9-]{3,}/g||[]).forEach(w=>{if(!stop.has(w))found[w]=(found[w]||0)+1;});return found;}
+ function parse(){
+  const rows=get('rows').value.split(/\r?\n/).map(x=>x.trim()).filter(Boolean);if(!rows.length)throw new Error('Add at least one note.');if(rows.length>40)throw new Error('Keep the review brief to 40 notes or fewer.');
+  return rows.map((row,i)=>{const p=row.split('|').map(x=>x.trim());if(p.length!==3)throw new Error('Row '+(i+1)+': use Topic | connection or prerequisite | your note.');if(!p[0]||!p[2])throw new Error('Row '+(i+1)+': topic and note are required.');return {topic:p[0],connection:p[1],note:p[2]};});
+ }
+ function make(){
+  try{
+   const rows=parse(),subject=get('subject').value.trim(),source=get('source').value.trim(),all={};rows.forEach(r=>{const t=terms(r.topic+' '+r.connection+' '+r.note);Object.keys(t).forEach(w=>{all[w]=(all[w]||0)+1;});});
+   const gaps=[];if(!subject)gaps.push('Add a subject so the brief has a home.');if(!source)gaps.push('Add the source or lecture so you can find the original context.');rows.forEach((r,i)=>{if(!r.connection)gaps.push('Row '+(i+1)+' ('+r.topic+'): add what this connects to.');});
+   const lines=['STUDY REVIEW BRIEF',subject+' · '+source,'Notes: '+rows.length,'','REVIEW IN THREE PASSES','1. Read each note and underline the connection, not just the definition.','2. Close the notes and explain the topic in your own words.','3. Answer each prompt without looking, then check the source.','','LINKED NOTES'];
+   rows.forEach((r,i)=>{const own=terms(r.topic+' '+r.connection+' '+r.note),shared=Object.keys(own).filter(w=>all[w]>1).slice(0,4);lines.push((i+1)+'. '+r.topic,'   Connection: '+(r.connection||'MISSING — add a prerequisite or related idea'),'   Your note: '+r.note,'   Retrieve: Explain '+r.topic+' in your own words. What does it connect to'+(r.connection?' '+r.connection:' that you have not written down yet')+'?','   Possible shared terms: '+(shared.length?shared.join(', '):'none detected — try a concept map or ask your tutor'),'');});
+   lines.push('CONTEXT GAPS');lines.push(gaps.length?gaps.join('\n'):'No missing subject, source or connections. Check that the prompts match your course.');
+   lastText=lines.join('\n');output.textContent=lastText;status.textContent='Review brief created for '+rows.length+' note(s).';
+  }catch(e){output.textContent='';lastText='';status.textContent=e.message;}
+ }
+ root.querySelector('form').addEventListener('submit',e=>{e.preventDefault();make();});
+ get('copy').addEventListener('click',async()=>{if(!lastText){status.textContent='Build the review brief first.';return;}try{await navigator.clipboard.writeText(lastText);status.textContent='Brief copied.';}catch(e){status.textContent='Clipboard unavailable; select the brief and copy it manually.';}});
+ get('download').addEventListener('click',()=>{if(!lastText){status.textContent='Build the review brief first.';return;}const blob=new Blob([lastText],{type:'text/plain;charset=utf-8'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='study-review-brief.txt';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);status.textContent='Brief prepared for download.';});
+ make();
+}
+if (document.readyState === 'loading') {
+ document.addEventListener('DOMContentLoaded', init, { once: true });
+} else {
+ init();
+}
+})();
+</script>
+</section>

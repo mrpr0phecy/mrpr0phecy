@@ -1795,6 +1795,18 @@ const importedSalvageMap = {
   'uk-holiday-entitlement-calculator': 'Finance & Money',
   'uk-postcode-formatter': 'Productivity & Lifestyle',
   'user-agent-browser-fingerprint-analyzer': 'Algorithms & Computer Science',
+  // Research-led gap-fill tools added 2026-12-19. Keep these explicit so the
+  // catalogue does not silently file creative/privacy tools as generic lifestyle cards.
+  'hook-lab': 'Writing & Language',
+  'retention-timeline': 'Algorithms & Computer Science',
+  'loop-worthy-ending': 'Productivity & Lifestyle',
+  'caption-readability': 'Writing & Language',
+  'one-idea-content-map': 'Writing & Language',
+  'admin-handoff-pack': 'Productivity & Lifestyle',
+  'meeting-decision-log': 'Productivity & Lifestyle',
+  'note-context-builder': 'Productivity & Lifestyle',
+  'extension-permission-receipt': 'Algorithms & Computer Science',
+  'shared-file-privacy-check': 'Algorithms & Computer Science',
   'vat-gst-sales-tax-calculator': 'Finance & Money',
   'vcard-contact-generator': 'Algorithms & Computer Science',
   'venn-diagram-visualiser': 'Mathematics',
@@ -1935,12 +1947,14 @@ const manifest = files.map(file => {
 // cards/cards.json still matches (drift gate for verify.sh). No writes.
 const CHECK = process.argv.includes('--check');
 const serialized = JSON.stringify(manifest, null, 2);
-// Group the compact tier by category and slug. The toolbox looks entries up by
-// slug, so this order has no UI effect; repeated category strings compress
-// better than the title-ordered full manifest. Keep every title and category.
+// Group the compact tier by category and slug. The toolbox and tool.html look
+// entries up by slug, so this order has no UI effect; cards.json and
+// tools-index.json remain the canonical display order. Category-name length
+// ordering gives the gzip compressor more consistent adjacent runs without
+// changing any title, category, slug, or public {t,c,n} field.
 const liteManifest = manifest
   .map(m => ({ t: m.title, c: m.category, n: m.name }))
-  .sort((a, b) => a.c.localeCompare(b.c) || a.n.localeCompare(b.n));
+  .sort((a, b) => b.c.length - a.c.length || a.c.localeCompare(b.c) || a.n.localeCompare(b.n));
 const liteSerialized = JSON.stringify(liteManifest);
 
 if (CHECK) {
