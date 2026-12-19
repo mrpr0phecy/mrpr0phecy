@@ -8,7 +8,7 @@ stay stable. Everything else is reference (§6).
 Static GitHub Pages — no runtime deps, no deploy build; `main` is live.
 Two products share the domain and must stay separate (§3 hard line 6).
 
-### Product A — the catalogue (1,812 tools)
+### Product A — the catalogue (1,764 tools)
 
 `cards/<slug>.html` fragments — the single implementation of each tool,
 inlined verbatim into its own full page at `tool/<slug>.html` (the browse
@@ -133,10 +133,7 @@ if your change touches one of these lines.
    (`ARCHITECTURE.md` §9) without owner approval.
 4. `innerHTML` never sees untrusted input — use `textContent` or DOM APIs.
 5. No secrets, credentials or auth output; rotate anything that reached history.
-6. Music and catalogue stay separate, never cross-promoted. Narrow exception
-   (2026-12-19): catalogue instrument cards may synthesize sound only after an
-   explicit Play/note/pad action, with no autoplay and no artist/channel or
-   Product B links; Stop must silence the card and show its off state.
+6. Music and catalogue stay separate, never cross-promoted.
 7. Never hand-edit a generated file; fix the source and regenerate (§4).
 8. Speed is a product requirement, not a polish item: the home page must feel
    instant on a throttled phone, so nothing large may join the first screen and
