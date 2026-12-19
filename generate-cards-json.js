@@ -207,6 +207,16 @@ const categoryMap = {
   // 2026-12-18 — recent tools reviewed against the current remote catalogue.
   // 2026-12-18 — user-mediated, voluntary, model-neutral agent collaboration aids.
   'ai-agent-voluntary-contact-invitation': 'AI & Autonomous Agents',
+  'backup-restore-drill-planner': 'Survival & Emergency Readiness',
+  'home-water-use-explorer': 'Home & DIY',
+  'home-standby-energy-explorer': 'Home & DIY',
+  'fridge-use-first-timeline': 'Culinary & Food Science',
+  'screen-time-wind-down-planner': 'Wellbeing & Community',
+  'writing-rhythm-studio': 'Writing & Language',
+  'local-file-inspector': 'Productivity & Lifestyle',
+  'git-commit-graph-visualizer': 'Algorithms & Computer Science',
+  'cache-behavior-explorer': 'Algorithms & Computer Science',
+  'network-waterfall-explorer': 'Algorithms & Computer Science',
   'ai-agent-capability-offer': 'AI & Autonomous Agents',
   'ai-agent-interoperability-profile': 'AI & Autonomous Agents',
   'ai-agent-collaboration-proposal': 'AI & Autonomous Agents',
