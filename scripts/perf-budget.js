@@ -107,13 +107,15 @@ const FILE_BUDGETS = {
     'fonts/inter-latin.woff2': 50 * 1024,
     // The catalogue is the biggest transfer on the site. +15.5 KB on 2026-12-18
     // for 130 practitioner, writer, animal-care, field, and freight tools. It
-    // remains lazy-loaded outside first paint/first screen; the 235.5 KB ceiling
-    // does not change either critical-path budget.
-    'tools-index.json': 235.5 * 1024,
-    // +4 KB on 2026-12-18 for the same 130 additions. This lite catalogue is
-    // lazy-loaded outside first paint and first-screen budgets; no critical-path
-    // ceiling is changed.
-    'cards/cards-lite.json': 44 * 1024,
+    // remains lazy-loaded outside first paint/first screen.
+    // +2 KB on 2026-12-19 for ten local-only privacy, open-format, and
+    // digital-independence tools; +2.5 KB more for twenty visual/3D tools.
+    // This does not change either critical-path budget.
+    'tools-index.json': 240 * 1024,
+    // +0.5 KB on 2026-12-19 for the same twenty visual/3D additions. This lite
+    // catalogue is lazy-loaded outside first paint and first-screen budgets;
+    // no critical-path ceiling is changed.
+    'cards/cards-lite.json': 44.5 * 1024,
 };
 
 // ---------------------------------------------------------------------------

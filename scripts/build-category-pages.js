@@ -59,7 +59,7 @@ const CAT_BLURBS = {
   'Finance & Money': 'Mortgage payment calculators, compound interest visualizers, loan payoff schedules, salary tax estimates, and investment growth projectors tested against current standards.',
   'Science & Engineering': 'Unit converters, beam stress calculators, fluid dynamics simulators, thermodynamics solvers, and chemistry dilution tools that show their step-by-step working.',
   'Mathematics': 'Calculus solvers, linear algebra tools, probability trees, statistics engines, geometry calculators, and graphing tools that explain every step clearly.',
-  'Music & Audio': 'Instrument tuners, metronomes, BPM counters, chord progression builders, scale trainers, frequency generators, and audio engineering calculators.',
+  'Music & Audio': 'Instrument tuners, metronomes, BPM counters, chord progression builders, scale trainers, user-initiated instrument studios, frequency generators, and audio engineering calculators.',
   'Health & Fitness': 'BMI calculators, body fat estimation, BMR & TDEE calculators, one-rep max trackers, and workout pace planners: screening and planning utilities, not diagnosis.',
   'Sports': 'Scorekeepers, bracket generators, fantasy sports calculators, referee criteria guides, decathlon point tallies, and sports analytics tools.',
   'Writing & Language': 'Word counters, character limit checkers, readability score analyzers, grammar trainers, pinyin converters, and distraction-free writing environments.',

@@ -210,17 +210,23 @@ function build() {
     // &embed=1, jobs) that carry values a static page cannot answer.
     const url = `tool/${slug}.html`;
 
+    // Put repeated search metadata first in the serialized object. This is a
+    // lossless gzip optimization: every public field and the tool order stay
+    // unchanged, while category/tag repetition compresses more efficiently.
     return {
+      tags: tags,
+      categoryName: catName,
+      category: catSlug,
       slug: slug,
       title: c.title || slug,
       description: (c.description || 'Free browser tool.').replace(/\s+/g, ' ').trim(),
-      category: catSlug,
-      categoryName: catName,
-      tags: tags,
-      popularity: popularity,
       featured: featured,
-      updated: '2026-09-19',
-      url: url
+      // Keep the catalogue's legacy date for older tools, but publish the
+      // explicit date on newly added cards so machine-readable specs do not
+      // claim that a new tool was updated months ago.
+      updated: c.added || '2026-09-19',
+      url: url,
+      popularity: popularity
     };
   });
 

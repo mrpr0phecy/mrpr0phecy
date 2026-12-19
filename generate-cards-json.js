@@ -182,6 +182,69 @@ const aquariumList = [
 // Explicit slug → category map for tools added after 2026-09-05.
 // Checked before every substring list so nothing can steal these.
 const categoryMap = {
+  // 2026-12-19 — game design, map design, and game production tools.
+  'game-encounter-planner': 'Virtual Worlds & Gaming',
+  'weighted-loot-table': 'Virtual Worlds & Gaming',
+  'procedural-tilemap-generator': 'Virtual Worlds & Gaming',
+  'dungeon-graph-planner': 'Virtual Worlds & Gaming',
+  'quest-branch-planner': 'Virtual Worlds & Gaming',
+  'combat-math-calculator': 'Virtual Worlds & Gaming',
+  'map-travel-cost-calculator': 'Virtual Worlds & Gaming',
+  'game-asset-manifest': 'Virtual Worlds & Gaming',
+  'xp-curve-designer': 'Virtual Worlds & Gaming',
+  'game-economy-lab': 'Virtual Worlds & Gaming',
+  'crafting-recipe-planner': 'Virtual Worlds & Gaming',
+  'inventory-encumbrance-calculator': 'Virtual Worlds & Gaming',
+  'hex-grid-range-planner': 'Virtual Worlds & Gaming',
+  'isometric-tile-coordinate-studio': 'Virtual Worlds & Gaming',
+  'particle-effects-lab': 'Virtual Worlds & Gaming',
+  'retro-game-sfx-synthesizer': 'Virtual Worlds & Gaming',
+  'sprite-atlas-packer': 'Virtual Worlds & Gaming',
+  'day-night-map-lighting': 'Virtual Worlds & Gaming',
+  // 2026-12-19 — ten user-initiated musical instrument studios. These are
+  // catalogue utilities, not links to or promotion of Product B.
+  'piano-keys-studio': 'Music & Audio',
+  'acoustic-guitar-studio': 'Music & Audio',
+  'drum-machine-studio': 'Music & Audio',
+  'synth-pad-studio': 'Music & Audio',
+  'bass-guitar-studio': 'Music & Audio',
+  'flute-studio': 'Music & Audio',
+  'trumpet-studio': 'Music & Audio',
+  'vibraphone-studio': 'Music & Audio',
+  'music-box-studio': 'Music & Audio',
+  'theremin-studio': 'Music & Audio',
+  // 2026-12-19 — local-only privacy, open-format, and digital-independence tools.
+  'offline-totp-authenticator': 'Algorithms & Computer Science',
+  'open-source-alternatives-finder': 'Productivity & Lifestyle',
+  'digital-independence-migration-planner': 'Productivity & Lifestyle',
+  'ics-calendar-exporter': 'Productivity & Lifestyle',
+  'local-backup-manifest-generator': 'Algorithms & Computer Science',
+  'text-hex-encoding-converter': 'Algorithms & Computer Science',
+  'open-source-license-notice-generator': 'Legal & Professional',
+  'accessible-document-checklist': 'Productivity & Lifestyle',
+  'open-format-file-auditor': 'Algorithms & Computer Science',
+  'open-source-readme-generator': 'Writing & Language',
+  // 2026-12-19 — ten visual higher-dimension explorers and ten parametric 3D studios.
+  'four-dimensional-slice-lab': 'Interactive Art & Living Worlds',
+  'five-dimensional-cube-studio': 'Interactive Art & Living Worlds',
+  'six-dimensional-cube-studio': 'Interactive Art & Living Worlds',
+  'twenty-four-cell-orbit': 'Interactive Art & Living Worlds',
+  'four-dimensional-harmonic-field': 'Interactive Art & Living Worlds',
+  'tesseract-unfolding-studio': 'Interactive Art & Living Worlds',
+  'rgba-extra-dimensional-atlas': 'Interactive Art & Living Worlds',
+  'spacetime-light-cone-lab': 'Interactive Art & Living Worlds',
+  'hyperspace-kaleidoscope': 'Interactive Art & Living Worlds',
+  'extra-dimensional-garden': 'Interactive Art & Living Worlds',
+  'parametric-torus-knot-studio': 'Interactive Art & Living Worlds',
+  'mobius-ribbon-studio': 'Interactive Art & Living Worlds',
+  'helix-tower-studio': 'Interactive Art & Living Worlds',
+  'geodesic-icosphere-studio': 'Interactive Art & Living Worlds',
+  'rose-curve-sculptor': 'Interactive Art & Living Worlds',
+  'ribbed-torus-studio': 'Interactive Art & Living Worlds',
+  'triple-braid-torus-studio': 'Interactive Art & Living Worlds',
+  'faceted-crystal-studio': 'Interactive Art & Living Worlds',
+  'spiral-staircase-studio': 'Interactive Art & Living Worlds',
+  'twisted-hyperboloid-studio': 'Interactive Art & Living Worlds',
   // 2026-12-18 — focused anime workflow and non-clinical botanical recordkeeping tools.
   'anime-watch-time-budget-planner': 'Anime & Otaku Culture',
   'anime-manga-collection-progress-ledger': 'Anime & Otaku Culture',
@@ -1699,6 +1762,9 @@ const manifest = files.map(file => {
   const base = file.replace(/\.html$/, '');
   const filePath = path.join(cardsDir, file);
   const html = fs.readFileSync(filePath, 'utf8');
+  // Optional, explicit publication date used by the homepage's Latest tools
+  // block. Older cards deliberately have no date rather than an invented one.
+  const addedMatch = html.match(/<!--\s*added:\s*(\d{4}-\d{2}-\d{2})\s*-->/i);
 
   // Extract title from first <h2>
   const h2Match = html.match(/<h2[^>]*>([\s\S]*?)<\/h2>/i);
@@ -1728,7 +1794,7 @@ const manifest = files.map(file => {
     description = `Instant, free online ${title.replace(/^[^\w\s]+/, '').trim()} tool. No signup required.`;
   }
 
-  return {
+  const entry = {
     id,
     name: base,
     title,
@@ -1737,13 +1803,20 @@ const manifest = files.map(file => {
     file: file,
     path: `cards/${file}`
   };
+  if (addedMatch) entry.added = addedMatch[1];
+  return entry;
 });
 
 // --check: rebuild the manifest from the card files and verify the checked-in
 // cards/cards.json still matches (drift gate for verify.sh). No writes.
 const CHECK = process.argv.includes('--check');
 const serialized = JSON.stringify(manifest, null, 2);
-const liteManifest = manifest.map(m => ({ n: m.name, t: m.title, c: m.category }));
+// Group the compact tier by category and slug. The toolbox looks entries up by
+// slug, so this order has no UI effect; repeated category strings compress
+// better than the title-ordered full manifest. Keep every title and category.
+const liteManifest = manifest
+  .map(m => ({ t: m.title, c: m.category, n: m.name }))
+  .sort((a, b) => a.c.localeCompare(b.c) || a.n.localeCompare(b.n));
 const liteSerialized = JSON.stringify(liteManifest);
 
 if (CHECK) {

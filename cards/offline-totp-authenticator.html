@@ -1,0 +1,92 @@
+<!-- added: 2026-12-19 -->
+<section id="offline-totp-authenticator-root" aria-labelledby="offline-totp-authenticator-title">
+<style>
+#offline-totp-authenticator-root{color:var(--text,#e6faff);font-family:var(--font-sans,system-ui,sans-serif);line-height:1.55}
+#offline-totp-authenticator-root *{box-sizing:border-box}
+#offline-totp-authenticator-root h2{color:var(--accent,#ffd700);margin-top:0}
+#offline-totp-authenticator-root .offline-totp-authenticator-muted{color:var(--text-secondary,rgba(230,250,255,.72));font-size:.88rem}
+#offline-totp-authenticator-root label{display:block;font-size:.86rem;font-weight:650;margin:10px 0 5px}
+#offline-totp-authenticator-root input,#offline-totp-authenticator-root select{width:100%;padding:10px;border:1px solid rgba(148,180,199,.4);border-radius:8px;background:var(--surface,#0b1219);color:inherit;font:inherit}
+#offline-totp-authenticator-root button{min-height:42px;padding:9px 14px;border:1px solid rgba(255,215,0,.45);border-radius:8px;background:rgba(255,215,0,.12);color:var(--accent,#ffd700);font:inherit;font-weight:700;cursor:pointer;margin:5px 6px 5px 0}
+#offline-totp-authenticator-root button.secondary{border-color:rgba(148,180,199,.35);background:rgba(255,255,255,.04);color:inherit}
+#offline-totp-authenticator-root button:focus-visible,#offline-totp-authenticator-root input:focus-visible,#offline-totp-authenticator-root select:focus-visible{outline:3px solid var(--accent,#ffd700);outline-offset:2px}
+#offline-totp-authenticator-root .offline-totp-authenticator-status{min-height:1.5em;color:var(--text-secondary,rgba(230,250,255,.72));font-size:.84rem}
+#offline-totp-authenticator-root .offline-totp-authenticator-code{display:block;padding:14px;border:1px solid rgba(255,215,0,.35);border-radius:8px;background:rgba(255,215,0,.06);font:700 2rem ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;letter-spacing:.18em;color:var(--accent,#ffd700)}
+</style>
+<h2 id="offline-totp-authenticator-title">🔐 Offline TOTP Authenticator</h2>
+<p id="offline-totp-authenticator-desc" class="offline-totp-authenticator-muted">Generate time-based one-time codes locally from a Base32 secret. No uploads or storage.</p>
+<label for="offline-totp-authenticator-secret">Base32 secret</label>
+<input id="offline-totp-authenticator-secret" type="password" autocomplete="off" spellcheck="false" aria-describedby="offline-totp-authenticator-secret-help">
+<p id="offline-totp-authenticator-secret-help" class="offline-totp-authenticator-muted">Use the secret from your authenticator app. It is sensitive; only use it on a site you trust.</p>
+<label for="offline-totp-authenticator-step">Time step</label>
+<select id="offline-totp-authenticator-step"><option value="30">30 seconds</option><option value="60">60 seconds</option></select>
+<div><button id="offline-totp-authenticator-generate" type="button">Generate code</button><button id="offline-totp-authenticator-copy" class="secondary" type="button">Copy code</button></div>
+<p id="offline-totp-authenticator-status" class="offline-totp-authenticator-status" role="status" aria-live="polite">Enter a Base32 secret to begin.</p>
+<label for="offline-totp-authenticator-code">Current code</label>
+<output id="offline-totp-authenticator-code" class="offline-totp-authenticator-code" aria-live="polite">—</output>
+<p class="offline-totp-authenticator-muted">TOTP uses the current device clock. Keep your recovery codes somewhere safe and never reuse a secret across unrelated services.</p>
+<script>
+(function () {
+  'use strict';
+  function init() {
+    var root = document.getElementById('offline-totp-authenticator-root');
+    if (!root || root.dataset.ready) return;
+    root.dataset.ready = '1';
+    var $ = function (id) { return root.querySelector('#offline-totp-authenticator-' + id); };
+    var status = $('status'), codeOutput = $('code');
+    function live() { return document.getElementById('offline-totp-authenticator-root') === root; }
+    function say(message) { if (live()) status.textContent = message; }
+    function decodeBase32(value) {
+      var clean = value.toUpperCase().replace(/[\s=]/g, '');
+      if (!clean || !/^[A-Z2-7]+$/.test(clean)) throw new Error('Use a valid Base32 secret containing A–Z and 2–7.');
+      var alphabet = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ234567', buffer = 0, bits = 0, bytes = [];
+      for (var i = 0; i < clean.length; i++) {
+        buffer = (buffer << 5) | alphabet.indexOf(clean.charAt(i));
+        bits += 5;
+        if (bits >= 8) {
+          bits -= 8;
+          bytes.push((buffer >> bits) & 255);
+          buffer &= (1 << bits) - 1;
+        }
+      }
+      return new Uint8Array(bytes);
+    }
+    function hex(bytes) { return Array.from(bytes).map(function (b) { return b.toString(16).padStart(2, '0'); }).join(''); }
+    $('generate').addEventListener('click', async function () {
+      var secret = $('secret').value.trim();
+      if (!secret) { say('Enter a Base32 secret first.'); return; }
+      if (!window.crypto || !window.crypto.subtle) { say('Web Crypto is unavailable in this browser context. Try the HTTPS site in a current browser.'); return; }
+      say('Calculating locally…');
+      try {
+        var key = await window.crypto.subtle.importKey('raw', decodeBase32(secret), { name: 'HMAC', hash: 'SHA-1' }, false, ['sign']);
+        var step = Number($('step').value) || 30;
+        var counter = Math.floor(Date.now() / 1000 / step);
+        var counterBytes = new ArrayBuffer(8), view = new DataView(counterBytes);
+        view.setUint32(0, Math.floor(counter / 4294967296));
+        view.setUint32(4, counter >>> 0);
+        var signature = new Uint8Array(await window.crypto.subtle.sign('HMAC', key, counterBytes));
+        var offset = signature[signature.length - 1] & 15;
+        var binary = ((signature[offset] & 127) << 24) | (signature[offset + 1] << 16) | (signature[offset + 2] << 8) | signature[offset + 3];
+        var code = String(binary % 1000000).padStart(6, '0');
+        if (!live()) return;
+        codeOutput.textContent = code;
+        say('Code generated locally. It changes with the time step.');
+      } catch (error) {
+        if (live()) { codeOutput.textContent = '—'; say(error.message || 'The secret could not be decoded.'); }
+      }
+    });
+    $('copy').addEventListener('click', function () {
+      var code = codeOutput.textContent.trim();
+      if (!code || code === '—') { say('Generate a code first.'); return; }
+      if (!navigator.clipboard || !navigator.clipboard.writeText) { say('Clipboard access is unavailable; select the code manually.'); return; }
+      navigator.clipboard.writeText(code).then(function () { say('Code copied.'); }, function () { say('Clipboard access was blocked; select the code manually.'); });
+    });
+  }
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', init, { once: true });
+  } else {
+    init();
+  }
+})();
+</script>
+</section>
