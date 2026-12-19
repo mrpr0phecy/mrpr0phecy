@@ -109,7 +109,9 @@ const FILE_BUDGETS = {
     // for 130 practitioner, writer, animal-care, field, and freight tools. It
     // remains lazy-loaded outside first paint/first screen; the 235.5 KB ceiling
     // does not change either critical-path budget.
-    'tools-index.json': 235.5 * 1024,
+    // +2 KB on 2026-12-19 for 7 self-reliance, privacy and builder tools
+    // (growing food, home supplies, data erasure, LSL rotations). Still lazy.
+    'tools-index.json': 237.5 * 1024,
     // +4 KB on 2026-12-18 for the same 130 additions. This lite catalogue is
     // lazy-loaded outside first paint and first-screen budgets; no critical-path
     // ceiling is changed.
