@@ -1,0 +1,99 @@
+<!-- added: 2026-12-19 -->
+<section id="game-asset-manifest-root" aria-labelledby="game-asset-manifest-title">
+<style>
+#game-asset-manifest-root{color:var(--text,#e6faff);font-family:var(--font-sans,system-ui,sans-serif);line-height:1.55}
+#game-asset-manifest-root *{box-sizing:border-box}
+#game-asset-manifest-root h2{color:var(--accent,#ffd700);margin-top:0}
+#game-asset-manifest-root .game-asset-manifest-muted{color:var(--text-secondary,rgba(230,250,255,.72));font-size:.88rem}
+#game-asset-manifest-root .game-asset-manifest-project{margin:12px 0}
+#game-asset-manifest-root label{display:block;font-size:.82rem;font-weight:650;margin-bottom:4px}
+#game-asset-manifest-root input,#game-asset-manifest-root select,#game-asset-manifest-root textarea{width:100%;padding:9px;border:1px solid rgba(148,180,199,.4);border-radius:8px;background:var(--surface,#0b1219);color:inherit;font:inherit}
+#game-asset-manifest-root textarea{min-height:220px;resize:vertical;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:.76rem}
+#game-asset-manifest-root button{min-height:42px;padding:9px 14px;border:1px solid rgba(255,215,0,.45);border-radius:8px;background:rgba(255,215,0,.12);color:var(--accent,#ffd700);font:inherit;font-weight:700;cursor:pointer;margin:5px 6px 5px 0}
+#game-asset-manifest-root button.secondary{border-color:rgba(148,180,199,.35);background:rgba(255,255,255,.04);color:inherit}
+#game-asset-manifest-root button.danger{border-color:rgba(255,123,114,.35);background:rgba(255,123,114,.08);color:#ff9b94}
+#game-asset-manifest-root button:focus-visible,#game-asset-manifest-root input:focus-visible,#game-asset-manifest-root select:focus-visible,#game-asset-manifest-root textarea:focus-visible{outline:3px solid var(--accent,#ffd700);outline-offset:2px}
+#game-asset-manifest-root .game-asset-manifest-row{display:grid;grid-template-columns:repeat(auto-fit,minmax(125px,1fr));gap:8px;padding:12px 0;border-bottom:1px solid rgba(148,180,199,.18)}
+#game-asset-manifest-root .game-asset-manifest-row .game-asset-manifest-remove{grid-column:1/-1;justify-self:start;margin-bottom:0}
+#game-asset-manifest-root .game-asset-manifest-status{min-height:1.5em;color:var(--text-secondary,rgba(230,250,255,.72));font-size:.84rem}
+</style>
+<h2 id="game-asset-manifest-title">🗂️ Game Asset Manifest Builder</h2>
+<p id="game-asset-manifest-desc" class="game-asset-manifest-muted">Keep track of game assets, formats, sizes, and licences, then export a JSON manifest for your project or handoff.</p>
+<div class="game-asset-manifest-project"><label for="game-asset-manifest-project">Project name</label><input id="game-asset-manifest-project" type="text" value="My Game"></div>
+<div id="game-asset-manifest-rows"></div>
+<div><button id="game-asset-manifest-add" class="secondary" type="button">Add asset</button><button id="game-asset-manifest-build" type="button">Build manifest</button><button id="game-asset-manifest-download" class="secondary" type="button">Download JSON</button></div>
+<p id="game-asset-manifest-status" class="game-asset-manifest-status" role="status" aria-live="polite">Add assets to begin.</p>
+<label for="game-asset-manifest-output">Manifest preview</label>
+<textarea id="game-asset-manifest-output" readonly placeholder="Build the manifest to preview its JSON."></textarea>
+<script>
+(function () {
+  'use strict';
+  function init() {
+    var root = document.getElementById('game-asset-manifest-root');
+    if (!root || root.dataset.ready) return;
+    root.dataset.ready = '1';
+    var $ = function (id) { return root.querySelector('#game-asset-manifest-' + id); };
+    var rows = $('rows'), nextId = 1, manifestText = '';
+    function say(message) { $('status').textContent = message; }
+    function changed() { manifestText = ''; say('Inputs changed. Build the manifest again before downloading.'); }
+    function field(row, id, key, label, kind, value, options) {
+      var wrap = document.createElement('div'), labelElement = document.createElement('label'), control;
+      var inputId = 'game-asset-manifest-asset-' + id + '-' + key;
+      labelElement.htmlFor = inputId; labelElement.textContent = label; wrap.appendChild(labelElement);
+      if (kind === 'select') {
+        control = document.createElement('select');
+        options.forEach(function (option) { var element = document.createElement('option'); element.value = option[0]; element.textContent = option[1]; control.appendChild(element); });
+        control.value = value;
+      } else {
+        control = document.createElement('input'); control.type = kind; control.value = value;
+        if (kind === 'number') { control.min = '0'; control.max = '100000000'; control.step = '1'; }
+      }
+      control.id = inputId; control.setAttribute('data-field', key); wrap.appendChild(control); row.appendChild(wrap);
+    }
+    function addRow(values) {
+      var id = nextId++, row = document.createElement('div'); row.className = 'game-asset-manifest-row'; row.setAttribute('data-asset-row', '');
+      values = values || {};
+      field(row, id, 'name', 'Asset name', 'text', values.name || '');
+      field(row, id, 'type', 'Type', 'select', values.type || 'sprite', [['sprite', 'Sprite'], ['audio', 'Audio'], ['model', '3D model'], ['data', 'Data'], ['other', 'Other']]);
+      field(row, id, 'format', 'Format', 'text', values.format || 'png');
+      field(row, id, 'size', 'Size (KB)', 'number', values.size || '128');
+      field(row, id, 'license', 'Licence', 'select', values.license || 'original', [['original', 'Original / owned'], ['cc0', 'CC0'], ['cc-by', 'CC BY'], ['other', 'Other licence']]);
+      var remove = document.createElement('button'); remove.type = 'button'; remove.className = 'danger game-asset-manifest-remove'; remove.textContent = 'Remove asset';
+      remove.addEventListener('click', function () { row.remove(); changed(); }); row.appendChild(remove); rows.appendChild(row);
+    }
+    function build() {
+      var assets = Array.prototype.slice.call(rows.querySelectorAll('[data-asset-row]')).map(function (row) {
+        var size = Number(row.querySelector('[data-field=size]').value);
+        return { name: row.querySelector('[data-field=name]').value.trim(), type: row.querySelector('[data-field=type]').value, format: row.querySelector('[data-field=format]').value.trim(), sizeKB: isFinite(size) && size >= 0 ? size : 0, license: row.querySelector('[data-field=license]').value };
+      });
+      if (!assets.length) { say('Add at least one asset first.'); return false; }
+      var missing = assets.filter(function (asset) { return !asset.name || !asset.format; }).length;
+      var total = assets.reduce(function (sum, asset) { return sum + asset.sizeKB; }, 0);
+      manifestText = JSON.stringify({ format: 'game-asset-manifest-v1', project: $('project').value.trim() || 'Untitled game', totalSizeKB: total, assets: assets }, null, 2);
+      $('output').value = manifestText;
+      say(assets.length + ' assets · ' + total.toLocaleString() + ' KB total' + (missing ? ' · ' + missing + ' row(s) need a name or format' : '') + '.');
+      return true;
+    }
+    $('add').addEventListener('click', function () { addRow(); changed(); });
+    $('build').addEventListener('click', build);
+    $('download').addEventListener('click', function () {
+      if (!manifestText) { say('Build the manifest before downloading.'); return; }
+      if (!window.URL || !URL.createObjectURL) { say('Downloads are unavailable in this browser context.'); return; }
+      var blob = new Blob([manifestText], { type: 'application/json;charset=utf-8' }), url = URL.createObjectURL(blob), a = document.createElement('a');
+      a.href = url; a.download = 'game-asset-manifest.json'; root.appendChild(a); a.click(); a.remove();
+      setTimeout(function () { URL.revokeObjectURL(url); }, 0);
+      say('Asset manifest downloaded locally.');
+    });
+    rows.addEventListener('input', changed); rows.addEventListener('change', changed); $('project').addEventListener('input', changed);
+    addRow({ name: 'hero-sprite', type: 'sprite', format: 'png', size: '128', license: 'original' });
+    addRow({ name: 'level-theme', type: 'audio', format: 'ogg', size: '2048', license: 'original' });
+    build();
+  }
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', init, { once: true });
+  } else {
+    init();
+  }
+})();
+</script>
+</section>

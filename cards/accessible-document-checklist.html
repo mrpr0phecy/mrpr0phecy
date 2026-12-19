@@ -1,0 +1,84 @@
+<!-- added: 2026-12-19 -->
+<section id="accessible-document-checklist-root" aria-labelledby="accessible-document-checklist-title">
+<style>
+#accessible-document-checklist-root{color:var(--text,#e6faff);font-family:var(--font-sans,system-ui,sans-serif);line-height:1.55}
+#accessible-document-checklist-root *{box-sizing:border-box}
+#accessible-document-checklist-root h2{color:var(--accent,#ffd700);margin-top:0}
+#accessible-document-checklist-root .accessible-document-checklist-muted{color:var(--text-secondary,rgba(230,250,255,.72));font-size:.88rem}
+#accessible-document-checklist-root label{display:block;font-size:.86rem;font-weight:650;margin:10px 0 5px}
+#accessible-document-checklist-root input[type=text],#accessible-document-checklist-root textarea{width:100%;padding:10px;border:1px solid rgba(148,180,199,.4);border-radius:8px;background:var(--surface,#0b1219);color:inherit;font:inherit}
+#accessible-document-checklist-root textarea{resize:vertical;min-height:280px;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:.82rem}
+#accessible-document-checklist-root button{min-height:42px;padding:9px 14px;border:1px solid rgba(255,215,0,.45);border-radius:8px;background:rgba(255,215,0,.12);color:var(--accent,#ffd700);font:inherit;font-weight:700;cursor:pointer;margin:5px 6px 5px 0}
+#accessible-document-checklist-root button.secondary{border-color:rgba(148,180,199,.35);background:rgba(255,255,255,.04);color:inherit}
+#accessible-document-checklist-root button:focus-visible,#accessible-document-checklist-root input:focus-visible,#accessible-document-checklist-root textarea:focus-visible{outline:3px solid var(--accent,#ffd700);outline-offset:2px}
+#accessible-document-checklist-root fieldset{border:1px solid rgba(148,180,199,.25);border-radius:9px;padding:10px 12px;margin:12px 0}
+#accessible-document-checklist-root legend{padding:0 5px;color:var(--text-secondary,rgba(230,250,255,.72));font-size:.84rem}
+#accessible-document-checklist-root .accessible-document-checklist-check{display:flex;align-items:flex-start;gap:8px;font-size:.85rem;font-weight:400;margin:9px 0;min-height:32px}
+#accessible-document-checklist-root .accessible-document-checklist-check input{width:auto;flex:none;margin-top:4px;accent-color:var(--accent,#ffd700)}
+#accessible-document-checklist-root .accessible-document-checklist-status{min-height:1.5em;color:var(--text-secondary,rgba(230,250,255,.72));font-size:.84rem}
+</style>
+<h2 id="accessible-document-checklist-title">♿ Accessible Document Checklist</h2>
+<p id="accessible-document-checklist-desc" class="accessible-document-checklist-muted">Create a review note for common document accessibility checks.</p>
+<label for="accessible-document-checklist-document">Document name (optional)</label>
+<input id="accessible-document-checklist-document" type="text" placeholder="Community newsletter">
+<fieldset><legend>Checks to review</legend>
+  <label class="accessible-document-checklist-check" for="accessible-document-checklist-headings"><input id="accessible-document-checklist-headings" type="checkbox"> Use meaningful headings in a logical order</label>
+  <label class="accessible-document-checklist-check" for="accessible-document-checklist-alt"><input id="accessible-document-checklist-alt" type="checkbox"> Add useful alternative text to informative images</label>
+  <label class="accessible-document-checklist-check" for="accessible-document-checklist-links"><input id="accessible-document-checklist-links" type="checkbox"> Make link text describe its destination</label>
+  <label class="accessible-document-checklist-check" for="accessible-document-checklist-contrast"><input id="accessible-document-checklist-contrast" type="checkbox"> Check text and background contrast</label>
+  <label class="accessible-document-checklist-check" for="accessible-document-checklist-keyboard"><input id="accessible-document-checklist-keyboard" type="checkbox"> Test that everything works by keyboard</label>
+  <label class="accessible-document-checklist-check" for="accessible-document-checklist-tables"><input id="accessible-document-checklist-tables" type="checkbox"> Identify table headers and reading order</label>
+  <label class="accessible-document-checklist-check" for="accessible-document-checklist-language"><input id="accessible-document-checklist-language" type="checkbox"> Set the document language</label>
+  <label class="accessible-document-checklist-check" for="accessible-document-checklist-captions"><input id="accessible-document-checklist-captions" type="checkbox"> Provide captions or transcripts for media</label>
+</fieldset>
+<div><button id="accessible-document-checklist-create" type="button">Create review</button><button id="accessible-document-checklist-download" class="secondary" type="button">Download review</button></div>
+<p id="accessible-document-checklist-status" class="accessible-document-checklist-status" role="status" aria-live="polite">Mark the checks you have completed.</p>
+<label for="accessible-document-checklist-output">Review note</label>
+<textarea id="accessible-document-checklist-output" readonly placeholder="Your accessibility review will appear here."></textarea>
+<p class="accessible-document-checklist-muted">A checklist cannot certify accessibility. Test the final document with assistive technology and ask disabled users to review it where possible.</p>
+<script>
+(function () {
+  'use strict';
+  function init() {
+    var root = document.getElementById('accessible-document-checklist-root');
+    if (!root || root.dataset.ready) return;
+    root.dataset.ready = '1';
+    var $ = function (id) { return root.querySelector('#accessible-document-checklist-' + id); };
+    var checks = [
+      ['headings', 'Use meaningful headings in a logical order'],
+      ['alt', 'Add useful alternative text to informative images'],
+      ['links', 'Make link text describe its destination'],
+      ['contrast', 'Check text and background contrast'],
+      ['keyboard', 'Test that everything works by keyboard'],
+      ['tables', 'Identify table headers and reading order'],
+      ['language', 'Set the document language'],
+      ['captions', 'Provide captions or transcripts for media']
+    ];
+    var report = '';
+    function live() { return document.getElementById('accessible-document-checklist-root') === root; }
+    function say(message) { if (live()) $('status').textContent = message; }
+    $('create').addEventListener('click', function () {
+      var completed = checks.filter(function (check) { return $('' + check[0]).checked; }).length;
+      var lines = [$('document').value.trim() || 'Document accessibility review', '', 'Review checklist:'];
+      checks.forEach(function (check) { lines.push(($('' + check[0]).checked ? '[x] ' : '[ ] ') + check[1]); });
+      lines.push('', completed + ' of ' + checks.length + ' checks marked complete.', '', 'Next step: test the final document with keyboard navigation and a screen reader.');
+      report = lines.join('\n'); $('output').value = report;
+      say(completed + ' of ' + checks.length + ' checks marked complete. Review the remaining items.');
+    });
+    $('download').addEventListener('click', function () {
+      if (!report) { say('Create a review first.'); return; }
+      if (!window.URL || !URL.createObjectURL) { say('Downloads are unavailable in this browser context.'); return; }
+      var blob = new Blob([report], { type: 'text/plain;charset=utf-8' }), url = URL.createObjectURL(blob), a = document.createElement('a');
+      a.href = url; a.download = 'accessibility-review.txt'; root.appendChild(a); a.click(); a.remove();
+      setTimeout(function () { URL.revokeObjectURL(url); }, 1000);
+      say('Review downloaded.');
+    });
+  }
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', init, { once: true });
+  } else {
+    init();
+  }
+})();
+</script>
+</section>

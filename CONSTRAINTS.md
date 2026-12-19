@@ -26,7 +26,11 @@ check leads to its heading here. History lives in git.
    rotated, not deleted.
 6. **The products stay separate**, deliberately: no music players, artist
    banners or cross-promotion on the catalogue or any card; no tool links on the
-   music pages.
+   music pages. **Owner-approved audio exception (2026-12-19):** catalogue
+   instrument cards may synthesize sound only after an explicit Play/note/pad
+   action. They must not autoplay, promote an artist/channel, or link to Product
+   B; each card needs a visible playing state and a Stop control that silences
+   it. The general separation rule otherwise remains unchanged.
 7. **Generators own generated files.** The tool count appears in dozens of pages
    and is rewritten by `scripts/sync-counts.py`; hand-edits have always failed.
    `index.html`'s HOME-FEATURED / HOME-TRENDING / HOME-CATEGORIES blocks look
