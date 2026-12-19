@@ -1,6 +1,6 @@
 # Trust — pointers #5 + #6 (YMYL, site-level signals)
 
-Pointer #5 is YMYL. About 119 of 1764 tools touch money or the body. If those
+Pointer #5 is YMYL. About 119 of 1832 tools touch money or the body. If those
 pages feel like a bash-mash of thin fragments with no accountable author,
 Google's quality raters (and users) are right to distrust the whole site.
 This doc is the checklist we hold every deep page and every card to.
@@ -367,3 +367,5 @@ Ten distinct recordkeeping/planning tools were added on 2026-12-19: `conference-
 Ten further distinct tools were added on 2026-12-19: `seed-lot-germination-summary`, `podcast-release-deliverable-manifest`, `coastal-transect-survey-effort-summary`, `voice-actor-pronunciation-lexicon`, `choir-voice-part-attendance-balance`, `telescope-observing-queue-planner`, `boardgame-playtest-issue-triage`, `farmers-market-stall-stock-reconciliation`, `makerspace-booking-turnover-checker`, and `artist-commission-milestone-ledger`. They summarize user-entered records and scenarios; they do not certify seed viability, food safety, equipment safety, contract terms, ecological abundance, or performance quality. Confirm relevant source records, permissions, protocols, and local rules. The telescope queue uses only supplied priorities/times and does not calculate sky visibility. **Last reviewed: 2026-12-19.**
 
 Ten creative-sprint tools were added on 2026-12-19: `creative-cross-pollination-engine`, `character-contradiction-spark`, `six-panel-comic-beatboard`, `tabletop-quest-seed-mixer`, `fictional-artifact-backstory-studio`, `visual-composition-brief-weaver`, `sound-cue-texture-recipe`, `dialogue-subtext-direction-card`, `poetry-image-tension-generator`, and `five-minute-creative-sprint-deck`. They generate local prompt scaffolds and randomized directions, not finished or originality-checked works; the page does not call an AI service. Review for attribution, representation, permissions, accessibility, and suitability before using or publishing any resulting creative work. **Last reviewed: 2026-12-19.**
+
+Ten offline instrument studios already merged in PR #256 were retained when integrating the current catalogue: cello, clarinet, saxophone, violin, double bass, oboe, bassoon, harp, accordion, and bagpipes. Audio playback is visitor-initiated and local; generated tones are not a substitute for instruction, instrument tuning references, or hearing-safe volume. **Last reviewed: 2026-12-19.**
