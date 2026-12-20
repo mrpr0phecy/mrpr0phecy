@@ -193,6 +193,20 @@ test('birthday universe uses the canonical JJRetroH path and keeps its quests lo
   }
   assert.equal(document.querySelectorAll('script[src], link[rel="stylesheet"]').length, 0);
 
+  assert.equal(document.querySelectorAll('details.secret-note').length, 8);
+  assert.equal(document.querySelectorAll('.legacy-card').length, 5);
+  assert.match(document.body.textContent, /Rudyard Kipling/);
+  assert.match(document.body.textContent, /Uploaded lyric echoes/);
+  assert.match(document.body.textContent, /Made for him with love from MrProphecy\./);
+  assert.doesNotMatch(html, /\b(?:dad|father|son)\b/i);
+  for (const link of document.querySelectorAll('a')) {
+    assert.doesNotMatch(link.textContent, /MrProphecy/i);
+    assert.doesNotMatch(link.href, /mrprophecy|listen\.html/i);
+  }
+  const legacyLink = document.querySelector('a[href="#legacy-scroll"]');
+  legacyLink.click();
+  assert.equal(document.getElementById('legacy-scroll').open, true);
+
   const input = document.getElementById('jj-wish-input'), output = document.getElementById('jj-wish-output');
   input.value = 'Build a new world';
   document.getElementById('jj-wish-form').dispatchEvent(new window.Event('submit', { bubbles: true, cancelable: true }));
@@ -246,6 +260,20 @@ test('birthday universe uses the canonical JJRetroH path and keeps its quests lo
   assert.match(document.getElementById('design-cube').className, /is-wireframe/);
   document.querySelector('[data-art="ring"]').click();
   assert.equal(document.getElementById('art-title').textContent, 'Ring sprite');
+  const relayLight = document.getElementById('relay-light');
+  assert.equal(relayLight.hidden, false);
+  assert.match(relayLight.textContent, /small light.*pass onward/);
+
+  const legacyScroll = document.getElementById('legacy-scroll');
+  legacyScroll.open = false;
+  document.querySelectorAll('details.secret-note').forEach(note => { note.open = false; });
+  for (const key of ['ArrowUp', 'ArrowUp', 'ArrowDown', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'ArrowLeft', 'ArrowRight', 'b', 'a']) {
+    document.dispatchEvent(new window.KeyboardEvent('keydown', { key, bubbles: true }));
+  }
+  assert.equal(legacyScroll.open, true);
+  assert.ok([...document.querySelectorAll('details.secret-note')].every(note => note.open));
+  assert.match(document.getElementById('legacy-status').textContent, /Easter egg unlocked/);
+
   document.getElementById('warp-button').click();
   assert.equal(window.location.hash, '#comet');
   dom.window.close();
