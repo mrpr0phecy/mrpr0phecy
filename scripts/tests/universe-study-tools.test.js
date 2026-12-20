@@ -1,5 +1,5 @@
 'use strict';
-// Behavioral coverage for the ten universe-study tools and Jaiden's birthday card.
+// Behavioral coverage for the ten universe-study tools and JJRetroH's birthday universe.
 const fs = require('node:fs');
 const path = require('node:path');
 const assert = require('node:assert/strict');
@@ -161,9 +161,9 @@ test('habitable-zone lab responds to stellar brightness and orbit', { skip }, ()
   close(t);
 });
 
-test('birthday arcade is alias-aware, public-reference labelled, and local-only', { skip }, () => {
-  const html = fs.readFileSync(path.join(ROOT, 'happybirthdayjaiden.html'), 'utf8');
-  const dom = new JSDOM(html, { runScripts: 'outside-only', pretendToBeVisual: true, url: 'https://www.themostusefulsiteintheworld.com/happybirthdayjaiden.html' });
+test('birthday universe uses the canonical JJRetroH path and keeps its quests local', { skip }, () => {
+  const html = fs.readFileSync(path.join(ROOT, 'happybirthdayjjretroh.html'), 'utf8');
+  const dom = new JSDOM(html, { runScripts: 'outside-only', pretendToBeVisual: true, url: 'https://www.themostusefulsiteintheworld.com/happybirthdayjjretroh.html' });
   const { window } = dom, document = window.document;
   const context = { fillRect() {}, beginPath() {}, moveTo() {}, lineTo() {}, stroke() {}, fillText() {} };
   window.HTMLCanvasElement.prototype.getContext = () => context;
@@ -173,25 +173,33 @@ test('birthday arcade is alias-aware, public-reference labelled, and local-only'
   window.cancelAnimationFrame = id => { frames.delete(id); };
   document.querySelectorAll('script').forEach(script => window.eval(script.textContent));
   document.dispatchEvent(new window.Event('DOMContentLoaded'));
+
   assert.match(document.querySelector('meta[name="robots"]').content, /noindex/);
+  assert.equal(new URL(document.querySelector('link[rel="canonical"]').href).pathname, '/happybirthdayjjretroh.html');
   assert.match(document.querySelector('h1').textContent, /JJRetroH/i);
-  assert.match(document.body.textContent, /Jaiden/);
+  assert.match(document.body.textContent, /16th birthday/i);
   assert.match(document.body.textContent, /Fictional lore/i);
-  assert.match(document.body.textContent, /Public gaming archive/i);
-  assert.doesNotMatch(document.body.textContent, /Sixteen|16TH BIRTHDAY|20 DECEMBER 2026|Minecraft|Language learning|Spaced repetition|Love, Dad/);
+  assert.match(document.body.textContent, /Public gaming \+ culture archive/i);
+  assert.doesNotMatch(html, /Jaiden/i);
+  assert.doesNotMatch(html, /happybirthdayjaiden/i);
+  for (const theme of [/Sonic the Hedgehog/i, /Dragon Ball Z/i, /Japan/i, /Japanese/i, /coffee/i, /acting/i, /newscasting/i, /3D design/i, /retro art/i]) assert.match(document.body.textContent, theme);
+  assert.equal(document.querySelectorAll('.portal-card').length, 8);
+  assert.equal(document.querySelectorAll('.side-quest-card').length, 6);
   const archiveLinks = [...document.querySelectorAll('.archive-card')];
-  assert.equal(archiveLinks.length, 3);
+  assert.equal(archiveLinks.length, 6);
   for (const link of archiveLinks) {
     assert.equal(link.target, '_blank');
     assert.match(link.rel, /noopener/);
   }
-  assert.ok(document.getElementById('jj-game'));
+  assert.equal(document.querySelectorAll('script[src], link[rel="stylesheet"]').length, 0);
+
   const input = document.getElementById('jj-wish-input'), output = document.getElementById('jj-wish-output');
   input.value = 'Build a new world';
   document.getElementById('jj-wish-form').dispatchEvent(new window.Event('submit', { bubbles: true, cancelable: true }));
   assert.match(output.textContent, /Build a new world/);
   document.getElementById('jj-wish-clear').click();
   assert.match(output.textContent, /Your wish stays in this page/);
+
   const gameStatus = document.getElementById('jj-status');
   document.getElementById('jj-start').click();
   assert.match(gameStatus.textContent, /Quest active/);
@@ -202,6 +210,52 @@ test('birthday arcade is alias-aware, public-reference labelled, and local-only'
   document.getElementById('jj-reset').click();
   assert.equal(document.getElementById('jj-score').textContent, '0');
   assert.match(gameStatus.textContent, /Press Start quest/);
-  assert.equal(document.querySelectorAll('script[src], link[rel="stylesheet"]').length, 0);
+
+  document.getElementById('ring-start').click();
+  document.getElementById('ring-dash').click();
+  assert.equal(document.getElementById('ring-score').textContent, '5');
+  document.getElementById('ring-reset').click();
+  assert.equal(document.getElementById('ring-score').textContent, '0');
+  document.getElementById('energy-start').click();
+  document.getElementById('energy-release').click();
+  assert.match(document.getElementById('energy-status').textContent, /Energy released/);
+  document.getElementById('energy-reset').click();
+
+  assert.equal(document.querySelectorAll('#japanese-answers button').length, 3);
+  document.querySelector('#japanese-answers button').click();
+  assert.equal(document.getElementById('japanese-score').textContent, '1 / 6');
+  document.getElementById('japanese-next').click();
+  assert.equal(document.getElementById('japanese-word').textContent, '犬');
+
+  document.getElementById('coffee-brew').click();
+  assert.ok(document.getElementById('coffee-cup').classList.contains('is-brewing'));
+  document.getElementById('coffee-next').click();
+  assert.equal(document.getElementById('coffee-name').textContent, 'Pixel Latte');
+  const firstStageLine = document.getElementById('stage-line').textContent;
+  document.getElementById('stage-next').click();
+  assert.notEqual(document.getElementById('stage-line').textContent, firstStageLine);
+  document.getElementById('stage-applause').click();
+  assert.match(document.getElementById('stage-status').textContent, /ovation/);
+  document.getElementById('news-broadcast').click();
+  assert.match(document.getElementById('news-status').textContent, /Fictional bulletin/);
+
+  document.getElementById('design-spin').click();
+  document.getElementById('design-color').click();
+  document.getElementById('design-wireframe').click();
+  assert.match(document.getElementById('design-cube').className, /is-spinning/);
+  assert.match(document.getElementById('design-cube').className, /is-wireframe/);
+  document.querySelector('[data-art="ring"]').click();
+  assert.equal(document.getElementById('art-title').textContent, 'Ring sprite');
+  document.getElementById('warp-button').click();
+  assert.equal(window.location.hash, '#comet');
   dom.window.close();
+});
+
+test('the published old birthday URL redirects without deleting the page', () => {
+  const html = fs.readFileSync(path.join(ROOT, 'happybirthdayjaiden.html'), 'utf8');
+  assert.match(html, /happybirthdayjjretroh\.html/);
+  assert.match(html, /rel="canonical"/);
+  assert.match(html, /http-equiv="refresh"/);
+  assert.match(html, /noindex/);
+  assert.doesNotMatch(html, /Jaiden/i);
 });
