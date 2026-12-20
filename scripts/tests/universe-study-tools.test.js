@@ -162,10 +162,10 @@ test('habitable-zone lab responds to stellar brightness and orbit', { skip }, ()
 });
 
 test('birthday universe uses the canonical JJRetroH path and keeps its quests local', { skip }, () => {
-  const html = fs.readFileSync(path.join(ROOT, 'happybirthdayjjretroh.html'), 'utf8');
-  const dom = new JSDOM(html, { runScripts: 'outside-only', pretendToBeVisual: true, url: 'https://www.themostusefulsiteintheworld.com/happybirthdayjjretroh.html' });
+  const html = fs.readFileSync(path.join(ROOT, 'jjretrohworld', 'index.html'), 'utf8');
+  const dom = new JSDOM(html, { runScripts: 'outside-only', pretendToBeVisual: true, url: 'https://www.themostusefulsiteintheworld.com/jjretrohworld/' });
   const { window } = dom, document = window.document;
-  const context = { fillRect() {}, beginPath() {}, moveTo() {}, lineTo() {}, stroke() {}, fillText() {} };
+  const context = { fillRect() {}, clearRect() {}, strokeRect() {}, beginPath() {}, closePath() {}, moveTo() {}, lineTo() {}, stroke() {}, fill() {}, fillText() {} };
   window.HTMLCanvasElement.prototype.getContext = () => context;
   let frameId = 0;
   const frames = new Map();
@@ -175,7 +175,7 @@ test('birthday universe uses the canonical JJRetroH path and keeps its quests lo
   document.dispatchEvent(new window.Event('DOMContentLoaded'));
 
   assert.match(document.querySelector('meta[name="robots"]').content, /noindex/);
-  assert.equal(new URL(document.querySelector('link[rel="canonical"]').href).pathname, '/happybirthdayjjretroh.html');
+  assert.equal(new URL(document.querySelector('link[rel="canonical"]').href).pathname, '/jjretrohworld/');
   assert.match(document.querySelector('h1').textContent, /JJRetroH/i);
   assert.match(document.body.textContent, /16th birthday/i);
   assert.match(document.body.textContent, /Fictional lore/i);
@@ -194,7 +194,7 @@ test('birthday universe uses the canonical JJRetroH path and keeps its quests lo
   assert.equal(document.querySelectorAll('script[src], link[rel="stylesheet"]').length, 0);
 
   assert.equal(document.querySelectorAll('details.secret-note').length, 8);
-  assert.equal(document.querySelectorAll('.legacy-card').length, 5);
+  assert.equal(document.querySelectorAll('#legacy-scroll .legacy-card').length, 5);
   assert.match(document.body.textContent, /Rudyard Kipling/);
   assert.match(document.body.textContent, /Uploaded lyric echoes/);
   assert.match(document.body.textContent, /Made for him with love from MrProphecy\./);
@@ -206,6 +206,11 @@ test('birthday universe uses the canonical JJRetroH path and keeps its quests lo
   const legacyLink = document.querySelector('a[href="#legacy-scroll"]');
   legacyLink.click();
   assert.equal(document.getElementById('legacy-scroll').open, true);
+  const worldLink = document.querySelector('a[href="#world-eggs"]');
+  worldLink.click();
+  assert.equal(document.getElementById('world-eggs').open, true);
+  assert.equal(document.querySelectorAll('#world-eggs .world-egg-card').length, 3);
+  assert.match(document.getElementById('world-eggs').textContent, /cryptic plaintext/);
 
   const input = document.getElementById('jj-wish-input'), output = document.getElementById('jj-wish-output');
   input.value = 'Build a new world';
@@ -279,11 +284,15 @@ test('birthday universe uses the canonical JJRetroH path and keeps its quests lo
   dom.window.close();
 });
 
-test('the published old birthday URL redirects without deleting the page', () => {
-  const html = fs.readFileSync(path.join(ROOT, 'happybirthdayjaiden.html'), 'utf8');
-  assert.match(html, /happybirthdayjjretroh\.html/);
-  assert.match(html, /rel="canonical"/);
-  assert.match(html, /http-equiv="refresh"/);
-  assert.match(html, /noindex/);
-  assert.doesNotMatch(html, /Jaiden/i);
+test('the published old birthday URLs redirect to the permanent world URL', () => {
+  for (const file of ['happybirthdayjjretroh.html', 'happybirthdayjaiden.html']) {
+    const html = fs.readFileSync(path.join(ROOT, file), 'utf8');
+    assert.match(html, /url=\/jjretrohworld\//);
+    assert.match(html, /rel="canonical" href="https:\/\/www.themostusefulsiteintheworld.com\/jjretrohworld\//);
+    assert.match(html, /http-equiv="refresh"/);
+    assert.match(html, /window.location.replace\('\/jjretrohworld\/'\)/);
+    assert.match(html, /noindex/);
+    assert.doesNotMatch(html, /Pixel Comet/);
+    assert.doesNotMatch(html, /Jaiden/i);
+  }
 });
