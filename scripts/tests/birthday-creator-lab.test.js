@@ -54,12 +54,29 @@ function storedZipEntries(bytes) {
   return entries;
 }
 
+test('Quest progress is local, exportable and resettable', { skip }, async () => {
+  const t = mount();
+  try {
+    t.document.querySelector('[data-portal-link="comet"]').dispatchEvent(new t.window.Event('click', { bubbles: true, cancelable: true }));
+    const saved = JSON.parse(t.window.localStorage.getItem('jj-retroh-quest-v2'));
+    assert.deepEqual(saved.visited, ['comet']);
+    t.click('quest-log-download');
+    await t.flush();
+    const log = t.downloads.find(file => file.name === 'jjretroh-quest-log.json');
+    assert.ok(log);
+    assert.deepEqual(JSON.parse(await log.blob.text()).visited, ['comet']);
+    t.click('quest-reset');
+    assert.equal(t.$('quest-progress').textContent, '0 / 8 portals explored');
+    assert.deepEqual(JSON.parse(t.window.localStorage.getItem('jj-retroh-quest-v2')).visited, []);
+  } finally { t.close(); }
+});
+
 test('Creator Lab edits pixels, regenerates textures and exports OBJ, MTL, PNG and JSON', { skip }, async () => {
   const t = mount();
   try {
     assert.ok(t.$('creator-lab'));
-    assert.equal(t.document.querySelectorAll('.creator-card').length, 4);
-    assert.equal(t.document.querySelectorAll('#creator-lab canvas').length, 3);
+    assert.equal(t.document.querySelectorAll('.creator-card').length, 5);
+    assert.equal(t.document.querySelectorAll('#creator-lab canvas').length, 4);
     assert.match(t.$('jj-texture-status').textContent, /Brick · 32 × 32/);
 
     t.click('jj-sprite-clear');
@@ -72,6 +89,20 @@ test('Creator Lab edits pixels, regenerates textures and exports OBJ, MTL, PNG a
     assert.match(t.$('jj-sprite-status').textContent, /undone/);
     t.click('jj-sprite-starter');
     assert.match(t.$('jj-sprite-status').textContent, /comet starter/);
+    t.click('jj-sprite-flip');
+    assert.match(t.$('jj-sprite-status').textContent, /flipped/);
+    t.click('jj-sprite-rotate');
+    assert.match(t.$('jj-sprite-status').textContent, /rotated/);
+    t.click('jj-sprite-undo');
+    t.click('jj-sprite-redo');
+    assert.match(t.$('jj-sprite-status').textContent, /restored/);
+
+    t.click('jj-animator-duplicate');
+    assert.equal(t.$('jj-animator-frame').options.length, 2);
+    t.click('jj-animator-play');
+    assert.equal(t.$('jj-animator-play').getAttribute('aria-pressed'), 'true');
+    t.click('jj-animator-play');
+    assert.equal(t.$('jj-animator-play').getAttribute('aria-pressed'), 'false');
 
     t.change('jj-texture-material', 'wood');
     t.change('jj-texture-seed', 42);
@@ -87,27 +118,80 @@ test('Creator Lab edits pixels, regenerates textures and exports OBJ, MTL, PNG a
 
     t.click('jj-model-obj');
     t.click('jj-model-mtl');
+    t.click('jj-model-stl');
     t.click('jj-sprite-png');
     t.click('jj-texture-png');
+    t.click('jj-texture-sheet');
+    t.click('jj-animator-sheet');
+    t.click('jj-animator-json');
     t.click('jj-kit-json');
     await t.flush();
     const obj = t.downloads.find(file => file.name === 'jjretroh-gem.obj');
     const mtl = t.downloads.find(file => file.name === 'jjretroh-gem.mtl');
+    const stl = t.downloads.find(file => file.name === 'jjretroh-gem.stl');
     const project = t.downloads.find(file => file.name === 'jjretroh-project.json');
-    assert.ok(obj && mtl && project);
-    const objText = await obj.blob.text(), mtlText = await mtl.blob.text(), projectData = JSON.parse(await project.blob.text());
+    const animation = t.downloads.find(file => file.name === 'jjretroh-animation.json');
+    assert.ok(obj && mtl && stl && project && animation);
+    const objText = await obj.blob.text(), mtlText = await mtl.blob.text(), stlText = await stl.blob.text(), projectData = JSON.parse(await project.blob.text()), animationData = JSON.parse(await animation.blob.text());
     assert.match(objText, /mtllib jjretroh-gem\.mtl/);
     assert.equal((objText.match(/^v /gm) || []).length, 6);
     assert.equal((objText.match(/^vt /gm) || []).length, 24);
     assert.equal((objText.match(/^f /gm) || []).length, 8);
     assert.match(objText, /usemtl GemBlue/);
     assert.match(mtlText, /newmtl GemBlue/);
+    assert.match(stlText, /solid jjretroh_gem/);
+    assert.match(stlText, /facet normal/);
+    assert.match(stlText, /endsolid jjretroh_gem/);
     assert.equal(projectData.sprite.size, 16);
     assert.equal(projectData.texture.material, 'wood');
     assert.equal(projectData.texture.seed, 42);
     assert.equal(projectData.model.preset, 'gem');
+    assert.equal(projectData.version, 2);
+    assert.equal(projectData.animation.frames.length, 2);
+    assert.equal(animationData.frames.length, 2);
+    assert.equal(animationData.size, 16);
     assert.ok(t.downloads.some(file => file.name === 'jjretroh-sprite.png' && file.blob.type === 'image/png'));
     assert.ok(t.downloads.some(file => file.name === 'jjretroh-wood.png' && file.blob.type === 'image/png'));
+    assert.ok(t.downloads.some(file => file.name === 'jjretroh-wood-tiles.png' && file.blob.type === 'image/png'));
+    assert.ok(t.downloads.some(file => file.name === 'jjretroh-animation-sheet.png' && file.blob.type === 'image/png'));
+  } finally { t.close(); }
+});
+
+test('Creator Lab imports a local project and adds animation assets to its ZIP', { skip }, async () => {
+  const t = mount();
+  try {
+    t.click('jj-sprite-starter');
+    t.click('jj-animator-duplicate');
+    t.click('jj-kit-json');
+    await t.flush();
+    const exported = t.downloads.find(file => file.name === 'jjretroh-project.json');
+    assert.ok(exported);
+    const data = JSON.parse(await exported.blob.text());
+    data.texture.material = 'stone';
+    data.model.preset = 'pyramid';
+    data.animation.frames.push(data.animation.frames[0].slice());
+    const file = new t.window.File([JSON.stringify(data)], 'project.json', { type: 'application/json' });
+    Object.defineProperty(t.$('jj-kit-import'), 'files', { configurable: true, value: [file] });
+    t.$('jj-kit-import').dispatchEvent(new t.window.Event('change', { bubbles: true }));
+    for (let attempt = 0; attempt < 50 && !/loaded locally|Could not/.test(t.$('jj-kit-status').textContent); attempt += 1) {
+      await new Promise(resolve => setTimeout(resolve, 10));
+    }
+    assert.match(t.$('jj-kit-status').textContent, /loaded locally/);
+    assert.equal(t.$('jj-texture-material').value, 'stone');
+    assert.equal(t.$('jj-model-preset').value, 'pyramid');
+    assert.equal(t.$('jj-animator-frame').options.length, 3);
+
+    t.click('jj-kit-zip');
+    await t.flush();
+    const zip = t.downloads.find(file => file.name === 'jjretroh-creator-kit.zip');
+    assert.ok(zip);
+    const bytes = new Uint8Array(await zip.blob.arrayBuffer()), entries = storedZipEntries(bytes);
+    assert.deepEqual([...entries.keys()].sort(), ['README.txt', 'animation-sheet.png', 'animation.json', 'jjretroh-pyramid.mtl', 'jjretroh-pyramid.obj', 'project.json', 'sprite.png', 'texture.png'].sort());
+    const project = JSON.parse(new TextDecoder().decode(entries.get('project.json')));
+    const animation = JSON.parse(new TextDecoder().decode(entries.get('animation.json')));
+    assert.equal(project.animation.frames.length, 3);
+    assert.equal(animation.frames.length, 3);
+    assert.match(new TextDecoder().decode(entries.get('README.txt')), /animation\.json/);
   } finally { t.close(); }
 });
 

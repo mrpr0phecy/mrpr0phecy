@@ -228,22 +228,43 @@ test('birthday universe uses the canonical JJRetroH path and keeps its quests lo
   assert.equal(frames.size, 0);
   document.getElementById('jj-reset').click();
   assert.equal(document.getElementById('jj-score').textContent, '0');
+  assert.equal(document.getElementById('jj-combo').textContent, 'x1');
+  assert.equal(document.getElementById('jj-shield').textContent, '0');
   assert.match(gameStatus.textContent, /Press Start quest/);
+  document.getElementById('jj-difficulty').value = 'hard';
+  document.getElementById('jj-difficulty').dispatchEvent(new window.Event('change', { bubbles: true }));
+  assert.equal(document.getElementById('jj-difficulty').value, 'hard');
 
   document.getElementById('ring-start').click();
   document.getElementById('ring-dash').click();
   assert.equal(document.getElementById('ring-score').textContent, '5');
   document.getElementById('ring-reset').click();
   assert.equal(document.getElementById('ring-score').textContent, '0');
+  document.getElementById('ring-start').click();
+  for (let dash = 0; dash < 8; dash += 1) document.getElementById('ring-dash').click();
+  assert.equal(document.getElementById('ring-score').textContent, '40');
+  assert.match(document.getElementById('ring-status').textContent, /complete/);
+  assert.equal(document.getElementById('ring-best').textContent, '40');
+  document.getElementById('ring-reset').click();
   document.getElementById('energy-start').click();
   document.getElementById('energy-release').click();
   assert.match(document.getElementById('energy-status').textContent, /Energy released/);
+  assert.equal(document.getElementById('energy-score').textContent, '10');
+  document.getElementById('energy-start').click();
+  document.getElementById('energy-release').click();
+  assert.equal(document.getElementById('energy-score').textContent, '20');
   document.getElementById('energy-reset').click();
 
   assert.equal(document.querySelectorAll('#japanese-answers button').length, 3);
   document.querySelector('#japanese-answers button').click();
   assert.equal(document.getElementById('japanese-score').textContent, '1 / 6');
   document.getElementById('japanese-next').click();
+  assert.equal(document.getElementById('japanese-word').textContent, '犬');
+  document.querySelectorAll('#japanese-answers button')[1].click();
+  assert.match(document.getElementById('japanese-status').textContent, /Not quite/);
+  assert.equal(document.getElementById('japanese-streak').textContent, '0');
+  document.getElementById('japanese-review').click();
+  assert.match(document.getElementById('japanese-status').textContent, /Reviewing/);
   assert.equal(document.getElementById('japanese-word').textContent, '犬');
 
   document.getElementById('coffee-brew').click();
@@ -268,6 +289,9 @@ test('birthday universe uses the canonical JJRetroH path and keeps its quests lo
   const relayLight = document.getElementById('relay-light');
   assert.equal(relayLight.hidden, false);
   assert.match(relayLight.textContent, /small light.*pass onward/);
+  document.getElementById('quest-reset').click();
+  assert.equal(document.getElementById('quest-progress').textContent, '0 / 8 portals explored');
+  assert.equal(relayLight.hidden, true);
 
   const legacyScroll = document.getElementById('legacy-scroll');
   legacyScroll.open = false;
