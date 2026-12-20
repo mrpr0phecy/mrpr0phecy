@@ -54,6 +54,16 @@ function storedZipEntries(bytes) {
   return entries;
 }
 
+function stlSignedVolume(text) {
+  const vertices = [...text.matchAll(/^\s*vertex\s+(\S+)\s+(\S+)\s+(\S+)\s*$/gm)].map(match => match.slice(1).map(Number));
+  let volume = 0;
+  for (let index = 0; index < vertices.length; index += 3) {
+    const [a, b, c] = vertices.slice(index, index + 3);
+    volume += (a[0] * (b[1] * c[2] - b[2] * c[1]) + a[1] * (b[2] * c[0] - b[0] * c[2]) + a[2] * (b[0] * c[1] - b[1] * c[0])) / 6;
+  }
+  return volume;
+}
+
 test('Quest progress is local, exportable and resettable', { skip }, async () => {
   const t = mount();
   try {
@@ -75,7 +85,7 @@ test('Creator Lab edits pixels, regenerates textures and exports OBJ, MTL, PNG a
   const t = mount();
   try {
     assert.ok(t.$('creator-lab'));
-    assert.equal(t.document.querySelectorAll('.creator-card').length, 5);
+    assert.equal(t.document.querySelectorAll('.creator-card').length, 6);
     assert.equal(t.document.querySelectorAll('#creator-lab canvas').length, 4);
     assert.match(t.$('jj-texture-status').textContent, /Brick · 32 × 32/);
 
@@ -215,5 +225,138 @@ test('Creator Lab project ZIP contains readable assets and matching model files'
     assert.match(new TextDecoder().decode(entries.get('jjretroh-pyramid.mtl')), /newmtl PyramidGold/);
     assert.match(new TextDecoder().decode(entries.get('README.txt')), /Import the OBJ and MTL together/);
     for (const name of ['sprite.png', 'texture.png']) assert.deepEqual([...entries.get(name).subarray(0, 4)], [137, 80, 78, 71]);
+  } finally { t.close(); }
+});
+
+test('Creator Lab paints transparent textures, loads retro starters and exports decals', { skip }, async () => {
+  const t = mount();
+  try {
+    t.change('jj-sprite-starter-preset', 'torii');
+    t.click('jj-sprite-starter');
+    assert.match(t.$('jj-sprite-status').textContent, /torii starter/);
+    t.change('jj-sprite-decal-size', 64);
+    t.click('jj-sprite-decal');
+    await t.flush();
+    assert.ok(t.downloads.some(file => file.name === 'jjretroh-decal.png' && file.blob.type === 'image/png'));
+
+    t.click('jj-texture-clear');
+    t.click('jj-kit-json');
+    await t.flush();
+    let projectFile = t.downloads.filter(file => file.name === 'jjretroh-project.json').pop();
+    let project = JSON.parse(await projectFile.blob.text());
+    assert.ok(project.texture.pixels.every(pixel => pixel === null), 'clear should leave transparent texture pixels');
+
+    t.key('jj-texture-canvas', 'ArrowRight');
+    t.key('jj-texture-canvas', 'Enter');
+    t.click('jj-texture-undo');
+    t.click('jj-texture-redo');
+    t.click('jj-kit-json');
+    await t.flush();
+    projectFile = t.downloads.filter(file => file.name === 'jjretroh-project.json').pop();
+    project = JSON.parse(await projectFile.blob.text());
+    assert.equal(project.texture.pixels[1], '#62a8ff');
+    t.click('jj-texture-sheet');
+    await t.flush();
+    assert.ok(t.downloads.some(file => file.name === 'jjretroh-brick-tiles.png'));
+  } finally { t.close(); }
+});
+
+test('Creator Lab restores hand-painted texture pixels from a local project', { skip }, async () => {
+  const t = mount();
+  try {
+    t.click('jj-texture-clear');
+    t.key('jj-texture-canvas', 'ArrowRight');
+    t.key('jj-texture-canvas', 'Enter');
+    t.click('jj-kit-json');
+    await t.flush();
+    const exported = t.downloads.filter(file => file.name === 'jjretroh-project.json').pop();
+    const saved = await exported.blob.text();
+    assert.equal(JSON.parse(saved).texture.pixels[1], '#62a8ff');
+    t.change('jj-texture-material', 'stone');
+    const file = new t.window.File([saved], 'project.json', { type: 'application/json' });
+    Object.defineProperty(t.$('jj-kit-import'), 'files', { configurable: true, value: [file] });
+    t.$('jj-kit-import').dispatchEvent(new t.window.Event('change', { bubbles: true }));
+    for (let attempt = 0; attempt < 50 && !/loaded locally|Could not/.test(t.$('jj-kit-status').textContent); attempt += 1) await new Promise(resolve => setTimeout(resolve, 10));
+    assert.match(t.$('jj-kit-status').textContent, /loaded locally/);
+    t.click('jj-kit-json');
+    await t.flush();
+    const imported = t.downloads.filter(file => file.name === 'jjretroh-project.json').pop();
+    assert.equal(JSON.parse(await imported.blob.text()).texture.pixels[1], '#62a8ff');
+  } finally { t.close(); }
+});
+
+test('Object Forge exports additional primitives with scale and material settings', { skip }, async () => {
+  const t = mount();
+  try {
+    for (const [preset, label, vertices] of [['ramp', 'Ramp', 6], ['cylinder', 'Cylinder', 26], ['sphere', 'Sphere', 26], ['cone', 'Cone', 14], ['torus', 'Torus', 72]]) {
+      t.change('jj-model-preset', preset);
+      assert.match(t.$('jj-model-status').textContent, new RegExp(label + ' ready · ' + vertices + ' vertices'));
+      t.click('jj-model-stl');
+      const mesh = t.downloads.find(file => file.name === 'jjretroh-' + preset + '.stl');
+      assert.ok(mesh, preset + ' STL was not exported');
+      assert.ok(stlSignedVolume(await mesh.blob.text()) > 0, preset + ' STL normals should face outward');
+    }
+    t.change('jj-model-preset', 'cylinder');
+    t.change('jj-model-scale', 2);
+    t.change('jj-model-roughness', 0.25);
+    t.change('jj-model-metalness', 0.8);
+    t.click('jj-model-obj');
+    t.click('jj-model-mtl');
+    t.click('jj-model-stl');
+    t.click('jj-kit-json');
+    await t.flush();
+    const obj = t.downloads.find(file => file.name === 'jjretroh-cylinder.obj');
+    const mtl = t.downloads.find(file => file.name === 'jjretroh-cylinder.mtl');
+    const stl = t.downloads.filter(file => file.name === 'jjretroh-cylinder.stl').pop();
+    const project = t.downloads.find(file => file.name === 'jjretroh-project.json');
+    assert.ok(obj && mtl && stl && project);
+    assert.match(await obj.blob.text(), /^v 2\.0000 -2\.0000 0\.0000$/m);
+    const material = await mtl.blob.text();
+    assert.match(material, /Pr 0\.2500/);
+    assert.match(material, /Pm 0\.8000/);
+    assert.match(await stl.blob.text(), /vertex 2\.000000 -2\.000000 0\.000000/);
+    const data = JSON.parse(await project.blob.text());
+    assert.equal(data.model.scale, 2);
+    assert.equal(data.model.roughness, 0.25);
+    assert.equal(data.model.metalness, 0.8);
+  } finally { t.close(); }
+});
+
+test('Roblox Studio kit contains current assets, a manifest and explicit import guidance', { skip }, async () => {
+  const t = mount();
+  try {
+    t.change('jj-model-preset', 'ramp');
+    t.change('jj-model-scale', 1.5);
+    t.change('jj-texture-size', 16);
+    t.change('jj-sprite-decal-size', 32);
+    t.click('jj-sprite-starter');
+    t.click('jj-animator-duplicate');
+    t.click('jj-roblox-json');
+    await t.flush();
+    const manifestFile = t.downloads.find(file => file.name === 'jjretroh-roblox-manifest.json');
+    assert.ok(manifestFile);
+    const manifest = JSON.parse(await manifestFile.blob.text());
+    assert.equal(manifest.studioProjectFilesGenerated, false);
+    assert.equal(manifest.mesh.scale, 1.5);
+    assert.equal(manifest.texture.size, 16);
+    assert.equal(manifest.decal.size, 32);
+    t.click('jj-roblox-zip');
+    let zip;
+    for (let attempt = 0; attempt < 50 && !zip; attempt += 1) {
+      await new Promise(resolve => setTimeout(resolve, 10));
+      zip = t.downloads.find(file => file.name === 'jjretroh-roblox-studio-kit.zip');
+    }
+    assert.ok(zip, 'Roblox kit ZIP download was not created');
+    const entries = storedZipEntries(new Uint8Array(await zip.blob.arrayBuffer()));
+    assert.deepEqual([...entries.keys()].sort(), manifest.files.slice().sort());
+    const guide = new TextDecoder().decode(entries.get('README.txt'));
+    assert.match(guide, /No Roblox Studio project file is generated/);
+    assert.match(guide, /Roblox Studio/);
+    assert.match(guide, /already include the 1\.5x design scale/);
+    const project = JSON.parse(new TextDecoder().decode(entries.get('project.json')));
+    assert.equal(project.model.scale, 1.5);
+    assert.equal(project.texture.size, 16);
+    assert.equal(project.animation.frames.length, 2);
+    for (const name of ['texture.png', 'decal.png', 'sprite.png', 'animation-sheet.png']) assert.deepEqual([...entries.get(name).subarray(0, 4)], [137, 80, 78, 71]);
   } finally { t.close(); }
 });
