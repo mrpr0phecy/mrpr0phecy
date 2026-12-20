@@ -172,11 +172,11 @@ function build() {
     if (catMap.has(catName)) {
       seenCats.add(catName);
       categories.push({
-        slug: categorySlug(catName),
-        name: catName,
-        count: catMap.get(catName).length,
+        iconId: iconIdFor(catName),
         icon: icon,
-        iconId: iconIdFor(catName)
+        count: catMap.get(catName).length,
+        slug: categorySlug(catName),
+        name: catName
       });
     }
   }
@@ -184,11 +184,11 @@ function build() {
   for (const catName of Array.from(catMap.keys()).sort()) {
     if (!seenCats.has(catName)) {
       categories.push({
-        slug: categorySlug(catName),
-        name: catName,
-        count: catMap.get(catName).length,
+        iconId: iconIdFor(catName),
         icon: CAT_ICON_MAP[catName] || '🛠️',
-        iconId: iconIdFor(catName)
+        count: catMap.get(catName).length,
+        slug: categorySlug(catName),
+        name: catName
       });
     }
   }
@@ -210,31 +210,32 @@ function build() {
     // &embed=1, jobs) that carry values a static page cannot answer.
     const url = `tool/${slug}.html`;
 
-    // Put repeated search metadata first in the serialized object. This is a
-    // lossless gzip optimization: every public field and the tool order stay
-    // unchanged, while category/tag repetition compresses more efficiently.
+    // Key order is a lossless gzip optimization: consumers read fields by
+    // name, while this order keeps repeated values close together.
     return {
       tags: tags,
-      categoryName: catName,
-      category: catSlug,
-      slug: slug,
-      title: c.title || slug,
+      url: url,
       description: (c.description || 'Free browser tool.').replace(/\s+/g, ' ').trim(),
+      category: catSlug,
       featured: featured,
+      categoryName: catName,
       // Keep the catalogue's legacy date for older tools, but publish the
       // explicit date on newly added cards so machine-readable specs do not
       // claim that a new tool was updated months ago.
       updated: c.added || '2026-09-19',
-      url: url,
-      popularity: popularity
+      slug: slug,
+      popularity: popularity,
+      title: c.title || slug
     };
   });
 
+  // Field order is a lossless gzip optimization. Consumers read fields by
+  // name; these orders keep repeated values close together in the payload.
   return {
     version: '2026-09-19',
-    count: tools.length,
+    tools: tools,
     categories: categories,
-    tools: tools
+    count: tools.length
   };
 }
 

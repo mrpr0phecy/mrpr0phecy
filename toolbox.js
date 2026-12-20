@@ -759,6 +759,13 @@
       var row = rows[i];
       if (row.querySelector('[data-toolbox-add]')) continue;
       var slug = row.getAttribute('data-toolbox-row');
+      if (!slug) {
+        // Compact static rows use a bare marker to keep the HTML small. Their
+        // own tool link is the canonical source for the same public slug.
+        var link = row.querySelector('a[href]');
+        var match = link && /(?:^|\/)tool\/([^\/?#]+)\.html(?:[?#]|$)/.exec(link.getAttribute('href') || '');
+        slug = match ? match[1] : '';
+      }
       if (!slug) continue;
       var actions = document.createElement('div');
       actions.className = 'xp-actions';
