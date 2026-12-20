@@ -1,0 +1,75 @@
+<section id="blender-unit-root">
+<style>
+#blender-unit-root{color:var(--text,#d6d6d6);font-family:var(--font-sans,system-ui,sans-serif);line-height:1.55}
+#blender-unit-root *{box-sizing:border-box}
+#blender-unit-root h2{margin:0 0 8px;color:var(--text,#f8fafc);font-size:clamp(1.35rem,3vw,1.8rem)}
+#blender-unit-root .panel{padding:18px;border:1px solid rgba(212,175,55,.28);border-radius:16px;background:linear-gradient(145deg,rgba(255,255,255,.045),rgba(255,255,255,.015))}
+#blender-unit-root .controls{display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:10px}
+#blender-unit-root label{display:block;margin-bottom:5px;color:var(--text-secondary,#a3a3a3);font-size:.76rem}
+#blender-unit-root input{width:100%;min-width:0;margin-top:4px;padding:9px;border:1px solid rgba(255,255,255,.18);border-radius:9px;background:rgba(0,0,0,.32);color:var(--text,#f8fafc);font:inherit}
+#blender-unit-root button{margin-top:12px;padding:9px 13px;border:1px solid rgba(255,215,0,.45);border-radius:9px;background:rgba(255,215,0,.1);color:var(--accent,#ffd700);font:700 .78rem inherit;cursor:pointer}
+#blender-unit-root input:focus-visible,#blender-unit-root button:focus-visible{outline:3px solid var(--accent,#ffd700);outline-offset:2px}
+#blender-unit-root pre{margin:14px 0 0;padding:14px;border:1px solid rgba(255,255,255,.1);border-radius:10px;background:rgba(0,0,0,.3);color:var(--accent,#ffd700);white-space:pre-wrap;overflow-wrap:anywhere;font:.82rem/1.55 ui-monospace,monospace}
+#blender-unit-root .status,#blender-unit-root .note{margin:10px 0 0;color:var(--text-secondary,#a3a3a3);font-size:.78rem}
+</style>
+<h2 id="blender-roblox-unit-converter-title">Blender → Roblox Unit Converter</h2>
+<p id="blender-roblox-unit-converter-desc" class="desc">Convert Blender dimensions into metres, centimetres and Roblox studs using your own scale assumptions.</p>
+<div class="panel">
+  <div class="controls">
+    <div><label for="blender-unit-value">Blender dimension</label><input id="blender-unit-value" type="number" value="1.8" step="any"></div>
+    <div><label for="blender-unit-scale">Metres per Blender unit</label><input id="blender-unit-scale" type="number" value="1" min="0.000001" step="any"></div>
+    <div><label for="blender-unit-studs">Roblox studs per metre</label><input id="blender-unit-studs" type="number" value="3.5714" min="0.000001" step="any"></div>
+  </div>
+  <button type="button" id="blender-unit-convert">Convert dimensions</button>
+  <p class="status" id="blender-unit-status" role="status">Uses the scale you enter, not a guessed export setting.</p>
+  <pre id="blender-unit-output" aria-live="polite">-- Converted dimensions will appear here.</pre>
+  <button type="button" data-copy-target="blender-unit-output">Copy conversion</button>
+  <p class="note">One Roblox stud is often treated as 0.28 metres, but your place and import workflow may differ. Confirm the scale in Roblox Studio before exporting.</p>
+</div>
+<script>
+(function () {
+  'use strict';
+  function init() {
+    var root = document.getElementById('blender-unit-root');
+    if (!root || root.getAttribute('data-ready')) return;
+    root.setAttribute('data-ready', 'true');
+    var $ = function (id) { return root.querySelector('#' + id); };
+    function number(id) {
+      var raw = $(id).value.trim(), value = Number(raw);
+      if (!raw || !isFinite(value)) throw new Error('Enter a finite number for every dimension and scale.');
+      return value;
+    }
+    function format(value) { return String(Math.round(value * 10000) / 10000); }
+    function convert() {
+      try {
+        var value = number('blender-unit-value'), scale = number('blender-unit-scale'), studsPerMeter = number('blender-unit-studs');
+        if (scale <= 0 || studsPerMeter <= 0) throw new Error('Metres per Blender unit and studs per metre must be positive.');
+        var meters = value * scale, studs = meters * studsPerMeter;
+        $('blender-unit-output').textContent = format(studs) + ' studs\n' + format(meters) + ' m\n' + format(meters * 100) + ' cm';
+        $('blender-unit-status').textContent = 'Converted using ' + format(scale) + ' m per Blender unit and ' + format(studsPerMeter) + ' studs per metre.';
+      } catch (error) {
+        $('blender-unit-output').textContent = error.message;
+        $('blender-unit-status').textContent = error.message;
+      }
+    }
+    $('blender-unit-convert').addEventListener('click', convert);
+    convert();
+    setupCopy(root);
+  }
+  function setupCopy(root) {
+    var button = root.querySelector('[data-copy-target]'); if (!button) return;
+    button.addEventListener('click', function () {
+      var text = document.getElementById(button.getAttribute('data-copy-target')).textContent;
+      function done(ok) { button.textContent = ok ? 'Copied ✓' : 'Select and copy'; setTimeout(function () { button.textContent = 'Copy conversion'; }, 1600); }
+      function fallback() { var area = document.createElement('textarea'); area.value = text; area.setAttribute('readonly', ''); area.style.position = 'fixed'; area.style.opacity = '0'; document.body.appendChild(area); area.focus(); area.select(); var ok = document.execCommand && document.execCommand('copy'); document.body.removeChild(area); done(!!ok); }
+      if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(text).then(function () { done(true); }, fallback); else fallback();
+    });
+  }
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', init, { once: true });
+  } else {
+    init();
+  }
+})();
+</script>
+</section>

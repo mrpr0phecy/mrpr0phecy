@@ -231,6 +231,13 @@ const categoryMap = {
   'roblox-stair-rail-generator': 'Virtual Worlds & Gaming',
   'roblox-bridge-generator': 'Virtual Worlds & Gaming',
   'roblox-respawn-pad-generator': 'Virtual Worlds & Gaming',
+  // 2026-12-19 — jj’s ToolBlox and its game/Blender creation helpers.
+  'jjs-toolblox': 'Virtual Worlds & Gaming',
+  'game-mechanics-generator': 'Virtual Worlds & Gaming',
+  'blender-roblox-unit-converter': 'Virtual Worlds & Gaming',
+  'blender-mesh-statistics-calculator': 'Virtual Worlds & Gaming',
+  'blender-mesh-prep-checklist': 'Virtual Worlds & Gaming',
+  'blender-python-snippet-generator': 'Virtual Worlds & Gaming',
   // 2026-12-19 — ten offline developer essentials for faster, consistent coding.
   'dev-json-formatter': 'Algorithms & Computer Science',
   'dev-js-syntax-checker': 'Algorithms & Computer Science',

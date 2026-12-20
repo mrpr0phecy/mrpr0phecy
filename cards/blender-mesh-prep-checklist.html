@@ -1,0 +1,81 @@
+<section id="blender-prep-root">
+<style>
+#blender-prep-root{color:var(--text,#d6d6d6);font-family:var(--font-sans,system-ui,sans-serif);line-height:1.55}
+#blender-prep-root *{box-sizing:border-box}
+#blender-prep-root h2{margin:0 0 8px;color:var(--text,#f8fafc);font-size:clamp(1.35rem,3vw,1.8rem)}
+#blender-prep-root .panel{padding:18px;border:1px solid rgba(212,175,55,.28);border-radius:16px;background:linear-gradient(145deg,rgba(255,255,255,.045),rgba(255,255,255,.015))}
+#blender-prep-root label{display:block;margin-bottom:5px;color:var(--text-secondary,#a3a3a3);font-size:.78rem}
+#blender-prep-root input[type=text]{width:100%;min-width:0;margin-top:4px;padding:9px;border:1px solid rgba(255,255,255,.18);border-radius:9px;background:rgba(0,0,0,.32);color:var(--text,#f8fafc);font:inherit}
+#blender-prep-root .checks{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:9px;margin:14px 0}
+#blender-prep-root .checks label{display:flex;align-items:flex-start;gap:8px;color:var(--text,#d6d6d6);font-size:.8rem}
+#blender-prep-root input[type=checkbox]{margin-top:3px;accent-color:var(--accent,#ffd700)}
+#blender-prep-root button{margin-top:4px;padding:9px 13px;border:1px solid rgba(255,215,0,.45);border-radius:9px;background:rgba(255,215,0,.1);color:var(--accent,#ffd700);font:700 .78rem inherit;cursor:pointer}
+#blender-prep-root input:focus-visible,#blender-prep-root button:focus-visible{outline:3px solid var(--accent,#ffd700);outline-offset:2px}
+#blender-prep-root pre{margin:14px 0 0;padding:14px;border:1px solid rgba(255,255,255,.1);border-radius:10px;background:rgba(0,0,0,.3);color:var(--accent,#ffd700);white-space:pre-wrap;overflow-wrap:anywhere;font:.78rem/1.55 ui-monospace,monospace}
+#blender-prep-root .status,#blender-prep-root .note{margin:10px 0 0;color:var(--text-secondary,#a3a3a3);font-size:.78rem}
+</style>
+<h2 id="blender-mesh-prep-checklist-title">Blender Mesh Prep Checklist</h2>
+<p id="blender-mesh-prep-checklist-desc" class="desc">Review transforms, topology, UVs and export settings before bringing a Blender mesh into Roblox.</p>
+<div class="panel">
+  <label for="blender-prep-name">Asset or level name</label>
+  <input id="blender-prep-name" type="text" value="Roblox environment asset" maxlength="80">
+  <div class="checks">
+    <label><input id="blender-prep-transform" type="checkbox"> Apply object transforms</label>
+    <label><input id="blender-prep-triangulate" type="checkbox"> Review or triangulate faces</label>
+    <label><input id="blender-prep-normals" type="checkbox"> Check normals and remove doubles</label>
+    <label><input id="blender-prep-uv" type="checkbox"> Check UVs and texture mapping</label>
+    <label><input id="blender-prep-material" type="checkbox"> Review materials and texture sizes</label>
+    <label><input id="blender-prep-scale" type="checkbox"> Confirm Blender-to-Roblox scale</label>
+    <label><input id="blender-prep-export" type="checkbox"> Export with the intended settings</label>
+    <label><input id="blender-prep-import" type="checkbox"> Test the import in Roblox Studio</label>
+  </div>
+  <button type="button" id="blender-prep-review">Review mesh</button>
+  <button type="button" id="blender-prep-reset">Clear checks</button>
+  <p class="status" id="blender-prep-status" role="status">0 of 8 preparation checks complete.</p>
+  <pre id="blender-prep-output" aria-live="polite">Your mesh preparation report will appear here.</pre>
+  <button type="button" data-copy-target="blender-prep-output">Copy report</button>
+  <p class="note">This is a preparation checklist, not an automated mesh validator. Test the actual import and collision in Roblox Studio.</p>
+</div>
+<script>
+(function () {
+  'use strict';
+  function init() {
+    var root = document.getElementById('blender-prep-root');
+    if (!root || root.getAttribute('data-ready')) return;
+    root.setAttribute('data-ready', 'true');
+    var $ = function (id) { return root.querySelector('#' + id); };
+    var ids = ['transform', 'triangulate', 'normals', 'uv', 'material', 'scale', 'export', 'import'];
+    var labels = ['Apply object transforms', 'Review or triangulate faces', 'Check normals and remove doubles', 'Check UVs and texture mapping', 'Review materials and texture sizes', 'Confirm Blender-to-Roblox scale', 'Export with the intended settings', 'Test the import in Roblox Studio'];
+    var field = function (id) { return $('blender-prep-' + id); };
+    function update() { var complete = ids.filter(function (id) { return field(id).checked; }).length; $('blender-prep-status').textContent = complete + ' of 8 preparation checks complete.'; }
+    function review() {
+      var name = $('blender-prep-name').value.trim() || 'Untitled asset';
+      var complete = ids.filter(function (id) { return field(id).checked; }).length;
+      var lines = ['Blender mesh preparation: ' + name, ''];
+      ids.forEach(function (id, index) { lines.push(( field(id).checked ? '[x] ' : '[ ] ') + labels[index]); });
+      lines.push('', complete === 8 ? 'All preparation checks reviewed. Test the actual Roblox import next.' : (8 - complete) + ' preparation check(s) still need attention.');
+      $('blender-prep-output').textContent = lines.join('\n');
+      $('blender-prep-status').textContent = complete + ' of 8 checks complete · report ready.';
+    }
+    ids.forEach(function (id) { field(id).addEventListener('change', update); });
+    $('blender-prep-review').addEventListener('click', review);
+    $('blender-prep-reset').addEventListener('click', function () { ids.forEach(function (id) { field(id).checked = false; }); update(); $('blender-prep-output').textContent = 'Your mesh preparation report will appear here.'; });
+    setupCopy(root);
+  }
+  function setupCopy(root) {
+    var button = root.querySelector('[data-copy-target]'); if (!button) return;
+    button.addEventListener('click', function () {
+      var text = document.getElementById(button.getAttribute('data-copy-target')).textContent;
+      function done(ok) { button.textContent = ok ? 'Copied ✓' : 'Select and copy'; setTimeout(function () { button.textContent = 'Copy report'; }, 1600); }
+      function fallback() { var area = document.createElement('textarea'); area.value = text; area.setAttribute('readonly', ''); area.style.position = 'fixed'; area.style.opacity = '0'; document.body.appendChild(area); area.focus(); area.select(); var ok = document.execCommand && document.execCommand('copy'); document.body.removeChild(area); done(!!ok); }
+      if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(text).then(function () { done(true); }, fallback); else fallback();
+    });
+  }
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', init, { once: true });
+  } else {
+    init();
+  }
+})();
+</script>
+</section>

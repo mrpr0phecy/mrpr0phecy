@@ -1,0 +1,79 @@
+<section id="blender-python-root">
+<style>
+#blender-python-root{color:var(--text,#d6d6d6);font-family:var(--font-sans,system-ui,sans-serif);line-height:1.55}
+#blender-python-root *{box-sizing:border-box}
+#blender-python-root h2{margin:0 0 8px;color:var(--text,#f8fafc);font-size:clamp(1.35rem,3vw,1.8rem)}
+#blender-python-root .panel{padding:18px;border:1px solid rgba(212,175,55,.28);border-radius:16px;background:linear-gradient(145deg,rgba(255,255,255,.045),rgba(255,255,255,.015))}
+#blender-python-root .controls{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:10px}
+#blender-python-root label{display:block;margin-bottom:5px;color:var(--text-secondary,#a3a3a3);font-size:.76rem}
+#blender-python-root input,#blender-python-root select{width:100%;min-width:0;margin-top:4px;padding:9px;border:1px solid rgba(255,255,255,.18);border-radius:9px;background:rgba(0,0,0,.32);color:var(--text,#f8fafc);font:inherit}
+#blender-python-root button{margin-top:12px;padding:9px 13px;border:1px solid rgba(255,215,0,.45);border-radius:9px;background:rgba(255,215,0,.1);color:var(--accent,#ffd700);font:700 .78rem inherit;cursor:pointer}
+#blender-python-root input:focus-visible,#blender-python-root select:focus-visible,#blender-python-root button:focus-visible{outline:3px solid var(--accent,#ffd700);outline-offset:2px}
+#blender-python-root pre{max-height:430px;margin:14px 0 0;padding:14px;overflow:auto;border:1px solid rgba(255,255,255,.1);border-radius:10px;background:rgba(0,0,0,.3);color:var(--accent,#ffd700);white-space:pre-wrap;overflow-wrap:anywhere;font:.76rem/1.55 ui-monospace,monospace}
+#blender-python-root .status,#blender-python-root .note{margin:10px 0 0;color:var(--text-secondary,#a3a3a3);font-size:.78rem}
+</style>
+<h2 id="blender-python-snippet-generator-title">Blender Python Snippet Generator</h2>
+<p id="blender-python-snippet-generator-desc" class="desc">Generate a readable starting script for common Blender mesh and export tasks, without running it in your browser.</p>
+<div class="panel">
+  <div class="controls">
+    <div><label for="blender-python-task">Task</label><select id="blender-python-task"><option value="apply">Apply rotation and scale</option><option value="export">Export selected mesh</option><option value="units">Set metric units</option><option value="triangulate">Triangulate a mesh</option></select></div>
+    <div><label for="blender-python-object">Object name</label><input id="blender-python-object" type="text" value="Cube" maxlength="80"></div>
+    <div><label for="blender-python-path">Export path</label><input id="blender-python-path" type="text" value="//roblox_asset.fbx" maxlength="240" spellcheck="false"></div>
+  </div>
+  <button type="button" id="blender-python-generate">Generate Python</button>
+  <p class="status" id="blender-python-status" role="status">Generates a starting script locally; Blender does not run it here.</p>
+  <pre id="blender-python-output" aria-live="polite">-- Blender Python will appear here.</pre>
+  <button type="button" data-copy-target="blender-python-output">Copy Python</button>
+  <p class="note">Paste the result into Blender’s Text Editor only after reviewing it. Export paths are Blender-relative when they begin with //. Back up your scene and enable the FBX add-on if your Blender version requires it.</p>
+</div>
+<script>
+(function () {
+  'use strict';
+  function init() {
+    var root = document.getElementById('blender-python-root');
+    if (!root || root.getAttribute('data-ready')) return;
+    root.setAttribute('data-ready', 'true');
+    var $ = function (id) { return root.querySelector('#' + id); };
+    function quote(value) { return '"' + String(value).replace(/\\/g, '\\\\').replace(/"/g, '\\"').replace(/\r/g, '\\r').replace(/\n/g, '\\n') + '"'; }
+    function generate() {
+      try {
+        var task = $('blender-python-task').value, object = $('blender-python-object').value.trim(), filepath = $('blender-python-path').value.trim(), code;
+        if (!object) throw new Error('Enter the Blender object name.');
+        if (task === 'export' && !filepath) throw new Error('Enter an export path.');
+        if (task === 'apply') {
+          code = 'import bpy\n\nobj = bpy.data.objects.get(' + quote(object) + ')\nif obj is None:\n    raise RuntimeError("Object not found: " + ' + quote(object) + ')\nbpy.ops.object.select_all(action="DESELECT")\nobj.select_set(True)\nbpy.context.view_layer.objects.active = obj\nbpy.ops.object.transform_apply(location=False, rotation=True, scale=True)';
+        } else if (task === 'export') {
+          code = 'import bpy\n\n# Select the intended objects before running this script.\nbpy.ops.export_scene.fbx(\n    filepath=' + quote(filepath) + ',\n    use_selection=True,\n)';
+        } else if (task === 'units') {
+          code = 'import bpy\n\nscene = bpy.context.scene\nscene.unit_settings.system = "METRIC"\nscene.unit_settings.scale_length = 1.0\nscene.unit_settings.length_unit = "METERS"';
+        } else {
+          code = 'import bpy\nimport bmesh\n\nobj = bpy.data.objects.get(' + quote(object) + ')\nif obj is None or obj.type != "MESH":\n    raise RuntimeError("Mesh object not found: " + ' + quote(object) + ')\n\nmesh = bmesh.new()\nmesh.from_mesh(obj.data)\nbmesh.ops.triangulate(mesh, faces=list(mesh.faces))\nmesh.to_mesh(obj.data)\nmesh.free()\nobj.data.update()';
+        }
+        $('blender-python-output').textContent = code;
+        $('blender-python-status').textContent = 'Python snippet generated locally. Review it before running in Blender.';
+      } catch (error) {
+        $('blender-python-output').textContent = error.message;
+        $('blender-python-status').textContent = error.message;
+      }
+    }
+    $('blender-python-generate').addEventListener('click', generate);
+    generate();
+    setupCopy(root);
+  }
+  function setupCopy(root) {
+    var button = root.querySelector('[data-copy-target]'); if (!button) return;
+    button.addEventListener('click', function () {
+      var text = document.getElementById(button.getAttribute('data-copy-target')).textContent;
+      function done(ok) { button.textContent = ok ? 'Copied ✓' : 'Select and copy'; setTimeout(function () { button.textContent = 'Copy Python'; }, 1600); }
+      function fallback() { var area = document.createElement('textarea'); area.value = text; area.setAttribute('readonly', ''); area.style.position = 'fixed'; area.style.opacity = '0'; document.body.appendChild(area); area.focus(); area.select(); var ok = document.execCommand && document.execCommand('copy'); document.body.removeChild(area); done(!!ok); }
+      if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(text).then(function () { done(true); }, fallback); else fallback();
+    });
+  }
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', init, { once: true });
+  } else {
+    init();
+  }
+})();
+</script>
+</section>

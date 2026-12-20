@@ -1,0 +1,81 @@
+<section id="blender-stats-root">
+<style>
+#blender-stats-root{color:var(--text,#d6d6d6);font-family:var(--font-sans,system-ui,sans-serif);line-height:1.55}
+#blender-stats-root *{box-sizing:border-box}
+#blender-stats-root h2{margin:0 0 8px;color:var(--text,#f8fafc);font-size:clamp(1.35rem,3vw,1.8rem)}
+#blender-stats-root .panel{padding:18px;border:1px solid rgba(212,175,55,.28);border-radius:16px;background:linear-gradient(145deg,rgba(255,255,255,.045),rgba(255,255,255,.015))}
+#blender-stats-root .controls{display:grid;grid-template-columns:repeat(auto-fit,minmax(125px,1fr));gap:10px}
+#blender-stats-root label{display:block;margin-bottom:5px;color:var(--text-secondary,#a3a3a3);font-size:.74rem}
+#blender-stats-root input{width:100%;min-width:0;margin-top:4px;padding:9px;border:1px solid rgba(255,255,255,.18);border-radius:9px;background:rgba(0,0,0,.32);color:var(--text,#f8fafc);font:inherit}
+#blender-stats-root button{margin-top:12px;padding:9px 13px;border:1px solid rgba(255,215,0,.45);border-radius:9px;background:rgba(255,215,0,.1);color:var(--accent,#ffd700);font:700 .78rem inherit;cursor:pointer}
+#blender-stats-root input:focus-visible,#blender-stats-root button:focus-visible{outline:3px solid var(--accent,#ffd700);outline-offset:2px}
+#blender-stats-root pre{margin:14px 0 0;padding:14px;border:1px solid rgba(255,255,255,.1);border-radius:10px;background:rgba(0,0,0,.3);color:var(--accent,#ffd700);white-space:pre-wrap;overflow-wrap:anywhere;font:.8rem/1.55 ui-monospace,monospace}
+#blender-stats-root .status,#blender-stats-root .note{margin:10px 0 0;color:var(--text-secondary,#a3a3a3);font-size:.78rem}
+</style>
+<h2 id="blender-mesh-statistics-calculator-title">Blender Mesh Statistics Calculator</h2>
+<p id="blender-mesh-statistics-calculator-desc" class="desc">Estimate triangles from a Blender mesh’s face breakdown before preparing it for Roblox.</p>
+<div class="panel">
+  <div class="controls">
+    <div><label for="blender-stats-vertices">Vertices</label><input id="blender-stats-vertices" type="number" value="1000" min="0" step="1"></div>
+    <div><label for="blender-stats-edges">Edges</label><input id="blender-stats-edges" type="number" value="2000" min="0" step="1"></div>
+    <div><label for="blender-stats-faces">Faces</label><input id="blender-stats-faces" type="number" value="1000" min="0" step="1"></div>
+    <div><label for="blender-stats-triangles">Triangle faces</label><input id="blender-stats-triangles" type="number" value="0" min="0" step="1"></div>
+    <div><label for="blender-stats-quads">Quad faces</label><input id="blender-stats-quads" type="number" value="1000" min="0" step="1"></div>
+    <div><label for="blender-stats-ngons">Ngon faces</label><input id="blender-stats-ngons" type="number" value="0" min="0" step="1"></div>
+    <div><label for="blender-stats-ngon-vertices">Vertices per ngon</label><input id="blender-stats-ngon-vertices" type="number" value="5" min="3" step="1"></div>
+  </div>
+  <button type="button" id="blender-stats-calculate">Calculate mesh stats</button>
+  <p class="status" id="blender-stats-status" role="status">Enter the face counts shown by Blender.</p>
+  <pre id="blender-stats-output" aria-live="polite">-- Mesh statistics will appear here.</pre>
+  <button type="button" data-copy-target="blender-stats-output">Copy statistics</button>
+  <p class="note">The triangle estimate assumes each quad has four vertices and each ngon has the vertex count you enter. Actual export triangulation can differ.</p>
+</div>
+<script>
+(function () {
+  'use strict';
+  function init() {
+    var root = document.getElementById('blender-stats-root');
+    if (!root || root.getAttribute('data-ready')) return;
+    root.setAttribute('data-ready', 'true');
+    var $ = function (id) { return root.querySelector('#' + id); };
+    var ids = ['vertices', 'edges', 'faces', 'triangles', 'quads', 'ngons', 'ngon-vertices'];
+    function count(id) {
+      var raw = $('blender-stats-' + id).value.trim(), value = Number(raw);
+      if (!raw || !isFinite(value) || Math.round(value) !== value || value < 0) throw new Error('Use non-negative whole numbers for every mesh count.');
+      return value;
+    }
+    function calculate() {
+      try {
+        var values = {};
+        ids.forEach(function (id) { values[id] = count(id); });
+        if (values['ngon-vertices'] < 3) throw new Error('An ngon must have at least three vertices.');
+        if (values.triangles + values.quads + values.ngons !== values.faces) throw new Error('Triangle, quad and ngon faces must add up to the total face count.');
+        var estimated = values.triangles + values.quads * 2 + values.ngons * (values['ngon-vertices'] - 2);
+        $('blender-stats-output').textContent = 'Vertices: ' + values.vertices + '\nEdges: ' + values.edges + '\nFaces: ' + values.faces + '\nEstimated triangles: ' + estimated + '\n\nFace breakdown: ' + values.triangles + ' triangles, ' + values.quads + ' quads, ' + values.ngons + ' ngons.';
+        $('blender-stats-status').textContent = 'Estimated ' + estimated + ' triangles from the supplied face breakdown.';
+      } catch (error) {
+        $('blender-stats-output').textContent = error.message;
+        $('blender-stats-status').textContent = error.message;
+      }
+    }
+    $('blender-stats-calculate').addEventListener('click', calculate);
+    calculate();
+    setupCopy(root);
+  }
+  function setupCopy(root) {
+    var button = root.querySelector('[data-copy-target]'); if (!button) return;
+    button.addEventListener('click', function () {
+      var text = document.getElementById(button.getAttribute('data-copy-target')).textContent;
+      function done(ok) { button.textContent = ok ? 'Copied ✓' : 'Select and copy'; setTimeout(function () { button.textContent = 'Copy statistics'; }, 1600); }
+      function fallback() { var area = document.createElement('textarea'); area.value = text; area.setAttribute('readonly', ''); area.style.position = 'fixed'; area.style.opacity = '0'; document.body.appendChild(area); area.focus(); area.select(); var ok = document.execCommand && document.execCommand('copy'); document.body.removeChild(area); done(!!ok); }
+      if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(text).then(function () { done(true); }, fallback); else fallback();
+    });
+  }
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', init, { once: true });
+  } else {
+    init();
+  }
+})();
+</script>
+</section>
