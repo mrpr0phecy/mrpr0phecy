@@ -1807,6 +1807,28 @@ const importedSalvageMap = {
   'note-context-builder': 'Productivity & Lifestyle',
   'extension-permission-receipt': 'Algorithms & Computer Science',
   'shared-file-privacy-check': 'Algorithms & Computer Science',
+  // Interactive world-wonder visualizations added 2026-12-19.
+  'earth-day-night-orbiter': 'Astronomy & Space',
+  'cosmic-distance-zoom': 'Astronomy & Space',
+  'deep-sea-pressure-lens': 'Science & Engineering',
+  'urban-heat-island-lab': 'Science & Engineering',
+  'river-oxbow-studio': 'Science & Engineering',
+  'mycelium-network-explorer': 'Interactive Art & Living Worlds',
+  'coral-bleaching-scenario-lab': 'Aquatics & Fishkeeping',
+  'language-family-constellation': 'Writing & Language',
+  'microbiome-petri-lab': 'Science & Engineering',
+  'ocean-current-conveyor': 'Science & Engineering',
+  // Universe study tools added 2026-12-19.
+  'moon-phase-eclipse-lab': 'Astronomy & Space',
+  'exoplanet-transit-lab': 'Astronomy & Space',
+  'stellar-life-cycle-lab': 'Astronomy & Space',
+  'black-hole-horizon-lab': 'Astronomy & Space',
+  'galaxy-rotation-lab': 'Astronomy & Space',
+  'cosmic-expansion-lab': 'Astronomy & Space',
+  'pulsar-timing-lab': 'Astronomy & Space',
+  'light-travel-lab': 'Astronomy & Space',
+  'neutron-star-lab': 'Astronomy & Space',
+  'habitable-zone-lab': 'Astronomy & Space',
   'vat-gst-sales-tax-calculator': 'Finance & Money',
   'vcard-contact-generator': 'Algorithms & Computer Science',
   'venn-diagram-visualiser': 'Mathematics',
@@ -1949,12 +1971,34 @@ const CHECK = process.argv.includes('--check');
 const serialized = JSON.stringify(manifest, null, 2);
 // Group the compact tier by category and slug. The toolbox and tool.html look
 // entries up by slug, so this order has no UI effect; cards.json and
-// tools-index.json remain the canonical display order. Category-name length
-// ordering gives the gzip compressor more consistent adjacent runs without
-// changing any title, category, slug, or public {t,c,n} field.
+// tools-index.json remain the canonical display order. This compression-friendly
+// category order keeps repeated strings adjacent without changing any title,
+// category, slug, or public {t,c,n} field. Unknown future categories sort last.
+const liteCategoryOrder = [
+  'Interactive Art & Living Worlds', 'Science & Engineering',
+  'Survival & Emergency Readiness', 'Culinary & Food Science',
+  'Birdwatching & Ornithology', 'Astronomy & Space',
+  'Productivity & Lifestyle', 'Algorithms & Computer Science',
+  'SaaS & Business Killers', 'Writing & Language',
+  'AI & Autonomous Agents', 'Aquatics & Fishkeeping',
+  'Lucid Dreaming & Sleep', 'Anime & Otaku Culture',
+  'Fire & Rescue Service', 'Rocketry & Propulsion',
+  'Field Investigation & Evidence', 'Wellbeing & Community',
+  'Legal & Professional', 'Horror & Paranormal',
+  'Museum & Collection', 'Cats & Feline Care',
+  'Dogs & Canine Care', 'Mind-Blowing Demos', 'Trucking & Freight',
+  'Virtual Worlds & Gaming', 'Natural Remedies & Herbs',
+  'Health & Fitness', 'Finance & Money', 'Music & Audio',
+  'Mathematics', 'Home & DIY', 'Halloween', 'Arcade', 'Sports',
+];
+const liteCategoryRank = new Map(liteCategoryOrder.map((category, index) => [category, index]));
 const liteManifest = manifest
   .map(m => ({ t: m.title, c: m.category, n: m.name }))
-  .sort((a, b) => b.c.length - a.c.length || a.c.localeCompare(b.c) || a.n.localeCompare(b.n));
+  .sort((a, b) => {
+    const ar = liteCategoryRank.has(a.c) ? liteCategoryRank.get(a.c) : liteCategoryOrder.length;
+    const br = liteCategoryRank.has(b.c) ? liteCategoryRank.get(b.c) : liteCategoryOrder.length;
+    return ar - br || a.c.localeCompare(b.c) || a.n.localeCompare(b.n);
+  });
 const liteSerialized = JSON.stringify(liteManifest);
 
 if (CHECK) {
