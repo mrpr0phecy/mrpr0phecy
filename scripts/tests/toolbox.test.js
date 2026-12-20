@@ -244,6 +244,19 @@ function makeSandbox(opts) {
   assert(btn, 'including the ＋ button itself');
   assert.strictEqual(btn.textContent, '＋');
   assert(sandbox.window.mpToolbox.has('bmi') === false);
+
+  // Compact homepage rows use a bare marker; the slug still comes from their
+  // own canonical tool URL, so the plus button keeps working.
+  const bareRow = makeElement('li');
+  bareRow.setAttribute('data-toolbox-row', '');
+  const link = makeElement('a');
+  link.setAttribute('href', 'tool/bmi.html');
+  bareRow.querySelector = selector => selector === 'a[href]' ? link : null;
+  makeSandbox({ rows: [bareRow] });
+  const bareActions = bareRow.children.find(c => c.className === 'xp-actions');
+  assert(bareActions, 'a bare compact-row marker still gets its actions');
+  const bareButton = bareActions.children.find(c => c.attributes['data-toolbox-add']);
+  assert.strictEqual(bareButton.getAttribute('data-toolbox-add'), 'bmi');
 }
 
 /* ---------------------------- 6. the lite tier is found from any page depth */

@@ -111,7 +111,9 @@ def row(name: str, title: str, category: str, description: str = "", url: str = 
         # Static shelves and Latest are link lists, not explore catalogues.
         # Keep the toolbox hook and visible title/category, but omit duplicate
         # metadata and redundant tooltips from the render-blocking HTML.
-        return (f'<li class="xp-row" data-toolbox-row="{safe_name}">'
+        # A bare marker keeps the same toolbox hook without repeating the slug;
+        # toolbox.js derives it from the link when the marker has no value.
+        return (f'<li class="xp-row" data-toolbox-row>'
                 f'<a class="xp-open" href="{safe_url}">'
                 f'<span class="xp-title">{html.escape(title)}</span>'
                 f'<span class="xp-cat">{safe_cat}</span></a></li>')
@@ -252,7 +254,7 @@ def compact_formatting(source: str) -> str:
     Pretty-printed HTML often has newlines and indentation between tags. Keep
     one space (rather than deleting it) so inline elements retain their normal
     separation, and leave raw-text and SVG blocks byte-for-byte untouched.
-    This is a lossless transfer-size optimization for the render-blocking page.
+    Comment indentation is collapsed without removing any documentation.
     """
     protected = re.compile(r"<(script|style|pre|textarea|code|svg)\b[\s\S]*?</\1\s*>", re.I)
     output = []
@@ -260,6 +262,9 @@ def compact_formatting(source: str) -> str:
 
     def compact(segment: str) -> str:
         segment = re.sub(r">\s+<", "> <", segment)
+        # Comments are documentation, not rendered content. Collapse their
+        # indentation without removing any text or HOME build markers.
+        segment = re.sub(r"<!--[\s\S]*?-->", lambda m: re.sub(r"\s+", " ", m.group(0)), segment)
         # Do not leave indentation behind at the end of a joined line.
         return re.sub(r"[ \t]+(?=\n)", "", segment)
 

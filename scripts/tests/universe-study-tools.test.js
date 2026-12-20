@@ -1,0 +1,207 @@
+'use strict';
+// Behavioral coverage for the ten universe-study tools and Jaiden's birthday card.
+const fs = require('node:fs');
+const path = require('node:path');
+const assert = require('node:assert/strict');
+const test = require('node:test');
+
+const ROOT = path.join(__dirname, '..', '..');
+let JSDOM;
+try { ({ JSDOM } = require('/tmp/tenv/node_modules/jsdom')); }
+catch (_) { try { ({ JSDOM } = require('jsdom')); } catch (_) { JSDOM = null; } }
+const skip = !JSDOM && 'jsdom is not installed (see AGENTS.md §2)';
+
+function mount(slug) {
+  const html = fs.readFileSync(path.join(ROOT, 'cards', slug + '.html'), 'utf8');
+  const dom = new JSDOM('<!doctype html><html><body><div id="host"></div></body></html>', {
+    runScripts: 'outside-only', pretendToBeVisual: true,
+    url: 'https://www.themostusefulsiteintheworld.com/tool.html',
+  });
+  const { window } = dom, document = window.document;
+  const parsed = new window.DOMParser().parseFromString(html, 'text/html');
+  const scripts = Array.from(parsed.querySelectorAll('script'));
+  scripts.forEach(script => script.remove());
+  const wrapper = document.createElement('div');
+  while (parsed.body.firstChild) wrapper.appendChild(parsed.body.firstChild);
+  document.getElementById('host').appendChild(wrapper);
+  scripts.forEach(script => window.eval(script.textContent));
+  document.dispatchEvent(new window.Event('DOMContentLoaded'));
+  return {
+    dom, window, document,
+    $: id => document.getElementById(slug + '-' + id),
+    set(id, value) {
+      const el = document.getElementById(slug + '-' + id);
+      assert.ok(el, 'missing control ' + slug + '-' + id);
+      el.value = String(value);
+      el.dispatchEvent(new window.Event('input', { bubbles: true }));
+      el.dispatchEvent(new window.Event('change', { bubbles: true }));
+    },
+    click(id) { document.getElementById(slug + '-' + id).click(); },
+    text(id) { return document.getElementById(slug + '-' + id).textContent; },
+  };
+}
+function close(t) { t.dom.window.close(); }
+
+test('moon lab finds a full moon and explains eclipse geometry', { skip }, () => {
+  const t = mount('moon-phase-eclipse-lab');
+  t.click('full');
+  assert.match(t.text('phase'), /Full moon/);
+  t.set('mode', 'solar');
+  assert.match(t.text('note'), /new Moon/);
+  assert.match(t.text('status'), /not an eclipse prediction/);
+  t.click('reset');
+  assert.equal(t.$('date').value, '2026-12-19');
+  close(t);
+});
+
+test('transit lab increases depth and resizes the stellar disc', { skip }, () => {
+  const t = mount('exoplanet-transit-lab');
+  const before = parseFloat(t.text('depth'));
+  const disc = t.document.getElementById('exoplanet-transit-lab-star-disc');
+  const initialRadius = Number(disc.getAttribute('r'));
+  t.set('planet', 20);
+  assert.ok(parseFloat(t.text('depth')) > before);
+  t.set('star', 10);
+  assert.ok(Number(disc.getAttribute('r')) > initialRadius);
+  assert.equal(t.$('star').hasAttribute('r'), false);
+  t.click('preset');
+  assert.equal(t.$('progress').value, '50');
+  assert.match(t.text('depth'), /%/);
+  close(t);
+});
+
+test('stellar lab advances a massive star to a neutron-star remnant', { skip }, () => {
+  const t = mount('stellar-life-cycle-lab');
+  t.set('mass', 10);
+  t.click('advance'); t.click('advance'); t.click('advance');
+  assert.match(t.text('stage'), /Neutron star/);
+  t.set('mass', 1);
+  assert.match(t.text('lifetime'), /10\.0 billion years/);
+  close(t);
+});
+
+test('black-hole lab scales the Schwarzschild radius with mass', { skip }, () => {
+  const t = mount('black-hole-horizon-lab');
+  t.set('mass', 1);
+  assert.match(t.text('radius'), /2\.95 km/);
+  t.click('supermassive');
+  assert.match(t.text('radius'), /2,953,000 km/);
+  close(t);
+});
+
+test('galaxy lab shows the dark-matter contribution to rotation', { skip }, () => {
+  const t = mount('galaxy-rotation-lab');
+  const withDark = parseFloat(t.text('speed'));
+  t.$('dark').checked = false;
+  t.$('dark').dispatchEvent(new t.window.Event('input', { bubbles: true }));
+  assert.ok(parseFloat(t.text('speed')) < withDark);
+  t.click('reset');
+  assert.equal(t.$('dark').checked, true);
+  close(t);
+});
+
+test('cosmic expansion converts redshift to scale factor', { skip }, () => {
+  const t = mount('cosmic-expansion-lab');
+  t.set('redshift', 1);
+  assert.match(t.text('scale'), /0\.50/);
+  t.set('redshift', 3);
+  assert.match(t.text('scale'), /0\.25/);
+  t.click('distant');
+  assert.equal(t.$('redshift').value, '3');
+  close(t);
+});
+
+test('pulsar lab converts period to frequency and freezes the beam', { skip }, () => {
+  const t = mount('pulsar-timing-lab');
+  t.set('period', 100);
+  assert.match(t.text('frequency'), /10\.0 pulses per second/);
+  t.click('freeze');
+  assert.equal(t.text('freeze'), 'Resume beam');
+  t.click('reset');
+  assert.equal(t.$('period').value, '33');
+  close(t);
+});
+
+test('light-travel lab converts distance to light time and sends a signal', { skip }, () => {
+  const t = mount('light-travel-lab');
+  t.set('destination', '23650000000000000000');
+  assert.equal(t.$('distance').value, '23650000000000000000');
+  assert.match(t.text('time'), /years/);
+  const andromedaYears = parseFloat(t.text('time'));
+  assert.ok(andromedaYears > 2000000 && andromedaYears < 3000000);
+  t.set('destination', '228000000');
+  assert.match(t.text('time'), /minutes/);
+  t.click('send');
+  assert.equal(t.$('progress').value, '100');
+  t.set('distance', 299792);
+  assert.match(t.text('time'), /1\.00 seconds/);
+  close(t);
+});
+
+test('neutron-star lab responds to mass and radius', { skip }, () => {
+  const t = mount('neutron-star-lab');
+  const initial = parseFloat(t.text('density'));
+  t.set('mass', 3);
+  assert.ok(parseFloat(t.text('density')) > initial);
+  const beforeRadius = parseFloat(t.text('density'));
+  t.set('radius', 20);
+  assert.ok(parseFloat(t.text('density')) < beforeRadius);
+  close(t);
+});
+
+test('habitable-zone lab responds to stellar brightness and orbit', { skip }, () => {
+  const t = mount('habitable-zone-lab');
+  t.set('star', '0.01'); t.set('distance', '0.1');
+  assert.match(t.text('note'), /simplified habitable zone/);
+  t.set('distance', '1');
+  assert.match(t.text('note'), /too far away/);
+  t.click('earth');
+  assert.equal(t.$('star').value, '1');
+  assert.equal(t.$('distance').value, '1');
+  close(t);
+});
+
+test('birthday arcade is alias-aware, public-reference labelled, and local-only', { skip }, () => {
+  const html = fs.readFileSync(path.join(ROOT, 'happybirthdayjaiden.html'), 'utf8');
+  const dom = new JSDOM(html, { runScripts: 'outside-only', pretendToBeVisual: true, url: 'https://www.themostusefulsiteintheworld.com/happybirthdayjaiden.html' });
+  const { window } = dom, document = window.document;
+  const context = { fillRect() {}, beginPath() {}, moveTo() {}, lineTo() {}, stroke() {}, fillText() {} };
+  window.HTMLCanvasElement.prototype.getContext = () => context;
+  let frameId = 0;
+  const frames = new Map();
+  window.requestAnimationFrame = callback => { frames.set(++frameId, callback); return frameId; };
+  window.cancelAnimationFrame = id => { frames.delete(id); };
+  document.querySelectorAll('script').forEach(script => window.eval(script.textContent));
+  document.dispatchEvent(new window.Event('DOMContentLoaded'));
+  assert.match(document.querySelector('meta[name="robots"]').content, /noindex/);
+  assert.match(document.querySelector('h1').textContent, /JJRetroH/i);
+  assert.match(document.body.textContent, /Jaiden/);
+  assert.match(document.body.textContent, /Fictional lore/i);
+  assert.match(document.body.textContent, /Public gaming archive/i);
+  assert.doesNotMatch(document.body.textContent, /Sixteen|16TH BIRTHDAY|20 DECEMBER 2026|Minecraft|Language learning|Spaced repetition|Love, Dad/);
+  const archiveLinks = [...document.querySelectorAll('.archive-card')];
+  assert.equal(archiveLinks.length, 3);
+  for (const link of archiveLinks) {
+    assert.equal(link.target, '_blank');
+    assert.match(link.rel, /noopener/);
+  }
+  assert.ok(document.getElementById('jj-game'));
+  const input = document.getElementById('jj-wish-input'), output = document.getElementById('jj-wish-output');
+  input.value = 'Build a new world';
+  document.getElementById('jj-wish-form').dispatchEvent(new window.Event('submit', { bubbles: true, cancelable: true }));
+  assert.match(output.textContent, /Build a new world/);
+  document.getElementById('jj-wish-clear').click();
+  assert.match(output.textContent, /Your wish stays in this page/);
+  const gameStatus = document.getElementById('jj-status');
+  document.getElementById('jj-start').click();
+  assert.match(gameStatus.textContent, /Quest active/);
+  assert.equal(frames.size, 1);
+  document.getElementById('jj-pause').click();
+  assert.match(gameStatus.textContent, /paused/);
+  assert.equal(frames.size, 0);
+  document.getElementById('jj-reset').click();
+  assert.equal(document.getElementById('jj-score').textContent, '0');
+  assert.match(gameStatus.textContent, /Press Start quest/);
+  assert.equal(document.querySelectorAll('script[src], link[rel="stylesheet"]').length, 0);
+  dom.window.close();
+});
