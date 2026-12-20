@@ -1,0 +1,115 @@
+<section id="dev-design-token-root">
+<style>
+#dev-design-token-root{color:var(--text,#d6d6d6);font-family:var(--font-sans,system-ui,sans-serif);line-height:1.55}
+#dev-design-token-root *{box-sizing:border-box}
+#dev-design-token-root h2{margin:0 0 8px;color:var(--text,#f8fafc);font-size:clamp(1.35rem,3vw,1.8rem)}
+#dev-design-token-root .panel{padding:18px;border:1px solid rgba(212,175,55,.28);border-radius:16px;background:linear-gradient(145deg,rgba(255,255,255,.045),rgba(255,255,255,.015))}
+#dev-design-token-root .controls{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px}
+#dev-design-token-root label{display:block;margin-bottom:5px;color:var(--text-secondary,#a3a3a3);font-size:.76rem}
+#dev-design-token-root input{width:100%;min-width:0;padding:9px;border:1px solid rgba(255,255,255,.18);border-radius:9px;background:rgba(0,0,0,.32);color:var(--text,#f8fafc);font:inherit}
+#dev-design-token-root input[type=color]{height:42px;padding:3px;cursor:pointer}
+#dev-design-token-root button{margin-top:12px;padding:9px 13px;border:1px solid rgba(255,215,0,.45);border-radius:9px;background:rgba(255,215,0,.1);color:var(--accent,#ffd700);font:700 .78rem inherit;cursor:pointer}
+#dev-design-token-root input:focus-visible,#dev-design-token-root button:focus-visible{outline:3px solid var(--accent,#ffd700);outline-offset:2px}
+#dev-design-token-root pre{max-height:360px;margin:14px 0 0;padding:14px;overflow:auto;border:1px solid rgba(255,255,255,.1);border-radius:10px;background:rgba(0,0,0,.3);color:var(--accent,#ffd700);white-space:pre-wrap;overflow-wrap:anywhere;font:.78rem/1.55 ui-monospace,monospace}
+#dev-design-token-root .status{margin:10px 0 0;color:var(--text-secondary,#a3a3a3);font-size:.8rem}
+#dev-design-token-root .note{margin:10px 0 0;color:var(--text-secondary,#a3a3a3);font-size:.78rem}
+</style>
+<h2 id="dev-design-token-generator-title">Design Token Generator</h2>
+<p id="dev-design-token-generator-desc" class="desc">Turn a small palette and spacing scale into reusable CSS variables.</p>
+<div class="panel">
+  <div class="controls">
+    <div><label for="dev-design-token-brand">Brand colour</label><input id="dev-design-token-brand" type="color" value="#2563eb"></div>
+    <div><label for="dev-design-token-background">Background</label><input id="dev-design-token-background" type="color" value="#0f172a"></div>
+    <div><label for="dev-design-token-text">Text colour</label><input id="dev-design-token-text" type="color" value="#f8fafc"></div>
+    <div><label for="dev-design-token-spacing">Base spacing (px)</label><input id="dev-design-token-spacing" type="number" value="4" min="1" step="any"></div>
+    <div><label for="dev-design-token-radius">Base radius (px)</label><input id="dev-design-token-radius" type="number" value="8" min="1" step="any"></div>
+  </div>
+  <button type="button" id="dev-design-token-generate">Generate tokens</button>
+  <p class="status" id="dev-design-token-status" role="status">Creates a consistent starting scale for your theme.</p>
+  <pre id="dev-design-token-output" aria-live="polite">-- CSS custom properties will appear here.</pre>
+  <button type="button" data-copy-target="dev-design-token-output">Copy result</button>
+  <p class="note">Review colour contrast and spacing in your own design system before shipping the variables.</p>
+</div>
+<script>
+(function () {
+  'use strict';
+  function init() {
+    var root = document.getElementById('dev-design-token-root');
+    if (!root || root.getAttribute('data-ready')) return;
+    root.setAttribute('data-ready', 'true');
+    var $ = function (id) { return root.querySelector('#' + id); };
+    function number(id) {
+      var raw = $(id).value.trim(), value = Number(raw);
+      if (!raw || !isFinite(value) || value <= 0) throw new Error('Spacing and radius must be positive numbers.');
+      return value;
+    }
+    function colour(id) {
+      var value = $(id).value.trim();
+      if (!/^#[0-9a-fA-F]{6}$/.test(value)) throw new Error('Use six-digit hex colours.');
+      return value;
+    }
+    function px(value) { return String(Math.round(value * 100) / 100) + 'px'; }
+    function generate() {
+      try {
+        var brand = colour('dev-design-token-brand'), background = colour('dev-design-token-background'), text = colour('dev-design-token-text');
+        var spacing = number('dev-design-token-spacing'), radius = number('dev-design-token-radius');
+        var code = ':root {\n' +
+          '  --color-brand: ' + brand + ';\n' +
+          '  --color-background: ' + background + ';\n' +
+          '  --color-text: ' + text + ';\n' +
+          '  --space-unit: ' + px(spacing) + ';\n' +
+          '  --space-sm: ' + px(spacing * 2) + ';\n' +
+          '  --space-md: ' + px(spacing * 4) + ';\n' +
+          '  --space-lg: ' + px(spacing * 6) + ';\n' +
+          '  --radius-sm: ' + px(radius / 2) + ';\n' +
+          '  --radius-md: ' + px(radius) + ';\n' +
+          '  --radius-lg: ' + px(radius * 2) + ';\n' +
+          '}';
+        $('dev-design-token-output').textContent = code;
+        $('dev-design-token-status').textContent = 'CSS custom properties generated locally.';
+      } catch (error) {
+        $('dev-design-token-output').textContent = error.message;
+        $('dev-design-token-status').textContent = 'Check the colours and dimensions.';
+      }
+    }
+    $('dev-design-token-generate').addEventListener('click', generate);
+    generate();
+    setupCopy(root);
+  }
+
+  function setupCopy(root) {
+    var button = root.querySelector('[data-copy-target]');
+    if (!button) return;
+    button.addEventListener('click', function () {
+      var output = document.getElementById(button.getAttribute('data-copy-target'));
+      var text = output.textContent;
+      function done(ok) {
+        button.textContent = ok ? 'Copied ✓' : 'Select and copy';
+        setTimeout(function () { button.textContent = 'Copy result'; }, 1600);
+      }
+      function fallback() {
+        var area = document.createElement('textarea');
+        area.value = text;
+        area.setAttribute('readonly', '');
+        area.style.position = 'fixed';
+        area.style.opacity = '0';
+        document.body.appendChild(area);
+        area.focus();
+        area.select();
+        var ok = document.execCommand && document.execCommand('copy');
+        document.body.removeChild(area);
+        done(!!ok);
+      }
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(text).then(function () { done(true); }, fallback);
+      } else fallback();
+    });
+  }
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', init, { once: true });
+  } else {
+    init();
+  }
+})();
+</script>
+</section>

@@ -1,0 +1,76 @@
+<section id="rbx-door-root">
+<style>
+#rbx-door-root{color:var(--text,#d6d6d6);font-family:var(--font-sans,system-ui,sans-serif);line-height:1.55}
+#rbx-door-root *{box-sizing:border-box}
+#rbx-door-root h2{margin:0 0 8px;color:var(--text,#f8fafc);font-size:clamp(1.35rem,3vw,1.8rem)}
+#rbx-door-root .panel{padding:18px;border:1px solid rgba(212,175,55,.28);border-radius:16px;background:linear-gradient(145deg,rgba(255,255,255,.045),rgba(255,255,255,.015))}
+#rbx-door-root .controls{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px}
+#rbx-door-root label{display:block;color:var(--text-secondary,#a3a3a3);font-size:.76rem}
+#rbx-door-root input{width:100%;min-width:0;margin-top:4px;padding:9px;border:1px solid rgba(255,255,255,.18);border-radius:9px;background:rgba(0,0,0,.32);color:var(--text,#f8fafc);font:inherit}
+#rbx-door-root button{margin-top:12px;padding:9px 13px;border:1px solid rgba(255,215,0,.45);border-radius:9px;background:rgba(255,215,0,.1);color:var(--accent,#ffd700);font:700 .78rem inherit;cursor:pointer}
+#rbx-door-root input:focus-visible,#rbx-door-root button:focus-visible{outline:3px solid var(--accent,#ffd700);outline-offset:2px}
+#rbx-door-root pre{max-height:430px;margin:14px 0 0;padding:14px;overflow:auto;border:1px solid rgba(255,255,255,.1);border-radius:10px;background:rgba(0,0,0,.3);color:var(--accent,#ffd700);white-space:pre-wrap;overflow-wrap:anywhere;font:.76rem/1.55 ui-monospace,monospace}
+#rbx-door-root .status,#rbx-door-root .note{margin:10px 0 0;color:var(--text-secondary,#a3a3a3);font-size:.8rem}
+@media(max-width:400px){#rbx-door-root .panel{padding:14px}#rbx-door-root .controls{grid-template-columns:repeat(2,minmax(0,1fr))}}
+</style>
+<h2 id="roblox-door-generator-title">Roblox Studio Door Generator</h2>
+<p id="roblox-door-generator-desc" class="desc">Doors, hinges and Lua.</p>
+<div class="panel">
+  <div class="controls">
+    <div><label for="rbx-door-width">Width (studs)</label><input id="rbx-door-width" type="number" value="4" min="0.1" step="any"></div>
+    <div><label for="rbx-door-height">Height (studs)</label><input id="rbx-door-height" type="number" value="7" min="0.1" step="any"></div>
+    <div><label for="rbx-door-depth">Thickness (studs)</label><input id="rbx-door-depth" type="number" value="0.5" min="0.1" step="any"></div>
+    <div><label for="rbx-door-angle">Open angle (degrees)</label><input id="rbx-door-angle" type="number" value="90" min="1" max="180" step="1"></div>
+    <div><label for="rbx-door-name">Part name</label><input id="rbx-door-name" type="text" value="Door" maxlength="60"></div>
+  </div>
+  <button type="button" id="rbx-door-generate">Generate Door</button>
+  <p class="status" id="rbx-door-status" role="status">A hinged door starting point is ready.</p>
+  <pre id="rbx-door-output" aria-live="polite">-- Generate a door to see its Studio Lua.</pre>
+  <p class="note">This creates a starting door and hinge setup, not a complete animation system. Review and test it in Studio.</p>
+</div>
+<script>
+(function () {
+  'use strict';
+  function init() {
+    var root = document.getElementById('rbx-door-root');
+    if (!root || root.getAttribute('data-ready')) return;
+    root.setAttribute('data-ready', 'true');
+    var $ = function (id) { return root.querySelector('#' + id); };
+    function quote(value) { return '"' + String(value).replace(/\\/g, '\\\\').replace(/"/g, '\\"') + '"'; }
+    function number(id) {
+      var raw = $(id).value.trim(), value = Number(raw);
+      if (!raw || !isFinite(value)) throw new Error('Enter valid door dimensions.');
+      return value;
+    }
+    function generate() {
+      try {
+        var width = number('rbx-door-width'), height = number('rbx-door-height'), depth = number('rbx-door-depth'), angle = number('rbx-door-angle');
+        if (width <= 0 || height <= 0 || depth <= 0 || angle <= 0 || angle > 180) throw new Error('Use positive dimensions and an angle from 1 to 180 degrees.');
+        var name = $('rbx-door-name').value.trim() || 'Door';
+        var code = 'local frame = Instance.new("Part")\nframe.Name = "DoorFrameHinge"\nframe.Size = Vector3.new(0.5, ' + height + ', ' + depth + ')\n' +
+          'frame.Position = Vector3.new(-' + (width / 2) + ', ' + (height / 2) + ', 0)\nframe.Anchored = true\nframe.Parent = workspace\n\n' +
+          'local door = Instance.new("Part")\ndoor.Name = ' + quote(name) + '\ndoor.Size = Vector3.new(' + width + ', ' + height + ', ' + depth + ')\n' +
+          'door.Position = Vector3.new(0, ' + (height / 2) + ', 0)\ndoor.Anchored = false\ndoor.Parent = workspace\n\n' +
+          'local frameAttachment = Instance.new("Attachment")\nframeAttachment.Axis = Vector3.new(0, 1, 0)\nframeAttachment.Parent = frame\n\n' +
+          'local doorAttachment = Instance.new("Attachment")\ndoorAttachment.Name = "HingeAttachment"\ndoorAttachment.Position = Vector3.new(-' + (width / 2) + ', 0, 0)\n' +
+          'doorAttachment.Axis = Vector3.new(0, 1, 0)\ndoorAttachment.Parent = door\n\n' +
+          'local hinge = Instance.new("HingeConstraint")\nhinge.Name = "DoorHinge"\nhinge.Attachment0 = frameAttachment\nhinge.Attachment1 = doorAttachment\nhinge.Parent = door\n\n' +
+          '-- Open angle for your animation or script: ' + angle + ' degrees';
+        $('rbx-door-output').textContent = 'Door size: ' + width + ' × ' + height + ' × ' + depth + ' studs\nOpen angle: ' + angle + '°\n\n' + code;
+        $('rbx-door-status').textContent = width + ' × ' + height + ' × ' + depth + ' studs · ' + angle + '° opening.';
+      } catch (error) {
+        $('rbx-door-status').textContent = error.message;
+        $('rbx-door-output').textContent = '-- Fix the door inputs, then generate again.';
+      }
+    }
+    $('rbx-door-generate').addEventListener('click', generate);
+    generate();
+  }
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', init, { once: true });
+  } else {
+    init();
+  }
+})();
+</script>
+</section>

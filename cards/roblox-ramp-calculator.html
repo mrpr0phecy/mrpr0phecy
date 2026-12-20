@@ -1,0 +1,72 @@
+<section id="rbx-ramp-root">
+<style>
+#rbx-ramp-root{color:var(--text,#d6d6d6);font-family:var(--font-sans,system-ui,sans-serif);line-height:1.55}
+#rbx-ramp-root *{box-sizing:border-box}
+#rbx-ramp-root h2{margin:0 0 8px;color:var(--text,#f8fafc);font-size:clamp(1.35rem,3vw,1.8rem)}
+#rbx-ramp-root .panel{padding:18px;border:1px solid rgba(212,175,55,.28);border-radius:16px;background:linear-gradient(145deg,rgba(255,255,255,.045),rgba(255,255,255,.015))}
+#rbx-ramp-root .controls{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px}
+#rbx-ramp-root label{display:block;color:var(--text-secondary,#a3a3a3);font-size:.76rem}
+#rbx-ramp-root input{width:100%;min-width:0;margin-top:4px;padding:9px;border:1px solid rgba(255,255,255,.18);border-radius:9px;background:rgba(0,0,0,.32);color:var(--text,#f8fafc);font:inherit}
+#rbx-ramp-root button{margin-top:12px;padding:9px 13px;border:1px solid rgba(255,215,0,.45);border-radius:9px;background:rgba(255,215,0,.1);color:var(--accent,#ffd700);font:700 .78rem inherit;cursor:pointer}
+#rbx-ramp-root input:focus-visible,#rbx-ramp-root button:focus-visible{outline:3px solid var(--accent,#ffd700);outline-offset:2px}
+#rbx-ramp-root pre{max-height:430px;margin:14px 0 0;padding:14px;overflow:auto;border:1px solid rgba(255,255,255,.1);border-radius:10px;background:rgba(0,0,0,.3);color:var(--accent,#ffd700);white-space:pre-wrap;overflow-wrap:anywhere;font:.76rem/1.55 ui-monospace,monospace}
+#rbx-ramp-root .status,#rbx-ramp-root .note{margin:10px 0 0;color:var(--text-secondary,#a3a3a3);font-size:.8rem}
+@media(max-width:400px){#rbx-ramp-root .panel{padding:14px}#rbx-ramp-root .controls{grid-template-columns:repeat(2,minmax(0,1fr))}}
+</style>
+<h2 id="roblox-ramp-calculator-title">Roblox Studio Ramp Calculator</h2>
+<p id="roblox-ramp-calculator-desc" class="desc">Ramp length, angle and Lua.</p>
+<div class="panel">
+  <div class="controls">
+    <div><label for="rbx-ramp-rise">Rise (studs)</label><input id="rbx-ramp-rise" type="number" value="4" min="0.1" step="any"></div>
+    <div><label for="rbx-ramp-run">Horizontal run (studs)</label><input id="rbx-ramp-run" type="number" value="8" min="0.1" step="any"></div>
+    <div><label for="rbx-ramp-width">Width (studs)</label><input id="rbx-ramp-width" type="number" value="4" min="0.1" step="any"></div>
+    <div><label for="rbx-ramp-name">Part name</label><input id="rbx-ramp-name" type="text" value="Ramp" maxlength="60"></div>
+  </div>
+  <button type="button" id="rbx-ramp-calculate">Calculate Ramp</button>
+  <p class="status" id="rbx-ramp-status" role="status">Calculate the slope and generate a starting part.</p>
+  <pre id="rbx-ramp-output" aria-live="polite">-- Calculate a ramp to see its dimensions and Lua.</pre>
+  <p class="note">The ramp is a starting point: check its rotation, friction and traversability in Play Solo.</p>
+</div>
+<script>
+(function () {
+  'use strict';
+  function init() {
+    var root = document.getElementById('rbx-ramp-root');
+    if (!root || root.getAttribute('data-ready')) return;
+    root.setAttribute('data-ready', 'true');
+    var $ = function (id) { return root.querySelector('#' + id); };
+    function quote(value) { return '"' + String(value).replace(/\\/g, '\\\\').replace(/"/g, '\\"') + '"'; }
+    function number(id) {
+      var raw = $(id).value.trim(), value = Number(raw);
+      if (!raw || !isFinite(value)) throw new Error('Enter valid numbers for rise, run and width.');
+      return value;
+    }
+    function format(value) { return String(Math.round(value * 10000) / 10000); }
+    function calculate() {
+      try {
+        var rise = number('rbx-ramp-rise'), run = number('rbx-ramp-run'), width = number('rbx-ramp-width');
+        if (rise <= 0 || run <= 0 || width <= 0) throw new Error('Rise, run and width must be positive.');
+        var length = Math.sqrt(rise * rise + run * run), angle = Math.atan2(rise, run) * 180 / Math.PI;
+        var name = $('rbx-ramp-name').value.trim() || 'Ramp';
+        var code = 'local ramp = Instance.new("Part")\nramp.Name = ' + quote(name) + '\nramp.Size = Vector3.new(' + width + ', 0.5, ' + format(length) + ')\n' +
+          'local center = Vector3.new(0, ' + format(rise / 2) + ', ' + format(run / 2) + ')\n' +
+          'ramp.CFrame = CFrame.lookAt(center, center + Vector3.new(0, ' + rise + ', ' + run + '))\n' +
+          'ramp.Anchored = true\nramp.Parent = workspace';
+        $('rbx-ramp-output').textContent = 'Slope length: ' + format(length) + ' studs\nAngle: ' + format(angle) + '°\nSlope: ' + format(rise / run) + '\nRise: ' + (rise * 28) + ' cm\n\n' + code;
+        $('rbx-ramp-status').textContent = format(length) + ' studs long · ' + format(angle) + '° incline.';
+      } catch (error) {
+        $('rbx-ramp-status').textContent = error.message;
+        $('rbx-ramp-output').textContent = '-- Fix the inputs, then calculate again.';
+      }
+    }
+    $('rbx-ramp-calculate').addEventListener('click', calculate);
+    calculate();
+  }
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', init, { once: true });
+  } else {
+    init();
+  }
+})();
+</script>
+</section>

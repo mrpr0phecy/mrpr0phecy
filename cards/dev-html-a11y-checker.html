@@ -1,0 +1,116 @@
+<section id="dev-html-a11y-root">
+<style>
+#dev-html-a11y-root{color:var(--text,#d6d6d6);font-family:var(--font-sans,system-ui,sans-serif);line-height:1.55}
+#dev-html-a11y-root *{box-sizing:border-box}
+#dev-html-a11y-root h2{margin:0 0 8px;color:var(--text,#f8fafc);font-size:clamp(1.35rem,3vw,1.8rem)}
+#dev-html-a11y-root .panel{padding:18px;border:1px solid rgba(212,175,55,.28);border-radius:16px;background:linear-gradient(145deg,rgba(255,255,255,.045),rgba(255,255,255,.015))}
+#dev-html-a11y-root label{display:block;margin-bottom:5px;color:var(--text-secondary,#a3a3a3);font-size:.78rem}
+#dev-html-a11y-root textarea{width:100%;min-width:0;min-height:190px;padding:10px;border:1px solid rgba(255,255,255,.18);border-radius:9px;background:rgba(0,0,0,.32);color:var(--text,#f8fafc);font:.82rem/1.55 ui-monospace,SFMono-Regular,Menlo,monospace;resize:vertical}
+#dev-html-a11y-root button{margin-top:12px;padding:9px 13px;border:1px solid rgba(255,215,0,.45);border-radius:9px;background:rgba(255,215,0,.1);color:var(--accent,#ffd700);font:700 .78rem inherit;cursor:pointer}
+#dev-html-a11y-root textarea:focus-visible,#dev-html-a11y-root button:focus-visible{outline:3px solid var(--accent,#ffd700);outline-offset:2px}
+#dev-html-a11y-root pre{max-height:360px;margin:14px 0 0;padding:14px;overflow:auto;border:1px solid rgba(255,255,255,.1);border-radius:10px;background:rgba(0,0,0,.3);color:var(--accent,#ffd700);white-space:pre-wrap;overflow-wrap:anywhere;font:.78rem/1.55 ui-monospace,monospace}
+#dev-html-a11y-root .status{margin:10px 0 0;color:var(--text-secondary,#a3a3a3);font-size:.8rem}
+#dev-html-a11y-root .note{margin:10px 0 0;color:var(--text-secondary,#a3a3a3);font-size:.78rem}
+</style>
+<h2 id="dev-html-a11y-checker-title">HTML Accessibility Checker</h2>
+<p id="dev-html-a11y-checker-desc" class="desc">Spot missing image alternatives, labels and accessible control names.</p>
+<div class="panel">
+  <label for="dev-html-a11y-input">HTML input</label>
+  <textarea id="dev-html-a11y-input" rows="10" spellcheck="false">&lt;img src="avatar.png"&gt;&lt;button&gt;Save&lt;/button&gt;&lt;input id="name"&gt;</textarea>
+  <button type="button" id="dev-html-a11y-check">Check accessibility</button>
+  <p class="status" id="dev-html-a11y-status" role="status">Runs a quick local accessibility review.</p>
+  <pre id="dev-html-a11y-output" aria-live="polite">-- Accessibility findings will appear here.</pre>
+  <button type="button" data-copy-target="dev-html-a11y-output">Copy result</button>
+  <p class="note">Quick checks only, not a complete WCAG audit. Empty alt text can be correct for decorative images.</p>
+</div>
+<script>
+(function () {
+  'use strict';
+  function init() {
+    var root = document.getElementById('dev-html-a11y-root');
+    if (!root || root.getAttribute('data-ready')) return;
+    root.setAttribute('data-ready', 'true');
+    var $ = function (id) { return root.querySelector('#' + id); };
+    function labelFor(element, doc) {
+      if (element.getAttribute('aria-label') || element.getAttribute('aria-labelledby')) return true;
+      for (var parent = element.parentNode; parent; parent = parent.parentNode) if (parent.tagName === 'LABEL') return true;
+      if (element.id) {
+        var labels = doc.querySelectorAll('label');
+        for (var i = 0; i < labels.length; i++) if (labels[i].htmlFor === element.id) return true;
+      }
+      return false;
+    }
+    function describe(element) {
+      var name = element.tagName.toLowerCase();
+      if (element.id) name += '#' + element.id;
+      return name;
+    }
+    function check() {
+      var source = $('dev-html-a11y-input').value;
+      if (!source.trim()) {
+        $('dev-html-a11y-output').textContent = 'Paste some HTML first.';
+        $('dev-html-a11y-status').textContent = 'The input is empty.';
+        return;
+      }
+      var doc = document.implementation.createHTMLDocument('a11y-test');
+      doc.body.innerHTML = source;
+      var issues = [], ids = Object.create(null), elements = doc.querySelectorAll('*');
+      for (var i = 0; i < elements.length; i++) {
+        var element = elements[i], tag = element.tagName;
+        if (element.id) {
+          if (ids[element.id]) issues.push('Duplicate id "' + element.id + '".');
+          ids[element.id] = true;
+        }
+        if (tag === 'IMG' && !element.hasAttribute('alt')) issues.push('Image is missing alt text: ' + describe(element) + '.');
+        if ((tag === 'BUTTON' || tag === 'A') && !((element.textContent || '').trim() || element.getAttribute('aria-label') || element.getAttribute('title'))) issues.push('Control has no accessible name: ' + describe(element) + '.');
+        if ((tag === 'INPUT' || tag === 'SELECT' || tag === 'TEXTAREA') && element.type !== 'hidden' && !labelFor(element, doc)) issues.push('Form field has no associated label: ' + describe(element) + '.');
+      }
+      if (issues.length) {
+        $('dev-html-a11y-output').textContent = issues.join('\n');
+        $('dev-html-a11y-status').textContent = issues.length + ' quick check(s) need attention.';
+      } else {
+        $('dev-html-a11y-output').textContent = 'No quick accessibility issues found.';
+        $('dev-html-a11y-status').textContent = 'The checked patterns look labelled.';
+      }
+    }
+    $('dev-html-a11y-check').addEventListener('click', check);
+    check();
+    setupCopy(root);
+  }
+
+  function setupCopy(root) {
+    var button = root.querySelector('[data-copy-target]');
+    if (!button) return;
+    button.addEventListener('click', function () {
+      var output = document.getElementById(button.getAttribute('data-copy-target'));
+      var text = output.textContent;
+      function done(ok) {
+        button.textContent = ok ? 'Copied ✓' : 'Select and copy';
+        setTimeout(function () { button.textContent = 'Copy result'; }, 1600);
+      }
+      function fallback() {
+        var area = document.createElement('textarea');
+        area.value = text;
+        area.setAttribute('readonly', '');
+        area.style.position = 'fixed';
+        area.style.opacity = '0';
+        document.body.appendChild(area);
+        area.focus();
+        area.select();
+        var ok = document.execCommand && document.execCommand('copy');
+        document.body.removeChild(area);
+        done(!!ok);
+      }
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(text).then(function () { done(true); }, fallback);
+      } else fallback();
+    });
+  }
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', init, { once: true });
+  } else {
+    init();
+  }
+})();
+</script>
+</section>

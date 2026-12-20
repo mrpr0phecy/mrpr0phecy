@@ -1,0 +1,82 @@
+<section id="rbx-vector-root">
+<style>
+#rbx-vector-root{color:var(--text,#d6d6d6);font-family:var(--font-sans,system-ui,sans-serif);line-height:1.55}
+#rbx-vector-root *{box-sizing:border-box}
+#rbx-vector-root .rbx-vector-panel{padding:18px;border:1px solid rgba(212,175,55,.28);border-radius:16px;background:linear-gradient(145deg,rgba(255,255,255,.045),rgba(255,255,255,.015))}
+#rbx-vector-root .rbx-vector-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(135px,1fr));gap:10px}
+#rbx-vector-root label{display:block;margin-bottom:5px;color:var(--text-secondary,#a3a3a3);font-size:.78rem}
+#rbx-vector-root input{width:100%;min-width:0;padding:10px;border:1px solid rgba(255,255,255,.18);border-radius:9px;background:rgba(0,0,0,.32);color:var(--text,#f8fafc);font:inherit}
+#rbx-vector-root input:focus-visible,#rbx-vector-root button:focus-visible{outline:3px solid var(--accent,#ffd700);outline-offset:2px}
+#rbx-vector-root button{margin-top:12px;padding:9px 13px;border:1px solid rgba(255,215,0,.45);border-radius:9px;background:rgba(255,215,0,.1);color:var(--accent,#ffd700);font:700 .78rem inherit;cursor:pointer}
+#rbx-vector-root .rbx-vector-output{margin:14px 0 0;padding:14px;border-left:3px solid var(--accent,#ffd700);border-radius:0 10px 10px 0;background:rgba(212,175,55,.07);white-space:pre-wrap;overflow-wrap:anywhere;font:.85rem/1.7 ui-monospace,SFMono-Regular,Menlo,monospace}
+@media(max-width:400px){#rbx-vector-root .rbx-vector-panel{padding:14px}#rbx-vector-root .rbx-vector-grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
+</style>
+<h2 id="roblox-vector3-calculator-title">Roblox Vector3 Calculator</h2>
+<p id="roblox-vector3-calculator-desc" class="desc">Calculate Roblox Vector3 positions, deltas and distances in studs.</p>
+<div class="rbx-vector-panel">
+  <div class="rbx-vector-grid" aria-label="First position">
+    <div><label for="rbx-vector-a-x">A · X</label><input id="rbx-vector-a-x" type="number" value="0" step="any"></div>
+    <div><label for="rbx-vector-a-y">A · Y</label><input id="rbx-vector-a-y" type="number" value="0" step="any"></div>
+    <div><label for="rbx-vector-a-z">A · Z</label><input id="rbx-vector-a-z" type="number" value="0" step="any"></div>
+  </div>
+  <div class="rbx-vector-grid" style="margin-top:10px" aria-label="Second position">
+    <div><label for="rbx-vector-b-x">B · X</label><input id="rbx-vector-b-x" type="number" value="10" step="any"></div>
+    <div><label for="rbx-vector-b-y">B · Y</label><input id="rbx-vector-b-y" type="number" value="4" step="any"></div>
+    <div><label for="rbx-vector-b-z">B · Z</label><input id="rbx-vector-b-z" type="number" value="-2" step="any"></div>
+  </div>
+  <button type="button" id="rbx-vector-swap">Swap A and B</button>
+  <pre id="rbx-vector-output" class="rbx-vector-output" aria-live="polite">Point B: Vector3.new(10, 4, -2)
+Delta B − A: Vector3.new(10, 4, -2)
+Distance: 10.9545 studs</pre>
+  <p class="small">Distances are in Studio studs. Generated values are starting points for your own scripts.</p>
+</div>
+<script>
+(function () {
+  'use strict';
+  function init() {
+    var root = document.getElementById('rbx-vector-root');
+    if (!root || root.getAttribute('data-ready')) return;
+    root.setAttribute('data-ready', 'true');
+    var $ = function (id) { return root.querySelector('#' + id); };
+    var ids = ['rbx-vector-a-x','rbx-vector-a-y','rbx-vector-a-z','rbx-vector-b-x','rbx-vector-b-y','rbx-vector-b-z'];
+    function format(value) { return String(Math.round(value * 10000) / 10000); }
+    function vector(values) { return 'Vector3.new(' + values.map(format).join(', ') + ')'; }
+    function values() {
+      return ids.map(function (id) {
+        var raw = $(id).value.trim();
+        var number = Number(raw);
+        if (!raw || !isFinite(number)) throw new Error('Enter six finite numbers.');
+        return number;
+      });
+    }
+    function update() {
+      try {
+        var v = values();
+        var a = v.slice(0, 3), b = v.slice(3);
+        var delta = b.map(function (n, i) { return n - a[i]; });
+        var distance = Math.sqrt(delta.reduce(function (sum, n) { return sum + n * n; }, 0));
+        $('rbx-vector-output').textContent = 'Point B: ' + vector(b) + '\n' +
+          'Delta B − A: ' + vector(delta) + '\nDistance: ' + format(distance) + ' studs\n\n' +
+          'local pointA = ' + vector(a) + '\nlocal pointB = ' + vector(b) + '\nlocal distance = (pointB - pointA).Magnitude';
+      } catch (error) {
+        $('rbx-vector-output').textContent = error.message;
+      }
+    }
+    ids.forEach(function (id) { $(id).addEventListener('input', update); });
+    $('rbx-vector-swap').addEventListener('click', function () {
+      ['x','y','z'].forEach(function (axis) {
+        var a = $('rbx-vector-a-' + axis), b = $('rbx-vector-b-' + axis), temporary = a.value;
+        a.value = b.value; b.value = temporary;
+      });
+      update();
+    });
+    update();
+  }
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', init, { once: true });
+  } else {
+    init();
+  }
+})();
+</script>
+</section>

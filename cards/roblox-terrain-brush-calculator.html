@@ -1,0 +1,74 @@
+<section id="rbx-terrain-root">
+<style>
+#rbx-terrain-root{color:var(--text,#d6d6d6);font-family:var(--font-sans,system-ui,sans-serif);line-height:1.55}
+#rbx-terrain-root *{box-sizing:border-box}
+#rbx-terrain-root h2{margin:0 0 8px;color:var(--text,#f8fafc);font-size:clamp(1.35rem,3vw,1.8rem)}
+#rbx-terrain-root .panel{padding:18px;border:1px solid rgba(212,175,55,.28);border-radius:16px;background:linear-gradient(145deg,rgba(255,255,255,.045),rgba(255,255,255,.015))}
+#rbx-terrain-root .controls{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px}
+#rbx-terrain-root label{display:block;color:var(--text-secondary,#a3a3a3);font-size:.76rem}
+#rbx-terrain-root input,#rbx-terrain-root select{width:100%;min-width:0;margin-top:4px;padding:9px;border:1px solid rgba(255,255,255,.18);border-radius:9px;background:rgba(0,0,0,.32);color:var(--text,#f8fafc);font:inherit}
+#rbx-terrain-root button{margin-top:12px;padding:9px 13px;border:1px solid rgba(255,215,0,.45);border-radius:9px;background:rgba(255,215,0,.1);color:var(--accent,#ffd700);font:700 .78rem inherit;cursor:pointer}
+#rbx-terrain-root input:focus-visible,#rbx-terrain-root select:focus-visible,#rbx-terrain-root button:focus-visible{outline:3px solid var(--accent,#ffd700);outline-offset:2px}
+#rbx-terrain-root pre{max-height:430px;margin:14px 0 0;padding:14px;overflow:auto;border:1px solid rgba(255,255,255,.1);border-radius:10px;background:rgba(0,0,0,.3);color:var(--accent,#ffd700);white-space:pre-wrap;overflow-wrap:anywhere;font:.76rem/1.55 ui-monospace,monospace}
+#rbx-terrain-root .status,#rbx-terrain-root .note{margin:10px 0 0;color:var(--text-secondary,#a3a3a3);font-size:.8rem}
+@media(max-width:400px){#rbx-terrain-root .panel{padding:14px}#rbx-terrain-root .controls{grid-template-columns:repeat(2,minmax(0,1fr))}}
+</style>
+<h2 id="roblox-terrain-brush-calculator-title">Roblox Studio Terrain Brush Calculator</h2>
+<p id="roblox-terrain-brush-calculator-desc" class="desc">Terrain brush footprint.</p>
+<div class="panel">
+  <div class="controls">
+    <div><label for="rbx-terrain-radius">Brush radius (studs)</label><input id="rbx-terrain-radius" type="number" value="8" min="1" max="64" step="any"></div>
+    <div><label for="rbx-terrain-cell">Terrain cell size (studs)</label><input id="rbx-terrain-cell" type="number" value="4" min="1" max="32" step="any"></div>
+    <div><label for="rbx-terrain-iterations">Brush passes</label><input id="rbx-terrain-iterations" type="number" value="3" min="1" max="100" step="1"></div>
+    <div><label for="rbx-terrain-material">Material</label><select id="rbx-terrain-material"><option value="Grass">Grass</option><option value="Sand">Sand</option><option value="Snow">Snow</option><option value="Stone">Stone</option><option value="Water">Water</option></select></div>
+  </div>
+  <button type="button" id="rbx-terrain-calculate">Calculate Brush</button>
+  <p class="status" id="rbx-terrain-status" role="status">Calculate a circular terrain brush plan.</p>
+  <pre id="rbx-terrain-output" aria-live="polite">-- Calculate a brush to see its plan and Lua.</pre>
+  <p class="note">The estimate is a planning aid. Terrain cell coordinates and materials must be checked in your Studio version.</p>
+</div>
+<script>
+(function () {
+  'use strict';
+  function init() {
+    var root = document.getElementById('rbx-terrain-root');
+    if (!root || root.getAttribute('data-ready')) return;
+    root.setAttribute('data-ready', 'true');
+    var $ = function (id) { return root.querySelector('#' + id); };
+    function number(id, min, max) {
+      var raw = $(id).value.trim(), value = Number(raw);
+      if (!raw || !isFinite(value) || value < min || value > max) throw new Error('Use values inside the displayed ranges.');
+      return value;
+    }
+    function format(value) { return String(Math.round(value * 100) / 100); }
+    function calculate() {
+      try {
+        var radius = number('rbx-terrain-radius', 1, 64), cell = number('rbx-terrain-cell', 1, 32), passes = number('rbx-terrain-iterations', 1, 100);
+        if (Math.round(passes) !== passes) throw new Error('Brush passes must be a whole number.');
+        var cells = Math.ceil(radius / cell), area = Math.PI * radius * radius, squareCells = (2 * cells + 1) * (2 * cells + 1), material = $('rbx-terrain-material').value;
+        var code = 'local terrain = workspace.Terrain\nlocal radiusCells = ' + cells + '\nlocal cellSize = ' + cell + '\n\n' +
+          'for pass = 1, ' + passes + ' do\n' +
+          '  for x = -radiusCells, radiusCells do\n' +
+          '    for z = -radiusCells, radiusCells do\n' +
+          '      if x * x + z * z <= radiusCells * radiusCells then\n' +
+          '        local position = Vector3.new(x * cellSize, 0, z * cellSize)\n' +
+          '        terrain:FillBlock(position, Vector3.new(cellSize, cellSize, cellSize), Enum.Material.' + material + ')\n' +
+          '      end\n    end\n  end\nend';
+        $('rbx-terrain-output').textContent = 'Radius: ' + radius + ' studs\nCircular footprint (estimate): ' + format(area) + ' square studs\nSquare cell bound: ' + squareCells + ' cells\nBrush passes: ' + passes + '\n\n-- Starting Lua; review coordinates before running.\n' + code;
+        $('rbx-terrain-status').textContent = cells + ' cell radius · ' + squareCells + ' cells in the square bound · ' + passes + ' passes.';
+      } catch (error) {
+        $('rbx-terrain-status').textContent = error.message;
+        $('rbx-terrain-output').textContent = '-- Fix the brush inputs, then calculate again.';
+      }
+    }
+    $('rbx-terrain-calculate').addEventListener('click', calculate);
+    calculate();
+  }
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', init, { once: true });
+  } else {
+    init();
+  }
+})();
+</script>
+</section>

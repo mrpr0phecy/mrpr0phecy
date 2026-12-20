@@ -1,0 +1,101 @@
+<section id="dev-css-unit-root">
+<style>
+#dev-css-unit-root{color:var(--text,#d6d6d6);font-family:var(--font-sans,system-ui,sans-serif);line-height:1.55}
+#dev-css-unit-root *{box-sizing:border-box}
+#dev-css-unit-root h2{margin:0 0 8px;color:var(--text,#f8fafc);font-size:clamp(1.35rem,3vw,1.8rem)}
+#dev-css-unit-root .panel{padding:18px;border:1px solid rgba(212,175,55,.28);border-radius:16px;background:linear-gradient(145deg,rgba(255,255,255,.045),rgba(255,255,255,.015))}
+#dev-css-unit-root .controls{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px}
+#dev-css-unit-root label{display:block;margin-bottom:5px;color:var(--text-secondary,#a3a3a3);font-size:.76rem}
+#dev-css-unit-root input,#dev-css-unit-root select{width:100%;min-width:0;padding:9px;border:1px solid rgba(255,255,255,.18);border-radius:9px;background:rgba(0,0,0,.32);color:var(--text,#f8fafc);font:inherit}
+#dev-css-unit-root button{margin-top:12px;padding:9px 13px;border:1px solid rgba(255,215,0,.45);border-radius:9px;background:rgba(255,215,0,.1);color:var(--accent,#ffd700);font:700 .78rem inherit;cursor:pointer}
+#dev-css-unit-root input:focus-visible,#dev-css-unit-root select:focus-visible,#dev-css-unit-root button:focus-visible{outline:3px solid var(--accent,#ffd700);outline-offset:2px}
+#dev-css-unit-root pre{margin:14px 0 0;padding:14px;border:1px solid rgba(255,255,255,.1);border-radius:10px;background:rgba(0,0,0,.3);color:var(--accent,#ffd700);white-space:pre-wrap;overflow-wrap:anywhere;font:1rem/1.55 ui-monospace,monospace}
+#dev-css-unit-root .status{margin:10px 0 0;color:var(--text-secondary,#a3a3a3);font-size:.8rem}
+#dev-css-unit-root .note{margin:10px 0 0;color:var(--text-secondary,#a3a3a3);font-size:.78rem}
+</style>
+<h2 id="dev-css-unit-converter-title">CSS Unit Converter</h2>
+<p id="dev-css-unit-converter-desc" class="desc">Convert px, rem, em, vw and vh using your own layout dimensions.</p>
+<div class="panel">
+  <div class="controls">
+    <div><label for="dev-css-unit-value">Value</label><input id="dev-css-unit-value" type="number" value="16" step="any"></div>
+    <div><label for="dev-css-unit-from">From</label><select id="dev-css-unit-from"><option value="px">px</option><option value="rem">rem</option><option value="em">em</option><option value="vw">vw</option><option value="vh">vh</option></select></div>
+    <div><label for="dev-css-unit-to">To</label><select id="dev-css-unit-to"><option value="px">px</option><option value="rem" selected>rem</option><option value="em">em</option><option value="vw">vw</option><option value="vh">vh</option></select></div>
+    <div><label for="dev-css-unit-base">Base font (px)</label><input id="dev-css-unit-base" type="number" value="16" min="1" step="any"></div>
+    <div><label for="dev-css-unit-width">Viewport width</label><input id="dev-css-unit-width" type="number" value="1280" min="1" step="any"></div>
+    <div><label for="dev-css-unit-height">Viewport height</label><input id="dev-css-unit-height" type="number" value="720" min="1" step="any"></div>
+  </div>
+  <button type="button" id="dev-css-unit-convert">Convert units</button>
+  <p class="status" id="dev-css-unit-status" role="status">Uses the dimensions you enter, not a guessed device.</p>
+  <pre id="dev-css-unit-output" aria-live="polite">-- Converted CSS value will appear here.</pre>
+  <button type="button" data-copy-target="dev-css-unit-output">Copy result</button>
+  <p class="note">rem and em conversions assume the supplied base font. Viewport units use the supplied width and height.</p>
+</div>
+<script>
+(function () {
+  'use strict';
+  function init() {
+    var root = document.getElementById('dev-css-unit-root');
+    if (!root || root.getAttribute('data-ready')) return;
+    root.setAttribute('data-ready', 'true');
+    var $ = function (id) { return root.querySelector('#' + id); };
+    function number(id) {
+      var raw = $(id).value.trim(), value = Number(raw);
+      if (!raw || !isFinite(value)) throw new Error('Enter a finite number for every dimension.');
+      return value;
+    }
+    function format(value) { return String(Math.round(value * 10000) / 10000); }
+    function convert() {
+      try {
+        var value = number('dev-css-unit-value'), base = number('dev-css-unit-base'), width = number('dev-css-unit-width'), height = number('dev-css-unit-height');
+        if (base <= 0 || width <= 0 || height <= 0) throw new Error('Base font and viewport dimensions must be positive.');
+        var from = $('dev-css-unit-from').value, to = $('dev-css-unit-to').value;
+        var factors = { px: 1, rem: base, em: base, vw: width / 100, vh: height / 100 };
+        var pixels = value * factors[from], result = pixels / factors[to];
+        $('dev-css-unit-output').textContent = format(result) + ' ' + to;
+        $('dev-css-unit-status').textContent = format(value) + ' ' + from + ' = ' + format(pixels) + ' px · using a ' + base + 'px base font.';
+      } catch (error) {
+        $('dev-css-unit-output').textContent = error.message;
+        $('dev-css-unit-status').textContent = 'Check the values and try again.';
+      }
+    }
+    $('dev-css-unit-convert').addEventListener('click', convert);
+    convert();
+    setupCopy(root);
+  }
+
+  function setupCopy(root) {
+    var button = root.querySelector('[data-copy-target]');
+    if (!button) return;
+    button.addEventListener('click', function () {
+      var output = document.getElementById(button.getAttribute('data-copy-target'));
+      var text = output.textContent;
+      function done(ok) {
+        button.textContent = ok ? 'Copied ✓' : 'Select and copy';
+        setTimeout(function () { button.textContent = 'Copy result'; }, 1600);
+      }
+      function fallback() {
+        var area = document.createElement('textarea');
+        area.value = text;
+        area.setAttribute('readonly', '');
+        area.style.position = 'fixed';
+        area.style.opacity = '0';
+        document.body.appendChild(area);
+        area.focus();
+        area.select();
+        var ok = document.execCommand && document.execCommand('copy');
+        document.body.removeChild(area);
+        done(!!ok);
+      }
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(text).then(function () { done(true); }, fallback);
+      } else fallback();
+    });
+  }
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', init, { once: true });
+  } else {
+    init();
+  }
+})();
+</script>
+</section>

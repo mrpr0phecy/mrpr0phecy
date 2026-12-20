@@ -34,7 +34,7 @@
   // index.html's ?v= and sw.js's CACHE_VERSION: a page must never run against
   // another deploy's script, and the service worker's precache list carries the
   // same number.
-  const APP_VERSION = 52;
+  const APP_VERSION = 53;
 
   // Three blacks, no hue: the page is black, gold and #555555, and a background
   // theme only decides how far toward grey the canvas is allowed to drift.
@@ -228,13 +228,23 @@
     // First measurement in the next frame, not mid-script: reading the
     // search box's rect during the deferred-script pass forced a full layout
     // of the page before first paint (~160 ms on a throttled phone profile).
+    // Coalesce resize/load/font notifications into one frame.
+    var relayoutQueued = false;
+    function queueRelayout() {
+      if (relayoutQueued) return;
+      relayoutQueued = true;
+      requestAnimationFrame(function () {
+        relayoutQueued = false;
+        relayout();
+      });
+    }
     // limit starts at 220, so a visitor who scrolls in that frame still gets
     // sensible behaviour; load and fonts.ready re-measure below.
-    requestAnimationFrame(relayout);
+    queueRelayout();
     window.addEventListener('scroll', onScroll, { passive: true });
-    window.addEventListener('resize', relayout, { passive: true });
-    window.addEventListener('load', relayout);
-    if (document.fonts && document.fonts.ready) document.fonts.ready.then(relayout);
+    window.addEventListener('resize', queueRelayout, { passive: true });
+    window.addEventListener('load', queueRelayout);
+    if (document.fonts && document.fonts.ready) document.fonts.ready.then(queueRelayout);
     // The first onScroll() rides inside relayout()'s frame. Calling it here,
     // synchronously in the deferred-script pass, made the first class toggle
     // land before the browser had styled anything: the recalc it forced then
@@ -388,16 +398,28 @@
       status.appendChild(tail);
     }
 
+    var timerOwner = boxes[0];
+    function isCurrent(value) {
+      var q = String(value == null ? '' : value).trim();
+      return boxes.some(function (box) { return box.value.trim() === q; });
+    }
+    function cancelApply() {
+      boxes.forEach(function (box) {
+        clearTimeout(box._mpTimer);
+        box._mpTimer = null;
+      });
+    }
     var apply = function (value, scroll) {
+      if (!isCurrent(value)) return;
       if (window.mpExplore) {
         var pending = window.mpExplore.filter(value, { quiet: !scroll });
-        if (pending && typeof pending.then === 'function') pending.then(function () { report(value); });
-        else report(value);
+        if (pending && typeof pending.then === 'function') pending.then(function () { if (isCurrent(value)) report(value); });
+        else if (isCurrent(value)) report(value);
       } else {
-        // No engine (script blocked): the honest answer is the plain index,
-        // pre-filtered by nothing — never a filter that silently does nothing.
-        var dir = 'tools.html';
-        if (value) location.href = dir + '?q=' + encodeURIComponent(value);
+        // Without the engine, stay put while typing; Enter is the explicit
+        // request to use the plain directory.
+        if (status) status.textContent = value ? 'Press Enter to search the full directory' : '';
+        if (scroll && value) directory(value);
       }
       if (clearBtn) clearBtn.style.display = value ? 'block' : 'none';
     };
@@ -413,11 +435,15 @@
         if (clearBtn) clearBtn.style.display = value ? 'block' : 'none';
         updateChipStates(value.trim());
         solveLoad();
-        clearTimeout(box._mpTimer);
+        // Share one timer across both fields to avoid stale queries.
+        cancelApply();
         // 80 ms, the list's own filter delay: filtering is a lookup into a
         // pre-sorted, memoised list now, so the wait only has to absorb a
         // burst of keystrokes, not pay for a sort.
-        box._mpTimer = setTimeout(function () { apply(value, false); }, 80);
+        timerOwner._mpTimer = setTimeout(function () {
+          timerOwner._mpTimer = null;
+          apply(value, false);
+        }, 80);
       });
       box.addEventListener('keydown', function (e) {
         if (e.key !== 'Enter') return;
@@ -427,7 +453,7 @@
         // Enter on a single unambiguous match goes straight to the tool; that is
         // the whole point of a launcher. Filter first: rows() reflects the
         // last debounced keystroke, not what was just typed.
-        clearTimeout(box._mpTimer);
+        cancelApply();
         // A parsed query is a better answer than a filtered list: same tool,
         // and the numbers are already in it. intents.json loads on the first
         // keystroke, so this is set long before Enter on any typed query.
@@ -450,8 +476,13 @@
               if (rows.length <= 8) notify(rows.length + ' matches below — j/k to move, Enter to open');
             }
           };
-          if (pending && typeof pending.then === 'function') pending.then(function () { report(value); openMatch(); });
-          else { report(value); openMatch(); }
+          var finish = function () {
+            if (!isCurrent(value)) return;
+            report(value);
+            openMatch();
+          };
+          if (pending && typeof pending.then === 'function') pending.then(finish);
+          else finish();
           return;
         }
         apply(value, true);
@@ -459,6 +490,7 @@
     });
 
     if (clearBtn) clearBtn.addEventListener('click', function () {
+      cancelApply();
       boxes.forEach(function (b) { b.value = ''; });
       if (window.mpExplore) window.mpExplore.clear();
       if (status) status.textContent = '';
@@ -514,19 +546,27 @@
         var q = chip.getAttribute('data-query') || chip.textContent.trim();
         if (!q) return;
         e.preventDefault();
-        boxes.forEach(function (b) { b.value = q; });
+        boxes.forEach(function (b) {
+          clearTimeout(b._mpTimer);
+          b._mpTimer = null;
+          b.value = q;
+        });
         if (clearBtn) clearBtn.style.display = q ? 'block' : 'none';
         updateChipStates(q);
         if (window.mpExplore) {
-          window.mpExplore.filter(q);
-          // The chip lives in the hero, above the browse chrome. After a
-          // filter the browse section hides itself (syncOtherInputs), but the
-          // viewport is still at the top — bring the results into view.
-          var section = document.getElementById('all-tools-section');
-          if (section && typeof section.scrollIntoView === 'function') {
-            var reduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-            try { section.scrollIntoView({ behavior: reduced ? 'auto' : 'smooth', block: 'start' }); } catch (e) { try { section.scrollIntoView(); } catch (e2) {} }
-          }
+          // Quiet-filter, then scroll once after the catalogue is ready.
+          var scrollToResults = function () {
+            // Ignore a slower result if the query has changed.
+            if (boxes.some(function (b) { return b.value.trim() !== q; })) return;
+            var section = document.getElementById('all-tools-section');
+            if (section && typeof section.scrollIntoView === 'function') {
+              var reduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+              try { section.scrollIntoView({ behavior: reduced ? 'auto' : 'smooth', block: 'start' }); } catch (e) { try { section.scrollIntoView(); } catch (e2) {} }
+            }
+          };
+          var pending = window.mpExplore.filter(q, { quiet: true });
+          if (pending && typeof pending.then === 'function') pending.then(scrollToResults);
+          else scrollToResults();
           if (typeof window.gtag === 'function') window.gtag('event', 'popular_chip', { query: q });
         } else {
           // No engine (script blocked or still loading): the honest answer is
@@ -630,13 +670,36 @@
   // A native popover never touches aria-hidden itself: without this listener,
   // a screen reader is told every panel is hidden even while it is open.
   function syncPopoverA11y() {
-    ['toolbox', 'palettePanel', 'contributionsPanel'].forEach(function (id) {
+    var ids = ['toolbox', 'palettePanel', 'contributionsPanel'];
+    function isOpen(panel) {
+      try { return panel.matches(':popover-open') || panel.classList.contains('open'); }
+      catch (e) { return panel.classList.contains('open'); }
+    }
+    function closePanel(panel) {
+      // Do not restore focus to the previous panel's opener.
+      if (panel.id === 'toolbox' && window.mpToolbox && typeof window.mpToolbox.close === 'function') {
+        window.mpToolbox.close(false);
+      } else if (typeof panel.hidePopover === 'function' && panel.hasAttribute('popover')) {
+        try { panel.hidePopover(); } catch (e) {}
+      } else {
+        panel.classList.remove('open');
+        panel.setAttribute('aria-hidden', 'true');
+      }
+    }
+    ids.forEach(function (id) {
       var panel = document.getElementById(id);
       if (!panel || typeof panel.showPopover !== 'function' || !panel.hasAttribute('popover')) return;
       panel.addEventListener('toggle', function () {
         var open = false;
         try { open = panel.matches(':popover-open'); } catch (e) { open = false; }
         panel.setAttribute('aria-hidden', String(!open));
+        if (!open) return;
+        // Native popovers do not close sibling panels.
+        ids.forEach(function (otherId) {
+          if (otherId === id) return;
+          var other = document.getElementById(otherId);
+          if (other && isOpen(other)) closePanel(other);
+        });
       });
     });
   }
@@ -658,8 +721,19 @@
     var closeAll = function (except) {
       panels.forEach(function (panel) {
         if (panel === except || !panel.classList.contains('open')) return;
-        panel.classList.remove('open');
-        panel.setAttribute('aria-hidden', 'true');
+        if (panel.id === 'toolbox' && window.mpToolbox && typeof window.mpToolbox.close === 'function') {
+          // The new fallback panel owns focus.
+          window.mpToolbox.close(false);
+        } else {
+          panel.classList.remove('open');
+          panel.setAttribute('aria-hidden', 'true');
+        }
+        if (panel.id === 'toolbox') {
+          document.querySelectorAll('[popovertarget="toolbox"], [data-toolbox-toggle], [data-xp-toolbox]').forEach(function (opener) {
+            opener.setAttribute('aria-expanded', 'false');
+            opener.classList.remove('xp-open');
+          });
+        }
       });
     };
     document.querySelectorAll('[popovertarget]').forEach(function (btn) {
@@ -668,6 +742,12 @@
         if (!panel) return;
         var willOpen = !panel.classList.contains('open');
         closeAll(panel);
+        // Route fallback toolbox toggles through its open/close API.
+        if (panel.id === 'toolbox' && window.mpToolbox) {
+          if (willOpen) window.mpToolbox.open();
+          else window.mpToolbox.close();
+          return;
+        }
         panel.classList.toggle('open', willOpen);
         panel.setAttribute('aria-hidden', String(!willOpen));
       });

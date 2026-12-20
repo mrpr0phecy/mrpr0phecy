@@ -1,0 +1,86 @@
+<section id="rbx-tween-root">
+<style>
+#rbx-tween-root{color:var(--text,#d6d6d6);font-family:var(--font-sans,system-ui,sans-serif);line-height:1.55}
+#rbx-tween-root *{box-sizing:border-box}
+#rbx-tween-root .rbx-tween-panel{padding:18px;border:1px solid rgba(212,175,55,.28);border-radius:16px;background:linear-gradient(145deg,rgba(255,255,255,.045),rgba(255,255,255,.015))}
+#rbx-tween-root .rbx-tween-controls{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px}
+#rbx-tween-root label{display:block;margin-bottom:5px;color:var(--text-secondary,#a3a3a3);font-size:.76rem}
+#rbx-tween-root input,#rbx-tween-root select{width:100%;min-width:0;padding:9px;border:1px solid rgba(255,255,255,.18);border-radius:9px;background:rgba(0,0,0,.32);color:var(--text,#f8fafc);font:inherit}
+#rbx-tween-root input:focus-visible,#rbx-tween-root select:focus-visible,#rbx-tween-root button:focus-visible{outline:3px solid var(--accent,#ffd700);outline-offset:2px}
+#rbx-tween-root button{margin-top:12px;padding:9px 13px;border:1px solid rgba(255,215,0,.45);border-radius:9px;background:rgba(255,215,0,.1);color:var(--accent,#ffd700);font-weight:700;cursor:pointer}
+#rbx-tween-root .rbx-tween-output{max-height:460px;margin:14px 0 0;padding:14px;overflow:auto;border:1px solid rgba(255,255,255,.1);border-radius:10px;background:rgba(0,0,0,.3);color:var(--accent,#ffd700);white-space:pre-wrap;overflow-wrap:anywhere;font:.75rem/1.55 ui-monospace,SFMono-Regular,Menlo,monospace}
+@media(max-width:400px){#rbx-tween-root .rbx-tween-panel{padding:14px}#rbx-tween-root .rbx-tween-controls{grid-template-columns:repeat(2,minmax(0,1fr))}}
+</style>
+<h2 id="roblox-tween-timing-calculator-title">Roblox Tween Timing Calculator</h2>
+<p id="roblox-tween-timing-calculator-desc" class="desc">Build Roblox TweenInfo settings and preview easing curves.</p>
+<div class="rbx-tween-panel">
+  <div class="rbx-tween-controls">
+    <div><label for="rbx-tween-target">Part name</label><input id="rbx-tween-target" type="text" value="Part" maxlength="60"></div>
+    <div><label for="rbx-tween-duration">Duration · seconds</label><input id="rbx-tween-duration" type="number" value="1" min="0.05" max="60" step="any"></div>
+    <div><label for="rbx-tween-rise">Y movement · studs</label><input id="rbx-tween-rise" type="number" value="4" step="any"></div>
+    <div><label for="rbx-tween-fps">Preview · frames per second</label><input id="rbx-tween-fps" type="number" value="60" min="1" max="240" step="1"></div>
+    <div><label for="rbx-tween-style">Easing style</label><select id="rbx-tween-style"><option value="Linear">Linear</option><option value="Quad" selected>Quad</option><option value="Cubic">Cubic</option><option value="Quint">Quint</option></select></div>
+    <div><label for="rbx-tween-direction">Direction</label><select id="rbx-tween-direction"><option value="Out" selected>Out</option><option value="In">In</option><option value="InOut">InOut</option></select></div>
+  </div>
+  <button type="button" id="rbx-tween-calculate">Calculate Tween</button>
+  <pre id="rbx-tween-output" class="rbx-tween-output" aria-live="polite">-- Calculate a tween to see its Lua and easing samples.</pre>
+</div>
+<script>
+(function () {
+  'use strict';
+  function init() {
+    var root = document.getElementById('rbx-tween-root');
+    if (!root || root.getAttribute('data-ready')) return;
+    root.setAttribute('data-ready', 'true');
+    var $ = function (id) { return root.querySelector('#' + id); };
+    function luaQuote(value) {
+      return '"' + String(value).replace(/\\/g, '\\\\').replace(/"/g, '\\"').replace(/\r/g, '\\r').replace(/\n/g, '\\n') + '"';
+    }
+    function number(id) {
+      var raw = $(id).value.trim(), value = Number(raw);
+      if (!raw || !isFinite(value)) throw new Error('Enter valid numbers for duration, movement and preview rate.');
+      return value;
+    }
+    function ease(t, style, direction) {
+      if (style === 'Linear') return t;
+      var power = style === 'Quad' ? 2 : style === 'Cubic' ? 3 : 5;
+      if (direction === 'In') return Math.pow(t, power);
+      if (direction === 'InOut') return t < 0.5 ? Math.pow(2 * t, power) / 2 : 1 - Math.pow(-2 * t + 2, power) / 2;
+      return 1 - Math.pow(1 - t, power);
+    }
+    function format(value) { return String(Math.round(value * 10000) / 10000); }
+    function calculate() {
+      try {
+        var duration = number('rbx-tween-duration'), rise = number('rbx-tween-rise'), fps = number('rbx-tween-fps');
+        if (duration <= 0 || duration > 60 || fps <= 0 || fps > 240) throw new Error('Use a duration up to 60 seconds and a preview rate up to 240 fps.');
+        var style = $('rbx-tween-style').value, direction = $('rbx-tween-direction').value;
+        var target = $('rbx-tween-target').value.trim() || 'Part';
+        var info = 'TweenInfo.new(' + duration + ', Enum.EasingStyle.' + style + ', Enum.EasingDirection.' + direction + ')';
+        var code = 'local TweenService = game:GetService("TweenService")\n' +
+          'local target = workspace:WaitForChild(' + luaQuote(target) + ')\n' +
+          'local info = ' + info + '\n' +
+          'local tween = TweenService:Create(target, info, {\n' +
+          '  Position = target.Position + Vector3.new(0, ' + rise + ', 0)\n})\n' +
+          'tween:Play()\n\n-- Easing samples (up to 12):\n';
+        var samples = Math.max(2, Math.min(12, Math.ceil(duration * fps) + 1));
+        for (var i = 0; i < samples; i++) {
+          var t = i / (samples - 1), value = ease(t, style, direction);
+          code += '-- ' + format(t * duration) + 's · t=' + format(t) + ' · value=' + format(value) + '\n';
+        }
+        $('rbx-tween-output').textContent = code;
+      } catch (error) {
+        $('rbx-tween-output').textContent = error.message;
+      }
+    }
+    $('rbx-tween-calculate').addEventListener('click', calculate);
+    root.querySelectorAll('input, select').forEach(function (control) { control.addEventListener('input', calculate); control.addEventListener('change', calculate); });
+    calculate();
+  }
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', init, { once: true });
+  } else {
+    init();
+  }
+})();
+</script>
+</section>

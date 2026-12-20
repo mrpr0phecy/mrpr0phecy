@@ -303,12 +303,12 @@ def boot_script(slug: str, title: str, category: str) -> str:
   window.showContributionsPanel = function () {
     location.href = '../index.html#contributionsPanel';
   };
-  /* '/' goes to the catalogue search, as on the list pages. */
+  /* '/' goes to the static catalogue search, as on the list pages. */
   document.addEventListener('keydown', function (e) {
     if (e.ctrlKey || e.metaKey || e.altKey) return;
     var t = e.target;
     if (t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.tagName === 'SELECT' || t.isContentEditable)) return;
-    if (e.key === '/') { e.preventDefault(); location.href = '../index.html'; }
+    if (e.key === '/') { e.preventDefault(); location.href = '../tools.html'; }
   });
 })();
 </script>"""
@@ -425,7 +425,7 @@ def render_page(tool: dict, fragment: str, ctx: dict) -> str:
 <nav class="tp-nav" aria-label="Site">
   <div class="tp-nav-in">
     <a class="tp-brand" href="../index.html" aria-label="The Most Useful Site in the World — home"><img class="tp-mark" src="../logo-mark.svg" alt="" width="22" height="22"><span>The Most Useful Site in The World</span></a>
-    <form class="tp-search" role="search" action="../index.html" method="get">
+    <form class="tp-search" role="search" action="../tools.html" method="get">
       <label class="tp-sr" for="tp-q">Search all {ctx['count']} tools</label>
       <input id="tp-q" type="search" name="q" placeholder="Search {ctx['count']} tools" autocomplete="off">
     </form>

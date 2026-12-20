@@ -1,0 +1,91 @@
+<section id="rbx-snippet-root">
+<style>
+#rbx-snippet-root{color:var(--text,#d6d6d6);font-family:var(--font-sans,system-ui,sans-serif);line-height:1.55}
+#rbx-snippet-root *{box-sizing:border-box}
+#rbx-snippet-root .rbx-snippet-panel{padding:18px;border:1px solid rgba(212,175,55,.28);border-radius:16px;background:linear-gradient(145deg,rgba(255,255,255,.045),rgba(255,255,255,.015))}
+#rbx-snippet-root .rbx-snippet-controls{display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:10px}
+#rbx-snippet-root label{display:block;margin-bottom:5px;color:var(--text-secondary,#a3a3a3);font-size:.78rem}
+#rbx-snippet-root input,#rbx-snippet-root select{width:100%;min-width:0;padding:10px;border:1px solid rgba(255,255,255,.18);border-radius:9px;background:rgba(0,0,0,.32);color:var(--text,#f8fafc);font:inherit}
+#rbx-snippet-root input:focus-visible,#rbx-snippet-root select:focus-visible,#rbx-snippet-root button:focus-visible{outline:3px solid var(--accent,#ffd700);outline-offset:2px}
+#rbx-snippet-root button{margin-top:12px;padding:9px 13px;border:1px solid rgba(255,215,0,.45);border-radius:9px;background:rgba(255,215,0,.1);color:var(--accent,#ffd700);font-weight:700;cursor:pointer}
+#rbx-snippet-root .rbx-snippet-output{max-height:460px;margin:14px 0 0;padding:14px;overflow:auto;border:1px solid rgba(255,255,255,.1);border-radius:10px;background:rgba(0,0,0,.3);color:var(--accent,#ffd700);white-space:pre-wrap;overflow-wrap:anywhere;font:.76rem/1.55 ui-monospace,SFMono-Regular,Menlo,monospace}
+#rbx-snippet-root .rbx-snippet-note{color:var(--text-secondary,#a3a3a3);font-size:.8rem}
+@media(max-width:400px){#rbx-snippet-root .rbx-snippet-panel{padding:14px}#rbx-snippet-root .rbx-snippet-controls{grid-template-columns:repeat(2,minmax(0,1fr))}}
+</style>
+<h2 id="roblox-lua-snippet-generator-title">Roblox Lua Snippet Generator</h2>
+<p id="roblox-lua-snippet-generator-desc" class="desc">Generate Roblox Lua snippets for tweens, clicks and respawns.</p>
+<div class="rbx-snippet-panel">
+  <div class="rbx-snippet-controls">
+    <div><label for="rbx-snippet-kind">Snippet</label><select id="rbx-snippet-kind"><option value="tween">Move a part with a tween</option><option value="click">Detect a click</option><option value="respawn">Respawn pad</option><option value="destroy">Remove a part after a delay</option></select></div>
+    <div><label for="rbx-snippet-target">Target instance name</label><input id="rbx-snippet-target" type="text" value="Part" maxlength="60"></div>
+    <div><label for="rbx-snippet-seconds">Seconds / delay</label><input id="rbx-snippet-seconds" type="number" value="1" min="0.05" step="any"></div>
+    <div><label for="rbx-snippet-distance">Tween Y movement · studs</label><input id="rbx-snippet-distance" type="number" value="10" step="any"></div>
+  </div>
+  <button type="button" id="rbx-snippet-generate">Generate Lua</button>
+  <pre id="rbx-snippet-output" class="rbx-snippet-output" aria-live="polite">-- Generate Lua to see a Studio starting point.</pre>
+  <p class="rbx-snippet-note">Review the generated code and test it in Studio before publishing. Instance names are matched in Workspace.</p>
+</div>
+<script>
+(function () {
+  'use strict';
+  function init() {
+    var root = document.getElementById('rbx-snippet-root');
+    if (!root || root.getAttribute('data-ready')) return;
+    root.setAttribute('data-ready', 'true');
+    var $ = function (id) { return root.querySelector('#' + id); };
+    function luaQuote(value) {
+      return '"' + String(value).replace(/\\/g, '\\\\').replace(/"/g, '\\"').replace(/\r/g, '\\r').replace(/\n/g, '\\n') + '"';
+    }
+    function number(id) {
+      var raw = $(id).value.trim(), value = Number(raw);
+      if (!raw || !isFinite(value)) throw new Error('Enter valid numbers for the delay and movement.');
+      return value;
+    }
+    function generate() {
+      try {
+        var kind = $('rbx-snippet-kind').value, target = $('rbx-snippet-target').value.trim() || 'Part';
+        var seconds = number('rbx-snippet-seconds'), distance = number('rbx-snippet-distance');
+        if (seconds <= 0) throw new Error('The delay or tween duration must be greater than zero.');
+        var lookup = 'workspace:WaitForChild(' + luaQuote(target) + ')';
+        var code;
+        if (kind === 'tween') {
+          code = 'local TweenService = game:GetService("TweenService")\n' +
+            'local target = ' + lookup + '\n' +
+            'local info = TweenInfo.new(' + seconds + ', Enum.EasingStyle.Quad, Enum.EasingDirection.Out)\n' +
+            'local tween = TweenService:Create(target, info, {\n' +
+            '  Position = target.Position + Vector3.new(0, ' + distance + ', 0)\n})\n' +
+            'tween:Play()';
+        } else if (kind === 'click') {
+          code = 'local target = ' + lookup + '\n\n' +
+            'local click = Instance.new("ClickDetector")\nclick.Parent = target\n\n' +
+            'click.MouseClick:Connect(function(player)\n' +
+            '  print(player.Name .. " clicked " .. target.Name)\n' +
+            '  -- Add your click behaviour here.\nend)';
+        } else if (kind === 'respawn') {
+          code = 'local target = ' + lookup + '\n\n' +
+            'target.Touched:Connect(function(hit)\n' +
+            '  local character = hit.Parent\n' +
+            '  if character and character:FindFirstChildOfClass("Humanoid") then\n' +
+            '    character:PivotTo(target:GetPivot() + Vector3.new(0, 3, 0))\n' +
+            '  end\nend)';
+        } else {
+          code = 'local target = ' + lookup + '\n\n' +
+            'task.wait(' + seconds + ')\ntarget:Destroy()';
+        }
+        $('rbx-snippet-output').textContent = code;
+      } catch (error) {
+        $('rbx-snippet-output').textContent = error.message;
+      }
+    }
+    $('rbx-snippet-generate').addEventListener('click', generate);
+    root.querySelectorAll('input, select').forEach(function (control) { control.addEventListener('change', generate); });
+    generate();
+  }
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', init, { once: true });
+  } else {
+    init();
+  }
+})();
+</script>
+</section>

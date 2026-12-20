@@ -1,0 +1,79 @@
+<section id="rbx-checkpoint-root">
+<style>
+#rbx-checkpoint-root{color:var(--text,#d6d6d6);font-family:var(--font-sans,system-ui,sans-serif);line-height:1.55}
+#rbx-checkpoint-root *{box-sizing:border-box}
+#rbx-checkpoint-root h2{margin:0 0 8px;color:var(--text,#f8fafc);font-size:clamp(1.35rem,3vw,1.8rem)}
+#rbx-checkpoint-root .panel{padding:18px;border:1px solid rgba(212,175,55,.28);border-radius:16px;background:linear-gradient(145deg,rgba(255,255,255,.045),rgba(255,255,255,.015))}
+#rbx-checkpoint-root .controls{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px}
+#rbx-checkpoint-root label{display:block;color:var(--text-secondary,#a3a3a3);font-size:.76rem}
+#rbx-checkpoint-root input{width:100%;min-width:0;margin-top:4px;padding:9px;border:1px solid rgba(255,255,255,.18);border-radius:9px;background:rgba(0,0,0,.32);color:var(--text,#f8fafc);font:inherit}
+#rbx-checkpoint-root button{margin-top:12px;padding:9px 13px;border:1px solid rgba(255,215,0,.45);border-radius:9px;background:rgba(255,215,0,.1);color:var(--accent,#ffd700);font:700 .78rem inherit;cursor:pointer}
+#rbx-checkpoint-root input:focus-visible,#rbx-checkpoint-root button:focus-visible{outline:3px solid var(--accent,#ffd700);outline-offset:2px}
+#rbx-checkpoint-root pre{max-height:430px;margin:14px 0 0;padding:14px;overflow:auto;border:1px solid rgba(255,255,255,.1);border-radius:10px;background:rgba(0,0,0,.3);color:var(--accent,#ffd700);white-space:pre-wrap;overflow-wrap:anywhere;font:.76rem/1.55 ui-monospace,monospace}
+#rbx-checkpoint-root .status,#rbx-checkpoint-root .note{margin:10px 0 0;color:var(--text-secondary,#a3a3a3);font-size:.8rem}
+@media(max-width:400px){#rbx-checkpoint-root .panel{padding:14px}#rbx-checkpoint-root .controls{grid-template-columns:repeat(2,minmax(0,1fr))}}
+</style>
+<h2 id="roblox-checkpoint-generator-title">Roblox Studio Checkpoint Generator</h2>
+<p id="roblox-checkpoint-generator-desc" class="desc">Checkpoints and Lua.</p>
+<div class="panel">
+  <div class="controls">
+    <div><label for="rbx-checkpoint-count">Checkpoints</label><input id="rbx-checkpoint-count" type="number" value="3" min="1" max="16" step="1"></div>
+    <div><label for="rbx-checkpoint-spacing">Spacing (studs)</label><input id="rbx-checkpoint-spacing" type="number" value="8" min="1" step="any"></div>
+    <div><label for="rbx-checkpoint-name">Name prefix</label><input id="rbx-checkpoint-name" type="text" value="Checkpoint" maxlength="60"></div>
+  </div>
+  <button type="button" id="rbx-checkpoint-generate">Generate Checkpoints</button>
+  <p class="status" id="rbx-checkpoint-status" role="status">Three checkpoint markers will be created.</p>
+  <pre id="rbx-checkpoint-output" aria-live="polite">-- Generate checkpoints to see markers and activation Lua.</pre>
+  <p class="note">The markers are non-colliding. Connect your own respawn logic and test each checkpoint in Studio.</p>
+</div>
+<script>
+(function () {
+  'use strict';
+  function init() {
+    var root = document.getElementById('rbx-checkpoint-root');
+    if (!root || root.getAttribute('data-ready')) return;
+    root.setAttribute('data-ready', 'true');
+    var $ = function (id) { return root.querySelector('#' + id); };
+    function quote(value) { return '"' + String(value).replace(/\\/g, '\\\\').replace(/"/g, '\\"') + '"'; }
+    function number(id) {
+      var raw = $(id).value.trim(), value = Number(raw);
+      if (!raw || !isFinite(value)) throw new Error('Enter valid checkpoint numbers.');
+      return value;
+    }
+    function generate() {
+      try {
+        var count = number('rbx-checkpoint-count'), spacing = number('rbx-checkpoint-spacing');
+        if (Math.round(count) !== count || count < 1 || count > 16) throw new Error('Use a whole number of checkpoints from 1 to 16.');
+        if (spacing <= 0) throw new Error('Spacing must be positive.');
+        var name = $('rbx-checkpoint-name').value.trim() || 'Checkpoint';
+        var code = 'local folder = Instance.new("Folder")\nfolder.Name = "Checkpoints"\nfolder.Parent = workspace\nlocal currentCheckpoint = nil\n\n' +
+          'for index = 0, ' + (count - 1) + ' do\n' +
+          '  local checkpoint = Instance.new("Part")\n' +
+          '  checkpoint.Name = ' + quote(name) + ' .. "_" .. index\n' +
+          '  checkpoint.Size = Vector3.new(4, 1, 4)\n' +
+          '  checkpoint.Position = Vector3.new(index * ' + spacing + ', 0.5, 0)\n' +
+          '  checkpoint.Anchored = true\n  checkpoint.CanCollide = false\n  checkpoint.Transparency = 0.5\n  checkpoint.Parent = folder\nend\n\n' +
+          '-- Start a respawn system of your own, then activate these markers.\n' +
+          'for _, checkpoint in folder:GetChildren() do\n' +
+          '  checkpoint.Touched:Connect(function(hit)\n' +
+          '    local player = game:GetService("Players"):GetPlayerFromCharacter(hit.Parent)\n' +
+          '    if player then currentCheckpoint = checkpoint.Position end\n' +
+          '  end)\nend';
+        $('rbx-checkpoint-output').textContent = code;
+        $('rbx-checkpoint-status').textContent = count + ' checkpoints · ' + (count - 1) * spacing + ' studs between first and last.';
+      } catch (error) {
+        $('rbx-checkpoint-status').textContent = error.message;
+        $('rbx-checkpoint-output').textContent = '-- Fix the inputs, then generate again.';
+      }
+    }
+    $('rbx-checkpoint-generate').addEventListener('click', generate);
+    generate();
+  }
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', init, { once: true });
+  } else {
+    init();
+  }
+})();
+</script>
+</section>

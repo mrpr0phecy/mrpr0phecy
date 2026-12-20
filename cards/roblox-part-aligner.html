@@ -1,0 +1,75 @@
+<section id="rbx-align-root">
+<style>
+#rbx-align-root{color:var(--text,#d6d6d6);font-family:var(--font-sans,system-ui,sans-serif);line-height:1.55}
+#rbx-align-root *{box-sizing:border-box}
+#rbx-align-root h2{margin:0 0 8px;color:var(--text,#f8fafc);font-size:clamp(1.35rem,3vw,1.8rem)}
+#rbx-align-root .panel{padding:18px;border:1px solid rgba(212,175,55,.28);border-radius:16px;background:linear-gradient(145deg,rgba(255,255,255,.045),rgba(255,255,255,.015))}
+#rbx-align-root .controls{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px}
+#rbx-align-root label{display:block;color:var(--text-secondary,#a3a3a3);font-size:.76rem}
+#rbx-align-root input,#rbx-align-root select{width:100%;min-width:0;margin-top:4px;padding:9px;border:1px solid rgba(255,255,255,.18);border-radius:9px;background:rgba(0,0,0,.32);color:var(--text,#f8fafc);font:inherit}
+#rbx-align-root button{margin-top:12px;padding:9px 13px;border:1px solid rgba(255,215,0,.45);border-radius:9px;background:rgba(255,215,0,.1);color:var(--accent,#ffd700);font:700 .78rem inherit;cursor:pointer}
+#rbx-align-root input:focus-visible,#rbx-align-root select:focus-visible,#rbx-align-root button:focus-visible{outline:3px solid var(--accent,#ffd700);outline-offset:2px}
+#rbx-align-root pre{max-height:430px;margin:14px 0 0;padding:14px;overflow:auto;border:1px solid rgba(255,255,255,.1);border-radius:10px;background:rgba(0,0,0,.3);color:var(--accent,#ffd700);white-space:pre-wrap;overflow-wrap:anywhere;font:.76rem/1.55 ui-monospace,monospace}
+#rbx-align-root .status,#rbx-align-root .note{margin:10px 0 0;color:var(--text-secondary,#a3a3a3);font-size:.8rem}
+@media(max-width:400px){#rbx-align-root .panel{padding:14px}#rbx-align-root .controls{grid-template-columns:repeat(2,minmax(0,1fr))}}
+</style>
+<h2 id="roblox-part-aligner-title">Roblox Studio Part Aligner</h2>
+<p id="roblox-part-aligner-desc" class="desc">Part alignment.</p>
+<div class="panel">
+  <div class="controls">
+    <div><label for="rbx-align-grid">Grid size (studs)</label><input id="rbx-align-grid" type="number" value="1" min="0.1" max="64" step="any"></div>
+    <div><label for="rbx-align-x">X offset (studs)</label><input id="rbx-align-x" type="number" value="0" step="any"></div>
+    <div><label for="rbx-align-y">Y offset (studs)</label><input id="rbx-align-y" type="number" value="0" step="any"></div>
+    <div><label for="rbx-align-z">Z offset (studs)</label><input id="rbx-align-z" type="number" value="0" step="any"></div>
+    <div><label for="rbx-align-mode">Axes to snap</label><select id="rbx-align-mode"><option value="all">X, Y and Z</option><option value="ground">X and Z only</option><option value="vertical">Y only</option></select></div>
+  </div>
+  <button type="button" id="rbx-align-generate">Generate Align Lua</button>
+  <p class="status" id="rbx-align-status" role="status">Grid alignment Lua is ready for selected parts.</p>
+  <pre id="rbx-align-output" aria-live="polite">-- Generate alignment Lua to see the Studio script.</pre>
+  <p class="note">Select parts in Studio before running the script. Test on a copy first; anchoring is not changed by this tool.</p>
+</div>
+<script>
+(function () {
+  'use strict';
+  function init() {
+    var root = document.getElementById('rbx-align-root');
+    if (!root || root.getAttribute('data-ready')) return;
+    root.setAttribute('data-ready', 'true');
+    var $ = function (id) { return root.querySelector('#' + id); };
+    function number(id) {
+      var raw = $(id).value.trim(), value = Number(raw);
+      if (!raw || !isFinite(value)) throw new Error('Enter finite grid and offset values.');
+      return value;
+    }
+    function generate() {
+      try {
+        var grid = number('rbx-align-grid'), x = number('rbx-align-x'), y = number('rbx-align-y'), z = number('rbx-align-z');
+        if (grid <= 0 || grid > 64) throw new Error('Grid size must be greater than 0 and no more than 64 studs.');
+        var mode = $('rbx-align-mode').value;
+        var code = 'local Selection = game:GetService("Selection")\nlocal grid = ' + grid + '\n' +
+          'local function snap(value, offset)\n  return math.floor(value / grid + 0.5) * grid + offset\nend\n\n' +
+          'for _, part in Selection:Get() do\n' +
+          '  if part:IsA("BasePart") then\n' +
+          '    local position = part.Position\n';
+        if (mode === 'all' || mode === 'ground') code += '    position = Vector3.new(snap(position.X, ' + x + '), position.Y, snap(position.Z, ' + z + '))\n';
+        if (mode === 'all') code += '    position = Vector3.new(position.X, snap(position.Y, ' + y + '), position.Z)\n';
+        if (mode === 'vertical') code += '    position = Vector3.new(position.X, snap(position.Y, ' + y + '), position.Z)\n';
+        code += '    part.Position = position\n  end\nend';
+        $('rbx-align-output').textContent = 'Grid: ' + grid + ' studs\nOffsets: X ' + x + ', Y ' + y + ', Z ' + z + '\nMode: ' + $('rbx-align-mode').options[$('rbx-align-mode').selectedIndex].text + '\n\n' + code;
+        $('rbx-align-status').textContent = 'Alignment script ready · ' + (mode === 'all' ? 'all axes' : mode === 'ground' ? 'X and Z' : 'Y only') + '.';
+      } catch (error) {
+        $('rbx-align-status').textContent = error.message;
+        $('rbx-align-output').textContent = '-- Fix the alignment inputs, then generate again.';
+      }
+    }
+    $('rbx-align-generate').addEventListener('click', generate);
+    generate();
+  }
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', init, { once: true });
+  } else {
+    init();
+  }
+})();
+</script>
+</section>

@@ -194,6 +194,54 @@ const categoryMap = {
   'git-commit-graph-visualizer': 'Algorithms & Computer Science',
   'cache-behavior-explorer': 'Algorithms & Computer Science',
   'network-waterfall-explorer': 'Algorithms & Computer Science',
+  // 2026-12-19 — an original, ten-chapter interactive martial-arts curriculum.
+  'martial-arts-foundations-map': 'Sports',
+  'martial-arts-stance-lab': 'Sports',
+  'martial-arts-footwork-drill': 'Sports',
+  'martial-arts-strike-mechanics': 'Sports',
+  'martial-arts-range-timing': 'Sports',
+  'martial-arts-defense-decisions': 'Sports',
+  'martial-arts-combination-flow': 'Sports',
+  'martial-arts-warmup-planner': 'Sports',
+  'martial-arts-sparring-safety': 'Sports',
+  'martial-arts-practice-journal': 'Sports',
+  // 2026-12-19 — ten offline helpers for faster Roblox Studio building.
+  'roblox-stud-converter': 'Virtual Worlds & Gaming',
+  'roblox-vector3-calculator': 'Virtual Worlds & Gaming',
+  'roblox-part-grid-generator': 'Virtual Worlds & Gaming',
+  'roblox-spawn-point-generator': 'Virtual Worlds & Gaming',
+  'roblox-obby-gap-calculator': 'Virtual Worlds & Gaming',
+  'roblox-color3-converter': 'Virtual Worlds & Gaming',
+  'roblox-tween-timing-calculator': 'Virtual Worlds & Gaming',
+  'roblox-lua-snippet-generator': 'Virtual Worlds & Gaming',
+  'roblox-instance-hierarchy-generator': 'Virtual Worlds & Gaming',
+  'roblox-studio-build-checklist': 'Virtual Worlds & Gaming',
+  // 2026-12-19 — a second batch for repeatable Roblox Studio level design.
+  'roblox-stair-generator': 'Virtual Worlds & Gaming',
+  'roblox-ramp-calculator': 'Virtual Worlds & Gaming',
+  'roblox-checkpoint-generator': 'Virtual Worlds & Gaming',
+  'roblox-level-layout-planner': 'Virtual Worlds & Gaming',
+  'roblox-lighting-preset-generator': 'Virtual Worlds & Gaming',
+  'roblox-playtest-checklist': 'Virtual Worlds & Gaming',
+  'roblox-door-generator': 'Virtual Worlds & Gaming',
+  'roblox-decal-grid-generator': 'Virtual Worlds & Gaming',
+  'roblox-terrain-brush-calculator': 'Virtual Worlds & Gaming',
+  'roblox-part-aligner': 'Virtual Worlds & Gaming',
+  // 2026-12-19 — railings, bridges and respawn pads for repeatable builds.
+  'roblox-stair-rail-generator': 'Virtual Worlds & Gaming',
+  'roblox-bridge-generator': 'Virtual Worlds & Gaming',
+  'roblox-respawn-pad-generator': 'Virtual Worlds & Gaming',
+  // 2026-12-19 — ten offline developer essentials for faster, consistent coding.
+  'dev-json-formatter': 'Algorithms & Computer Science',
+  'dev-js-syntax-checker': 'Algorithms & Computer Science',
+  'dev-css-selector-tester': 'Algorithms & Computer Science',
+  'dev-html-tag-checker': 'Algorithms & Computer Science',
+  'dev-html-a11y-checker': 'Algorithms & Computer Science',
+  'dev-css-unit-converter': 'Algorithms & Computer Science',
+  'dev-json-path-extractor': 'Algorithms & Computer Science',
+  'dev-json-diff-viewer': 'Algorithms & Computer Science',
+  'dev-fetch-snippet-generator': 'Algorithms & Computer Science',
+  'dev-design-token-generator': 'Algorithms & Computer Science',
   // 2026-12-18 — recent tools reviewed against the current remote catalogue.
   'ai-agent-action-preflight': 'AI & Autonomous Agents',
   'ai-agent-activity-receipt': 'AI & Autonomous Agents',
@@ -1826,7 +1874,13 @@ const manifest = files.map(file => {
 // cards/cards.json still matches (drift gate for verify.sh). No writes.
 const CHECK = process.argv.includes('--check');
 const serialized = JSON.stringify(manifest, null, 2);
-const liteManifest = manifest.map(m => ({ n: m.name, t: m.title, c: m.category }));
+// Keep the compact lookup's keys in this deterministic order. It compresses
+// better than the old n/t/c order without changing any title or category.
+// The lite file is a slug lookup, not a browse list: grouping equal categories
+// keeps repeated category strings adjacent and saves gzip bytes. Consumers
+// build their own slug map, so this stable ordering has no navigation effect.
+const liteManifest = manifest.map(m => ({ t: m.title, c: m.category, n: m.name }))
+  .sort((a, b) => a.c.localeCompare(b.c));
 const liteSerialized = JSON.stringify(liteManifest);
 
 if (CHECK) {

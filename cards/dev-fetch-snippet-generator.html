@@ -1,0 +1,112 @@
+<section id="dev-fetch-root">
+<style>
+#dev-fetch-root{color:var(--text,#d6d6d6);font-family:var(--font-sans,system-ui,sans-serif);line-height:1.55}
+#dev-fetch-root *{box-sizing:border-box}
+#dev-fetch-root h2{margin:0 0 8px;color:var(--text,#f8fafc);font-size:clamp(1.35rem,3vw,1.8rem)}
+#dev-fetch-root .panel{padding:18px;border:1px solid rgba(212,175,55,.28);border-radius:16px;background:linear-gradient(145deg,rgba(255,255,255,.045),rgba(255,255,255,.015))}
+#dev-fetch-root .grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+#dev-fetch-root label{display:block;margin-bottom:5px;color:var(--text-secondary,#a3a3a3);font-size:.78rem}
+#dev-fetch-root input,#dev-fetch-root select,#dev-fetch-root textarea{width:100%;min-width:0;padding:10px;border:1px solid rgba(255,255,255,.18);border-radius:9px;background:rgba(0,0,0,.32);color:var(--text,#f8fafc);font:inherit}
+#dev-fetch-root textarea{min-height:110px;resize:vertical;font:.82rem/1.55 ui-monospace,SFMono-Regular,Menlo,monospace}
+#dev-fetch-root button{margin-top:12px;padding:9px 13px;border:1px solid rgba(255,215,0,.45);border-radius:9px;background:rgba(255,215,0,.1);color:var(--accent,#ffd700);font:700 .78rem inherit;cursor:pointer}
+#dev-fetch-root input:focus-visible,#dev-fetch-root select:focus-visible,#dev-fetch-root textarea:focus-visible,#dev-fetch-root button:focus-visible{outline:3px solid var(--accent,#ffd700);outline-offset:2px}
+#dev-fetch-root pre{max-height:390px;margin:14px 0 0;padding:14px;overflow:auto;border:1px solid rgba(255,255,255,.1);border-radius:10px;background:rgba(0,0,0,.3);color:var(--accent,#ffd700);white-space:pre-wrap;overflow-wrap:anywhere;font:.78rem/1.55 ui-monospace,monospace}
+#dev-fetch-root .status{margin:10px 0 0;color:var(--text-secondary,#a3a3a3);font-size:.8rem}
+#dev-fetch-root .note{margin:10px 0 0;color:var(--text-secondary,#a3a3a3);font-size:.78rem}
+@media(max-width:600px){#dev-fetch-root .grid{grid-template-columns:1fr}}
+</style>
+<h2 id="dev-fetch-snippet-generator-title">Fetch Snippet Generator</h2>
+<p id="dev-fetch-snippet-generator-desc" class="desc">Turn a URL, method, headers and body into a readable fetch function.</p>
+<div class="panel">
+  <div class="grid">
+    <div><label for="dev-fetch-method">Method</label><select id="dev-fetch-method"><option>GET</option><option selected>POST</option><option>PUT</option><option>PATCH</option><option>DELETE</option></select></div>
+    <div><label for="dev-fetch-url">URL</label><input id="dev-fetch-url" type="text" value="https://api.example.com/items" spellcheck="false"></div>
+    <div><label for="dev-fetch-headers">Headers · one Name: value per line</label><textarea id="dev-fetch-headers" rows="4" spellcheck="false">Content-Type: application/json</textarea></div>
+    <div><label for="dev-fetch-body">Body</label><textarea id="dev-fetch-body" rows="4" spellcheck="false">{"name":"Example"}</textarea></div>
+  </div>
+  <button type="button" id="dev-fetch-generate">Generate fetch</button>
+  <p class="status" id="dev-fetch-status" role="status">Generates a snippet locally; no request is sent.</p>
+  <pre id="dev-fetch-output" aria-live="polite">-- Fetch function will appear here.</pre>
+  <button type="button" data-copy-target="dev-fetch-output">Copy result</button>
+  <p class="note">Review the URL, headers and response handling before using the snippet. JSON bodies are formatted when possible.</p>
+</div>
+<script>
+(function () {
+  'use strict';
+  function init() {
+    var root = document.getElementById('dev-fetch-root');
+    if (!root || root.getAttribute('data-ready')) return;
+    root.setAttribute('data-ready', 'true');
+    var $ = function (id) { return root.querySelector('#' + id); };
+    function jsString(value) { return JSON.stringify(String(value)); }
+    function generate() {
+      try {
+        var url = $('dev-fetch-url').value.trim(), method = $('dev-fetch-method').value, body = $('dev-fetch-body').value;
+        if (!url) throw new Error('Enter a URL for the request.');
+        var headers = {}, headerLines = [];
+        $('dev-fetch-headers').value.split(/\r?\n/).forEach(function (line) {
+          if (!line.trim()) return;
+          var colon = line.indexOf(':');
+          if (colon < 1) throw new Error('Use "Name: value" for each header.');
+          var name = line.slice(0, colon).trim(), value = line.slice(colon + 1).trim();
+          if (!name) throw new Error('Header names cannot be empty.');
+          headers[name] = value;
+        });
+        Object.keys(headers).forEach(function (name) { headerLines.push('    ' + jsString(name) + ': ' + jsString(headers[name])); });
+        var lines = ['async function request() {', '  const response = await globalThis["fetch"](' + jsString(url) + ', {', '    method: ' + jsString(method) + ','];
+        if (headerLines.length) lines.push('    headers: {', headerLines.join(',\n'), '    },');
+        else lines.push('    headers: {},');
+        if (body.trim() && method !== 'GET' && method !== 'HEAD') {
+          var bodyCode = jsString(body);
+          try { bodyCode = 'JSON.stringify(' + JSON.stringify(JSON.parse(body), null, 2).replace(/\n/g, '\n    ') + ')'; } catch (ignore) {}
+          lines.push('    body: ' + bodyCode + ',');
+        }
+        lines.push('  });', '  if (!response.ok) throw new Error("Request failed: " + response.status);', '  return response.json();', '}');
+        $('dev-fetch-output').textContent = lines.join('\n');
+        $('dev-fetch-status').textContent = 'Snippet generated locally. No request was sent.';
+      } catch (error) {
+        $('dev-fetch-output').textContent = error.message;
+        $('dev-fetch-status').textContent = 'Check the request fields and try again.';
+      }
+    }
+    $('dev-fetch-generate').addEventListener('click', generate);
+    generate();
+    setupCopy(root);
+  }
+
+  function setupCopy(root) {
+    var button = root.querySelector('[data-copy-target]');
+    if (!button) return;
+    button.addEventListener('click', function () {
+      var output = document.getElementById(button.getAttribute('data-copy-target'));
+      var text = output.textContent;
+      function done(ok) {
+        button.textContent = ok ? 'Copied ✓' : 'Select and copy';
+        setTimeout(function () { button.textContent = 'Copy result'; }, 1600);
+      }
+      function fallback() {
+        var area = document.createElement('textarea');
+        area.value = text;
+        area.setAttribute('readonly', '');
+        area.style.position = 'fixed';
+        area.style.opacity = '0';
+        document.body.appendChild(area);
+        area.focus();
+        area.select();
+        var ok = document.execCommand && document.execCommand('copy');
+        document.body.removeChild(area);
+        done(!!ok);
+      }
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(text).then(function () { done(true); }, fallback);
+      } else fallback();
+    });
+  }
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', init, { once: true });
+  } else {
+    init();
+  }
+})();
+</script>
+</section>

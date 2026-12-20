@@ -1,0 +1,87 @@
+<section id="rbx-respawn-pad-root">
+<style>
+#rbx-respawn-pad-root{color:var(--text,#d6d6d6);font-family:var(--font-sans,system-ui,sans-serif);line-height:1.55}
+#rbx-respawn-pad-root *{box-sizing:border-box}
+#rbx-respawn-pad-root h2{margin:0 0 8px;color:var(--text,#f8fafc);font-size:clamp(1.35rem,3vw,1.8rem)}
+#rbx-respawn-pad-root .panel{padding:18px;border:1px solid rgba(212,175,55,.28);border-radius:16px;background:linear-gradient(145deg,rgba(255,255,255,.045),rgba(255,255,255,.015))}
+#rbx-respawn-pad-root .controls{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px}
+#rbx-respawn-pad-root label{display:block;color:var(--text-secondary,#a3a3a3);font-size:.76rem}
+#rbx-respawn-pad-root input{width:100%;min-width:0;margin-top:4px;padding:9px;border:1px solid rgba(255,255,255,.18);border-radius:9px;background:rgba(0,0,0,.32);color:var(--text,#f8fafc);font:inherit}
+#rbx-respawn-pad-root button{margin-top:12px;padding:9px 13px;border:1px solid rgba(255,215,0,.45);border-radius:9px;background:rgba(255,215,0,.1);color:var(--accent,#ffd700);font:700 .78rem inherit;cursor:pointer}
+#rbx-respawn-pad-root input:focus-visible,#rbx-respawn-pad-root button:focus-visible{outline:3px solid var(--accent,#ffd700);outline-offset:2px}
+#rbx-respawn-pad-root pre{max-height:430px;margin:14px 0 0;padding:14px;overflow:auto;border:1px solid rgba(255,255,255,.1);border-radius:10px;background:rgba(0,0,0,.3);color:var(--accent,#ffd700);white-space:pre-wrap;overflow-wrap:anywhere;font:.76rem/1.55 ui-monospace,monospace}
+#rbx-respawn-pad-root .status{margin:10px 0 0;color:var(--text-secondary,#a3a3a3);font-size:.8rem}
+#rbx-respawn-pad-root .note{margin:10px 0 0;color:var(--text-secondary,#a3a3a3);font-size:.78rem}
+@media(max-width:400px){#rbx-respawn-pad-root .panel{padding:14px}#rbx-respawn-pad-root .controls{grid-template-columns:repeat(2,minmax(0,1fr))}}
+</style>
+<h2 id="roblox-respawn-pad-generator-title">Roblox Studio Respawn Pad Generator</h2>
+<p id="roblox-respawn-pad-generator-desc" class="desc">Generate respawn pads with a reviewable Roblox Lua example.</p>
+<div class="panel">
+  <div class="controls">
+    <div><label for="rbx-respawn-pad-count">Pads</label><input id="rbx-respawn-pad-count" type="number" value="3" min="1" max="16" step="1"></div>
+    <div><label for="rbx-respawn-pad-spacing">Spacing (studs)</label><input id="rbx-respawn-pad-spacing" type="number" value="6" min="0.1" step="any"></div>
+    <div><label for="rbx-respawn-pad-size">Pad size (studs)</label><input id="rbx-respawn-pad-size" type="number" value="4" min="0.1" step="any"></div>
+    <div><label for="rbx-respawn-pad-name">Name prefix</label><input id="rbx-respawn-pad-name" type="text" value="RespawnPad" maxlength="60"></div>
+  </div>
+  <button type="button" id="rbx-respawn-pad-generate">Generate Respawn Pads</button>
+  <p class="status" id="rbx-respawn-pad-status" role="status">A row of respawn pads and a touched-event example will be created.</p>
+  <pre id="rbx-respawn-pad-output" aria-live="polite">-- Generate respawn pads to see the Studio Lua.</pre>
+  <p class="note">This is a starting example, not a complete checkpoint or death system. Test your respawn rules in Play Solo.</p>
+</div>
+<script>
+(function () {
+  'use strict';
+  function init() {
+    var root = document.getElementById('rbx-respawn-pad-root');
+    if (!root || root.getAttribute('data-ready')) return;
+    root.setAttribute('data-ready', 'true');
+    var $ = function (id) { return root.querySelector('#' + id); };
+    function quote(value) {
+      return '"' + String(value).replace(/\\/g, '\\\\').replace(/"/g, '\\"').replace(/\r/g, '\\r').replace(/\n/g, '\\n') + '"';
+    }
+    function number(id) {
+      var raw = $(id).value.trim(), value = Number(raw);
+      if (!raw || !isFinite(value)) throw new Error('Enter a finite number for every respawn pad setting.');
+      return value;
+    }
+    function generate() {
+      try {
+        var count = number('rbx-respawn-pad-count'), spacing = number('rbx-respawn-pad-spacing'), size = number('rbx-respawn-pad-size');
+        if (Math.round(count) !== count || count < 1 || count > 16) throw new Error('Use a whole number of pads from 1 to 16.');
+        if (spacing <= 0 || size <= 0) throw new Error('Spacing and pad size must be positive.');
+        var name = $('rbx-respawn-pad-name').value.trim() || 'RespawnPad';
+        var code = 'local folder = Instance.new("Folder")\n' +
+          'folder.Name = ' + quote(name) + '\nfolder.Parent = workspace\n\n' +
+          'for index = 0, ' + (count - 1) + ' do\n' +
+          '  local pad = Instance.new("SpawnLocation")\n' +
+          '  pad.Name = ' + quote(name) + ' .. "_" .. index\n' +
+          '  pad.Size = Vector3.new(' + size + ', 1, ' + size + ')\n' +
+          '  pad.Position = Vector3.new(index * ' + spacing + ', 0.5, 0)\n' +
+          '  pad.Anchored = true\n  pad.CanCollide = false\n  pad.Transparency = 0.5\n  pad.Parent = folder\nend\n\n' +
+          'for _, pad in folder:GetChildren() do\n' +
+          '  pad.Touched:Connect(function(hit)\n' +
+          '    local character = hit.Parent\n' +
+          '    if not character then return end\n' +
+          '    local player = game:GetService("Players"):GetPlayerFromCharacter(character)\n' +
+          '    if player then\n' +
+          '      character:PivotTo(pad.Position + Vector3.new(0, pad.Size.Y / 2 + 3, 0))\n' +
+          '    end\n' +
+          '  end)\nend';
+        $('rbx-respawn-pad-output').textContent = code;
+        $('rbx-respawn-pad-status').textContent = count + ' pads · ' + (count - 1) * spacing + ' studs between first and last.';
+      } catch (error) {
+        $('rbx-respawn-pad-status').textContent = error.message;
+        $('rbx-respawn-pad-output').textContent = '-- Fix the respawn pad inputs, then generate again.';
+      }
+    }
+    $('rbx-respawn-pad-generate').addEventListener('click', generate);
+    generate();
+  }
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', init, { once: true });
+  } else {
+    init();
+  }
+})();
+</script>
+</section>

@@ -137,7 +137,10 @@ function extractTags(slug, title, desc, catName) {
   const combined = `${cleanSlug} ${cleanTitle} ${cleanCat} ${cleanDesc}`;
   const tokens = combined.split(/\s+/).filter(w => w.length > 2 && !STOP_WORDS.has(w));
   const unique = Array.from(new Set(tokens));
-  return unique.slice(0, 10);
+  // Nine useful tags are enough for the browser search haystack. The tenth
+  // slot usually contained a noisy description word and cost gzip bytes;
+  // keeping the cap explicit avoids keyword stuffing as the catalogue grows.
+  return unique.slice(0, 9);
 }
 
 function computePopularity(slug, index, total) {
@@ -201,16 +204,19 @@ function build() {
     const popularity = computePopularity(slug, idx, rawCards.length);
     const featured = FEATURED_SLUGS.has(slug);
     // Every tool's browse URL is its own full page (tool/<slug>.html, built
-    // by scripts/build-tool-fullpages.py before this script runs — the order
-    // in package.json is load-bearing). The curated tools/<slug>.html guide
-    // pages stay reachable from the cards' own "explained" links and the
-    // sitemap; the browse surfaces all point at one shape of URL, so a tool
-    // opens the same kind of page no matter where it is clicked.
+    // later by scripts/build-tool-fullpages.py). The curated
+    // tools/<slug>.html guide pages stay reachable from the cards' own
+    // "explained" links and the sitemap; the browse surfaces all point at one
+    // shape of URL, so a tool opens the same kind of page no matter where it
+    // is clicked.
     // tool.html?card=<slug> is kept only for STATEFUL URLs (filled links,
     // &embed=1, jobs) that carry values a static page cannot answer.
     const url = `tool/${slug}.html`;
 
+    // URL-first keys compress this compact browser payload without dropping
+    // any public field or search tag.
     return {
+      url: url,
       slug: slug,
       title: c.title || slug,
       description: (c.description || 'Free browser tool.').replace(/\s+/g, ' ').trim(),
@@ -219,8 +225,7 @@ function build() {
       tags: tags,
       popularity: popularity,
       featured: featured,
-      updated: '2026-09-19',
-      url: url
+      updated: '2026-09-19'
     };
   });
 

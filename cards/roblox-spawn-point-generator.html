@@ -1,0 +1,68 @@
+<section id="rbx-spawn-root">
+<style>
+#rbx-spawn-root{color:var(--text,#d6d6d6);font-family:var(--font-sans,system-ui,sans-serif);line-height:1.55}
+#rbx-spawn-root *{box-sizing:border-box}
+#rbx-spawn-root .rbx-spawn-panel{padding:18px;border:1px solid rgba(212,175,55,.28);border-radius:16px;background:linear-gradient(145deg,rgba(255,255,255,.045),rgba(255,255,255,.015))}
+#rbx-spawn-root .rbx-spawn-controls{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px}
+#rbx-spawn-root label{display:block;margin-bottom:5px;color:var(--text-secondary,#a3a3a3);font-size:.78rem}
+#rbx-spawn-root input{width:100%;min-width:0;padding:10px;border:1px solid rgba(255,255,255,.18);border-radius:9px;background:rgba(0,0,0,.32);color:var(--text,#f8fafc);font:inherit}
+#rbx-spawn-root input:focus-visible,#rbx-spawn-root button:focus-visible{outline:3px solid var(--accent,#ffd700);outline-offset:2px}
+#rbx-spawn-root button{margin-top:12px;padding:9px 13px;border:1px solid rgba(255,215,0,.45);border-radius:9px;background:rgba(255,215,0,.1);color:var(--accent,#ffd700);font-weight:700;cursor:pointer}
+#rbx-spawn-root .rbx-spawn-output{max-height:430px;margin:14px 0 0;padding:14px;overflow:auto;border:1px solid rgba(255,255,255,.1);border-radius:10px;background:rgba(0,0,0,.3);color:var(--accent,#ffd700);white-space:pre-wrap;overflow-wrap:anywhere;font:.76rem/1.55 ui-monospace,SFMono-Regular,Menlo,monospace}
+#rbx-spawn-root .rbx-spawn-status{margin:10px 0 0;color:var(--text-secondary,#a3a3a3);font-size:.8rem}
+@media(max-width:400px){#rbx-spawn-root .rbx-spawn-panel{padding:14px}#rbx-spawn-root .rbx-spawn-controls{grid-template-columns:repeat(2,minmax(0,1fr))}}
+</style>
+<h2 id="roblox-spawn-point-generator-title">Roblox Spawn Point Generator</h2>
+<p id="roblox-spawn-point-generator-desc" class="desc">Generate spaced Roblox SpawnLocations and a Lua folder.</p>
+<div class="rbx-spawn-panel">
+  <div class="rbx-spawn-controls">
+    <div><label for="rbx-spawn-count">Spawn points</label><input id="rbx-spawn-count" type="number" value="4" min="1" max="16" step="1"></div>
+    <div><label for="rbx-spawn-spacing">Spacing (studs)</label><input id="rbx-spawn-spacing" type="number" value="8" min="4" step="any"></div>
+    <div><label for="rbx-spawn-name">Name prefix</label><input id="rbx-spawn-name" type="text" value="SpawnLocation" maxlength="60"></div>
+  </div>
+  <button type="button" id="rbx-spawn-generate">Generate Lua</button>
+  <p id="rbx-spawn-status" class="rbx-spawn-status" role="status">Four spawn points, spaced eight studs apart.</p>
+  <pre id="rbx-spawn-output" class="rbx-spawn-output" aria-live="polite">-- Generate Lua to create the spawn points.</pre>
+</div>
+<script>
+(function () {
+  'use strict';
+  function init() {
+    var root = document.getElementById('rbx-spawn-root');
+    if (!root || root.getAttribute('data-ready')) return;
+    root.setAttribute('data-ready', 'true');
+    var $ = function (id) { return root.querySelector('#' + id); };
+    function luaQuote(value) {
+      return '"' + String(value).replace(/\\/g, '\\\\').replace(/"/g, '\\"').replace(/\r/g, '\\r').replace(/\n/g, '\\n') + '"';
+    }
+    function generate() {
+      var count = Number($('rbx-spawn-count').value), spacing = Number($('rbx-spawn-spacing').value);
+      if (!isFinite(count) || Math.round(count) !== count || count < 1 || count > 16) {
+        $('rbx-spawn-status').textContent = 'Choose a whole number of spawn points from 1 to 16.'; return;
+      }
+      if (!isFinite(spacing) || spacing < 4) {
+        $('rbx-spawn-status').textContent = 'Spacing must be at least four studs.'; return;
+      }
+      var name = $('rbx-spawn-name').value.trim() || 'SpawnLocation';
+      var code = 'local folder = Instance.new("Folder")\nfolder.Name = "SpawnPoints"\nfolder.Parent = workspace\n\n' +
+        'local count = ' + count + '\nlocal spacing = ' + spacing + '\n\n' +
+        'for index = 0, count - 1 do\n' +
+        '  local spawn = Instance.new("SpawnLocation")\n' +
+        '  spawn.Name = ' + luaQuote(name) + ' .. "_" .. index\n' +
+        '  spawn.Size = Vector3.new(4, 1, 4)\n' +
+        '  spawn.Position = Vector3.new(index * spacing, 0.5, 0)\n' +
+        '  spawn.Anchored = true\n  spawn.Parent = folder\nend';
+      $('rbx-spawn-output').textContent = code;
+      $('rbx-spawn-status').textContent = count + ' spawn points · row length ' + ((count - 1) * spacing + 4) + ' studs.';
+    }
+    $('rbx-spawn-generate').addEventListener('click', generate);
+    generate();
+  }
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', init, { once: true });
+  } else {
+    init();
+  }
+})();
+</script>
+</section>

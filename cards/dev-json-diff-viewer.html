@@ -1,0 +1,107 @@
+<section id="dev-json-diff-root">
+<style>
+#dev-json-diff-root{color:var(--text,#d6d6d6);font-family:var(--font-sans,system-ui,sans-serif);line-height:1.55}
+#dev-json-diff-root *{box-sizing:border-box}
+#dev-json-diff-root h2{margin:0 0 8px;color:var(--text,#f8fafc);font-size:clamp(1.35rem,3vw,1.8rem)}
+#dev-json-diff-root .panel{padding:18px;border:1px solid rgba(212,175,55,.28);border-radius:16px;background:linear-gradient(145deg,rgba(255,255,255,.045),rgba(255,255,255,.015))}
+#dev-json-diff-root .grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+#dev-json-diff-root label{display:block;margin-bottom:5px;color:var(--text-secondary,#a3a3a3);font-size:.78rem}
+#dev-json-diff-root textarea{width:100%;min-width:0;min-height:170px;padding:10px;border:1px solid rgba(255,255,255,.18);border-radius:9px;background:rgba(0,0,0,.32);color:var(--text,#f8fafc);font:.82rem/1.55 ui-monospace,SFMono-Regular,Menlo,monospace;resize:vertical}
+#dev-json-diff-root button{margin-top:12px;padding:9px 13px;border:1px solid rgba(255,215,0,.45);border-radius:9px;background:rgba(255,215,0,.1);color:var(--accent,#ffd700);font:700 .78rem inherit;cursor:pointer}
+#dev-json-diff-root textarea:focus-visible,#dev-json-diff-root button:focus-visible{outline:3px solid var(--accent,#ffd700);outline-offset:2px}
+#dev-json-diff-root pre{max-height:360px;margin:14px 0 0;padding:14px;overflow:auto;border:1px solid rgba(255,255,255,.1);border-radius:10px;background:rgba(0,0,0,.3);color:var(--accent,#ffd700);white-space:pre-wrap;overflow-wrap:anywhere;font:.78rem/1.55 ui-monospace,monospace}
+#dev-json-diff-root .status{margin:10px 0 0;color:var(--text-secondary,#a3a3a3);font-size:.8rem}
+#dev-json-diff-root .note{margin:10px 0 0;color:var(--text-secondary,#a3a3a3);font-size:.78rem}
+@media(max-width:600px){#dev-json-diff-root .grid{grid-template-columns:1fr}}
+</style>
+<h2 id="dev-json-diff-viewer-title">JSON Diff Viewer</h2>
+<p id="dev-json-diff-viewer-desc" class="desc">Compare two JSON documents and see added, removed and changed values.</p>
+<div class="panel">
+  <div class="grid">
+    <div><label for="dev-json-diff-before">Before</label><textarea id="dev-json-diff-before" rows="9" spellcheck="false">{"theme":"dark","version":1}</textarea></div>
+    <div><label for="dev-json-diff-after">After</label><textarea id="dev-json-diff-after" rows="9" spellcheck="false">{"theme":"light","version":1,"enabled":true}</textarea></div>
+  </div>
+  <button type="button" id="dev-json-diff-compare">Compare JSON</button>
+  <p class="status" id="dev-json-diff-status" role="status">Compares values locally, in a stable path order.</p>
+  <pre id="dev-json-diff-output" aria-live="polite">-- Differences will appear here.</pre>
+  <button type="button" data-copy-target="dev-json-diff-output">Copy result</button>
+  <p class="note">Paths use dots and array indexes. The first 100 differences are shown to keep the result readable.</p>
+</div>
+<script>
+(function () {
+  'use strict';
+  function init() {
+    var root = document.getElementById('dev-json-diff-root');
+    if (!root || root.getAttribute('data-ready')) return;
+    root.setAttribute('data-ready', 'true');
+    var $ = function (id) { return root.querySelector('#' + id); };
+    function flatten(value, path, output) {
+      if (value && typeof value === 'object') {
+        var keys = Object.keys(value);
+        if (!keys.length) output[path || '$'] = Array.isArray(value) ? '[]' : '{}';
+        keys.forEach(function (key) { flatten(value[key], path ? path + '.' + key : key, output); });
+      } else output[path || '$'] = JSON.stringify(value);
+    }
+    function compare() {
+      try {
+        var before = Object.create(null), after = Object.create(null);
+        flatten(JSON.parse($('dev-json-diff-before').value), '', before);
+        flatten(JSON.parse($('dev-json-diff-after').value), '', after);
+        var keys = Object.keys(before).concat(Object.keys(after)).filter(function (key, index, all) { return all.indexOf(key) === index; }).sort();
+        var differences = [];
+        keys.forEach(function (key) {
+          var hasBefore = Object.prototype.hasOwnProperty.call(before, key), hasAfter = Object.prototype.hasOwnProperty.call(after, key);
+          if (!hasBefore) differences.push('+ ' + key + ' = ' + after[key]);
+          else if (!hasAfter) differences.push('- ' + key + ' = ' + before[key]);
+          else if (before[key] !== after[key]) differences.push('~ ' + key + ': ' + before[key] + ' → ' + after[key]);
+        });
+        var shown = differences.slice(0, 100);
+        if (differences.length > 100) shown.push('… ' + (differences.length - 100) + ' more difference(s).');
+        $('dev-json-diff-output').textContent = differences.length ? shown.join('\n') : 'No differences.';
+        $('dev-json-diff-status').textContent = differences.length + ' difference(s) found.';
+      } catch (error) {
+        $('dev-json-diff-output').textContent = 'JSON error: ' + error.message;
+        $('dev-json-diff-status').textContent = 'Check both JSON inputs.';
+      }
+    }
+    $('dev-json-diff-compare').addEventListener('click', compare);
+    compare();
+    setupCopy(root);
+  }
+
+  function setupCopy(root) {
+    var button = root.querySelector('[data-copy-target]');
+    if (!button) return;
+    button.addEventListener('click', function () {
+      var output = document.getElementById(button.getAttribute('data-copy-target'));
+      var text = output.textContent;
+      function done(ok) {
+        button.textContent = ok ? 'Copied ✓' : 'Select and copy';
+        setTimeout(function () { button.textContent = 'Copy result'; }, 1600);
+      }
+      function fallback() {
+        var area = document.createElement('textarea');
+        area.value = text;
+        area.setAttribute('readonly', '');
+        area.style.position = 'fixed';
+        area.style.opacity = '0';
+        document.body.appendChild(area);
+        area.focus();
+        area.select();
+        var ok = document.execCommand && document.execCommand('copy');
+        document.body.removeChild(area);
+        done(!!ok);
+      }
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(text).then(function () { done(true); }, fallback);
+      } else fallback();
+    });
+  }
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', init, { once: true });
+  } else {
+    init();
+  }
+})();
+</script>
+</section>

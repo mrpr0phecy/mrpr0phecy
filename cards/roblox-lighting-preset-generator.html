@@ -1,0 +1,85 @@
+<section id="rbx-lighting-root">
+<style>
+#rbx-lighting-root{color:var(--text,#d6d6d6);font-family:var(--font-sans,system-ui,sans-serif);line-height:1.55}
+#rbx-lighting-root *{box-sizing:border-box}
+#rbx-lighting-root h2{margin:0 0 8px;color:var(--text,#f8fafc);font-size:clamp(1.35rem,3vw,1.8rem)}
+#rbx-lighting-root .panel{padding:18px;border:1px solid rgba(212,175,55,.28);border-radius:16px;background:linear-gradient(145deg,rgba(255,255,255,.045),rgba(255,255,255,.015))}
+#rbx-lighting-root .controls{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px}
+#rbx-lighting-root label{display:block;color:var(--text-secondary,#a3a3a3);font-size:.76rem}
+#rbx-lighting-root input[type=number],#rbx-lighting-root select{width:100%;min-width:0;margin-top:4px;padding:9px;border:1px solid rgba(255,255,255,.18);border-radius:9px;background:rgba(0,0,0,.32);color:var(--text,#f8fafc);font:inherit}
+#rbx-lighting-root .check input[type=checkbox]{width:auto;min-width:0;margin:0;accent-color:var(--accent,#ffd700)}
+#rbx-lighting-root .check{display:flex;align-items:center;gap:8px;margin-top:12px;color:var(--text-secondary,#a3a3a3);font-size:.8rem}
+#rbx-lighting-root button{margin-top:12px;padding:9px 13px;border:1px solid rgba(255,215,0,.45);border-radius:9px;background:rgba(255,215,0,.1);color:var(--accent,#ffd700);font:700 .78rem inherit;cursor:pointer}
+#rbx-lighting-root input:focus-visible,#rbx-lighting-root select:focus-visible,#rbx-lighting-root button:focus-visible{outline:3px solid var(--accent,#ffd700);outline-offset:2px}
+#rbx-lighting-root pre{max-height:430px;margin:14px 0 0;padding:14px;overflow:auto;border:1px solid rgba(255,255,255,.1);border-radius:10px;background:rgba(0,0,0,.3);color:var(--accent,#ffd700);white-space:pre-wrap;overflow-wrap:anywhere;font:.76rem/1.55 ui-monospace,monospace}
+#rbx-lighting-root .status,#rbx-lighting-root .note{margin:10px 0 0;color:var(--text-secondary,#a3a3a3);font-size:.8rem}
+@media(max-width:400px){#rbx-lighting-root .panel{padding:14px}#rbx-lighting-root .controls{grid-template-columns:repeat(2,minmax(0,1fr))}}
+</style>
+<h2 id="roblox-lighting-preset-generator-title">Roblox Studio Lighting Presets</h2>
+<p id="roblox-lighting-preset-generator-desc" class="desc">Lighting presets.</p>
+<div class="panel">
+  <div class="controls">
+    <div><label for="rbx-lighting-preset">Starting preset</label><select id="rbx-lighting-preset"><option value="day">Daylight</option><option value="evening">Evening</option><option value="indoor">Indoor</option><option value="night">Night</option></select></div>
+    <div><label for="rbx-lighting-brightness">Brightness</label><input id="rbx-lighting-brightness" type="number" value="2" min="0" max="5" step="0.1"></div>
+    <div><label for="rbx-lighting-ambient">Ambient (0–1)</label><input id="rbx-lighting-ambient" type="number" value="0.2" min="0" max="1" step="0.05"></div>
+    <div><label for="rbx-lighting-time">Clock time</label><input id="rbx-lighting-time" type="number" value="14" min="0" max="24" step="0.5"></div>
+  </div>
+  <label class="check"><input id="rbx-lighting-shadows" type="checkbox" checked> Outdoor shadows</label>
+  <button type="button" id="rbx-lighting-generate">Generate Lighting Lua</button>
+  <p class="status" id="rbx-lighting-status" role="status">Daylight preset ready to review.</p>
+  <pre id="rbx-lighting-output" aria-live="polite">-- Generate lighting to see the Studio Lua.</pre>
+  <p class="note">Presets are starting points, not a lighting guarantee. Test visibility and shadows in your actual level.</p>
+</div>
+<script>
+(function () {
+  'use strict';
+  function init() {
+    var root = document.getElementById('rbx-lighting-root');
+    if (!root || root.getAttribute('data-ready')) return;
+    root.setAttribute('data-ready', 'true');
+    var $ = function (id) { return root.querySelector('#' + id); };
+    var presets = {
+      day: { brightness: 2, ambient: 0.2, time: 14, shadows: true },
+      evening: { brightness: 1.2, ambient: 0.15, time: 18, shadows: true },
+      indoor: { brightness: 1.5, ambient: 0.1, time: 12, shadows: false },
+      night: { brightness: 0.5, ambient: 0.05, time: 0, shadows: false }
+    };
+    function number(id, min, max) {
+      var raw = $(id).value.trim(), value = Number(raw);
+      if (!raw || !isFinite(value) || value < min || value > max) throw new Error('Use values inside the displayed ranges.');
+      return value;
+    }
+    function generate() {
+      try {
+        var brightness = number('rbx-lighting-brightness', 0, 5), ambient = number('rbx-lighting-ambient', 0, 1), time = number('rbx-lighting-time', 0, 24);
+        var code = 'local Lighting = game:GetService("Lighting")\n' +
+          'Lighting.Brightness = ' + brightness + '\n' +
+          'Lighting.Ambient = Color3.new(' + ambient + ', ' + ambient + ', ' + ambient + ')\n' +
+          'Lighting.OutdoorShadows = ' + $('rbx-lighting-shadows').checked + '\n' +
+          'Lighting.ClockTime = ' + time;
+        $('rbx-lighting-output').textContent = code;
+        $('rbx-lighting-status').textContent = $('rbx-lighting-preset').value + ' preset · brightness ' + brightness + ' · clock time ' + time + '.';
+      } catch (error) {
+        $('rbx-lighting-status').textContent = error.message;
+        $('rbx-lighting-output').textContent = '-- Fix the lighting values, then generate again.';
+      }
+    }
+    $('rbx-lighting-preset').addEventListener('change', function () {
+      var preset = presets[this.value];
+      $('rbx-lighting-brightness').value = preset.brightness;
+      $('rbx-lighting-ambient').value = preset.ambient;
+      $('rbx-lighting-time').value = preset.time;
+      $('rbx-lighting-shadows').checked = preset.shadows;
+      generate();
+    });
+    $('rbx-lighting-generate').addEventListener('click', generate);
+    generate();
+  }
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', init, { once: true });
+  } else {
+    init();
+  }
+})();
+</script>
+</section>

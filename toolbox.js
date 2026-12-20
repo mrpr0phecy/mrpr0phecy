@@ -62,6 +62,7 @@
   var LITE_TIMEOUT_MS = 12000;
   var listeners = [];
   var groupState = {};               // category → open? remembered for this visit
+  var lastToolboxOpener = null;      // restored when a dialog closes
 
   /* ---------------------------------------------------------------- storage */
   function read() {
@@ -249,24 +250,92 @@
     // slug → tool map, which is what mpToolbox.ready() promises its callers.
     return lite().then(function (map) { renderPanel(); return map; });
   }
-  var OPENER = '[popovertarget="toolbox"], [data-toolbox-toggle], [data-xp-toolbox], a[href="#toolbox"]';
+  var OPENER = '[popovertarget="toolbox"], [data-toolbox-toggle], [data-xp-toolbox], [data-tb-open], a[href="#toolbox"]';
+  var OPENER_STATE = '[popovertarget="toolbox"], [data-toolbox-toggle], [data-xp-toolbox], [data-tb-open]';
+
+  function syncOpeners(open) {
+    if (typeof document.querySelectorAll !== 'function') return;
+    document.querySelectorAll(OPENER_STATE).forEach(function (toggle) {
+      toggle.setAttribute('aria-expanded', String(open));
+      if (!toggle.getAttribute('aria-controls')) toggle.setAttribute('aria-controls', PANEL_ID);
+      toggle.classList.toggle('xp-open', open);
+    });
+  }
+
+  function rememberOpener(target) {
+    if (!target || !target.closest) return;
+    var opener = target.closest(OPENER_STATE);
+    if (opener) lastToolboxOpener = opener;
+  }
+
+  function restoreOpener() {
+    var target = lastToolboxOpener;
+    lastToolboxOpener = null;
+    if ((!target || target.isConnected === false) && typeof document.querySelector === 'function') {
+      target = document.querySelector(OPENER_STATE);
+    }
+    if (!target || typeof target.focus !== 'function') return;
+    try { target.focus({ preventScroll: true }); }
+    catch (e) { try { target.focus(); } catch (e2) {} }
+  }
+
+  function panelIsOpen(panel) {
+    if (!panel) return false;
+    if (typeof panel.matches === 'function') {
+      try { if (panel.matches(':popover-open')) return true; } catch (e) {}
+    }
+    if (panel.classList && panel.classList.contains('open')) return true;
+    // A closed native popover can briefly retain aria-hidden=false while the
+    // browser dispatches its toggle event. Do not mistake that for an open
+    // dialog; generated non-popover panels use hidden/aria-hidden instead.
+    if (panel.hasAttribute && panel.hasAttribute('popover')) return false;
+    if (panel.hasAttribute && panel.hasAttribute('hidden')) return false;
+    return !!(panel.getAttribute && panel.getAttribute('aria-hidden') === 'false' &&
+      (!panel.style || panel.style.display !== 'none'));
+  }
+
+  function closeOtherPanels() {
+    ['palettePanel', 'contributionsPanel'].forEach(function (id) {
+      var other = document.getElementById(id);
+      if (!other) return;
+      if (typeof other.hidePopover === 'function' && other.hasAttribute('popover')) {
+        try { other.hidePopover(); } catch (e) {}
+      } else {
+        other.classList.remove('open');
+        other.setAttribute('aria-hidden', 'true');
+      }
+    });
+  }
+
   function watchForIntent() {
     // Capture phase, because pointerenter does not bubble — a capture listener
     // on the document still sees it on the way down to the button.
     ['pointerenter', 'pointerdown', 'focusin'].forEach(function (type) {
       document.addEventListener(type, function (e) {
         var t = e.target;
-        if (t && t.closest && t.closest(OPENER)) warm();
+        if (t && t.closest && t.closest(OPENER)) {
+          rememberOpener(t);
+          warm();
+        }
       }, true);
     });
     var panel = document.getElementById(PANEL_ID);
     if (!panel) return;
+    syncOpeners(panelIsOpen(panel));
     // The home page's panel is opened natively by popovertarget, which never
-    // runs open() — the panel announces itself instead. Kept alongside the
-    // intent listeners so a browser that opens it some third way still gets
-    // names rather than slugs.
+    // runs open() — the panel announces itself instead. Keep opener state and
+    // focus restoration in one place for native, programmatic and fallback opens.
     panel.addEventListener('toggle', function (e) {
-      if (e.newState === 'open') warm();
+      var open = e.newState ? e.newState === 'open' : panelIsOpen(panel);
+      panel.setAttribute('aria-hidden', String(!open));
+      syncOpeners(open);
+      if (open) {
+        closeOtherPanels();
+        rememberOpener(document.activeElement);
+        warm();
+      } else if (lastToolboxOpener) {
+        restoreOpener();
+      }
     });
   }
 
@@ -575,24 +644,35 @@
     ensureChrome();
     var panel = document.getElementById(PANEL_ID);
     if (!panel) return;
+    rememberOpener(document.activeElement);
+    closeOtherPanels();
+    if (panelIsOpen(panel)) {
+      syncOpeners(true);
+      warm();
+      return;
+    }
+    var opened = false;
     panel.removeAttribute('hidden');
     panel.style.display = '';
-    panel.setAttribute('aria-hidden', 'false');
     if (typeof panel.showPopover === 'function' && panel.hasAttribute('popover')) {
-      try { panel.showPopover(); } catch (e) {}
+      try { panel.showPopover(); opened = true; } catch (e) {}
     } else if (panel.hasAttribute('data-popover-fallback')) {
-      // Pre-popover browsers: the .open class is the mechanism (home-core.js
-      // wires the toggle buttons the same way).
+      // Pre-popover browsers: the .open class is the mechanism.
       panel.classList.add('open');
-    } else if (typeof panel.showPopover !== 'function') {
-      panel.setAttribute('data-open', 'true');
+      opened = true;
+    } else {
+      // toolbox.js-created panels predate native popovers and have no popover
+      // attribute. They were already made visible by removing hidden above.
       panel.style.display = 'block';
+      opened = true;
     }
-    var toggle = document.querySelector('[data-toolbox-toggle]');
-    if (toggle) {
-      toggle.setAttribute('aria-expanded', 'true');
-      toggle.classList.add('xp-open');
+    if (!opened) {
+      panel.setAttribute('aria-hidden', 'true');
+      syncOpeners(false);
+      return;
     }
+    panel.setAttribute('aria-hidden', 'false');
+    syncOpeners(true);
     warm();
   }
 
@@ -623,24 +703,18 @@
       open();
     });
     var close = document.getElementById('toolboxClose');
-    if (close) close.addEventListener('click', function () {
-      var panel = document.getElementById(PANEL_ID);
-      if (panel && typeof panel.hidePopover === 'function' && panel.hasAttribute('popover')) {
-        try { panel.hidePopover(); } catch (e) {}
-        panel.setAttribute('aria-hidden', 'true');
-      } else if (panel) {
-        // No inline display:none here: on a fallback panel it would outlive
-        // the .open class and the panel could never reopen.
-        panel.classList.remove('open');
-        panel.removeAttribute('data-open');
-        panel.setAttribute('aria-hidden', 'true');
-        if (!panel.hasAttribute('data-popover-fallback')) {
-          panel.style.display = 'none';
-          panel.setAttribute('hidden', '');
-        }
-      }
-    });
+    if (close) close.addEventListener('click', function () { hide(); });
     document.addEventListener('keydown', function (e) {
+      // A manual popover does not light-dismiss on Escape. The home page's
+      // toolbox uses one, so handle it here rather than relying on the browser.
+      // Consume the event only while this dialog is actually open; search and
+      // row Escape behavior must continue to work everywhere else.
+      if (e.key === 'Escape' && panelIsOpen(document.getElementById(PANEL_ID))) {
+        e.preventDefault();
+        if (e.stopImmediatePropagation) e.stopImmediatePropagation();
+        hide();
+        return;
+      }
       if (e.ctrlKey || e.metaKey || e.altKey) return;
       var t = e.target;
       if (t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.tagName === 'SELECT' || t.isContentEditable)) return;
@@ -730,9 +804,10 @@
     });
   }
 
-  function hide() {
+  function hide(restoreFocus) {
     var panel = document.getElementById(PANEL_ID);
     if (!panel) return;
+    var wasOpen = panelIsOpen(panel);
     if (typeof panel.hidePopover === 'function' && panel.hasAttribute('popover')) {
       try { panel.hidePopover(); } catch (e) {}
       panel.setAttribute('aria-hidden', 'true');
@@ -742,12 +817,11 @@
     } else {
       panel.setAttribute('hidden', '');
       panel.style.display = 'none';
+      panel.setAttribute('aria-hidden', 'true');
     }
-    var toggle = document.querySelector('[data-toolbox-toggle]');
-    if (toggle) {
-      toggle.setAttribute('aria-expanded', 'false');
-      toggle.classList.remove('xp-open');
-    }
+    syncOpeners(false);
+    if (wasOpen && restoreFocus !== false) restoreOpener();
+    else if (restoreFocus === false) lastToolboxOpener = null;
     if (location.hash === '#' + PANEL_ID) {
       try { history.replaceState(null, '', location.pathname + location.search); } catch (e) {}
     }

@@ -1,0 +1,83 @@
+<section id="rbx-decal-root">
+<style>
+#rbx-decal-root{color:var(--text,#d6d6d6);font-family:var(--font-sans,system-ui,sans-serif);line-height:1.55}
+#rbx-decal-root *{box-sizing:border-box}
+#rbx-decal-root h2{margin:0 0 8px;color:var(--text,#f8fafc);font-size:clamp(1.35rem,3vw,1.8rem)}
+#rbx-decal-root .panel{padding:18px;border:1px solid rgba(212,175,55,.28);border-radius:16px;background:linear-gradient(145deg,rgba(255,255,255,.045),rgba(255,255,255,.015))}
+#rbx-decal-root .controls{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px}
+#rbx-decal-root label{display:block;color:var(--text-secondary,#a3a3a3);font-size:.76rem}
+#rbx-decal-root input{width:100%;min-width:0;margin-top:4px;padding:9px;border:1px solid rgba(255,255,255,.18);border-radius:9px;background:rgba(0,0,0,.32);color:var(--text,#f8fafc);font:inherit}
+#rbx-decal-root button{margin-top:12px;padding:9px 13px;border:1px solid rgba(255,215,0,.45);border-radius:9px;background:rgba(255,215,0,.1);color:var(--accent,#ffd700);font:700 .78rem inherit;cursor:pointer}
+#rbx-decal-root input:focus-visible,#rbx-decal-root button:focus-visible{outline:3px solid var(--accent,#ffd700);outline-offset:2px}
+#rbx-decal-root pre{max-height:430px;margin:14px 0 0;padding:14px;overflow:auto;border:1px solid rgba(255,255,255,.1);border-radius:10px;background:rgba(0,0,0,.3);color:var(--accent,#ffd700);white-space:pre-wrap;overflow-wrap:anywhere;font:.76rem/1.55 ui-monospace,monospace}
+#rbx-decal-root .status,#rbx-decal-root .note{margin:10px 0 0;color:var(--text-secondary,#a3a3a3);font-size:.8rem}
+@media(max-width:400px){#rbx-decal-root .panel{padding:14px}#rbx-decal-root .controls{grid-template-columns:repeat(2,minmax(0,1fr))}}
+</style>
+<h2 id="roblox-decal-grid-generator-title">Roblox Studio Decal Grid Generator</h2>
+<p id="roblox-decal-grid-generator-desc" class="desc">Decal grids.</p>
+<div class="panel">
+  <div class="controls">
+    <div><label for="rbx-decal-columns">Columns</label><input id="rbx-decal-columns" type="number" value="3" min="1" max="20" step="1"></div>
+    <div><label for="rbx-decal-rows">Rows</label><input id="rbx-decal-rows" type="number" value="2" min="1" max="20" step="1"></div>
+    <div><label for="rbx-decal-spacing">Spacing (studs)</label><input id="rbx-decal-spacing" type="number" value="4" min="0.1" step="any"></div>
+    <div><label for="rbx-decal-size">Decal size (studs)</label><input id="rbx-decal-size" type="number" value="2" min="0.1" step="any"></div>
+    <div><label for="rbx-decal-asset">Decal asset ID</label><input id="rbx-decal-asset" type="text" value="1234567" inputmode="numeric"></div>
+    <div><label for="rbx-decal-name">Base part prefix</label><input id="rbx-decal-name" type="text" value="DecalTile" maxlength="60"></div>
+  </div>
+  <button type="button" id="rbx-decal-generate">Generate Decal Grid</button>
+  <p class="status" id="rbx-decal-status" role="status">A six-tile decal layout is ready to review.</p>
+  <pre id="rbx-decal-output" aria-live="polite">-- Generate a grid to see placement and Decal Lua.</pre>
+  <p class="note">The asset ID is a planning input; confirm that the decal exists in your place before publishing.</p>
+</div>
+<script>
+(function () {
+  'use strict';
+  function init() {
+    var root = document.getElementById('rbx-decal-root');
+    if (!root || root.getAttribute('data-ready')) return;
+    root.setAttribute('data-ready', 'true');
+    var $ = function (id) { return root.querySelector('#' + id); };
+    function quote(value) { return '"' + String(value).replace(/\\/g, '\\\\').replace(/"/g, '\\"') + '"'; }
+    function number(id) {
+      var raw = $(id).value.trim(), value = Number(raw);
+      if (!raw || !isFinite(value)) throw new Error('Enter valid grid dimensions.');
+      return value;
+    }
+    function generate() {
+      try {
+        var columns = number('rbx-decal-columns'), rows = number('rbx-decal-rows'), spacing = number('rbx-decal-spacing'), size = number('rbx-decal-size');
+        if (Math.round(columns) !== columns || columns < 1 || columns > 20 || Math.round(rows) !== rows || rows < 1 || rows > 20) throw new Error('Use whole rows and columns from 1 to 20.');
+        if (spacing <= 0 || size <= 0 || size > spacing) throw new Error('Spacing must be positive and decal size cannot exceed spacing.');
+        var asset = $('rbx-decal-asset').value.trim();
+        if (!/^\d+$/.test(asset)) throw new Error('Enter a numeric Roblox decal asset ID.');
+        var prefix = $('rbx-decal-name').value.trim() || 'DecalTile';
+        var code = 'local folder = Instance.new("Folder")\nfolder.Name = "DecalGrid"\nfolder.Parent = workspace\n\n' +
+          'local columns = ' + columns + '\nlocal rows = ' + rows + '\nlocal spacing = ' + spacing + '\nlocal decalSize = ' + size + '\n\n' +
+          'for row = 0, rows - 1 do\n  for column = 0, columns - 1 do\n' +
+          '    local tile = Instance.new("Part")\n' +
+          '    tile.Name = ' + quote(prefix) + ' .. "_" .. row .. "_" .. column\n' +
+          '    tile.Size = Vector3.new(decalSize, 0.2, decalSize)\n' +
+          '    tile.Position = Vector3.new(column * spacing, 0.1, row * spacing)\n' +
+          '    tile.Anchored = true\n    tile.Parent = folder\n' +
+          '    local decal = Instance.new("Decal")\n' +
+          '    decal.Face = Enum.NormalId.Top\n' +
+          '    decal.Texture = "rbxassetid://' + asset + '"\n' +
+          '    decal.Parent = tile\n  end\nend';
+        $('rbx-decal-output').textContent = code;
+        $('rbx-decal-status').textContent = (columns * rows) + ' tiles · ' + ((columns - 1) * spacing) + ' × ' + ((rows - 1) * spacing) + ' studs grid extent.';
+      } catch (error) {
+        $('rbx-decal-status').textContent = error.message;
+        $('rbx-decal-output').textContent = '-- Fix the decal inputs, then generate again.';
+      }
+    }
+    $('rbx-decal-generate').addEventListener('click', generate);
+    generate();
+  }
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', init, { once: true });
+  } else {
+    init();
+  }
+})();
+</script>
+</section>

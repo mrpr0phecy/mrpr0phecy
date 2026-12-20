@@ -1,0 +1,99 @@
+<section id="rbx-bridge-root">
+<style>
+#rbx-bridge-root{color:var(--text,#d6d6d6);font-family:var(--font-sans,system-ui,sans-serif);line-height:1.55}
+#rbx-bridge-root *{box-sizing:border-box}
+#rbx-bridge-root h2{margin:0 0 8px;color:var(--text,#f8fafc);font-size:clamp(1.35rem,3vw,1.8rem)}
+#rbx-bridge-root .panel{padding:18px;border:1px solid rgba(212,175,55,.28);border-radius:16px;background:linear-gradient(145deg,rgba(255,255,255,.045),rgba(255,255,255,.015))}
+#rbx-bridge-root .controls{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px}
+#rbx-bridge-root label{display:block;color:var(--text-secondary,#a3a3a3);font-size:.76rem}
+#rbx-bridge-root input{width:100%;min-width:0;margin-top:4px;padding:9px;border:1px solid rgba(255,255,255,.18);border-radius:9px;background:rgba(0,0,0,.32);color:var(--text,#f8fafc);font:inherit}
+#rbx-bridge-root button{margin-top:12px;padding:9px 13px;border:1px solid rgba(255,215,0,.45);border-radius:9px;background:rgba(255,215,0,.1);color:var(--accent,#ffd700);font:700 .78rem inherit;cursor:pointer}
+#rbx-bridge-root input:focus-visible,#rbx-bridge-root button:focus-visible{outline:3px solid var(--accent,#ffd700);outline-offset:2px}
+#rbx-bridge-root pre{max-height:430px;margin:14px 0 0;padding:14px;overflow:auto;border:1px solid rgba(255,255,255,.1);border-radius:10px;background:rgba(0,0,0,.3);color:var(--accent,#ffd700);white-space:pre-wrap;overflow-wrap:anywhere;font:.76rem/1.55 ui-monospace,monospace}
+#rbx-bridge-root .status{margin:10px 0 0;color:var(--text-secondary,#a3a3a3);font-size:.8rem}
+#rbx-bridge-root .note{margin:10px 0 0;color:var(--text-secondary,#a3a3a3);font-size:.78rem}
+@media(max-width:400px){#rbx-bridge-root .panel{padding:14px}#rbx-bridge-root .controls{grid-template-columns:repeat(2,minmax(0,1fr))}}
+</style>
+<h2 id="roblox-bridge-generator-title">Roblox Studio Bridge Generator</h2>
+<p id="roblox-bridge-generator-desc" class="desc">Generate a bridge deck, railings and support parts with Lua.</p>
+<div class="panel">
+  <div class="controls">
+    <div><label for="rbx-bridge-length">Length (studs)</label><input id="rbx-bridge-length" type="number" value="20" min="1" max="500" step="any"></div>
+    <div><label for="rbx-bridge-width">Width (studs)</label><input id="rbx-bridge-width" type="number" value="4" min="0.1" max="100" step="any"></div>
+    <div><label for="rbx-bridge-thickness">Deck thickness (studs)</label><input id="rbx-bridge-thickness" type="number" value="0.5" min="0.1" step="any"></div>
+    <div><label for="rbx-bridge-rail-height">Rail height (studs)</label><input id="rbx-bridge-rail-height" type="number" value="3" min="0.1" step="any"></div>
+    <div><label for="rbx-bridge-support-height">Support height (studs)</label><input id="rbx-bridge-support-height" type="number" value="4" min="0.1" step="any"></div>
+    <div><label for="rbx-bridge-support-spacing">Support spacing (studs)</label><input id="rbx-bridge-support-spacing" type="number" value="8" min="0.1" step="any"></div>
+    <div><label for="rbx-bridge-name">Name prefix</label><input id="rbx-bridge-name" type="text" value="Bridge" maxlength="60"></div>
+  </div>
+  <button type="button" id="rbx-bridge-generate">Generate Bridge</button>
+  <p class="status" id="rbx-bridge-status" role="status">A deck, supports and two railings will be created.</p>
+  <pre id="rbx-bridge-output" aria-live="polite">-- Generate a bridge to see the Studio Lua.</pre>
+  <p class="note">Starting geometry only: review support placement, collision and traversal against your terrain and physics settings.</p>
+</div>
+<script>
+(function () {
+  'use strict';
+  function init() {
+    var root = document.getElementById('rbx-bridge-root');
+    if (!root || root.getAttribute('data-ready')) return;
+    root.setAttribute('data-ready', 'true');
+    var $ = function (id) { return root.querySelector('#' + id); };
+    function quote(value) {
+      return '"' + String(value).replace(/\\/g, '\\\\').replace(/"/g, '\\"').replace(/\r/g, '\\r').replace(/\n/g, '\\n') + '"';
+    }
+    function number(id) {
+      var raw = $(id).value.trim(), value = Number(raw);
+      if (!raw || !isFinite(value)) throw new Error('Enter a finite number for every bridge dimension.');
+      return value;
+    }
+    function generate() {
+      try {
+        var length = number('rbx-bridge-length'), width = number('rbx-bridge-width'), thickness = number('rbx-bridge-thickness');
+        var railHeight = number('rbx-bridge-rail-height'), supportHeight = number('rbx-bridge-support-height'), spacing = number('rbx-bridge-support-spacing');
+        if (length <= 0 || width <= 0 || thickness <= 0 || railHeight <= 0 || supportHeight <= 0 || spacing <= 0) throw new Error('Every bridge dimension must be positive.');
+        var name = $('rbx-bridge-name').value.trim() || 'Bridge';
+        var code = 'local folder = Instance.new("Folder")\n' +
+          'folder.Name = ' + quote(name) + '\nfolder.Parent = workspace\n\n' +
+          'local length = ' + length + '\nlocal width = ' + width + '\nlocal thickness = ' + thickness + '\n' +
+          'local railHeight = ' + railHeight + '\nlocal supportHeight = ' + supportHeight + '\nlocal supportSpacing = ' + spacing + '\n\n' +
+          'local deck = Instance.new("Part")\ndeck.Name = ' + quote(name) + ' .. "Deck"\n' +
+          'deck.Size = Vector3.new(width, thickness, length)\ndeck.Position = Vector3.new(0, 0, length / 2)\n' +
+          'deck.Anchored = true\ndeck.Parent = folder\n\n' +
+          'for z = 0, length, supportSpacing do\n' +
+          '  for _, side in ipairs({-1, 1}) do\n' +
+          '    local support = Instance.new("Part")\n' +
+          '    support.Name = ' + quote(name) + ' .. "Support_" .. side .. "_" .. z\n' +
+          '    support.Size = Vector3.new(0.5, supportHeight, 0.5)\n' +
+          '    support.Position = Vector3.new(side * (width / 2), -thickness / 2 - supportHeight / 2, z)\n' +
+          '    support.Anchored = true\n  support.Parent = folder\n  end\nend\n\n' +
+          'for _, side in ipairs({-1, 1}) do\n' +
+          '  local rail = Instance.new("Part")\n' +
+          '  rail.Name = ' + quote(name) + ' .. "Rail_" .. side\n' +
+          '  rail.Size = Vector3.new(0.2, 0.2, length)\n' +
+          '  rail.Position = Vector3.new(side * (width / 2), thickness / 2 + railHeight, length / 2)\n' +
+          '  rail.Anchored = true\n  rail.Parent = folder\n' +
+          '  for z = 0, length, supportSpacing do\n' +
+          '    local post = Instance.new("Part")\n' +
+          '    post.Name = ' + quote(name) + ' .. "Post_" .. side .. "_" .. z\n' +
+          '    post.Size = Vector3.new(0.25, railHeight, 0.25)\n' +
+          '    post.Position = Vector3.new(side * (width / 2), thickness / 2 + railHeight / 2, z)\n' +
+          '    post.Anchored = true\n  post.Parent = folder\n  end\nend';
+        $('rbx-bridge-output').textContent = code;
+        $('rbx-bridge-status').textContent = length + ' × ' + width + ' studs · supports every ' + spacing + ' studs · two railings.';
+      } catch (error) {
+        $('rbx-bridge-status').textContent = error.message;
+        $('rbx-bridge-output').textContent = '-- Fix the bridge inputs, then generate again.';
+      }
+    }
+    $('rbx-bridge-generate').addEventListener('click', generate);
+    generate();
+  }
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', init, { once: true });
+  } else {
+    init();
+  }
+})();
+</script>
+</section>

@@ -64,13 +64,26 @@ const CAT_BLURBS = {
   'Sports': 'Scorekeepers, bracket generators, fantasy sports calculators, referee criteria guides, decathlon point tallies, and sports analytics tools.',
   'Writing & Language': 'Word counters, character limit checkers, readability score analyzers, grammar trainers, pinyin converters, and distraction-free writing environments.',
   'Productivity & Lifestyle': 'Secure password generators, study timers, unit pricing comparators, time zone converters, and daily decision matrixes to streamline your life.',
-  'Virtual Worlds & Gaming': 'Dice rollers, character stat sheets, procedural dungeon generators, virtual world coordinate converters, and retro gaming utilities.',
+  'Virtual Worlds & Gaming': 'Dice rollers, character stat sheets, procedural dungeon generators, virtual world coordinate converters, retro gaming utilities, and a practical Roblox Studio level-design toolkit with repeatable parts, railings, bridges, respawn pads, checkpoints, lighting and playtesting.',
   'Horror & Paranormal': 'Creator-ready horror props, offline EVP timecode review, honest magnetometer readings, staged photo and radar effects, sound design, cue sequencing, and a permission-first night-shoot safety planner. Effects are fictional; no tool claims to detect or contact spirits.',
   'Halloween': 'Ten tools for the night itself: a trick-or-treat route and sunset planner, candy quantities, a pumpkin carve timer with candle and airflow checks, costume weather guidance, fog and decoration power budgets, a night-visibility check, haunted-house throughput and queueing, purée-to-pie scaling, and a five-beat spooky story generator. Seasonal, offline, and honest about its assumptions.',
   'Field Investigation & Evidence': 'Evidence-first field utilities for permitted paranormal research: controlled-condition protocols, environmental baselines, manual room maps, timestamped observations, blind EVP review, neutral witness statements, instrument reference checks, file-integrity hashes, alternative-explanation reviews, and reproducible reports. These tools document measurements; they do not detect or prove ghosts.',
   'Museum & Collection': 'Collection inventory organizers, coin and stamp grade guides, artifact scale calculators, and archival reference tools for collectors.',
   'Trucking & Freight': 'Hours-of-service clocks, axle-weight and bridge-formula checks, tyre load and pressure, load plans, stopping distances, grade descent, cost per mile, load-offer maths, pre-trip walkarounds and roadside breakdown triage. Written for drivers on both sides of the Atlantic — every tool carries US and EU/UK units, limits and rule references.',
   'Legal & Professional': 'Limitation and claim-deadline calculators, CPR service and response dates, current court and tribunal fees, employment tribunal award estimates and Inheritance Tax with probate — every figure sourced and dated.',
+};
+
+// Long-form companions are linked from the category hero, where a crawler and
+// a no-JavaScript visitor can follow them without waiting for explore.js.
+const CAT_GUIDES = {
+  'Algorithms & Computer Science': {
+    slug: 'web-coding-essentials',
+    label: 'Web coding essentials guide'
+  },
+  'Virtual Worlds & Gaming': {
+    slug: 'roblox-studio-level-design',
+    label: 'Roblox Studio level-design workflow guide'
+  }
 };
 
 function esc(str) {
@@ -96,6 +109,11 @@ function renderCategoryPage(cat, allCategories, tools, totalSiteTools) {
   const pageTitle = `${catTools.length} Free ${cat.name} Tools — The Most Useful Site in the World`;
   const metaDesc = `Explore ${catTools.length} free ${cat.name} tools, calculators, generators and simulators. 100% private in-browser computation with no sign-ups or ads.`;
   const canonical = `${SITE}/categories/${cat.slug}.html`;
+  const guide = CAT_GUIDES[cat.name];
+  const guideHtml = guide ? `<a href="../guides/${esc(guide.slug)}.html" class="search-hint">
+          <span>📖</span>
+          <span>${esc(guide.label)}</span>
+        </a>` : '';
 
   const itemList = {
     '@context': 'https://schema.org',
@@ -416,6 +434,7 @@ function renderCategoryPage(cat, allCategories, tools, totalSiteTools) {
           <span>🔍</span>
           <span>Search & filter ${catTools.length} ${esc(cat.name)} tools on interactive homepage</span>
         </a>
+        ${guideHtml}
       </div>
     </section>
 
