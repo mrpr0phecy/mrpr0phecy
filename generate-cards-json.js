@@ -1943,7 +1943,19 @@ const importedSalvageMap = {
   'mobile-wireless-privacy-receipt': 'Mobile Wireless Lab',
   'mobile-rf-wave-visualizer': 'Mobile Wireless Lab',
   'mobile-wireless-field-journal': 'Mobile Wireless Lab',
-  'mobile-signal-quality-trend': 'Mobile Wireless Lab'
+  'mobile-signal-quality-trend': 'Mobile Wireless Lab',
+  // Ten evidence-focused RF tools and one identifier-free public ADS-B viewer.
+  'rf-disclosure-comparator': 'RF Evidence Lab',
+  'rf-limit-unit-converter': 'RF Evidence Lab',
+  'rf-power-density-estimate': 'RF Evidence Lab',
+  'rf-duty-cycle-averager': 'RF Evidence Lab',
+  'rf-uncertainty-calculator': 'RF Evidence Lab',
+  'rf-evidence-ledger': 'RF Evidence Lab',
+  'rf-scenario-comparer': 'RF Evidence Lab',
+  'rf-measurement-checklist': 'RF Evidence Lab',
+  'rf-source-quality-checker': 'RF Evidence Lab',
+  'rf-claim-terminology': 'RF Evidence Lab',
+  'adsb-public-snapshot-map': 'RF Evidence Lab'
 };
 
 function getCategory(name) {
@@ -2066,7 +2078,11 @@ const manifest = files.map(file => {
 // cards/cards.json still matches (drift gate for verify.sh). No writes.
 const CHECK = process.argv.includes('--check');
 const serialized = JSON.stringify(manifest, null, 2);
-const liteManifest = manifest.map(m => [m.name, m.title, m.category]);
+// The lite tier is a slug lookup, not an ordered feed. Grouping rows by
+// category keeps repeated category strings together and materially improves
+// gzip compression without changing any public title, slug or category.
+const liteManifest = manifest.map(m => [m.name, m.title, m.category])
+  .sort((a, b) => a[2].localeCompare(b[2]) || a[0].localeCompare(b[0]));
 const liteSerialized = JSON.stringify(liteManifest);
 
 if (CHECK) {

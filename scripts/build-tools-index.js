@@ -59,6 +59,7 @@ const CATEGORY_ORDER = [
   ['Veterinary Practice', '🩺'],
   ['Hairdressing & Barbering', '💇'],
   ['Mobile Wireless Lab', '📡'],
+  ['RF Evidence Lab', '🧪'],
 ];
 
 const CAT_ICON_MAP = Object.fromEntries(CATEGORY_ORDER);
@@ -252,6 +253,11 @@ function build() {
       title: c.title || slug
     };
   });
+
+  // The browser sorts its visible rows itself. Grouping the lookup payload by
+  // category keeps repeated values close together and is a lossless gzip
+  // optimization; no search tags or public fields are removed.
+  tools.sort((a, b) => a.categoryName.localeCompare(b.categoryName) || a.slug.localeCompare(b.slug));
 
   // Field order is a lossless gzip optimization. Consumers read fields by
   // name; these orders keep repeated values close together in the payload.
