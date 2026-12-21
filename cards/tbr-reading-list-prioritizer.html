@@ -1,0 +1,179 @@
+<!-- added: 2026-12-19 -->
+<h2 id="tbr-reading-list-prioritizer-title">📚 TBR Reading List Prioritizer</h2>
+<div id="tbr-reading-list-prioritizer-root">
+<p id="tbr-reading-list-prioritizer-desc" class="desc">Rank your to-be-read books with a clear interest, waiting-time and priority score, plus estimated reading time.</p>
+<div class="rgrid"><div class="rfield"><label for="tbr-reading-list-prioritizer-bookTitle">Book title</label><input id="tbr-reading-list-prioritizer-bookTitle" type="text" value="" maxlength="180"></div><div class="rfield"><label for="tbr-reading-list-prioritizer-author">Author</label><input id="tbr-reading-list-prioritizer-author" type="text" value="" maxlength="140"></div><div class="rfield"><label for="tbr-reading-list-prioritizer-pages">Pages</label><input id="tbr-reading-list-prioritizer-pages" type="number" value="300" min="1" max="100000" step="1"></div><div class="rfield"><label for="tbr-reading-list-prioritizer-interest">Interest</label><select id="tbr-reading-list-prioritizer-interest"><option value="1">1 — low</option><option value="2">2</option><option value="3" selected>3</option><option value="4">4</option><option value="5">5 — high</option></select></div><div class="rfield"><label for="tbr-reading-list-prioritizer-priority">Priority</label><select id="tbr-reading-list-prioritizer-priority"><option value="later">Later</option><option value="soon" selected>Soon</option><option value="must">Must read next</option></select></div><div class="rfield"><label for="tbr-reading-list-prioritizer-added">Date added to TBR</label><input id="tbr-reading-list-prioritizer-added" type="date" value="" ></div></div><p class="rnote rno-print">The suggested order is a transparent heuristic: interest × 20, up to 10 points for waiting time, plus a priority boost of 15/7/0. Page count is shown as estimated reading time, not scored.</p><div class="ractions rno-print"><button type="button" id="tbr-reading-list-prioritizer-add" class="rbutton">Add to TBR</button><button type="button" id="tbr-reading-list-prioritizer-download" class="rbutton secondary">Download TBR CSV</button><button type="button" id="tbr-reading-list-prioritizer-print" class="rbutton secondary">Print TBR</button><button type="button" id="tbr-reading-list-prioritizer-clear" class="rbutton danger">Clear TBR</button></div><p id="tbr-reading-list-prioritizer-status" class="rstatus" role="status" aria-live="polite"></p><div id="tbr-reading-list-prioritizer-output" class="routput" aria-live="polite"></div>
+<style>
+#tbr-reading-list-prioritizer-root .rgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin:12px 0;min-width:0}
+#tbr-reading-list-prioritizer-root .rfield{min-width:0;overflow-wrap:anywhere}
+#tbr-reading-list-prioritizer-root label{display:block;margin-bottom:5px;color:var(--accent);font-size:.78rem;font-weight:700}
+#tbr-reading-list-prioritizer-root input,#tbr-reading-list-prioritizer-root select,#tbr-reading-list-prioritizer-root textarea{box-sizing:border-box;width:100%;padding:9px 10px;border:1px solid rgba(255,255,255,.2);border-radius:7px;background:rgba(0,0,0,.22);color:inherit;font:inherit;font-size:.9rem}
+#tbr-reading-list-prioritizer-root textarea{min-height:90px;resize:vertical}
+#tbr-reading-list-prioritizer-root input:focus,#tbr-reading-list-prioritizer-root select:focus,#tbr-reading-list-prioritizer-root textarea:focus,#tbr-reading-list-prioritizer-root button:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+#tbr-reading-list-prioritizer-root button{padding:9px 13px;border:1px solid rgba(255,255,255,.28);border-radius:7px;background:rgba(255,255,255,.08);color:inherit;font:inherit;font-size:.82rem;font-weight:700;cursor:pointer}
+#tbr-reading-list-prioritizer-root button:hover{background:rgba(255,255,255,.15)}
+#tbr-reading-list-prioritizer-root button.secondary{background:transparent;border-color:rgba(255,255,255,.18)}
+#tbr-reading-list-prioritizer-root button.danger{color:#ff9b9b;border-color:rgba(255,120,120,.35)}
+#tbr-reading-list-prioritizer-root button:disabled{opacity:.5;cursor:not-allowed}
+#tbr-reading-list-prioritizer-root .ractions{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}
+#tbr-reading-list-prioritizer-root .rstatus{min-height:1.4em;margin:8px 0;color:var(--accent);font-size:.82rem;line-height:1.45}
+#tbr-reading-list-prioritizer-root .rnote{margin:9px 0;color:rgba(230,250,255,.65);font-size:.78rem;line-height:1.5}
+#tbr-reading-list-prioritizer-root .routput{margin-top:14px;padding:13px;border:1px solid rgba(255,255,255,.14);border-radius:9px;background:rgba(0,0,0,.12);line-height:1.5;overflow-wrap:anywhere;min-width:0}
+#tbr-reading-list-prioritizer-root .routput h3,#tbr-reading-list-prioritizer-root .routput h4{margin:.35em 0 .5em;color:var(--accent)}
+#tbr-reading-list-prioritizer-root .routput p{margin:.45em 0}
+#tbr-reading-list-prioritizer-root .routput ol,#tbr-reading-list-prioritizer-root .routput ul{margin:.4em 0 .4em 1.4em;padding:0}
+#tbr-reading-list-prioritizer-root .rtablewrap{max-width:100%;overflow-x:auto;margin:10px 0}
+#tbr-reading-list-prioritizer-root .rtable{width:100%;border-collapse:collapse;font-size:.82rem}
+#tbr-reading-list-prioritizer-root .rtable th,#tbr-reading-list-prioritizer-root .rtable td{padding:7px;border:1px solid rgba(255,255,255,.18);text-align:left;vertical-align:top}
+#tbr-reading-list-prioritizer-root .rtable th{background:rgba(255,255,255,.07);color:var(--accent)}
+#tbr-reading-list-prioritizer-root .rrow{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:8px 0;border-bottom:1px solid rgba(255,255,255,.1)}
+#tbr-reading-list-prioritizer-root .rrow:last-child{border-bottom:0}
+#tbr-reading-list-prioritizer-root .rrow select,#tbr-reading-list-prioritizer-root .rrow input{width:auto;min-width:110px}
+#tbr-reading-list-prioritizer-root .rbadge{display:inline-block;padding:2px 7px;border:1px solid rgba(255,255,255,.2);border-radius:999px;font-size:.72rem;white-space:nowrap}
+#tbr-reading-list-prioritizer-root .rcheck{display:flex;align-items:flex-start;gap:7px;margin:6px 0;color:inherit;font-size:.82rem;line-height:1.4}
+#tbr-reading-list-prioritizer-root .rcheck input{width:auto;min-width:0;margin-top:3px}
+#tbr-reading-list-prioritizer-root .rcheck label{display:inline;margin:0;color:inherit;font-size:inherit;font-weight:400}
+@media(max-width:520px){#tbr-reading-list-prioritizer-root .rgrid{grid-template-columns:minmax(0,1fr)}#tbr-reading-list-prioritizer-root .rtable{font-size:.74rem}#tbr-reading-list-prioritizer-root .rtable th,#tbr-reading-list-prioritizer-root .rtable td{padding:4px}}
+@media print{#tbr-reading-list-prioritizer-root .rno-print,#tbr-reading-list-prioritizer-root .rstatus,#tbr-reading-list-prioritizer-root > .rgrid{display:none!important}#tbr-reading-list-prioritizer-root .routput{border:0;padding:0;background:transparent;color:#000}#tbr-reading-list-prioritizer-root .routput h3,#tbr-reading-list-prioritizer-root .routput h4,#tbr-reading-list-prioritizer-root .rtable th{color:#000}#tbr-reading-list-prioritizer-root .rtable th,#tbr-reading-list-prioritizer-root .rtable td{border-color:#777}}
+</style>
+<script>
+(function () {
+  'use strict';
+  function init() {
+    var root = document.getElementById('tbr-reading-list-prioritizer-root');
+    if (!root || root.getAttribute('data-ready') === 'true') return;
+    root.setAttribute('data-ready', 'true');
+
+    var $ = function (id) { return root.querySelector('#tbr-reading-list-prioritizer-' + id); };
+    function make(tag, className, text) {
+      var node = document.createElement(tag);
+      if (className) node.className = className;
+      if (text !== undefined && text !== null) node.textContent = String(text);
+      return node;
+    }
+    function clear(node) { if (node) node.textContent = ''; }
+    function setStatus(message) { var node = $('status'); if (node) node.textContent = message; }
+    function lines(value) {
+      return String(value || '').split(/\r?\n/).map(function (line) { return line.trim(); }).filter(Boolean);
+    }
+    function csvCell(value) { return '"' + String(value === undefined || value === null ? '' : value).replace(/"/g, '""') + '"'; }
+    function download(filename, text, type) {
+      if (!window.Blob || !window.URL || !window.URL.createObjectURL) {
+        setStatus('Download is unavailable in this browser. You can still print the result.'); return;
+      }
+      var blob = new window.Blob([text], { type: type || 'text/plain;charset=utf-8' });
+      var url = window.URL.createObjectURL(blob), link = document.createElement('a');
+      link.href = url; link.download = filename; link.style.display = 'none';
+      root.appendChild(link); link.click(); link.remove();
+      window.setTimeout(function () { window.URL.revokeObjectURL(url); }, 1000);
+    }
+    function printOutput() {
+      if (typeof window.print === 'function') window.print();
+      else setStatus('Printing is unavailable in this browser. You can download the result instead.');
+    }
+    function localDate() {
+      var now = new Date();
+      return now.getFullYear() + '-' + String(now.getMonth() + 1).padStart(2, '0') + '-' + String(now.getDate()).padStart(2, '0');
+    }
+    function validDate(value) {
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
+      var parts = value.split('-').map(Number), date = new Date(Date.UTC(parts[0], parts[1] - 1, parts[2]));
+      return date.getUTCFullYear() === parts[0] && date.getUTCMonth() === parts[1] - 1 && date.getUTCDate() === parts[2];
+    }
+    function addDays(value, days) {
+      var date = new Date(value + 'T00:00:00Z'); date.setUTCDate(date.getUTCDate() + days);
+      return date.toISOString().slice(0, 10);
+    }
+    function daysBetween(from, to) {
+      return Math.round((new Date(to + 'T00:00:00Z') - new Date(from + 'T00:00:00Z')) / 86400000);
+    }
+    function storageGet(key, fallback) {
+      try { var raw = window.localStorage.getItem(key); return raw ? JSON.parse(raw) : fallback; }
+      catch (error) { return fallback; }
+    }
+    function storageSet(key, value) {
+      try { window.localStorage.setItem(key, JSON.stringify(value)); return true; }
+      catch (error) { return false; }
+    }
+    function storageRemove(key) { try { window.localStorage.removeItem(key); } catch (error) {} }
+    function normaliseText(value) {
+      return String(value || '').toLowerCase().normalize('NFKD').replace(/[\u0300-\u036f]/g, '')
+        .replace(/&/g, ' and ').replace(/[^a-z0-9]+/g, ' ').replace(/\s+/g, ' ').trim();
+    }
+    function table(headers, rows) {
+      var wrap = make('div', 'rtablewrap'), grid = make('table', 'rtable');
+      var head = make('thead'), headRow = make('tr');
+      headers.forEach(function (label) { headRow.appendChild(make('th', '', label)); });
+      head.appendChild(headRow); grid.appendChild(head);
+      var body = make('tbody');
+      rows.forEach(function (row) {
+        var tr = make('tr');
+        row.forEach(function (cell) {
+          var td = make('td');
+          if (cell && cell.nodeType) td.appendChild(cell); else td.textContent = cell === undefined || cell === null ? '' : String(cell);
+          tr.appendChild(td);
+        });
+        body.appendChild(tr);
+      });
+      grid.appendChild(body); wrap.appendChild(grid); return wrap;
+    }
+    function actionButton(label, handler, className) {
+      var button = make('button', className || 'secondary', label); button.type = 'button';
+      button.addEventListener('click', handler); return button;
+    }
+    function storedArray(key) {
+      var value = storageGet(key, []);
+      return Array.isArray(value) ? value.filter(function (item) { return item && typeof item === 'object'; }) : [];
+    }
+
+
+    var KEY = 'tbr-reading-list-prioritizer-v1';
+    var books = storedArray(KEY);
+    function save() { if (!storageSet(KEY, books)) setStatus('Browser storage is unavailable; download a CSV to keep your TBR.'); }
+    function score(book) {
+      var waiting = Math.max(0, Math.min(365, daysBetween(book.added, localDate()))) / 365 * 10;
+      var boost = book.priority === 'must' ? 15 : book.priority === 'soon' ? 7 : 0;
+      return (Number(book.interest) || 1) * 20 + waiting + boost;
+    }
+    function sortedBooks() { return books.slice().sort(function (a, b) { return score(b) - score(a) || normaliseText(a.title).localeCompare(normaliseText(b.title)); }); }
+    function render() {
+      var panel = $('output'); clear(panel);
+      panel.appendChild(make('h3', '', 'Suggested reading order'));
+      if (!books.length) { panel.appendChild(make('p', 'rnote', 'Add books to your TBR to see a suggested order.')); return; }
+      panel.appendChild(make('p', 'rnote', books.length + ' book(s). Scores are a starting point, not a judgement of quality.'));
+      var rows = sortedBooks().map(function (book, index) {
+        var remove = actionButton('Remove', function () { books.splice(books.indexOf(book), 1); save(); render(); setStatus('Book removed from TBR.'); }, 'danger');
+        var hours = (Math.max(1, Number(book.pages) || 1) / 250).toFixed(1);
+        return [index + 1, book.title, book.author || '—', book.pages, book.interest + '/5', book.added, score(book).toFixed(1), hours + ' h*', remove];
+      });
+      panel.appendChild(table(['Rank', 'Title', 'Author', 'Pages', 'Interest', 'Added', 'Score', 'Est. time*', ''], rows));
+      panel.appendChild(make('p', 'rnote', '* Estimated at 250 pages per hour; actual reading pace varies by book and format.'));
+    }
+    $('add').addEventListener('click', function () {
+      var title = $('bookTitle').value.trim(), pages = Number($('pages').value), interest = Number($('interest').value), added = $('added').value;
+      if (!title) { setStatus('Enter a book title.'); $('bookTitle').focus(); return; }
+      if (!Number.isInteger(pages) || pages < 1 || pages > 100000) { setStatus('Enter a page count from 1 to 100,000.'); return; }
+      if (!validDate(added)) { setStatus('Enter a valid date added.'); return; }
+      books.push({ title: title, author: $('author').value.trim(), pages: pages, interest: interest, priority: $('priority').value, added: added }); save(); render();
+      $('bookTitle').value = ''; $('author').value = ''; setStatus('Added “' + title + '” to your TBR.'); $('bookTitle').focus();
+    });
+    $('download').addEventListener('click', function () {
+      if (!books.length) { setStatus('Add a book before downloading your TBR.'); return; }
+      var rows = [['Rank','Title','Author','Pages','Interest','Priority','Date added','Heuristic score']];
+      sortedBooks().forEach(function (book, index) { rows.push([index + 1,book.title,book.author,book.pages,book.interest,book.priority,book.added,score(book).toFixed(1)]); });
+      download('tbr-reading-list.csv', rows.map(function (row) { return row.map(csvCell).join(','); }).join('\n'), 'text/csv;charset=utf-8'); setStatus('TBR CSV prepared.');
+    });
+    $('print').addEventListener('click', printOutput);
+    $('clear').addEventListener('click', function () { books = []; storageRemove(KEY); render(); setStatus('TBR cleared.'); });
+    if (!$('added').value) $('added').value = localDate();
+    render();
+
+  }
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', init);
+  } else {
+    init();
+  }
+})();
+</script>
+</div>

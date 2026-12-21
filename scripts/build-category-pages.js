@@ -71,6 +71,9 @@ const CAT_BLURBS = {
   'Museum & Collection': 'Collection inventory organizers, coin and stamp grade guides, artifact scale calculators, and archival reference tools for collectors.',
   'Trucking & Freight': 'Hours-of-service clocks, axle-weight and bridge-formula checks, tyre load and pressure, load plans, stopping distances, grade descent, cost per mile, load-offer maths, pre-trip walkarounds and roadside breakdown triage. Written for drivers on both sides of the Atlantic — every tool carries US and EU/UK units, limits and rule references.',
   'Legal & Professional': 'Limitation and claim-deadline calculators, CPR service and response dates, current court and tribunal fees, employment tribunal award estimates and Inheritance Tax with probate — every figure sourced and dated.',
+  'Education & Teaching': 'Offline classroom planning and preparation tools: timed lesson plans, seating charts, rubrics, differentiated worksheets, exit tickets, attendance registers, homework schedules, flashcards, math word problems and printable word searches.',
+  'Reading & Learning': 'Offline reading logs, library loan planning, goals, TBR prioritization, book-club guides, highlight indexes, personal catalogues, recommendations, bibliography deduplication and accessible reading plans.',
+  'Plumbing & Drainage': 'Offline plumber materials takeoffs, job quotes, pressure and flow logs, drainage fall, thermal movement, pipe insulation, safety planning, water-heater recovery, job scheduling and handover reports.',
 };
 
 function esc(str) {

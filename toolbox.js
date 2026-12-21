@@ -195,19 +195,19 @@
         byslug = {};
         (list || []).forEach(function (t) {
           if (!t) return;
-          /* The shipped tier is the COMPACT shape — {n: slug, t: title,
-             c: category}, written by generate-cards-json.js and read that way
-             by tool.html. This file used to look for `t.name`, which is not a
-             field in that file: every entry was dropped, `byslug` stayed
-             empty and the panel named every saved tool by its raw slug
-             ("bmi-calculator") instead of its title, on every page, since the
-             tier went compact. The long-form keys are still accepted so a
-             page that reads the full cards.json shape keeps working, and the
-             test suite now drives a real compact payload rather than a fetch
-             that always fails. */
-          var slug = t.n || t.name;
+          /* The shipped tier is the COMPACT positional shape —
+             [slug, title, category], written by generate-cards-json.js and
+             read that way by tool.html. Object-shaped {n,t,c} and long-form
+             entries remain accepted for older caches and fixtures. Looking
+             only for `t.name` used to drop every entry and show raw slugs. */
+          var positional = Array.isArray(t);
+          var slug = positional ? t[0] : (t.n || t.name);
           if (!slug) return;
-          byslug[slug] = { name: slug, title: t.t || t.title || slug, category: t.c || t.category || '' };
+          byslug[slug] = {
+            name: slug,
+            title: positional ? t[1] : (t.t || t.title || slug),
+            category: positional ? t[2] : (t.c || t.category || '')
+          };
         });
         return byslug;
       })

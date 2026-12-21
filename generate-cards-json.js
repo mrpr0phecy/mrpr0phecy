@@ -9,8 +9,9 @@ const outputFile = path.join(cardsDir, 'cards.json');
 // Two-tier catalogue: cards.json is the full index (title, description,
 // category, ...); cards-lite.json holds name/title/category only — small
 // enough to be the home page's critical path. The grid builds from the lite
-// file; search fetches the full file in the background. Short keys because
-// it is machine-only (generated here, consumed by index.html). Compact by
+// file; search fetches the full file in the background. Positional [name,
+// title, category] rows avoid repeating object keys in this machine-only
+// payload (generated here, consumed by index.html and the toolbox). Compact by
 // design: no indent, no whitespace.
 const liteOutputFile = path.join(cardsDir, 'cards-lite.json');
 
@@ -1876,7 +1877,40 @@ const importedSalvageMap = {
   'wind-wave-fetch-forecaster': 'Science & Engineering',
   'world-capitals-quiz': 'Arcade',
   'yeast-fresh-instant-converter': 'Culinary & Food Science',
-  'younger-futhark-runes': 'Museum & Collection'
+  'younger-futhark-runes': 'Museum & Collection',
+  // 2026-12-19 — ten offline classroom tools for planning, preparation and review.
+  'teacher-lesson-plan-builder': 'Education & Teaching',
+  'teacher-seating-planner': 'Education & Teaching',
+  'teacher-rubric-builder': 'Education & Teaching',
+  'teacher-differentiation-worksheet-generator': 'Education & Teaching',
+  'teacher-exit-ticket-generator': 'Education & Teaching',
+  'teacher-attendance-register': 'Education & Teaching',
+  'teacher-homework-planner': 'Education & Teaching',
+  'teacher-flashcard-studio': 'Education & Teaching',
+  'teacher-math-word-problems': 'Education & Teaching',
+  'teacher-printable-word-search': 'Education & Teaching',
+  // 2026-12-19 — ten offline reading, reference and learning tools.
+  'reading-log-stats': 'Reading & Learning',
+  'library-loan-renewal-planner': 'Reading & Learning',
+  'reading-goal-planner': 'Reading & Learning',
+  'tbr-reading-list-prioritizer': 'Reading & Learning',
+  'book-club-discussion-guide': 'Reading & Learning',
+  'reading-notes-highlights-index': 'Reading & Learning',
+  'personal-library-catalogue': 'Reading & Learning',
+  'reading-recommendation-matcher': 'Reading & Learning',
+  'bibliography-deduplicator': 'Reading & Learning',
+  'accessible-reading-plan-builder': 'Reading & Learning',
+  // 2026-12-19 — ten offline plumbing and drainage tools.
+  'plumber-materials-takeoff': 'Plumbing & Drainage',
+  'plumber-job-quote-calculator': 'Plumbing & Drainage',
+  'plumber-pressure-flow-log': 'Plumbing & Drainage',
+  'plumber-drainage-fall-planner': 'Plumbing & Drainage',
+  'plumber-thermal-expansion-planner': 'Plumbing & Drainage',
+  'plumber-pipe-insulation-estimator': 'Plumbing & Drainage',
+  'plumber-job-safety-planner': 'Plumbing & Drainage',
+  'plumber-water-heater-recovery': 'Plumbing & Drainage',
+  'plumber-job-schedule-planner': 'Plumbing & Drainage',
+  'plumber-job-report-builder': 'Plumbing & Drainage'
 };
 
 function getCategory(name) {
@@ -1999,7 +2033,7 @@ const manifest = files.map(file => {
 // cards/cards.json still matches (drift gate for verify.sh). No writes.
 const CHECK = process.argv.includes('--check');
 const serialized = JSON.stringify(manifest, null, 2);
-const liteManifest = manifest.map(m => ({ n: m.name, t: m.title, c: m.category }));
+const liteManifest = manifest.map(m => [m.name, m.title, m.category]);
 const liteSerialized = JSON.stringify(liteManifest);
 
 if (CHECK) {
@@ -2036,4 +2070,4 @@ if (CHECK) {
 fs.writeFileSync(outputFile, serialized);
 fs.writeFileSync(liteOutputFile, liteSerialized);
 console.log(`✅ cards.json updated with ${manifest.length} cards`);
-console.log(`✅ cards-lite.json updated — ${(liteSerialized.length / 1024).toFixed(0)} KB compact (name/title/category only)`);
+console.log(`✅ cards-lite.json updated — ${(liteSerialized.length / 1024).toFixed(0)} KB compact (positional name/title/category rows)`);

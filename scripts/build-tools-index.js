@@ -53,6 +53,9 @@ const CATEGORY_ORDER = [
   ['Museum & Collection', '🏛️'],
   ['Trucking & Freight', '🚚'],
   ['Legal & Professional', '⚖️'],
+  ['Education & Teaching', '🎒'],
+  ['Reading & Learning', '📖'],
+  ['Plumbing & Drainage', '🚰'],
 ];
 
 const CAT_ICON_MAP = Object.fromEntries(CATEGORY_ORDER);
@@ -137,7 +140,9 @@ function extractTags(slug, title, desc, catName) {
   const combined = `${cleanSlug} ${cleanTitle} ${cleanCat} ${cleanDesc}`;
   const tokens = combined.split(/\s+/).filter(w => w.length > 2 && !STOP_WORDS.has(w));
   const unique = Array.from(new Set(tokens));
-  return unique.slice(0, 10);
+  // Nine keywords retain useful search coverage without making the lazy
+  // catalogue grow past its measured gzip budget as tools are added.
+  return unique.slice(0, 9);
 }
 
 function computePopularity(slug, index, total) {
