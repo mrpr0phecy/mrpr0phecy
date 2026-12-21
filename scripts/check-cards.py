@@ -49,6 +49,7 @@ KNOWN_CATEGORIES = {
     "Reading & Learning",
     "Plumbing & Drainage",
     "Veterinary Practice",
+    "Hairdressing & Barbering",
 }
 
 fails: list[str] = []
