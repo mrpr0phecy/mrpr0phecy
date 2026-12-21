@@ -1955,7 +1955,18 @@ const importedSalvageMap = {
   'rf-measurement-checklist': 'RF Evidence Lab',
   'rf-source-quality-checker': 'RF Evidence Lab',
   'rf-claim-terminology': 'RF Evidence Lab',
-  'adsb-public-snapshot-map': 'RF Evidence Lab'
+  'adsb-public-snapshot-map': 'RF Evidence Lab',
+  // Ten offline Christmas cooking tools with nostalgic kitchen styling.
+  'xmas-mince-pie-batch': 'Christmas Kitchen',
+  'xmas-pudding-steam-planner': 'Christmas Kitchen',
+  'xmas-cake-icing-planner': 'Christmas Kitchen',
+  'xmas-gingerbread-decorate': 'Christmas Kitchen',
+  'xmas-trifle-layer-planner': 'Christmas Kitchen',
+  'xmas-cinnamon-roll-proof': 'Christmas Kitchen',
+  'xmas-gravy-consistency': 'Christmas Kitchen',
+  'xmas-sprout-tray-planner': 'Christmas Kitchen',
+  'xmas-christmas-breakfast': 'Christmas Kitchen',
+  'xmas-pastry-fold-planner': 'Christmas Kitchen'
 };
 
 function getCategory(name) {

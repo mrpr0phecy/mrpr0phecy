@@ -31,6 +31,7 @@ const CATEGORY_ORDER = [
   ['Natural Remedies & Herbs', '🌿'],
   ['Lucid Dreaming & Sleep', '🌙'],
   ['Culinary & Food Science', '🍳'],
+  ['Christmas Kitchen', '❄'],
   ['Interactive Art & Living Worlds', '🎨'],
   ['Mind-Blowing Demos', '🤯'],
   ['Algorithms & Computer Science', '🖥️'],
