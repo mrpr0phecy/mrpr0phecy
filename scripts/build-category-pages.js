@@ -75,6 +75,7 @@ const CAT_BLURBS = {
   'Reading & Learning': 'Offline reading logs, library loan planning, goals, TBR prioritization, book-club guides, highlight indexes, personal catalogues, recommendations, bibliography deduplication and accessible reading plans.',
   'Plumbing & Drainage': 'Offline plumber materials takeoffs, job quotes, pressure and flow logs, drainage fall, thermal movement, pipe insulation, safety planning, water-heater recovery, job scheduling and handover reports.',
   'Veterinary Practice': 'Offline veterinary weight trends, lab result logs, medication inventory, vaccination due dates, dental records, anesthesia monitoring, treatment plans, consent reports, referral summaries and appointment scheduling.',
+  'Hairdressing & Barbering': 'Offline colour-mix calculations, client consultations, chemical service history, haircut measurements, service costing, stock reorder planning, sanitisation logs, aftercare summaries, training records and salon checklists.',
 };
 
 function esc(str) {

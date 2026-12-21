@@ -1921,7 +1921,18 @@ const importedSalvageMap = {
   'veterinary-treatment-plan': 'Veterinary Practice',
   'veterinary-client-consent-report': 'Veterinary Practice',
   'veterinary-referral-summary': 'Veterinary Practice',
-  'veterinary-appointment-scheduler': 'Veterinary Practice'
+  'veterinary-appointment-scheduler': 'Veterinary Practice',
+  // 2026-12-19 — ten offline hairdressing and barbering professional tools.
+  'hairdressing-colour-mix-calculator': 'Hairdressing & Barbering',
+  'hairdressing-client-consultation-record': 'Hairdressing & Barbering',
+  'hairdressing-chemical-service-history': 'Hairdressing & Barbering',
+  'hairdressing-haircut-measurement-log': 'Hairdressing & Barbering',
+  'hairdressing-service-costing-planner': 'Hairdressing & Barbering',
+  'hairdressing-product-reorder-planner': 'Hairdressing & Barbering',
+  'hairdressing-tool-sanitisation-log': 'Hairdressing & Barbering',
+  'hairdressing-client-aftercare-summary': 'Hairdressing & Barbering',
+  'hairdressing-staff-training-log': 'Hairdressing & Barbering',
+  'hairdressing-salon-checklist': 'Hairdressing & Barbering'
 };
 
 function getCategory(name) {
