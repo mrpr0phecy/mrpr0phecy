@@ -54,6 +54,7 @@ const CATEGORY_ORDER = [
   ['Natural Remedies & Herbs', '🌿'],
   ['Lucid Dreaming & Sleep', '🌙'],
   ['Culinary & Food Science', '🍳'],
+  ['Christmas Kitchen', '❄'],
   ['Interactive Art & Living Worlds', '🎨'],
   ['Mind-Blowing Demos', '🤯'],
   ['Algorithms & Computer Science', '🖥️'],
@@ -79,6 +80,8 @@ const CATEGORY_ORDER = [
   ['Plumbing & Drainage', '🚰'],
   ['Veterinary Practice', '🩺'],
   ['Hairdressing & Barbering', '💇'],
+  ['Mobile Wireless Lab', '📡'],
+  ['RF Evidence Lab', '🧪'],
 ];
 
 // One-line hub descriptions for tools-index.html sections. Plain, honest,
@@ -97,6 +100,7 @@ const CAT_BLURB = {
   'Natural Remedies & Herbs': 'Herb references and remedy notes, with folklore flagged as folklore.',
   'Lucid Dreaming & Sleep': 'Dream journals, reality checks and sleep-cycle planners.',
   'Culinary & Food Science': 'Scaling, timings, temperatures and ABV maths for cooks.',
+  'Christmas Kitchen': 'Nostalgic Christmas cooking planners for portions, puddings, cakes, icing, trifle, proofing, gravy, sprouts, breakfast and pastry.',
   'Interactive Art & Living Worlds': 'Generative toys, ecosystems and things that grow on screen.',
   'Mind-Blowing Demos': 'The showpieces: physics, fractals and beautiful machinery.',
   'Algorithms & Computer Science': 'Regex, JSON, encodings, hashes and CS visualisers.',
@@ -121,6 +125,8 @@ const CAT_BLURB = {
   'Plumbing & Drainage': 'Offline plumbing materials takeoffs, job quotes, pressure logs, drainage fall, thermal movement, insulation, safety planning, heater recovery, scheduling and handover reports.',
   'Veterinary Practice': 'Offline veterinary weight trends, lab result logs, medication inventory, vaccination due dates, dental records, anesthesia monitoring, treatment plans, consent reports, referral summaries and appointment scheduling.',
   'Hairdressing & Barbering': 'Offline colour-mix calculations, client consultations, chemical service history, haircut measurements, service costing, stock reorder planning, sanitisation logs, aftercare summaries, training records and salon checklists.',
+  'Mobile Wireless Lab': 'Offline mobile wireless awareness: browser connection hints, consent-based Bluetooth selection, Wi-Fi channel simulation, cellular-generation comparison, radio spectrum and wave visualisations, local connection history, privacy receipts, field journals and signal trends.',
+  'RF Evidence Lab': 'Offline public-disclosure comparison, RF unit and far-field estimators, measurement-quality checks, local evidence records and an identifier-free ADS-B snapshot viewer. Educational only; no covert scanning, person tracking or unsupported claims.',
 };
 
 const esc = s => String(s == null ? '' : s)
