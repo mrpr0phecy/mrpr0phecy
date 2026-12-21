@@ -58,6 +58,7 @@ const CATEGORY_ORDER = [
   ['Plumbing & Drainage', '🚰'],
   ['Veterinary Practice', '🩺'],
   ['Hairdressing & Barbering', '💇'],
+  ['Mobile Wireless Lab', '📡'],
 ];
 
 const CAT_ICON_MAP = Object.fromEntries(CATEGORY_ORDER);
@@ -126,6 +127,22 @@ const FEATURED_SLUGS = new Set([
   'color-contrast-checker'
 ]);
 
+// The mobile wireless batch uses two curated tags per tool to keep the lazy
+// catalogue within its measured gzip budget. Titles and descriptions still
+// provide the full search text; existing tools keep the nine-tag default.
+const CURATED_TAGS = {
+  'mobile-wireless-xray': ['wireless', 'browser'],
+  'mobile-bluetooth-lens': ['bluetooth', 'chooser'],
+  'mobile-wifi-channel-lab': ['wifi', 'overlap'],
+  'mobile-cellular-generation-lens': ['cellular', '5g'],
+  'mobile-radio-spectrum-atlas': ['radio', 'wavelength'],
+  'mobile-connection-timeline': ['connection', 'timeline'],
+  'mobile-wireless-privacy-receipt': ['privacy', 'wireless'],
+  'mobile-rf-wave-visualizer': ['radio', 'wave'],
+  'mobile-wireless-field-journal': ['journal', 'observations'],
+  'mobile-signal-quality-trend': ['signal', 'trend']
+};
+
 const STOP_WORDS = new Set([
   'a', 'an', 'and', 'are', 'as', 'at', 'be', 'by', 'for', 'from',
   'has', 'he', 'in', 'is', 'it', 'its', 'of', 'on', 'that', 'the',
@@ -144,7 +161,7 @@ function extractTags(slug, title, desc, catName) {
   const unique = Array.from(new Set(tokens));
   // Nine keywords retain useful search coverage without making the lazy
   // catalogue grow past its measured gzip budget as tools are added.
-  return unique.slice(0, 9);
+  return CURATED_TAGS[slug] || unique.slice(0, 9);
 }
 
 function computePopularity(slug, index, total) {

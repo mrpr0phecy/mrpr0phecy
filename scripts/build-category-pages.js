@@ -76,6 +76,7 @@ const CAT_BLURBS = {
   'Plumbing & Drainage': 'Offline plumber materials takeoffs, job quotes, pressure and flow logs, drainage fall, thermal movement, pipe insulation, safety planning, water-heater recovery, job scheduling and handover reports.',
   'Veterinary Practice': 'Offline veterinary weight trends, lab result logs, medication inventory, vaccination due dates, dental records, anesthesia monitoring, treatment plans, consent reports, referral summaries and appointment scheduling.',
   'Hairdressing & Barbering': 'Offline colour-mix calculations, client consultations, chemical service history, haircut measurements, service costing, stock reorder planning, sanitisation logs, aftercare summaries, training records and salon checklists.',
+  'Mobile Wireless Lab': 'Offline mobile-phone wireless awareness tools: browser-visible connection hints, consent-based Bluetooth selection, Wi-Fi channel simulation, cellular-generation comparison, radio spectrum and wave visualisations, local connection history, privacy receipts, field journals and signal-trend logs. Live scanning limitations are stated clearly.',
 };
 
 function esc(str) {

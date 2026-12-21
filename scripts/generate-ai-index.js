@@ -79,6 +79,7 @@ const CATEGORY_ORDER = [
   ['Plumbing & Drainage', '🚰'],
   ['Veterinary Practice', '🩺'],
   ['Hairdressing & Barbering', '💇'],
+  ['Mobile Wireless Lab', '📡'],
 ];
 
 // One-line hub descriptions for tools-index.html sections. Plain, honest,
@@ -121,6 +122,7 @@ const CAT_BLURB = {
   'Plumbing & Drainage': 'Offline plumbing materials takeoffs, job quotes, pressure logs, drainage fall, thermal movement, insulation, safety planning, heater recovery, scheduling and handover reports.',
   'Veterinary Practice': 'Offline veterinary weight trends, lab result logs, medication inventory, vaccination due dates, dental records, anesthesia monitoring, treatment plans, consent reports, referral summaries and appointment scheduling.',
   'Hairdressing & Barbering': 'Offline colour-mix calculations, client consultations, chemical service history, haircut measurements, service costing, stock reorder planning, sanitisation logs, aftercare summaries, training records and salon checklists.',
+  'Mobile Wireless Lab': 'Offline mobile wireless awareness: browser connection hints, consent-based Bluetooth selection, Wi-Fi channel simulation, cellular-generation comparison, radio spectrum and wave visualisations, local connection history, privacy receipts, field journals and signal trends.',
 };
 
 const esc = s => String(s == null ? '' : s)

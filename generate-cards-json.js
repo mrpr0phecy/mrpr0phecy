@@ -1932,7 +1932,18 @@ const importedSalvageMap = {
   'hairdressing-tool-sanitisation-log': 'Hairdressing & Barbering',
   'hairdressing-client-aftercare-summary': 'Hairdressing & Barbering',
   'hairdressing-staff-training-log': 'Hairdressing & Barbering',
-  'hairdressing-salon-checklist': 'Hairdressing & Barbering'
+  'hairdressing-salon-checklist': 'Hairdressing & Barbering',
+  // Ten offline mobile wireless awareness and transparency tools.
+  'mobile-wireless-xray': 'Mobile Wireless Lab',
+  'mobile-bluetooth-lens': 'Mobile Wireless Lab',
+  'mobile-wifi-channel-lab': 'Mobile Wireless Lab',
+  'mobile-cellular-generation-lens': 'Mobile Wireless Lab',
+  'mobile-radio-spectrum-atlas': 'Mobile Wireless Lab',
+  'mobile-connection-timeline': 'Mobile Wireless Lab',
+  'mobile-wireless-privacy-receipt': 'Mobile Wireless Lab',
+  'mobile-rf-wave-visualizer': 'Mobile Wireless Lab',
+  'mobile-wireless-field-journal': 'Mobile Wireless Lab',
+  'mobile-signal-quality-trend': 'Mobile Wireless Lab'
 };
 
 function getCategory(name) {
