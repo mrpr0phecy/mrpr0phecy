@@ -1910,7 +1910,18 @@ const importedSalvageMap = {
   'plumber-job-safety-planner': 'Plumbing & Drainage',
   'plumber-water-heater-recovery': 'Plumbing & Drainage',
   'plumber-job-schedule-planner': 'Plumbing & Drainage',
-  'plumber-job-report-builder': 'Plumbing & Drainage'
+  'plumber-job-report-builder': 'Plumbing & Drainage',
+  // 2026-12-19 — ten offline professional veterinary workflow tools.
+  'veterinary-weight-trend': 'Veterinary Practice',
+  'veterinary-lab-result-log': 'Veterinary Practice',
+  'veterinary-medication-inventory': 'Veterinary Practice',
+  'veterinary-vaccination-planner': 'Veterinary Practice',
+  'veterinary-dental-exam-record': 'Veterinary Practice',
+  'veterinary-anesthesia-monitor': 'Veterinary Practice',
+  'veterinary-treatment-plan': 'Veterinary Practice',
+  'veterinary-client-consent-report': 'Veterinary Practice',
+  'veterinary-referral-summary': 'Veterinary Practice',
+  'veterinary-appointment-scheduler': 'Veterinary Practice'
 };
 
 function getCategory(name) {

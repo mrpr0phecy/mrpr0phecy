@@ -77,6 +77,7 @@ const CATEGORY_ORDER = [
   ['Education & Teaching', '🎒'],
   ['Reading & Learning', '📖'],
   ['Plumbing & Drainage', '🚰'],
+  ['Veterinary Practice', '🩺'],
 ];
 
 // One-line hub descriptions for tools-index.html sections. Plain, honest,
@@ -116,6 +117,8 @@ const CAT_BLURB = {
   'Legal & Professional': 'Limitation and CPR deadlines, court and tribunal fees, tribunal awards and Inheritance Tax — with the statute cited on every figure.',
   'Education & Teaching': 'Offline lesson planning, seating, rubrics, differentiated worksheets, exit tickets, attendance, homework, flashcards, math problems and printable word searches.',
   'Reading & Learning': 'Offline reading logs, loan planning, goals, TBR ranking, book-club guides, highlight indexes, catalogues, recommendations, bibliography deduplication and accessible reading plans.',
+  'Plumbing & Drainage': 'Offline plumbing materials takeoffs, job quotes, pressure logs, drainage fall, thermal movement, insulation, safety planning, heater recovery, scheduling and handover reports.',
+  'Veterinary Practice': 'Offline veterinary weight trends, lab result logs, medication inventory, vaccination due dates, dental records, anesthesia monitoring, treatment plans, consent reports, referral summaries and appointment scheduling.',
 };
 
 const esc = s => String(s == null ? '' : s)

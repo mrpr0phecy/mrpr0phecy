@@ -74,6 +74,7 @@ const CAT_BLURBS = {
   'Education & Teaching': 'Offline classroom planning and preparation tools: timed lesson plans, seating charts, rubrics, differentiated worksheets, exit tickets, attendance registers, homework schedules, flashcards, math word problems and printable word searches.',
   'Reading & Learning': 'Offline reading logs, library loan planning, goals, TBR prioritization, book-club guides, highlight indexes, personal catalogues, recommendations, bibliography deduplication and accessible reading plans.',
   'Plumbing & Drainage': 'Offline plumber materials takeoffs, job quotes, pressure and flow logs, drainage fall, thermal movement, pipe insulation, safety planning, water-heater recovery, job scheduling and handover reports.',
+  'Veterinary Practice': 'Offline veterinary weight trends, lab result logs, medication inventory, vaccination due dates, dental records, anesthesia monitoring, treatment plans, consent reports, referral summaries and appointment scheduling.',
 };
 
 function esc(str) {
