@@ -74,6 +74,9 @@ const CATEGORY_ORDER = [
   ['Trucking & Freight', '🚚'],
   ['Halloween', '🎃'],
   ['Legal & Professional', '⚖️'],
+  ['Education & Teaching', '🎒'],
+  ['Reading & Learning', '📖'],
+  ['Plumbing & Drainage', '🚰'],
 ];
 
 // One-line hub descriptions for tools-index.html sections. Plain, honest,
@@ -111,6 +114,8 @@ const CAT_BLURB = {
   'Virtual Worlds & Gaming': 'Simulators, board games and tiny worlds to get lost in.',
   'Museum & Collection': 'Catalogue and curate anything you collect.',
   'Legal & Professional': 'Limitation and CPR deadlines, court and tribunal fees, tribunal awards and Inheritance Tax — with the statute cited on every figure.',
+  'Education & Teaching': 'Offline lesson planning, seating, rubrics, differentiated worksheets, exit tickets, attendance, homework, flashcards, math problems and printable word searches.',
+  'Reading & Learning': 'Offline reading logs, loan planning, goals, TBR ranking, book-club guides, highlight indexes, catalogues, recommendations, bibliography deduplication and accessible reading plans.',
 };
 
 const esc = s => String(s == null ? '' : s)

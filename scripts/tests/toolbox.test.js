@@ -125,7 +125,7 @@ function makeSandbox(opts) {
     confirm: () => true,
     // Defaults to the FAILING fetch (so the degrade paths stay covered), but a
     // test can hand it a real payload: the shipped tier is the compact
-    // {n,t,c} shape, and a stub that never returns one is exactly how the panel
+    // positional or object shape, and a stub that never returns one is exactly how the panel
     // came to read a field (`name`) that the file does not have, on every page,
     // without a single test noticing.
     fetch: (url) => { sandbox.fetched = sandbox.fetched || []; sandbox.fetched.push(String(url));
@@ -280,8 +280,8 @@ function makeSandbox(opts) {
 
 /* ------------------- 7. the shipped lite tier: slugs become real tool names */
 {
-  // cards/cards-lite.json is written compact — `{n: slug, t: title, c: category}`
-  // — by generate-cards-json.js, and tool.html reads it that way. The panel is
+  // cards/cards-lite.json is written as positional [slug, title, category]
+  // rows by generate-cards-json.js, and tool.html reads them that way. The panel is
   // the third reader, and if it looks for the wrong keys every saved tool shows
   // up as its slug: not an error, not a crash, just a panel that reads like a
   // file listing. Drive a real payload through it and insist on the titles.
@@ -290,8 +290,8 @@ function makeSandbox(opts) {
   // turned into a failed run — a swallowed catch would make this whole section
   // decorative, which is how the bug survived in the first place.
   const LITE = [
-    { n: 'bmi', t: '⚖️ BMI Calculator', c: 'Health & Fitness' },
-    { n: 'json-formatter', t: 'JSON Formatter', c: 'Algorithms & Computer Science' }
+    ['bmi', '⚖️ BMI Calculator', 'Health & Fitness'],
+    ['json-formatter', 'JSON Formatter', 'Algorithms & Computer Science']
   ];
   const cases = [
     {
@@ -305,6 +305,12 @@ function makeSandbox(opts) {
           'its category is named too');
         assert(!html.includes('>bmi<'), 'the raw slug is not used as the label');
       }
+    },
+    {
+      label: 'the older compact object shape still resolves',
+      opts: { lite: [{ n: 'bmi', t: 'BMI Calculator', c: 'Health & Fitness' }], rawStorage: JSON.stringify(['bmi']) },
+      check: (html) => assert(html.includes('BMI Calculator'),
+        'an older {n,t,c} entry is understood: ' + html.slice(0, 200))
     },
     {
       // Anything that hands this file a cards.json-shaped array must keep working.
