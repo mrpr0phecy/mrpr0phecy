@@ -56,6 +56,7 @@ const CATEGORY_ORDER = [
   ['Education & Teaching', '🎒'],
   ['Reading & Learning', '📖'],
   ['Plumbing & Drainage', '🚰'],
+  ['Veterinary Practice', '🩺'],
 ];
 
 const CAT_ICON_MAP = Object.fromEntries(CATEGORY_ORDER);
