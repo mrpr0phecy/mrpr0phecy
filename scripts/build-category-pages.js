@@ -50,6 +50,7 @@ const CAT_BLURBS = {
   'Lucid Dreaming & Sleep': 'Sleep cycle optimization, WBTB alarm calculators, dream journal prompts, reality testing aids, and hypnagogia trackers for better rest and conscious dreaming.',
   'Culinary & Food Science': 'Recipe scaling calculators, yeast converters, candy temperature stages, meat cooking thermometers, and ABV dilution calculators for cooks and bakers.',
   'Christmas Kitchen': 'Ten offline Christmas cooking tools for portions, puddings, cakes, icing, trifle, proofing, gravy, sprouts, breakfast and laminated pastry, with nostalgic kitchen styling and practical assumptions stated.',
+  '5D Futures Lab': 'Ten offline 20-year what-if strategy games spanning climate, pandemics, food, water, biodiversity, AI, cyber, energy, conflict and public-claim analysis, with primary sources and explicit uncertainty.',
   'Interactive Art & Living Worlds': 'Generative algorithmic art, cellular automata, chaotic pendulums, particle sandboxes, and evolving digital ecosystems running live in your browser.',
   'Mind-Blowing Demos': 'Showcase physics engines, fractal explorers, gravitational N-body simulators, optical illusions, and mesmerizing visual science experiments.',
   'Algorithms & Computer Science': 'Regular expression testers, binary bitwise tools, Big-O complexity explorers, hash generators, Base64 encoders, and data structure visualizers.',

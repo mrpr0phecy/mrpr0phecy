@@ -1966,7 +1966,18 @@ const importedSalvageMap = {
   'xmas-gravy-consistency': 'Christmas Kitchen',
   'xmas-sprout-tray-planner': 'Christmas Kitchen',
   'xmas-christmas-breakfast': 'Christmas Kitchen',
-  'xmas-pastry-fold-planner': 'Christmas Kitchen'
+  'xmas-pastry-fold-planner': 'Christmas Kitchen',
+  // Ten offline 5D futures strategy games with sourced context and explicit uncertainty.
+  'fut-climate-chess': '5D Futures Lab',
+  'fut-pandemic-chess': '5D Futures Lab',
+  'fut-food-chess': '5D Futures Lab',
+  'fut-water-chess': '5D Futures Lab',
+  'fut-biodiversity-chess': '5D Futures Lab',
+  'fut-ai-chess': '5D Futures Lab',
+  'fut-cyber-chess': '5D Futures Lab',
+  'fut-energy-chess': '5D Futures Lab',
+  'fut-conflict-chess': '5D Futures Lab',
+  'fut-public-claims-chess': '5D Futures Lab'
 };
 
 function getCategory(name) {
