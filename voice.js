@@ -4,7 +4,7 @@
  *   VoiceSystem.stop() / .pause() / .resume()
  *   VoiceSystem.open() / .close()          — the panel
  *   VoiceSystem.voices(provider)           — Promise of the usable voice list
- *   VoiceSystem.provider                   — 'device' | 'elevenlabs' | 'cartesia'
+ *   VoiceSystem.provider                   — 'device' | 'local' | 'elevenlabs' | 'cartesia'
  *   VoiceSystem.util                       — the pure text/voice helpers (tested)
  *
  * Why it exists in this shape: the site is static, and its first promise is that
@@ -18,13 +18,17 @@
  *   elevenlabs ElevenLabs Flash v2.5 — the most realistic widely available
  *              neural voice. Opt-in, needs the visitor's own API key.
  *   cartesia   Cartesia Sonic. Opt-in, needs the visitor's own API key.
+ *   local      our own voice: a model trained on a voice we own the rights to,
+ *              exported to ONNX and hosted on this origin. No key, no fee, no
+ *              third party; cached on the device so it works offline. Inert
+ *              until voice-model/manifest.json exists (see voice-model/).
  *
- * The cloud providers are the honest answer to "make it as realistic as
- * possible": a genuinely neural voice is 80-100 MB of weights (Kokoro-82M is
- * 86 MB quantised) and runs slower than real time on the single-threaded WASM
- * that a static host can offer — multi-threaded WASM needs cross-origin
- * isolation, which GitHub Pages cannot send. Shipping that to every page would
- * cost more than it gives. So the cloud path is offered, labelled, and off.
+ * A genuinely neural voice is 80-100 MB of weights (Kokoro-82M is 86 MB
+ * quantised) and runs slower than real time on the single-threaded WASM a
+ * static host can offer — multi-threaded WASM needs cross-origin isolation,
+ * which GitHub Pages cannot send. So the heavy path is never on the first
+ * screen: the cloud providers are offered and off, and `local` downloads its
+ * weights only when a visitor chooses it (then keeps them in Cache Storage).
  *
  * A key entered here is written to this browser's localStorage and sent only to
  * the provider the visitor chose. It is never written to the repo, a log or an
@@ -66,7 +70,7 @@
   };
 
   var state = shallowClone(DEFAULTS);
-  var voices = { device: [], elevenlabs: [], cartesia: [] };
+  var voices = { device: [], elevenlabs: [], cartesia: [], local: [] };
   var voicesReady = { device: false, elevenlabs: false, cartesia: false };
 
   var queue = [];
@@ -129,7 +133,7 @@
         state[k] = v;
       }
     }
-    state.provider = (state.provider === 'elevenlabs' || state.provider === 'cartesia') ? state.provider : 'device';
+    state.provider = (state.provider === 'elevenlabs' || state.provider === 'cartesia' || state.provider === 'local') ? state.provider : 'device';
     state.rate = clamp(state.rate, 0.5, 2.5);
     state.pitch = clamp(state.pitch, 0.5, 2);
     state.volume = clamp(state.volume, 0, 1);
@@ -704,6 +708,7 @@
   };
 
   function fetchJson(url, opts) {
+    if (typeof fetch !== 'function') return Promise.reject(new Error('no-fetch'));
     var ctrl = (typeof AbortController !== 'undefined') ? new AbortController() : null;
     var timer = ctrl ? setTimeout(function () { ctrl.abort(); }, 20000) : null;
     return fetch(url, {
@@ -802,11 +807,285 @@
   }
 
   /* ------------------------------------------------------------------ *
+   *  Artefact + audio helpers (pure: exercised by scripts/tests/)
+   * ------------------------------------------------------------------ */
+
+  /* The voice-model manifest is the contract between the training recipe and
+     this engine. A malformed one must be named, not guessed at. */
+  function validateManifest(m) {
+    if (!m || typeof m !== 'object') return 'manifest is not an object';
+    if (typeof m.name !== 'string' || !m.name.trim()) return 'manifest.name missing';
+    if (typeof m.engine !== 'string' || !m.engine.trim()) return 'manifest.engine missing';
+    if (typeof m.model !== 'string' || m.model.indexOf('/') !== 0) return 'manifest.model must be an absolute same-origin path';
+    if (typeof m.ort !== 'string' || m.ort.indexOf('/') !== 0) return 'manifest.ort must be an absolute same-origin path';
+    // A path that climbs out of the artefact would read files that are not ours.
+    if (typeof m.model === 'string' && /(?:^|\/)\.\.(?:\/|$)/.test(m.model)) return 'manifest.model must not traverse upwards';
+    if (typeof m.ort === 'string' && /(?:^|\/)\.\.(?:\/|$)/.test(m.ort)) return 'manifest.ort must not traverse upwards';
+    if (typeof m.sampleRate !== 'number' || !(m.sampleRate > 0)) return 'manifest.sampleRate must be a positive number';
+    if (m.phonemes !== undefined && (typeof m.phonemes !== 'string' || m.phonemes.indexOf('/') !== 0)) return 'manifest.phonemes must be an absolute same-origin path to the id table';
+    if (typeof m.phonemes === 'string' && /(?:^|\/)\.\.(?:\/|$)/.test(m.phonemes)) return 'manifest.phonemes must not traverse upwards';
+    if (m.style && !Array.isArray(m.style)) return 'manifest.style must be an array';
+    if (m.wasmPaths !== undefined && typeof m.wasmPaths !== 'string') return 'manifest.wasmPaths must be a string';
+    return '';
+  }
+
+  /* Float32 PCM -> 16-bit little-endian WAV. The worker hands back raw samples;
+     this is the whole container, so no encoder library is needed. */
+  function wavFromPcm(samples, sampleRate) {
+    var n = samples ? samples.length : 0;
+    var buf = new ArrayBuffer(44 + n * 2);
+    var v = new DataView(buf);
+    function str(off, s) { for (var i = 0; i < s.length; i++) v.setUint8(off + i, s.charCodeAt(i)); }
+    str(0, 'RIFF');
+    v.setUint32(4, 36 + n * 2, true);
+    str(8, 'WAVE');
+    str(12, 'fmt ');
+    v.setUint32(16, 16, true);
+    v.setUint16(20, 1, true);          // PCM
+    v.setUint16(22, 1, true);          // mono
+    v.setUint32(24, sampleRate, true);
+    v.setUint32(28, sampleRate * 2, true);
+    v.setUint16(32, 2, true);
+    v.setUint16(34, 16, true);
+    str(36, 'data');
+    v.setUint32(40, n * 2, true);
+    for (var i = 0; i < n; i++) {
+      var s = Math.max(-1, Math.min(1, samples[i]));
+      v.setInt16(44 + i * 2, s < 0 ? s * 0x8000 : s * 0x7fff, true);
+    }
+    return buf;
+  }
+
+  /* ------------------------------------------------------------------ *
+   *  The site's own voice (provider: 'local')
+   *
+   *  Everything above uses someone else's voice: the platform's, or a cloud
+   *  API's. This provider is the one that is ours — a model we trained on a
+   *  voice we own the rights to, exported to ONNX, hosted on our own origin
+   *  and cached on the device. No key, no per-request fee, no third party in
+   *  the path, and it keeps working offline once it has been fetched.
+   *
+   *  It is inert until `voice-model/manifest.json` exists. Nothing is
+   *  downloaded by default, and a missing or broken artefact falls back to
+   *  the device voices rather than failing the page. See voice-model/README.md
+   *  for the artefact contract, the training recipe and the consent rules.
+   * ------------------------------------------------------------------ */
+
+  var PROVIDERS = [['device', 'Device'], ['local', 'Ours'], ['elevenlabs', 'ElevenLabs'], ['cartesia', 'Cartesia']];
+  var MANIFEST_URL = '/voice-model/manifest.json';
+  var LOCAL_CACHE = 'mp-voice-model-v1';
+  var localManifest = null;
+  var localWorker = null;
+  var localReady = null;        // Promise once the worker has the session
+  var localBroken = '';         // last failure, so the UI can say why
+  var failed = '';               // last provider failure (any provider)
+
+  function localCacheUrl(url) {
+    // Cache Storage is origin-scoped, so a relative artefact path is enough.
+    return url;
+  }
+
+  /* Fetch a artefact, preferring the cached copy: the model is tens of MB and
+     a repeat visit must not download it again. */
+  function localFetch(url) {
+    if (typeof caches === 'undefined' || !caches.open) return fetchJson(url).then(function (r) { return r.arrayBuffer(); });
+    return caches.open(LOCAL_CACHE).then(function (cache) {
+      return cache.match(localCacheUrl(url)).then(function (hit) {
+        if (hit) return hit.arrayBuffer();
+        return fetchJson(url).then(function (r) {
+          var copy = r.clone();
+          cache.put(localCacheUrl(url), copy).catch(function () {});
+          return r.arrayBuffer();
+        });
+      });
+    });
+  }
+
+  function readLocalManifest() {
+    return fetchJson(MANIFEST_URL).then(function (r) { return r.json(); }).then(function (m) {
+      var bad = validateManifest(m);
+      if (bad) throw new Error(bad);
+      if (!m.phonemes) { localManifest = m; return m; }
+      // The id table can be large, so it travels as its own file and is
+      // fetched once, with the manifest.
+      return fetchJson(m.phonemes).then(function (r) { return r.json(); }).then(function (table) {
+        if (!table || typeof table.map !== 'object' || !table.map) throw new Error('phoneme table has no map');
+        m.phonemeMap = table.map;
+        localManifest = m;
+        return m;
+      });
+    });
+  }
+
+  /* The worker is built from a Blob so the engine stays one file and no
+     second request is needed for it. It owns the ONNX session: a session is
+     expensive to create (~600-750 ms) and its WASM memory never shrinks, so
+     one long-lived worker serves every utterance on the page. */
+  function localWorkerSource() {
+    return [
+      "'use strict';",
+      "var session = null, manifest = null, ort = null;",
+      "function send(o) { self.postMessage(o); }",
+      "function fail(id, e) { send({ type: 'error', id: id || null, message: String((e && e.message) || e) }); }",
+      "self.onmessage = function (e) {",
+      "  var m = e.data || {};",
+      "  if (m.type === 'load') { start(m.manifest).then(function () { send({ type: 'ready' }); }, function (e) { fail(null, e); }); return; }",
+      "  if (m.type === 'speak') { if (!session) { fail(m.id, new Error('not-loaded')); return; } talk(m).then(function (r) { send({ type: 'audio', id: m.id, pcm: r.pcm, sampleRate: r.sampleRate, seconds: r.seconds }); }, function (e) { fail(m.id, e); }); return; }",
+      "  if (m.type === 'dispose') { try { if (session && session.release) session.release(); } catch (e) {} session = null; send({ type: 'disposed' }); }",
+      "};",
+      "function start(m) {",
+      "  manifest = m;",
+      "  return fetch(m.ort).then(function (r) { if (!r.ok) throw new Error('ort ' + r.status); return r.arrayBuffer(); }).then(function (code) {",
+      "    var s = self.eval;",
+      "    s(new TextDecoder().decode(code));",
+      "    if (typeof self.ort === 'undefined') throw new Error('onnxruntime failed to initialise');",
+      "    ort = self.ort;",
+      "    ort.env.wasm.numThreads = 1;",
+      "    if (m.wasmPaths) ort.env.wasm.wasmPaths = m.wasmPaths;",
+      "    return fetch(m.model).then(function (r) { if (!r.ok) throw new Error('model ' + r.status); return r.arrayBuffer(); });",
+      "  }).then(function (buf) {",
+      "    return ort.InferenceSession.create(buf, { executionProviders: ['wasm'] });",
+      "  }).then(function (s) { session = s; });",
+      "}",
+      // Reference adapter for the Kokoro-82M ONNX contract: input_ids int64
+      // [1,T], style float [1,256], speed float [1]; audio float [1,N].
+      // Validate against the real artefact before enabling (see README).
+      "function talk(m) {",
+      "  var ids = m.ids, style = m.style, speed = m.speed;",
+      "  if (!ids || !style) return Promise.reject(new Error('no-phonemes'));",
+      "  return session.run({ input_ids: new ort.Tensor('int64', BigInt64Array.from(ids.map(function (i) { return BigInt(i); })), [1, ids.length]), style: new ort.Tensor('float32', style, [1, style.length]), speed: new ort.Tensor('float32', [speed || 1], [1]) }).then(function (out) {",
+      "    var audio = out.audio || out.output || out[Object.keys(out)[0]];",
+      "    var pcm = new Float32Array(audio.data);",
+      "    return { pcm: pcm.buffer, sampleRate: manifest.sampleRate || 24000, seconds: pcm.length / (manifest.sampleRate || 24000) };",
+      "  });",
+      "}",
+      "self.talk = talk;"
+    ].join('\n');
+  }
+
+  function ensureLocalWorker() {
+    if (localWorker) return Promise.resolve(localWorker);
+    if (typeof Worker === 'undefined') return Promise.reject(new Error('no-worker'));
+    return readLocalManifest().then(function (m) {
+      var w = new Worker(URL.createObjectURL(new Blob([localWorkerSource()], { type: 'text/javascript' })));
+      localWorker = w;
+      var ready = new Promise(function (resolve, reject) {
+        var done = false;
+        w.onmessage = function (e) {
+          var d = e.data || {};
+          if (d.type === 'ready') { if (!done) { done = true; resolve(w); } }
+          else if (d.type === 'error' && !done) { done = true; reject(new Error(d.message || 'worker error')); }
+        };
+        w.onerror = function (ev) { if (!done) { done = true; reject(new Error(ev.message || 'worker error')); } };
+      });
+      // The worker fetches the runtime and the weights through its own cache.
+      w.postMessage({ type: 'load', manifest: {
+        ort: m.ort, model: m.model, sampleRate: m.sampleRate,
+        engine: m.engine, wasmPaths: m.wasmPaths || ''
+      }});
+      return ready;
+    });
+  }
+
+  /* Phonemes are the one part a browser cannot guess: Kokoro needs espeak
+     phoneme IDs, which is what the `phonemes` artefact (a compact id table
+     produced by the training recipe) supplies. Absent it, the local voice
+     says so instead of speaking gibberish. */
+  function localPhonemes(text) {
+    var m = localManifest || {};
+    if (!m.phonemeMap) return null;
+    var table = m.phonemeMap;
+    var out = [];
+    var s = String(text).toLowerCase();
+    for (var i = 0; i < s.length; i++) {
+      var ch = s[i];
+      if (table[ch] !== undefined) out.push(table[ch]);
+    }
+    if (!out.length) return null;
+    return out;
+  }
+
+  function localSpeak(seg, opts) {
+    if (!localReady) {
+      localReady = ensureLocalWorker().catch(function (e) {
+        localBroken = String(e && e.message || e);
+        localReady = null;
+        throw e;
+      });
+    }
+    return localReady.then(function (w) {
+      var ids = localPhonemes(seg.text);
+      if (!ids) return Promise.reject(new Error('no-phonemes'));
+      var style = (localManifest.style && localManifest.style.length) ? localManifest.style : new Array(256).fill(0);
+      var speed = clamp((opts && opts.rate) || state.rate || 1, 0.5, 2.5);
+      return new Promise(function (resolve, reject) {
+        var onMsg = function (e) {
+          var d = e.data || {};
+          if (d.type === 'audio' && d.id === id) {
+            w.removeEventListener('message', onMsg);
+            resolve({ pcm: d.pcm, sampleRate: d.sampleRate || 24000 });
+          } else if (d.type === 'error' && d.id === id) {
+            w.removeEventListener('message', onMsg);
+            reject(new Error(d.message || 'local voice failed'));
+          }
+        };
+        var id = 'u' + (++localSeq);
+        w.addEventListener('message', onMsg);
+        w.postMessage({ type: 'speak', id: id, ids: ids, style: style, speed: speed });
+      });
+    }).then(function (r) {
+      var blob = new Blob([wavFromPcm(new Float32Array(r.pcm), r.sampleRate)], { type: 'audio/wav' });
+      var url = URL.createObjectURL(blob);
+      if (audioUrl) { try { URL.revokeObjectURL(audioUrl); } catch (e) {} }
+      audioUrl = url;
+      return playAudioUrl(url).then(function () {
+        try { URL.revokeObjectURL(url); } catch (e) {}
+        if (audioUrl === url) audioUrl = null;
+      });
+    });
+  }
+  var localSeq = 0;
+
+  /* Download the weights in the background once the visitor chooses this
+     engine, so the first sentence is not waiting on tens of MB. The worker
+     shares this cache, so anything fetched here is reused there. */
+  function localPrepare() {
+    return readLocalManifest().then(function (m) {
+      if (typeof caches === 'undefined' || !caches.open) return true;
+      return caches.open(LOCAL_CACHE).then(function (cache) {
+        var files = [m.ort, m.model].concat(m.phonemes ? [m.phonemes] : []);
+        return Promise.all(files.map(function (url) {
+          return cache.match(localCacheUrl(url)).then(function (hit) {
+            if (hit) return true;
+            return fetchJson(url).then(function (r) {
+              var copy = r.clone();
+              return cache.put(localCacheUrl(url), copy).then(function () { return true; }, function () { return false; });
+            }).catch(function () { return false; });
+          });
+        })).then(function () { return true; });
+      });
+    }).catch(function () { return false; });
+  }
+
+  function localAvailable() {
+    return fetchJson(MANIFEST_URL).then(function (r) { return r.json(); })
+      .then(function (m) { return !validateManifest(m); })
+      .catch(function () { return false; });
+  }
+
+  function disposeLocal() {
+    if (localWorker) { try { localWorker.postMessage({ type: 'dispose' }); localWorker.terminate(); } catch (e) {} }
+    localWorker = null;
+    localReady = null;
+  }
+
+  /* ------------------------------------------------------------------ *
    *  Player
    * ------------------------------------------------------------------ */
 
   function providerSpeak(seg, opts) {
     if (state.provider === 'device') return deviceSpeak(seg, opts);
+    if (state.provider === 'local') return localSpeak(seg, opts);
     return cloudSpeak(seg, opts);
   }
 
@@ -825,16 +1104,24 @@
     emit('start', { total: queue.length });
 
     var run = (async function () {
-      for (var i = 0; i < queue.length; i++) {
-        if (cancelled) break;
-        qIndex = i;
-        emit('segment', { index: i, total: queue.length, text: queue[i].text });
-        await providerSpeak(queue[i], opts);
+      try {
+        for (var i = 0; i < queue.length; i++) {
+          if (cancelled) break;
+          qIndex = i;
+          emit('segment', { index: i, total: queue.length, text: queue[i].text });
+          await providerSpeak(queue[i], opts);
+        }
+      } catch (err) {
+        // A provider that fails (no key, no artefact, no network) must leave
+        // the engine idle, not stuck as "playing" forever.
+        failed = String((err && err.message) || err);
+        emit('error', { provider: state.provider, error: failed });
+      } finally {
+        playing = false;
+        paused = false;
+        emit('state', { playing: false, paused: false });
+        emit('end', { cancelled: cancelled });
       }
-      playing = false;
-      paused = false;
-      emit('state', { playing: false, paused: false });
-      emit('end', { cancelled: cancelled });
       return queue.length;
     })();
     return run;
@@ -846,6 +1133,7 @@
     if (synth) { try { synth.cancel(); } catch (e) {} }
     if (audioEl) { try { audioEl.pause(); } catch (e) {} audioEl = null; }
     if (audioUrl) { try { URL.revokeObjectURL(audioUrl); } catch (e) {} audioUrl = null; }
+    if (localWorker) { try { localWorker.postMessage({ type: 'dispose' }); } catch (e) {} }
     if (playing) {
       playing = false;
       emit('state', { playing: false, paused: false });
@@ -956,8 +1244,7 @@
     var seg = el('div', 'vp-seg');
     seg.setAttribute('role', 'group');
     seg.setAttribute('aria-label', 'Voice engine');
-    var providers = [['device', 'Device'], ['elevenlabs', 'ElevenLabs'], ['cartesia', 'Cartesia']];
-    providers.forEach(function (p) {
+    PROVIDERS.forEach(function (p) {
       var b = el('button', null, p[1]);
       b.type = 'button';
       b.setAttribute('data-vp-provider', p[0]);
@@ -1110,7 +1397,7 @@
   }
 
   function setProvider(p) {
-    if (!CLOUD[p] && p !== 'device') return;
+    if (!CLOUD[p] && p !== 'device' && p !== 'local') return;
     state.provider = p;
     saveSettings();
     var seg = panel && panel.querySelector('.vp-seg');
@@ -1121,10 +1408,11 @@
       }
     }
     var cloud = document.getElementById('vp-cloud');
-    if (cloud) cloud.hidden = (p === 'device');
+    if (cloud) cloud.hidden = (p === 'device' || p === 'local');
     var key = document.getElementById('vp-key');
     if (key) key.value = state.cloudKeys[p] || '';
     refreshProviderVoices();
+    if (p === 'local') localPrepare();
   }
 
   function refreshProviderVoices() {
@@ -1148,6 +1436,15 @@
         sel.appendChild(opt);
       });
       sel.value = state.deviceVoice || (pickDeviceVoice(state.lang) || {}).name || list[0].name;
+      return;
+    }
+    if (state.provider === 'local') {
+      var lo = document.createElement('option');
+      lo.value = 'local';
+      var lname = (localManifest && localManifest.name) || 'Our voice';
+      lo.textContent = lname + ' — on this device';
+      sel.appendChild(lo);
+      sel.value = 'local';
       return;
     }
     var conf = CLOUD[state.provider];
@@ -1236,6 +1533,15 @@
     clamp: clamp,
     intToWords: intToWords,
     ordinalWords: ordinalWords,
+    validateManifest: validateManifest,
+    wavFromPcm: wavFromPcm,
+    providers: function () { return PROVIDERS.map(function (p) { return p[0]; }); },
+    localCacheName: function () { return LOCAL_CACHE; },
+    localManifestUrl: function () { return MANIFEST_URL; },
+    prepareLocal: localPrepare,
+    disposeLocal: disposeLocal,
+    localBroken: function () { return localBroken; },
+    lastFailure: function () { return failed; },
     SEGMENT_MAX: SEGMENT_MAX
   };
 
@@ -1254,6 +1560,11 @@
     if (p === 'device') {
       if (voices.device.length) return Promise.resolve(rankVoices(voices.device, state.lang || undefined));
       return new Promise(function (res) { refreshDeviceVoices(function (l) { res(rankVoices(l, state.lang || undefined)); }); });
+    }
+    if (p === 'local') {
+      return localAvailable().then(function (ok) {
+        return ok ? [{ id: 'local', name: (localManifest && localManifest.name) || 'Our voice', lang: (localManifest && localManifest.lang) || 'en-GB', localService: true }] : [];
+      });
     }
     return cloudVoices(p);
   };

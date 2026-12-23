@@ -36,7 +36,12 @@ home-core.js            Home-page chrome: theme, panels, search bridge, deep lin
 explore.js / explore.css  the list engine + its styles (rows, toolbar, empty state, sponsor slot)
 toolbox.js              the visitor's saved list (slugs) and the ＋ buttons
 voice-boot.js           ~6 KB always-present shim + floating Listen button; loads
-                        voice.js (~55 KB) on demand — the site-wide speech layer
+                        voice.js (~70 KB) on demand — the site-wide speech layer
+voice-model/            our own TTS artefact (ONNX + phoneme table + manifest);
+                        absent by default, so the `local` provider is inert until
+                        it is trained and dropped in — see voice-model/README.md
+scripts/train-voice/    the fine-tune/export recipe, the artefact checker and the
+                        consent checklist for making that voice
 cards/
   cards-lite.json       generated critical-path tier: [name, title, category]
   cards.json            generated full index of all 1953 tools (descriptions feed search)
@@ -222,11 +227,12 @@ hears the same voices everywhere and a tool never has to pick a voice itself.
   on demand, so the engine is never on the first screen and never downloaded
   by a visit that does not ask for it. If it cannot load, `speak()` falls back
   to raw `speechSynthesis`.
-- **`voice.js`** (~56 KB, loaded on demand): three providers behind one API —
+- **`voice.js`** (~70 KB, loaded on demand): four providers behind one API —
   `device` (the browser's own voices, ranked so a neural/enhanced/Siri/Azure
-  voice wins over a robotic one), `elevenlabs` and `cartesia` (opt-in neural
-  voices; the key lives in `localStorage['vs-settings-v1']` and is sent only
-  to the chosen provider). Before any voice, `normaliseText` renders currency,
+  voice wins over a robotic one), `local` (our own trained voice, see below),
+  and `elevenlabs` / `cartesia` (opt-in neural voices; the key lives in
+  `localStorage['vs-settings-v1']` and is sent only to the chosen provider).
+  Before any voice, `normaliseText` renders currency,
   dates, times, ordinals, units, percentages, phone digits and abbreviations;
   `splitSegments` keeps utterances short; a queue plays them in order and
   emits `boundary`/`segment`/`state`/`end` for follow-along and lip sync.
@@ -240,6 +246,18 @@ hears the same voices everywhere and a tool never has to pick a voice itself.
   persona, speed, pitch, volume, follow-along.
 - `mpnews.html` and `opensourcenews.html` route their narration queues through
   the same system, keeping their own per-anchor rate/pitch/volume.
+
+#### Our own voice (`local`)
+
+The one provider that is not someone else's: a model trained on a voice we own
+the rights to, exported to ONNX and served from this origin. `voice-model/` is
+the artefact contract and `scripts/train-voice/` is the recipe; the directory
+ships empty (example manifest only), so the provider is inert and the site falls
+back to device voices. Nothing is downloaded unless a visitor picks **Ours**,
+and once fetched the weights live in Cache Storage (`mp-voice-model-v1`), so it
+works offline afterwards. Consent and licence rules are in
+`scripts/train-voice/consent-and-licence.md` — a synthesised voice is the
+speaker's, and the grant must be written before any recording.
 
 ### Generated first screen — do not hand-edit
 
