@@ -35,6 +35,8 @@ index.html              Product A: tool catalogue (search/filter UI)
 home-core.js            Home-page chrome: theme, panels, search bridge, deep links, sw registration
 explore.js / explore.css  the list engine + its styles (rows, toolbar, empty state, sponsor slot)
 toolbox.js              the visitor's saved list (slugs) and the ＋ buttons
+voice-boot.js           ~6 KB always-present shim + floating Listen button; loads
+                        voice.js (~55 KB) on demand — the site-wide speech layer
 cards/
   cards-lite.json       generated critical-path tier: [name, title, category]
   cards.json            generated full index of all 1953 tools (descriptions feed search)
@@ -210,6 +212,35 @@ It stores **slugs**, nothing else:
 - **Nothing leaves the device** — no account, no sync, no upload. Export exists
   because clearing browser data clears the toolbox; say so rather than syncing it.
 
+### The voice system — one speech layer
+
+Every spoken tool on the site goes through `window.VoiceSystem`, so a visitor
+hears the same voices everywhere and a tool never has to pick a voice itself.
+
+- **`voice-boot.js`** (~6 KB, always present, deferred): the shim and the
+  floating **Listen** button. The first `speak()`/`open()` loads `voice.js`
+  on demand, so the engine is never on the first screen and never downloaded
+  by a visit that does not ask for it. If it cannot load, `speak()` falls back
+  to raw `speechSynthesis`.
+- **`voice.js`** (~56 KB, loaded on demand): three providers behind one API —
+  `device` (the browser's own voices, ranked so a neural/enhanced/Siri/Azure
+  voice wins over a robotic one), `elevenlabs` and `cartesia` (opt-in neural
+  voices; the key lives in `localStorage['vs-settings-v1']` and is sent only
+  to the chosen provider). Before any voice, `normaliseText` renders currency,
+  dates, times, ordinals, units, percentages, phone digits and abbreviations;
+  `splitSegments` keeps utterances short; a queue plays them in order and
+  emits `boundary`/`segment`/`state`/`end` for follow-along and lip sync.
+- **Off by default.** `autoRead` is forced off; nothing speaks until a visitor
+  enables the Listen control or a tool is used for its own sake. The panel
+  labels the speech as synthesised.
+- **Cards call it, they do not ship it.** A card that needs speech calls
+  `window.VoiceSystem.speak(text, {lang, rate})` and keeps its own raw
+  `speechSynthesis` path only as a fallback. `cards/text-to-speech.html` (the
+  Voice Studio) is the one card that exposes the whole engine: engine, voice,
+  persona, speed, pitch, volume, follow-along.
+- `mpnews.html` and `opensourcenews.html` route their narration queues through
+  the same system, keeping their own per-anchor rate/pitch/volume.
+
 ### Generated first screen — do not hand-edit
 
 `HOME-FEATURED` (12 rows), `HOME-TRENDING` (8) and `HOME-CATEGORIES` (29 links)
@@ -230,6 +261,7 @@ drift. Everything below the fold is `[data-explore="json"]`, an empty container.
 | `explore.js` | about 76 KB | list engine: fetch, filter, sort, reveal, keyboard, URL state; the shelves' wheel/drag/arrow controller |
 | `toolbox.js` | about 33 KB | saved list, ＋ buttons, panel; lite-tier fetch on intent |
 | `home-core.js` | about 44 KB | theme, panels, search bridge, deep links, service worker |
+| `voice-boot.js` | about 6 KB (2.4 KB gzip) | deferred on every page; the Listen button and the shim that loads the engine on first use — never on the first-paint budget |
 
 `window.mpExplore` / `window.mpToolbox` are the public seams: `home-core.js`
 calls `mpExplore.filter()` for the hero search; `mpExplore` calls
