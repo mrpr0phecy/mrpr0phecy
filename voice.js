@@ -18,17 +18,20 @@
  *   elevenlabs ElevenLabs Flash v2.5 — the most realistic widely available
  *              neural voice. Opt-in, needs the visitor's own API key.
  *   cartesia   Cartesia Sonic. Opt-in, needs the visitor's own API key.
- *   local      our own voice: a model trained on a voice we own the rights to,
- *              exported to ONNX and hosted on this origin. No key, no fee, no
- *              third party; cached on the device so it works offline. Inert
- *              until voice-model/manifest.json exists (see voice-model/).
+ *   local      our own voice: a neural model hosted on this origin and run on
+ *              the device — the public-domain Piper voice en_US-joe-medium,
+ *              with an MIT phonemizer. No key, no fee, no third party; cached
+ *              on the device so it works offline. Ships for real (see
+ *              voice-model/); if the manifest were absent the provider would be
+ *              inert and the site would fall back to device voices.
  *
- * A genuinely neural voice is 80-100 MB of weights (Kokoro-82M is 86 MB
- * quantised) and runs slower than real time on the single-threaded WASM a
- * static host can offer — multi-threaded WASM needs cross-origin isolation,
- * which GitHub Pages cannot send. So the heavy path is never on the first
- * screen: the cloud providers are offered and off, and `local` downloads its
- * weights only when a visitor chooses it (then keeps them in Cache Storage).
+ * The whole local stack is about 31 MB (16.6 MB of weights, 10.6 MB of runtime,
+ * 3.7 MB of dictionary) and runs slower than real time on the single-threaded
+ * WASM a static host can offer — multi-threaded WASM needs cross-origin
+ * isolation, which GitHub Pages cannot send. So the heavy path is never on the
+ * first screen: the cloud providers are offered and off, and `local` downloads
+ * its weights only when a visitor chooses it (then keeps them in Cache Storage).
+ * The panel says what it will download before it downloads it.
  *
  * A key entered here is written to this browser's localStorage and sent only to
  * the provider the visitor chose. It is never written to the repo, a log or an
@@ -816,6 +819,9 @@
     if (!m || typeof m !== 'object') return 'manifest is not an object';
     if (typeof m.name !== 'string' || !m.name.trim()) return 'manifest.name missing';
     if (typeof m.engine !== 'string' || !m.engine.trim()) return 'manifest.engine missing';
+    // Only two graph contracts exist. An unknown one must be named here rather
+    // than discovered as a runtime TypeError three layers down.
+    if (m.engine !== 'piper' && m.engine !== 'kokoro') return 'manifest.engine must be piper or kokoro';
     if (typeof m.model !== 'string' || m.model.indexOf('/') !== 0) return 'manifest.model must be an absolute same-origin path';
     if (typeof m.ort !== 'string' || m.ort.indexOf('/') !== 0) return 'manifest.ort must be an absolute same-origin path';
     // A path that climbs out of the artefact would read files that are not ours.
@@ -824,6 +830,14 @@
     if (typeof m.sampleRate !== 'number' || !(m.sampleRate > 0)) return 'manifest.sampleRate must be a positive number';
     if (m.phonemes !== undefined && (typeof m.phonemes !== 'string' || m.phonemes.indexOf('/') !== 0)) return 'manifest.phonemes must be an absolute same-origin path to the id table';
     if (typeof m.phonemes === 'string' && /(?:^|\/)\.\.(?:\/|$)/.test(m.phonemes)) return 'manifest.phonemes must not traverse upwards';
+    // The phonemizer is the one part that is code rather than data: it turns
+    // text into the symbol sequence the model was trained on.
+    if (m.g2p !== undefined && (typeof m.g2p !== 'string' || m.g2p.indexOf('/') !== 0)) return 'manifest.g2p must be an absolute same-origin path to the phonemizer module';
+    if (typeof m.g2p === 'string' && /(?:^|\/)\.\.(?:\/|$)/.test(m.g2p)) return 'manifest.g2p must not traverse upwards';
+    if (m.encoder !== undefined && (typeof m.encoder !== 'string' || m.encoder.indexOf('/') !== 0)) return 'manifest.encoder must be an absolute same-origin path to the id encoder';
+    if (typeof m.encoder === 'string' && /(?:^|\/)\.\.(?:\/|$)/.test(m.encoder)) return 'manifest.encoder must not traverse upwards';
+    if (m.dict !== undefined && (typeof m.dict !== 'string' || m.dict.indexOf('/') !== 0)) return 'manifest.dict must be an absolute same-origin path to the pronunciation dictionary';
+    if (typeof m.dict === 'string' && /(?:^|\/)\.\.(?:\/|$)/.test(m.dict)) return 'manifest.dict must not traverse upwards';
     if (m.style && !Array.isArray(m.style)) return 'manifest.style must be an array';
     if (m.wasmPaths !== undefined && typeof m.wasmPaths !== 'string') return 'manifest.wasmPaths must be a string';
     return '';
@@ -909,8 +923,14 @@
       // The id table can be large, so it travels as its own file and is
       // fetched once, with the manifest.
       return fetchJson(m.phonemes).then(function (r) { return r.json(); }).then(function (table) {
-        if (!table || typeof table.map !== 'object' || !table.map) throw new Error('phoneme table has no map');
-        m.phonemeMap = table.map;
+        // `phonemeIdMap` is the Piper spelling (symbol -> [ids]); `map` is the
+        // older Kokoro one (symbol -> id). Both flatten to the same thing.
+        var map = table && (table.phonemeIdMap || table.map);
+        if (!map || typeof map !== 'object') throw new Error('phoneme table has no id map');
+        m.phonemeIdMap = map;
+        m.phonemeMap = map;
+        if (table.inference) m.inference = table.inference;
+        if (table.audio && table.audio.sample_rate) m.sampleRate = table.audio.sample_rate;
         localManifest = m;
         return m;
       });
@@ -935,9 +955,13 @@
       "};",
       "function start(m) {",
       "  manifest = m;",
-      "  return fetch(m.ort).then(function (r) { if (!r.ok) throw new Error('ort ' + r.status); return r.arrayBuffer(); }).then(function (code) {",
-      "    var s = self.eval;",
-      "    s(new TextDecoder().decode(code));",
+      "  return Promise.resolve().then(function () {",
+      // importScripts, not eval. The runtime is a classic script whose top-level
+      // `var ort` only becomes a global when it is run AS a script; eval code
+      // keeps its vars inside the eval. importScripts is also what a Content
+      // Security Policy permits, where eval is refused.
+      "    if (typeof importScripts !== 'function') throw new Error('no-importscripts');",
+      "    importScripts(m.ort);",
       "    if (typeof self.ort === 'undefined') throw new Error('onnxruntime failed to initialise');",
       "    ort = self.ort;",
       "    ort.env.wasm.numThreads = 1;",
@@ -947,17 +971,28 @@
       "    return ort.InferenceSession.create(buf, { executionProviders: ['wasm'] });",
       "  }).then(function (s) { session = s; });",
       "}",
-      // Reference adapter for the Kokoro-82M ONNX contract: input_ids int64
-      // [1,T], style float [1,256], speed float [1]; audio float [1,N].
-      // Validate against the real artefact before enabling (see README).
+      // Two graph contracts, both VITS-family: only the tensor names and the
+      // conditioning differ. `piper` is the one this artefact ships; `kokoro`
+      // is kept so a trained replacement needs no engine change.
+      "function idsTensor(ids) { return new ort.Tensor('int64', BigInt64Array.from(ids.map(function (i) { return BigInt(i); })), [1, ids.length]); }",
+      "function collect(out) {",
+      "  var audio = out.output || out.audio || out[Object.keys(out)[0]];",
+      "  var pcm = new Float32Array(audio.data);",
+      "  var sr = manifest.sampleRate || 24000;",
+      "  return { pcm: pcm.buffer, sampleRate: sr, seconds: pcm.length / sr };",
+      "}",
       "function talk(m) {",
-      "  var ids = m.ids, style = m.style, speed = m.speed;",
-      "  if (!ids || !style) return Promise.reject(new Error('no-phonemes'));",
-      "  return session.run({ input_ids: new ort.Tensor('int64', BigInt64Array.from(ids.map(function (i) { return BigInt(i); })), [1, ids.length]), style: new ort.Tensor('float32', style, [1, style.length]), speed: new ort.Tensor('float32', [speed || 1], [1]) }).then(function (out) {",
-      "    var audio = out.audio || out.output || out[Object.keys(out)[0]];",
-      "    var pcm = new Float32Array(audio.data);",
-      "    return { pcm: pcm.buffer, sampleRate: manifest.sampleRate || 24000, seconds: pcm.length / (manifest.sampleRate || 24000) };",
-      "  });",
+      "  var ids = m.ids;",
+      "  if (!ids || !ids.length) return Promise.reject(new Error('no-phonemes'));",
+      "  if (manifest.engine === 'kokoro') {",
+      "    var style = m.style || [];",
+      "    return session.run({ input_ids: idsTensor(ids), style: new ort.Tensor('float32', style, [1, style.length]), speed: new ort.Tensor('float32', [m.speed || 1], [1]) }).then(collect);",
+      "  }",
+      "  var sc = manifest.inference || {};",
+      "  var lengthScale = sc.length_scale || 1;",
+      "  if ((m.speed || 1) !== 1) lengthScale = lengthScale / m.speed;",
+      "  var scales = new ort.Tensor('float32', new Float32Array([sc.noise_scale == null ? 0.667 : sc.noise_scale, lengthScale, sc.noise_w == null ? 0.8 : sc.noise_w]), [3]);",
+      "  return session.run({ input: idsTensor(ids), input_lengths: new ort.Tensor('int64', BigInt64Array.from([BigInt(ids.length)]), [1]), scales: scales }).then(collect);",
       "}",
       "self.talk = talk;"
     ].join('\n');
@@ -987,22 +1022,53 @@
     });
   }
 
-  /* Phonemes are the one part a browser cannot guess: Kokoro needs espeak
-     phoneme IDs, which is what the `phonemes` artefact (a compact id table
-     produced by the training recipe) supplies. Absent it, the local voice
-     says so instead of speaking gibberish. */
+  /* Phonemes are the one part a browser cannot guess. Text goes in, the
+     symbol sequence the model was trained on comes out, and the id table in
+     `phonemes` turns that into tensor input. Both halves are loaded on demand
+     from the manifest, so a visit that never selects this voice never
+     downloads them; absent, the provider says so instead of speaking
+     gibberish. */
+  var localPhonemizer = null;       // { g2p, encoder }
+  var localPhonemizerReady = null;
+
+  function loadPhonemizer() {
+    var m = localManifest || {};
+    if (!m.g2p || !m.encoder || !m.phonemeIdMap) return Promise.reject(new Error('no-phonemizer'));
+    if (localPhonemizer) return Promise.resolve(localPhonemizer);
+    if (localPhonemizerReady) return localPhonemizerReady;
+    localPhonemizerReady = Promise.all([
+      import(m.g2p),
+      import(m.encoder),
+      m.dict ? fetchJson(m.dict).then(function (r) { return r.json(); }) : Promise.resolve(null)
+    ]).then(function (parts) {
+      var g2pMod = parts[0], encMod = parts[1], dict = parts[2];
+      var G2P = g2pMod.EnglishG2P || g2pMod.default;
+      var Encoder = encMod.Encoder;
+      if (!G2P || !Encoder) throw new Error('phonemizer module is incomplete');
+      return Promise.resolve(G2P.create(dict ? { cmuDict: dict } : {})).then(function (g2p) {
+        localPhonemizer = { g2p: g2p, encoder: new Encoder(m.phonemeIdMap) };
+        return localPhonemizer;
+      });
+    }).catch(function (e) {
+      // A failed load must be retryable: the next utterance tries again.
+      localPhonemizerReady = null;
+      throw e;
+    });
+    return localPhonemizerReady;
+  }
+
   function localPhonemes(text) {
     var m = localManifest || {};
-    if (!m.phonemeMap) return null;
-    var table = m.phonemeMap;
-    var out = [];
-    var s = String(text).toLowerCase();
-    for (var i = 0; i < s.length; i++) {
-      var ch = s[i];
-      if (table[ch] !== undefined) out.push(table[ch]);
-    }
-    if (!out.length) return null;
-    return out;
+    if (!m.g2p || !m.phonemeIdMap) return Promise.reject(new Error('no-phonemizer'));
+    // The vendored phonemizer is the English engine. Saying so beats feeding
+    // it French and getting English sounds.
+    if (String(m.lang || 'en').slice(0, 2).toLowerCase() !== 'en') return Promise.reject(new Error('phonemizer supports English only'));
+    return loadPhonemizer().then(function (p) {
+      var out = p.g2p.phonemize(String(text), { language: 'en' });
+      var tokens = out && out.tokens;
+      if (!tokens || !tokens.length) return [];
+      return p.encoder.encode(tokens).phonemeIds;
+    });
   }
 
   function localSpeak(seg, opts) {
@@ -1014,24 +1080,24 @@
       });
     }
     return localReady.then(function (w) {
-      var ids = localPhonemes(seg.text);
-      if (!ids) return Promise.reject(new Error('no-phonemes'));
-      var style = (localManifest.style && localManifest.style.length) ? localManifest.style : new Array(256).fill(0);
-      var speed = clamp((opts && opts.rate) || state.rate || 1, 0.5, 2.5);
-      return new Promise(function (resolve, reject) {
-        var onMsg = function (e) {
-          var d = e.data || {};
-          if (d.type === 'audio' && d.id === id) {
-            w.removeEventListener('message', onMsg);
-            resolve({ pcm: d.pcm, sampleRate: d.sampleRate || 24000 });
-          } else if (d.type === 'error' && d.id === id) {
-            w.removeEventListener('message', onMsg);
-            reject(new Error(d.message || 'local voice failed'));
-          }
-        };
-        var id = 'u' + (++localSeq);
-        w.addEventListener('message', onMsg);
-        w.postMessage({ type: 'speak', id: id, ids: ids, style: style, speed: speed });
+      return localPhonemes(seg.text).then(function (ids) {
+        if (!ids || !ids.length) throw new Error('no-phonemes');
+        var speed = clamp((opts && opts.rate) || state.rate || 1, 0.5, 2.5);
+        return new Promise(function (resolve, reject) {
+          var onMsg = function (e) {
+            var d = e.data || {};
+            if (d.type === 'audio' && d.id === id) {
+              w.removeEventListener('message', onMsg);
+              resolve({ pcm: d.pcm, sampleRate: d.sampleRate || 24000 });
+            } else if (d.type === 'error' && d.id === id) {
+              w.removeEventListener('message', onMsg);
+              reject(new Error(d.message || 'local voice failed'));
+            }
+          };
+          var id = 'u' + (++localSeq);
+          w.addEventListener('message', onMsg);
+          w.postMessage({ type: 'speak', id: id, ids: ids, speed: speed });
+        });
       });
     }).then(function (r) {
       var blob = new Blob([wavFromPcm(new Float32Array(r.pcm), r.sampleRate)], { type: 'audio/wav' });
@@ -1053,7 +1119,9 @@
     return readLocalManifest().then(function (m) {
       if (typeof caches === 'undefined' || !caches.open) return true;
       return caches.open(LOCAL_CACHE).then(function (cache) {
-        var files = [m.ort, m.model].concat(m.phonemes ? [m.phonemes] : []);
+        // The dictionary is the second-largest artefact and the phonemizer
+        // cannot work without it, so it is warmed with the rest.
+        var files = [m.ort, m.model].concat(m.phonemes ? [m.phonemes] : []).concat(m.dict ? [m.dict] : []);
         return Promise.all(files.map(function (url) {
           return cache.match(localCacheUrl(url)).then(function (hit) {
             if (hit) return true;
@@ -1077,6 +1145,8 @@
     if (localWorker) { try { localWorker.postMessage({ type: 'dispose' }); localWorker.terminate(); } catch (e) {} }
     localWorker = null;
     localReady = null;
+    localPhonemizer = null;
+    localPhonemizerReady = null;
   }
 
   /* ------------------------------------------------------------------ *
@@ -1442,7 +1512,9 @@
       var lo = document.createElement('option');
       lo.value = 'local';
       var lname = (localManifest && localManifest.name) || 'Our voice';
-      lo.textContent = lname + ' — on this device';
+      // Say what it costs before it is downloaded: the whole stack is tens of
+      // MB, once, and a visitor choosing it should know that.
+      lo.textContent = lname + ' — on this device · about 31 MB once';
       sel.appendChild(lo);
       sel.value = 'local';
       return;
@@ -1535,6 +1607,9 @@
     ordinalWords: ordinalWords,
     validateManifest: validateManifest,
     wavFromPcm: wavFromPcm,
+    // The worker is a string, so the exact code that will run in the browser
+    // can be executed and tested somewhere else. See scripts/tests/.
+    workerSource: localWorkerSource,
     providers: function () { return PROVIDERS.map(function (p) { return p[0]; }); },
     localCacheName: function () { return LOCAL_CACHE; },
     localManifestUrl: function () { return MANIFEST_URL; },

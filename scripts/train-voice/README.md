@@ -1,14 +1,32 @@
 # Training our own voice — recipe
 
-The engine side is already built (`voice.js`, provider `local`). What is
-missing is the artefact: a model trained on a voice we own the rights to, in
-the shape `voice-model/README.md` describes. This is how you make it.
+The engine is built (`voice.js`, provider `local`) and the artefact is shipped:
+`voice-model/` holds a real, working, on-device neural voice — the public-domain
+Piper voice `en_US-joe-medium`, plus an MIT phonemizer. It is free to use
+forever and needs no key. It is **not exclusive**, because CC0 is public domain.
+
+This recipe is for replacing that timbre with one that is genuinely ours: a
+model trained on a voice we own the rights to, in the shape `voice-model/README.md`
+describes. Nothing about the engine changes — only `manifest.json` points
+somewhere else.
 
 **You need a GPU.** Not a big one: a single 8-16 GB card is enough for a
 Kokoro-82M or CosyVoice fine-tune on a few minutes of speech. Expect a few hours
-of training and an afternoon of iteration. This sandbox has no GPU, no corpus
-and no route to model weights, so the artefact cannot be produced here — the
-pipeline is, and it is designed so the artefact drops in.
+of training and an afternoon of iteration. A sandbox with no GPU and no corpus
+cannot produce that — which is exactly why the shipped voice is a public-domain
+one rather than a placeholder.
+
+## Replacing the shipped voice, in one line
+
+Everything below ends with the same two commands:
+
+```bash
+python3 scripts/train-voice/make_manifest.py voice-model/
+bash scripts/verify.sh --deep
+```
+
+The gate reads the manifest, so a wrong tensor name or a missing dictionary is
+caught before a visitor meets it.
 
 ## 0. Before anything: consent
 
@@ -87,7 +105,19 @@ artefact.
 Vendor the runtime so nothing is fetched from a CDN:
 
 ```bash
-bash scripts/train-voice/vendor-ort.sh          # npm i onnxruntime-web, copies dist -> vendor/ort/
+bash scripts/train-voice/vendor-ort.sh          # onnxruntime-web 1.18.0, hash-checked
+```
+
+`1.18.0` is pinned on purpose — it is the last release with a single-threaded
+WASM build. Later releases only ship the threaded build, which needs
+`SharedArrayBuffer` and therefore COOP/COEP headers that GitHub Pages cannot
+send. The script checks SHA-256 and refuses to continue on a mismatch.
+
+To rebuild the **shipped** voice from its upstream packages instead of training
+one:
+
+```bash
+bash scripts/train-voice/vendor-voice.sh        # CC0 voice + MIT phonemizer, hash-checked
 ```
 
 ## 7. Validate before enabling
@@ -106,11 +136,15 @@ This is the step that matters. Do not ship on "it sounds fine".
 
 ## 8. Ship
 
-`voice-model/` is committed (weights are large; the repo already carries a large
-asset library (images, audio, video), and Git LFS is the right tool if the
-host complains). The **Ours**
-provider becomes available to every visitor automatically. Keep `ref/` out of
-the repo and out of the server.
+`voice-model/` is committed — the shipped weights are 16.6 MB and the runtime
+10.6 MB, which is large for source and normal for an asset; the repo already
+carries a large asset library. The **Ours** provider becomes available to every
+visitor automatically, off by default, and nothing is downloaded unless they
+choose it. Keep `ref/` out of the repo and out of the server.
+
+Record the new artefact's provenance in `voice-model/NOTICES.md` — licence,
+where the weights came from, and the hashes — before committing. That file is
+what makes a voice auditable by someone who was not there.
 
 ## Ongoing
 

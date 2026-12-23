@@ -26,8 +26,8 @@ ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)
 
 # The manifest keys the engine validates, and the ones this script fills in.
 REQUIRED = ("name", "engine", "model", "ort", "sampleRate")
-OPTIONAL = ("lang", "wasmPaths", "phonemes", "style", "version", "notes",
-            "trainedOn", "sizeBytes")
+OPTIONAL = ("lang", "wasmPaths", "phonemes", "g2p", "encoder", "dict",
+            "style", "version", "notes", "trainedOn", "sizeBytes")
 
 
 def load_json(path: str):
@@ -60,7 +60,7 @@ def check(dir_path: str, dry_run: bool) -> list[str]:
 
     # Paths must be same-origin absolutes: the engine refuses anything that
     # would send the weights to a third party.
-    for key in ("model", "ort", "phonemes"):
+    for key in ("model", "ort", "phonemes", "g2p", "encoder", "dict"):
         if key in m and isinstance(m[key], str) and m[key]:
             if not m[key].startswith("/"):
                 problems.append(f"manifest.{key} must be an absolute same-origin path (got {m[key]!r})")
@@ -107,10 +107,19 @@ def check(dir_path: str, dry_run: bool) -> list[str]:
             except Exception as exc:  # noqa: BLE001
                 problems.append(f"{ph} is not valid JSON: {exc}")
             else:
-                if not isinstance(table, dict) or not isinstance(table.get("map"), dict):
-                    problems.append(f"{ph} must be an object with a 'map' of character -> id")
-                elif not table["map"]:
-                    problems.append(f"{ph} has an empty 'map'")
+                # `phonemeIdMap` is the Piper spelling (symbol -> [ids]); `map`
+                # is the older Kokoro one (symbol -> id). The engine accepts both.
+                id_map = table.get("phonemeIdMap") if isinstance(table, dict) else None
+                if id_map is None and isinstance(table, dict):
+                    id_map = table.get("map")
+                if not isinstance(id_map, dict):
+                    problems.append(f"{ph} must be an object with a 'phonemeIdMap' (or 'map') of symbol -> id")
+                elif not id_map:
+                    problems.append(f"{ph} has an empty id map")
+                else:
+                    for token in ("^", "$", "_"):
+                        if token not in id_map:
+                            problems.append(f"{ph} has no {token!r} entry — the encoder needs BOS/EOS/PAD")
 
     # The reference audio must never be published.
     for key, value in m.items():

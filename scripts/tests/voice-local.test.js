@@ -148,3 +148,47 @@ browserTest('a present artefact is reported as one on-device voice', async () =>
   assert.equal(list[0].id, 'local');
   assert.equal(list[0].localService, true, 'our voice is on-device, not cloud');
 });
+
+browserTest('an unknown graph contract is refused by name', () => {
+  const dom = mount(read('voice.js'));
+  const v = dom.window.VoiceSystem.util.validateManifest;
+  assert.match(v(Object.assign({}, GOOD, { engine: 'whisperizer' })), /piper or kokoro/);
+  assert.match(v(Object.assign({}, GOOD, { g2p: 'voice-model/g2p/en/index.js' })), /g2p must be an absolute/);
+  assert.match(v(Object.assign({}, GOOD, { dict: '/voice-model/../secret.json' })), /dict must not traverse/);
+});
+
+/* The shipped artefact. These tests are the difference between "a manifest
+   says a model exists" and "the model exists and speaks": they read the real
+   files and run the real phonemizer. */
+test('the shipped manifest describes the files that are actually there', () => {
+  const man = JSON.parse(read('voice-model/manifest.json'));
+  const paths = ['model', 'ort', 'phonemes', 'g2p', 'encoder', 'dict'];
+  for (const key of paths) {
+    assert.ok(man[key] && man[key].startsWith('/'), `manifest.${key} is a same-origin path`);
+    const abs = path.join(ROOT, man[key].replace(/^\//, ''));
+    assert.ok(fs.existsSync(abs), `manifest.${key} names a real file: ${man[key]}`);
+    assert.ok(fs.statSync(abs).size > 0, `manifest.${key} is not empty`);
+  }
+  assert.equal(man.sizeBytes, fs.statSync(path.join(ROOT, 'voice-model/piper-en-us-joe-int8.onnx')).size,
+    'sizeBytes matches the weights on disk');
+  assert.equal(man.engine, 'piper');
+  assert.equal(man.sampleRate, 22050);
+});
+
+test('the shipped phonemizer turns real text into model ids', async () => {
+  const { EnglishG2P } = await import('../../voice-model/g2p/en/index.js');
+  const { Encoder } = await import('../../voice-model/g2p/encode.js');
+  const cfg = JSON.parse(read('voice-model/phonemes.json'));
+  const dict = JSON.parse(read('voice-model/cmudict.json'));
+  const g2p = await EnglishG2P.create({ cmuDict: dict });
+  const encoder = new Encoder(cfg.phonemeIdMap);
+  for (const text of ['Hello world.', 'It costs five pounds and fifty pence.']) {
+    const { tokens } = g2p.phonemize(text, { language: 'en' });
+    assert.ok(tokens.length > 0, 'tokens are produced');
+    const { phonemeIds, droppedSymbols } = encoder.encode(tokens);
+    assert.ok(phonemeIds.length > tokens.length, 'BOS, PAD and EOS are inserted');
+    assert.deepEqual(droppedSymbols, [], `nothing is dropped for ${text}`);
+    assert.equal(phonemeIds[0], cfg.phonemeIdMap['^'][0], 'starts at BOS');
+    assert.equal(phonemeIds[phonemeIds.length - 1], cfg.phonemeIdMap['$'][0], 'ends at EOS');
+  }
+});

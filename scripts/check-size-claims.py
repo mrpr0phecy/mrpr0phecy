@@ -120,7 +120,12 @@ HEDGE_BEFORE = re.compile(r"(?:about|approximately|~)\s*$", re.IGNORECASE)
 def tracked_text_files() -> list[str]:
     out = subprocess.run(["git", "ls-files"], cwd=ROOT, capture_output=True,
                          text=True).stdout.split()
-    keep, skip = [], re.compile(r"^(api/tools/|cards/|images/|press/)")
+    # `voice-model/g2p/` and `vendor/ort/` are vendored third-party packages,
+    # copied verbatim: their prose describes their own sizes, not this
+    # project's, and re-writing it would misrepresent the notice. Our own
+    # prose about them (voice-model/README.md, NOTICES.md) is still checked.
+    keep, skip = [], re.compile(
+        r"^(api/tools/|cards/|images/|press/|voice-model/g2p/|vendor/ort/)")
     for rel in out:
         if skip.search(rel) or rel == SELF or not rel.endswith(
                 (".md", ".html", ".js", ".json", ".py", ".sh", ".txt", ".css")):

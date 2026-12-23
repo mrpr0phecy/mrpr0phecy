@@ -37,11 +37,14 @@ explore.js / explore.css  the list engine + its styles (rows, toolbar, empty sta
 toolbox.js              the visitor's saved list (slugs) and the ＋ buttons
 voice-boot.js           ~6 KB always-present shim + floating Listen button; loads
                         voice.js (~70 KB) on demand — the site-wide speech layer
-voice-model/            our own TTS artefact (ONNX + phoneme table + manifest);
-                        absent by default, so the `local` provider is inert until
-                        it is trained and dropped in — see voice-model/README.md
-scripts/train-voice/    the fine-tune/export recipe, the artefact checker and the
-                        consent checklist for making that voice
+voice-model/            our own TTS artefact: CC0 Piper weights (16.6 MB), phoneme
+                        table, CMU dictionary, MIT phonemizer, manifest — the
+                        `local` provider speaks with these. See voice-model/README.md
+vendor/ort/             onnxruntime-web 1.18.0 (MIT), pinned: the last release with
+                        a single-threaded WASM build, which GitHub Pages can run
+scripts/train-voice/    the fine-tune/export recipe, the artefact checker, the
+                        hash-checked vendor scripts and the consent checklist for
+                        making the voice genuinely ours
 cards/
   cards-lite.json       generated critical-path tier: [name, title, category]
   cards.json            generated full index of all 1953 tools (descriptions feed search)
@@ -249,15 +252,32 @@ hears the same voices everywhere and a tool never has to pick a voice itself.
 
 #### Our own voice (`local`)
 
-The one provider that is not someone else's: a model trained on a voice we own
-the rights to, exported to ONNX and served from this origin. `voice-model/` is
-the artefact contract and `scripts/train-voice/` is the recipe; the directory
-ships empty (example manifest only), so the provider is inert and the site falls
-back to device voices. Nothing is downloaded unless a visitor picks **Ours**,
-and once fetched the weights live in Cache Storage (`mp-voice-model-v1`), so it
-works offline afterwards. Consent and licence rules are in
+The one provider that is not someone else's: a neural model served from this
+origin and run on the device. It ships for real — `voice-model/` holds the
+public-domain Piper voice `en_US-joe-medium` (16.6 MB int8, CC0), the MIT
+`@piper-plus/g2p` phonemizer and a 3.7 MB CMU pronunciation dictionary, with
+`vendor/ort/` holding onnxruntime-web 1.18.0. No key, no per-request fee, no
+request leaves the device, and it works offline once cached.
+
+`manifest.json` is the contract: `engine` selects the graph adapter (`piper` or
+`kokoro`), and an unknown value is refused by name rather than discovered as a
+runtime `TypeError`. Text becomes phoneme ids on the main thread (dictionary +
+rules, then BOS/PAD/EOS encoding); a long-lived `Blob` worker owns the one ONNX
+session and returns raw PCM, which the engine wraps as a WAV. The runtime is
+loaded with `importScripts`, not `eval` — a classic script's top-level `var ort`
+only becomes a global when it runs *as* a script.
+
+Nothing is downloaded unless a visitor picks **Ours**; the whole stack is about
+31 MB, warmed into Cache Storage (`mp-voice-model-v1`) at the moment they choose
+it. A missing or broken artefact rejects loudly and leaves nothing "playing".
+
+**The timbre is not exclusive** — CC0 is public domain, so anyone may use it.
+That is the trade for a voice with no licence review, no attribution obligation
+and no vendor able to change the terms or switch it off. Replacing it with a
+voice that is genuinely ours is `scripts/train-voice/`; the consent rules are in
 `scripts/train-voice/consent-and-licence.md` — a synthesised voice is the
-speaker's, and the grant must be written before any recording.
+speaker's, and the grant must be written before any recording. Every licence and
+hash is in `voice-model/NOTICES.md`.
 
 ### Generated first screen — do not hand-edit
 
