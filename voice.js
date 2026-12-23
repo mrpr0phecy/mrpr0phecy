@@ -762,12 +762,23 @@
     }).then(function (r) { return r.blob(); });
   }
 
-  function playAudioUrl(url) {
+  /* Volume is the one part of a persona that every provider can honour: the
+     device engine sets it on the utterance, but a decoded audio file plays at
+     full volume unless someone sets it. Without this the volume slider and the
+     persona's volume were silently ignored for both of the other engines. */
+  function effectiveVolume(opts) {
+    var prof = persona(state.persona);
+    var v = (opts && opts.volume !== undefined) ? opts.volume : (state.volume * prof.volume);
+    return clamp(v, 0, 1);
+  }
+
+  function playAudioUrl(url, volume) {
     return new Promise(function (resolve) {
       if (audioEl) { audioEl.pause(); audioEl = null; }
       var el = new Audio();
       audioEl = el;
       var done = false;
+      el.volume = effectiveVolume(volume || {});
       function finish() {
         if (done) return;
         done = true;
@@ -802,7 +813,7 @@
       var url = URL.createObjectURL(blob);
       if (audioUrl) { try { URL.revokeObjectURL(audioUrl); } catch (e) {} }
       audioUrl = url;
-      return playAudioUrl(url).then(function () {
+      return playAudioUrl(url, opts).then(function () {
         try { URL.revokeObjectURL(url); } catch (e) {}
         if (audioUrl === url) audioUrl = null;
       });
@@ -1104,7 +1115,7 @@
       var url = URL.createObjectURL(blob);
       if (audioUrl) { try { URL.revokeObjectURL(audioUrl); } catch (e) {} }
       audioUrl = url;
-      return playAudioUrl(url).then(function () {
+      return playAudioUrl(url, opts).then(function () {
         try { URL.revokeObjectURL(url); } catch (e) {}
         if (audioUrl === url) audioUrl = null;
       });
