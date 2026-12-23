@@ -34,7 +34,7 @@
   // index.html's ?v= and sw.js's CACHE_VERSION: a page must never run against
   // another deploy's script, and the service worker's precache list carries the
   // same number.
-  const APP_VERSION = 52;
+  const APP_VERSION = 62;
 
   // Three blacks, no hue: the page is black, gold and #555555, and a background
   // theme only decides how far toward grey the canvas is allowed to drift.
@@ -505,35 +505,45 @@
   // that already exist on the page.
   function setupPopularChips() {
     var chips = document.querySelectorAll('.popular-chip');
-    if (!chips.length) return;
-    var boxes = ['tool-search', 'stickySearchInput'].map(function (id) { return document.getElementById(id); }).filter(Boolean);
-    var clearBtn = document.getElementById('mainSearchClear');
-    chips.forEach(function (chip) {
-      if (chip.id === 'heroSurpriseBtn') return;
-      chip.addEventListener('click', function (e) {
-        var q = chip.getAttribute('data-query') || chip.textContent.trim();
-        if (!q) return;
-        e.preventDefault();
-        boxes.forEach(function (b) { b.value = q; });
-        if (clearBtn) clearBtn.style.display = q ? 'block' : 'none';
-        updateChipStates(q);
-        if (window.mpExplore) {
-          window.mpExplore.filter(q);
-          // The chip lives in the hero, above the browse chrome. After a
-          // filter the browse section hides itself (syncOtherInputs), but the
-          // viewport is still at the top — bring the results into view.
-          var section = document.getElementById('all-tools-section');
-          if (section && typeof section.scrollIntoView === 'function') {
-            var reduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-            try { section.scrollIntoView({ behavior: reduced ? 'auto' : 'smooth', block: 'start' }); } catch (e) { try { section.scrollIntoView(); } catch (e2) {} }
-          }
-          if (typeof window.gtag === 'function') window.gtag('event', 'popular_chip', { query: q });
-        } else {
-          // No engine (script blocked or still loading): the honest answer is
-          // the full index, pre-filtered by the query, rather than a filter
-          // that silently does nothing.
-          location.href = 'tools.html?q=' + encodeURIComponent(q);
+    var intents = document.querySelectorAll('.intent-choices a');
+    if (!chips.length && !intents.length) return;
+    function search(q) {
+      if (!q) return;
+      ['tool-search', 'stickySearchInput'].forEach(function (id) { var box = document.getElementById(id); if (box) box.value = q; });
+      var clearBtn = document.getElementById('mainSearchClear');
+      if (clearBtn) clearBtn.style.display = 'block';
+      updateChipStates(q);
+      if (window.mpExplore) {
+        window.mpExplore.filter(q);
+        var section = document.getElementById('all-tools-section');
+        if (section && typeof section.scrollIntoView === 'function') {
+          var reduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+          try { section.scrollIntoView({ behavior: reduced ? 'auto' : 'smooth', block: 'start' }); } catch (e) { try { section.scrollIntoView(); } catch (e2) {} }
         }
+        if (typeof window.gtag === 'function') window.gtag('event', 'popular_chip', { query: q });
+      } else location.href = 'tools.html?q=' + encodeURIComponent(q);
+    }
+    chips.forEach(function (chip) {
+      chip.addEventListener('click', function (event) {
+        var q = chip.getAttribute('data-query') || chip.textContent.trim();
+        if (!q) return; event.preventDefault(); search(q);
+      });
+    });
+    var intentLoader = null;
+    intents.forEach(function (link) {
+      link.addEventListener('click', function (event) {
+        var intent = '';
+        try { intent = new URL(link.href, location.href).searchParams.get('q') || ''; } catch (e) {}
+        if (!intent) return;
+        event.preventDefault();
+        if (window.mpIntentFinder) { window.mpIntentFinder.open(intent, link); return; }
+        if (!intentLoader) intentLoader = new Promise(function (resolve, reject) {
+          var script = document.createElement('script'); script.src = 'intent-finder.js?v=' + APP_VERSION;
+          script.onload = function () { resolve(window.mpIntentFinder || null); };
+          script.onerror = reject; document.head.appendChild(script);
+        });
+        intentLoader.then(function (api) { if (api) api.open(intent, link); else location.href = link.href; })
+          .catch(function () { location.href = link.href; });
       });
     });
   }
@@ -605,9 +615,9 @@
   }
 
   function setupSurpriseButtons() {
-    /* The home page's own band (00 / Random) joins the hero chip and the
-       sticky bar: one picker, three buttons, so they cannot disagree. */
-    ['heroSurpriseBtn', 'stickySurpriseBtn', 'randomToolBtn'].forEach(function (id) {
+    /* The discovery band, sticky bar and optional legacy hero control share
+       one picker, so any surviving entry point behaves consistently. */
+    ['stickySurpriseBtn', 'randomToolBtn'].forEach(function (id) {
       var btn = document.getElementById(id);
       if (btn) btn.addEventListener('click', function (e) {
         e.preventDefault();

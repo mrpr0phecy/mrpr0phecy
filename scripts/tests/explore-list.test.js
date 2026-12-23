@@ -54,10 +54,10 @@ const sandbox = {
 };
 sandbox.window = sandbox;
 vm.createContext(sandbox);
-const code = [extract('esc'), extract('norm'), extract('highlight'), extract('sortTitle'), extract('byTitle'),
+const code = [extract('esc'), extract('norm'), extract('canonicalQuery'), extract('highlight'), extract('displayTitle'), extract('sortTitle'), extract('byTitle'),
   extract('matches'), extract('sorted'), extract('visible')].join('\n');
-vm.runInContext(code + '\nthis.api = { esc, norm, highlight, matches, sorted, visible };', sandbox, { filename: 'explore-filters.js' });
-const { esc, norm, highlight, matches, sorted, visible } = sandbox.api;
+vm.runInContext(code + '\nthis.api = { esc, norm, highlight, displayTitle, matches, sorted, visible };', sandbox, { filename: 'explore-filters.js' });
+const { esc, norm, highlight, displayTitle, matches, sorted, visible } = sandbox.api;
 
 /* ---------------------------------------------------------------- fixtures -- */
 const rows = [
@@ -135,6 +135,10 @@ state.rows = rows;
     'a matching word is marked in the title');
   assert.ok(!highlight('<img>', ['img']).includes('<img'),
     'highlight still escapes markup');
+  assert.equal(displayTitle('⚖️ Axle Weight Checker'), 'Axle Weight Checker',
+    'unsupported leading pictograms do not leave tofu boxes in homepage results');
+  assert.equal(displayTitle('4D Geometry Explorer'), '4D Geometry Explorer',
+    'meaningful leading letters and numbers are preserved');
 }
 
 /* ---------------------------------------------------- 4. PINNED: contracts */

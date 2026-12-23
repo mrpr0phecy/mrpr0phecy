@@ -28,8 +28,10 @@ async function boot(opts = {}) {
   w.HTMLElement.prototype.scrollIntoView = function () {};
   w.localStorage.setItem('mp.toolbox.v1', JSON.stringify(opts.saved || []));
   let fetches = 0;
+  const catalogue = opts.catalogue || tools;
+  const categories = opts.categories || [{ name: 'Fixtures', slug: 'fixtures', count: catalogue.length }];
   w.fetch = async url => {
-    if (String(url).includes('tools-index.json')) return { ok: true, json: async () => ({ tools, categories: [{ name: 'Fixtures', slug: 'fixtures', count: tools.length }] }) };
+    if (String(url).includes('tools-index.json')) return { ok: true, json: async () => ({ tools: catalogue, categories }) };
     fetches++;
     if (opts.failOnce && fetches === 1) return { ok: false, status: 503 };
     return { ok: true, json: async () => lite };
@@ -64,7 +66,15 @@ test('static filters reuse structural references, touch only changed visibility,
     assert.equal(visible(w).length, 60, 'reveal still applies per matching group');
     assert(changed.some(r => r.attributeName === 'hidden'));
     assert(!changed.some(r => r.target.hasAttribute?.('data-toolbox-add')), 'filtering is not a saved-state mutation');
-    assert.equal(w.document.querySelector('[data-toolbox-add="fixture-0"]').getAttribute('aria-pressed'), 'true');
+    const savedButton = w.document.querySelector('[data-toolbox-add="fixture-0"]');
+    assert.equal(savedButton.getAttribute('aria-pressed'), 'true');
+    assert.equal(savedButton.getAttribute('aria-label'), 'Remove Alpha Tool 000 from your toolbox');
+    assert.equal(savedButton.textContent, '✓');
+    w.mpToolbox.remove('fixture-0');
+    assert.equal(savedButton.getAttribute('aria-label'), 'Save Alpha Tool 000 to your toolbox');
+    assert.equal(savedButton.textContent, '+');
+    w.mpToolbox.add('fixture-0');
+    observer.takeRecords();
     w.mpExplore.filter('Alpha', { quiet: true });
     assert.equal(observer.takeRecords().length, 0, 'forwarding the same query performs no DOM writes');
     observer.disconnect();
@@ -136,6 +146,117 @@ test('show-more invalidates keyboard row caches in both static and appended JSON
   }
 });
 
+test('common alternate phrases find tools without replacing the visitor’s query', async () => {
+  const dom = await boot({ json: true, catalogue: [
+    { slug: 'salary-calculator', title: 'Salary Calculator', description: 'Estimate annual gross salary.', category: 'finance', categoryName: 'Finance & Money', tags: ['salary'] },
+    { slug: 'bmi', title: 'BMI Calculator', description: 'Body mass index.', category: 'health', categoryName: 'Health & Fitness', tags: ['bmi'] },
+    { slug: 'vat-calculator', title: 'VAT Calculator', description: 'Calculate value added tax.', category: 'finance', categoryName: 'Finance & Money', tags: ['vat'] },
+    { slug: 'wifi-qr-generator', title: 'Wi-Fi QR Generator', description: 'Generate a QR code for your wireless password.', category: 'productivity', categoryName: 'Productivity & Lifestyle', tags: ['wifi'] }
+  ], categories: [
+    { name: 'Finance & Money', slug: 'finance', count: 2 },
+    { name: 'Health & Fitness', slug: 'health', count: 1 },
+    { name: 'Productivity & Lifestyle', slug: 'productivity', count: 1 }
+  ] });
+  try {
+    const w = dom.window;
+    w.mpExplore.filter('take-home pay calculator', { quiet: true });
+    assert.deepEqual(visible(w).map(row => row.getAttribute('data-slug')), ['salary-calculator']);
+    assert.equal(w.document.getElementById('xp-input').value, 'take-home pay calculator');
+    const previewRow = visible(w)[0], preview = previewRow.querySelector('[data-xp-details]');
+    assert.equal(preview.getAttribute('aria-expanded'), 'true');
+    assert.match(previewRow.querySelector('.xp-preview-context').textContent, /Check how it handles data/);
+    preview.click();
+    assert.equal(preview.getAttribute('aria-expanded'), 'false');
+    assert.equal(preview.getAttribute('aria-label'), 'Show preview for Salary Calculator');
+    preview.click();
+    assert.equal(preview.getAttribute('aria-expanded'), 'true');
+    w.mpExplore.filter('body mass index', { quiet: true });
+    assert.deepEqual(visible(w).map(row => row.getAttribute('data-slug')), ['bmi']);
+    w.mpExplore.filter('sales tax calculator', { quiet: true });
+    assert.deepEqual(visible(w).map(row => row.getAttribute('data-slug')), ['vat-calculator']);
+    w.mpExplore.filter('wireless password', { quiet: true });
+    assert.deepEqual(visible(w).map(row => row.getAttribute('data-slug')), ['wifi-qr-generator']);
+    w.mpExplore.filter('unrecognised phrase', { quiet: true });
+    const empty = w.document.querySelector('.xp-empty');
+    assert.match(empty.textContent, /No exact matches/);
+    assert(empty.querySelector('[data-xp-suggest="calculator"]'), 'no-results state offers a useful next search');
+  } finally { dom.window.close(); }
+});
+
+test('task links preserve direct no-JS routes and launch the lazy task finder', async () => {
+  const page = new JSDOM(source('index.html'), { url: 'https://catalogue.test/' });
+  const choices = [...page.window.document.querySelectorAll('.intent-choices a')];
+  assert.deepEqual(choices.map(link => new URL(link.href).searchParams.get('q')),
+    ['calculator', 'converter', 'generator', 'planner', 'checker', 'simulator']);
+  assert.ok(choices.every(link => link.getAttribute('aria-expanded') === 'false'));
+  assert.ok(choices[0].getAttribute('href').includes('tools.html?q='), 'the goal remains a working link without JavaScript');
+  page.window.close();
+  const dom = new JSDOM(`<!doctype html><html><body>
+    <input id="tool-search"><input id="stickySearchInput"><button id="mainSearchClear"></button>
+    <section id="all-tools-section"></section>
+    <nav class="intent-choices"><a href="tools.html?q=converter" aria-expanded="false">Convert something</a></nav><div id="intent-refinements" hidden></div>
+  </body></html>`, { url: 'https://catalogue.test/index.html', runScripts: 'outside-only', pretendToBeVisual: true });
+  try {
+    const w = dom.window, calls = [], opened = [];
+    if (w.document.readyState === 'loading') await new Promise(resolve => w.document.addEventListener('DOMContentLoaded', resolve, { once: true }));
+    w.document.getElementById('all-tools-section').scrollIntoView = () => {};
+    w.mpExplore = { filter: query => calls.push(query) };
+    w.mpIntentFinder = { open: (intent, anchor) => opened.push([intent, anchor]) };
+    w.eval(source('home-core.js'));
+    const link = w.document.querySelector('.intent-choices a');
+    const click = new w.MouseEvent('click', { bubbles: true, cancelable: true });
+    link.dispatchEvent(click);
+    assert.equal(click.defaultPrevented, true, 'the page handles the choice without a full reload');
+    assert.equal(w.document.getElementById('tool-search').value, '', 'choosing a goal only opens the follow-up choices');
+    assert.deepEqual(opened.map(([intent]) => intent), ['converter']);
+    assert.equal(opened[0][1], link);
+    assert.deepEqual(calls, [], 'the first step does not run an overly broad search');
+  } finally { dom.window.close(); }
+});
+
+test('empty toolbox gives first-time visitors a direct way to browse and save a tool', async () => {
+  const dom = await boot({ saved: [] });
+  try {
+    await dom.window.mpToolbox.ready();
+    const link = dom.window.document.querySelector('#toolboxContent .tb-browse-link');
+    assert(link, 'empty state has a clear browse action');
+    assert.equal(link.getAttribute('href'), '/#all-tools-section');
+    assert.match(link.textContent, /find tools to save/i);
+  } finally { dom.window.close(); }
+});
+
+test('saved-tool search filters by title/category, reports matches, and survives a rerender', async () => {
+  const dom = await boot({ saved: ['fixture-0', 'fixture-65'] });
+  try {
+    const w = dom.window, box = w.mpToolbox;
+    await box.ready();
+    const host = w.document.getElementById('toolboxContent');
+    const search = host.querySelector('[data-tb-search]');
+    assert(search, 'the saved-tools panel offers its own search');
+    const apply = value => { search.value = value; search.dispatchEvent(new w.Event('input', { bubbles: true })); };
+    const group = host.querySelector('.tb-group');
+    group.open = false;
+    group.dispatchEvent(new w.Event('toggle'));
+    apply('alpha');
+    assert.equal(group.open, true, 'matching groups open while filtering');
+    assert.equal(host.querySelectorAll('[data-tb-item]:not([hidden])').length, 1);
+    assert.equal(host.querySelector('[data-tb-filter-status]').textContent, '1 match');
+    assert.equal(host.querySelector('[data-tb-no-results]').hidden, true);
+    apply('');
+    assert.equal(group.open, false, 'clearing search restores the previous category state');
+    apply('not a tool');
+    assert.equal(host.querySelectorAll('[data-tb-item]:not([hidden])').length, 0);
+    assert.equal(host.querySelector('[data-tb-no-results]').hidden, false);
+    apply('fixtures');
+    assert.equal(host.querySelectorAll('[data-tb-item]:not([hidden])').length, 2);
+    box.add('fixture-1');
+    await box.ready();
+    const rerendered = host.querySelector('[data-tb-search]');
+    assert.equal(rerendered.value, 'fixtures', 'the query survives a saved-list change');
+    assert.equal(host.querySelectorAll('[data-tb-item]:not([hidden])').length, 3);
+  } finally { dom.window.close(); }
+});
+
 test('repeated toolbox intent preserves focused controls, selection and collapsed groups without scanning or rebuilding', async () => {
   const dom = await boot({ saved: ['fixture-0', 'fixture-65'] });
   try {
@@ -146,7 +267,7 @@ test('repeated toolbox intent preserves focused controls, selection and collapse
     const details = host.querySelector('details');
     details.open = false;
     details.dispatchEvent(new w.Event('toggle'));
-    const input = host.querySelector('input');
+    const input = host.querySelector('.tb-share');
     input.focus(); input.setSelectionRange(0, 5);
     let scans = 0, mutations = 0;
     const query = w.document.querySelectorAll.bind(w.document);
@@ -158,7 +279,7 @@ test('repeated toolbox intent preserves focused controls, selection and collapse
     observer.disconnect();
     assert.equal(mutations, 0);
     assert.equal(scans, 0);
-    assert.equal(host.querySelector('input'), input);
+    assert.equal(host.querySelector('.tb-share'), input);
     assert.equal(w.document.activeElement, input);
     assert.equal(input.selectionEnd, 5);
     assert.equal(details.open, false);

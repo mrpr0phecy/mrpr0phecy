@@ -242,7 +242,7 @@ function makeSandbox(opts) {
   assert(added, 'a row marked for the toolbox gets its actions');
   const btn = added.children.find(c => c.attributes['data-toolbox-add']);
   assert(btn, 'including the ＋ button itself');
-  assert.strictEqual(btn.textContent, '＋');
+  assert.strictEqual(btn.textContent, '+');
   assert(sandbox.window.mpToolbox.has('bmi') === false);
 }
 

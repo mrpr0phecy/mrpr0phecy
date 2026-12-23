@@ -213,7 +213,7 @@
 // throws TypeError (WebKit/Safari); ?v=-stamped shell assets serve cache-first
 // from STATIC_CACHE instead of revalidating all 9 files every 10 minutes; and
 // navigationPreload enables in activate() with the full uncached budget.
-const CACHE_VERSION = 'v52-2026-10-23';
+const CACHE_VERSION = 'v62-2026-12-18';
 const STATIC_CACHE = `static-${CACHE_VERSION}`;
 const CARDS_CACHE = `cards-${CACHE_VERSION}`;
 const RUNTIME_CACHE = `runtime-${CACHE_VERSION}`;
@@ -230,10 +230,9 @@ const PRECACHE_URLS = [
     './cards/cards-lite.json'
 ];
 
-// The page's own code and stylesheets — the two home sheets, the risk notices,
-// and the four files the list layer is made of (explore.css, explore.js,
-// toolbox.js, home-core.js) — cached in the same store the fetch handler
-// serves them from, WITHOUT cache:'reload'. They are the reason a
+// The page's own code and stylesheets — the home sheets, risk notices, shared
+// list engine, and optional homepage enhancements — are cached in the same
+// store the fetch handler serves them from, WITHOUT cache:'reload'. They are the reason a
 // first visit followed by an offline visit used to render an unstyled page
 // with no cards: the browser fetched them before the worker controlled the
 // page, so nothing had stored them for the worker to serve.
@@ -257,12 +256,23 @@ const PRECACHE_ASSETS = [
     `./explore.js?v=${PAGE_VERSION}`,
     `./toolbox.js?v=${PAGE_VERSION}`,
     `./home-core.js?v=${PAGE_VERSION}`,
+    `./intent-finder.js?v=${PAGE_VERSION}`,
+    `./start-shelf.js?v=${PAGE_VERSION}`,
+    `./start-shelf.css?v=${PAGE_VERSION}`,
+    `./intent-finder.css?v=${PAGE_VERSION}`,
+    `./search-assist.js?v=${PAGE_VERSION}`,
+    `./search-assist.css?v=${PAGE_VERSION}`,
+    `./compare-tools.js?v=${PAGE_VERSION}`,
+    `./compare-tools.css?v=${PAGE_VERSION}`,
     // Warm the shared tool frame at install/idle, not on the first tool click.
     `./tool-page.css?v=${PAGE_VERSION}`
 ];
 // Pathnames the handler must serve from STATIC_CACHE, where they are precached.
 const PAGE_ASSET_PATHS = ['/home.css', '/home-deferred.css', '/risk-notices.js',
-                          '/explore.css', '/toolbox.css', '/explore.js', '/toolbox.js', '/home-core.js', '/tool-page.css'];
+                          '/explore.css', '/toolbox.css', '/explore.js', '/toolbox.js', '/home-core.js',
+                          '/intent-finder.js', '/start-shelf.js', '/start-shelf.css', '/intent-finder.css',
+                          '/search-assist.js', '/search-assist.css', '/compare-tools.js',
+                          '/compare-tools.css', '/tool-page.css'];
 
 // GitHub Pages serves max-age=600, so a copy younger than this is exactly as
 // fresh as the browser's own HTTP cache entry.

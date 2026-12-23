@@ -62,6 +62,9 @@
   var LITE_TIMEOUT_MS = 12000;
   var listeners = [];
   var groupState = {};               // category → open? remembered for this visit
+  var toolboxQuery = '';              // saved-tool search survives panel rerenders
+  var lastFilterQuery = '';
+  var preSearchGroupState = null;
 
   /* ---------------------------------------------------------------- storage */
   function read() {
@@ -266,7 +269,16 @@
     // intent listeners so a browser that opens it some third way still gets
     // names rather than slugs.
     panel.addEventListener('toggle', function (e) {
-      if (e.newState === 'open') warm();
+      var opened = typeof e.newState === 'string' ? e.newState === 'open' : false;
+      if (typeof e.newState !== 'string' && panel.matches) {
+        try { opened = panel.matches(':popover-open'); } catch (err) {}
+      }
+      var toggle = document.querySelector('[data-toolbox-toggle]') || document.querySelector('[data-xp-toolbox]');
+      if (toggle) {
+        toggle.setAttribute('aria-expanded', String(opened));
+        toggle.classList.toggle('xp-open', opened);
+      }
+      if (opened) warm();
     });
   }
 
@@ -287,6 +299,17 @@
       var inBox = has(btnSlug);
       if (buttons[b].getAttribute('aria-pressed') !== String(inBox)) buttons[b].setAttribute('aria-pressed', String(inBox));
       if (buttons[b].classList.contains('xp-in') !== inBox) buttons[b].classList.toggle('xp-in', inBox);
+      var itemName = buttons[b].getAttribute('data-toolbox-label');
+      if (!itemName) {
+        var oldLabel = buttons[b].getAttribute('aria-label') || '';
+        itemName = oldLabel.replace(/^(Add|Save|Remove)\s+/, '').replace(/\s+(to|from) your toolbox$/i, '');
+        if (itemName && itemName !== oldLabel) buttons[b].setAttribute('data-toolbox-label', itemName);
+      }
+      if (itemName) {
+        buttons[b].setAttribute('aria-label', (inBox ? 'Remove ' : 'Save ') + itemName + ' ' + (inBox ? 'from' : 'to') + ' your toolbox');
+        buttons[b].title = inBox ? 'Remove from my toolbox' : 'Save to my toolbox';
+        buttons[b].textContent = inBox ? '✓' : '+';
+      }
     }
     var nodes = document.querySelectorAll('[data-toolbox-count]');
     var label = n ? String(n) : '';
@@ -351,11 +374,15 @@
         panelPaint.lookup === byslug && panelPaint.base === base) return;
     panelPaint = { host: host, key: key, lookup: byslug, base: base };
     if (!slugs.length) {
+      toolboxQuery = '';
+      lastFilterQuery = '';
+      preSearchGroupState = null;
       host.innerHTML =
         '<div class="tb-empty">' +
-        '<p style="margin:0 0 10px;">Your toolbox is empty. It is your own shortlist of tools — the ones you actually use — kept in this browser and nowhere else.</p>' +
-        '<p style="margin:0 0 10px;">Add one from any list: the <strong>＋</strong> button on a row, or press <kbd>b</kbd> while a row is highlighted. On the home page, <kbd>/</kbd> jumps to the search box.</p>' +
-        '<p style="margin:0;">No account, no sync, nothing uploaded. Clearing your browser data clears it, so <em>Export</em> exists for that.</p>' +
+        '<p style="margin:0 0 10px;"><strong>Your saved tools will appear here.</strong> Use the ＋ beside any result to keep it in this browser.</p>' +
+        '<p style="margin:0 0 10px;">On the home page, press <kbd>/</kbd> to search. Your list stays on this device unless you export or share it.</p>' +
+        '<p style="margin:0 0 12px;">No account or sync. Clearing browser data removes this list.</p>' +
+        '<a class="tb-browse-link" href="/#all-tools-section">Find tools to save</a>' +
         '</div>' +
         '<div class="tb-foot">The toolbox is free and always will be. If it earns its keep: ' +
         '<a href="' + donateHref() + '">buy the site a coffee</a> · ' +
@@ -364,8 +391,13 @@
     }
 
     var groups = groupByCategory(slugs);
-    var html = '<div class="tb-bar">' +
-      '<button type="button" data-tb="open-all">Open all in tabs</button>' +
+    var html = '<div class="tb-search-wrap">' +
+      '<label for="tbSearch">Find a saved tool</label>' +
+      '<input id="tbSearch" class="tb-search" type="search" data-tb-search autocomplete="off" placeholder="Search titles and categories" aria-controls="tbList" aria-describedby="tbFilterStatus">' +
+      '<p id="tbFilterStatus" class="tb-filter-status" data-tb-filter-status role="status" aria-live="polite"></p>' +
+      '</div>' +
+      '<div class="tb-bar">' +
+      '<button type="button" data-tb="open-all">Open saved tools (up to 40 tabs)</button>' +
       '<button type="button" data-tb="copy">Copy as list</button>' +
       '<button type="button" data-tb="share">Share link</button>' +
       '<button type="button" data-tb="export">Export</button>' +
@@ -373,16 +405,18 @@
       '<button type="button" data-tb="clear">Clear</button>' +
       '</div>';
 
-    html += '<ul class="tb-list">';
+    html += '<ul class="tb-list" id="tbList">';
     groups.forEach(function (g, gi) {
       var open = groupState[g.name] !== false;
-      html += '<li><details class="tb-group" data-group="' + esc(g.name) + '"' + (open ? ' open' : '') + '>' +
-        '<summary>' + esc(g.name) + '<span class="tb-n">' + g.items.length + (g.items.length === 1 ? ' tool' : ' tools') + '</span></summary>';
+      html += '<li data-tb-group-row><details class="tb-group" data-group="' + esc(g.name) + '"' + (open ? ' open' : '') + '>' +
+        '<summary>' + esc(g.name) + '<span class="tb-n" data-tb-group-count data-total="' + g.items.length + '">' + g.items.length + (g.items.length === 1 ? ' tool' : ' tools') + '</span></summary>';
       g.items.forEach(function (item) {
         var title = (item.tool && item.tool.title) || item.slug;
-        html += '<div class="tb-item">' +
-          '<div><a href="' + esc(toolHref(item.slug, base)) + '" title="' + esc(title) + '">' + esc(title) + '</a>' +
-          '<span class="tb-cat">' + esc((item.tool && item.tool.category) || item.slug) + '</span></div>' +
+        var category = (item.tool && item.tool.category) || '';
+        var searchText = (title + ' ' + category + ' ' + item.slug).toLowerCase();
+        html += '<div class="tb-item" data-tb-item data-search="' + esc(searchText) + '">' +
+          '<div><a href="' + esc(toolHref(item.slug, base)) + '" title="Open ' + esc(title) + '">' + esc(title) + '</a>' +
+          '<span class="tb-cat">' + esc(category || 'Saved tool') + '</span></div>' +
           '<div class="tb-acts">' +
           '<button type="button" data-tb-move="-1" data-slug="' + esc(item.slug) + '" title="Move up" aria-label="Move ' + esc(title) + ' up">↑</button>' +
           '<button type="button" data-tb-move="1" data-slug="' + esc(item.slug) + '" title="Move down" aria-label="Move ' + esc(title) + ' down">↓</button>' +
@@ -391,7 +425,7 @@
       });
       html += '</details></li>';
     });
-    html += '</ul>';
+    html += '</ul><p class="tb-no-results" data-tb-no-results hidden>No saved tools match that search. Try another word or clear the search.</p>';
 
     var s = shareUrl();
     html += '<div class="tb-foot">' +
@@ -404,7 +438,68 @@
       '</div>';
 
     host.innerHTML = html;
+    var search = host.querySelector('[data-tb-search]');
+    if (search) search.value = toolboxQuery;
+    filterPanel(host);
     wirePanel(host);
+  }
+
+  function filterPanel(host) {
+    if (!host) return;
+    var input = host.querySelector('[data-tb-search]');
+    if (input && input.value !== toolboxQuery) input.value = toolboxQuery;
+    var query = String(toolboxQuery || '').trim().toLowerCase();
+    var startsSearch = !!query && !lastFilterQuery;
+    var endsSearch = !query && !!lastFilterQuery;
+    var groupRows = host.querySelectorAll('[data-tb-group-row]');
+    if (startsSearch) {
+      preSearchGroupState = Object.create(null);
+      for (var g0 = 0; g0 < groupRows.length; g0++) {
+        var d0 = groupRows[g0].querySelector('.tb-group');
+        if (d0) preSearchGroupState[d0.getAttribute('data-group')] = d0.open;
+      }
+    }
+    var items = host.querySelectorAll('[data-tb-item]');
+    var visible = 0;
+    var groupCounts = Object.create(null);
+    for (var i = 0; i < items.length; i++) {
+      var item = items[i];
+      var match = !query || String(item.getAttribute('data-search') || '').indexOf(query) !== -1;
+      item.hidden = !match;
+      if (match) {
+        visible++;
+        var group = item.closest('.tb-group');
+        if (group) {
+          var name = group.getAttribute('data-group');
+          groupCounts[name] = (groupCounts[name] || 0) + 1;
+        }
+      }
+    }
+    var groups = groupRows;
+    for (var g = 0; g < groups.length; g++) {
+      var details = groups[g].querySelector('.tb-group');
+      var name = details && details.getAttribute('data-group');
+      var count = groupCounts[name] || 0;
+      groups[g].hidden = count === 0;
+      var countLabel = groups[g].querySelector('[data-tb-group-count]');
+      if (countLabel) {
+        var total = parseInt(countLabel.getAttribute('data-total'), 10) || 0;
+        countLabel.textContent = query ? (count + (count === 1 ? ' match' : ' matches')) : (total + (total === 1 ? ' tool' : ' tools'));
+      }
+      if (details && query && count) details.open = true;
+      else if (details && !query) {
+        var restoreOpen = endsSearch && preSearchGroupState && Object.prototype.hasOwnProperty.call(preSearchGroupState, name)
+          ? preSearchGroupState[name] : groupState[name] !== false;
+        details.open = restoreOpen;
+        groupState[name] = restoreOpen;
+      }
+    }
+    var status = host.querySelector('[data-tb-filter-status]');
+    if (status) status.textContent = query ? (visible + (visible === 1 ? ' match' : ' matches')) : (slugs.length + (slugs.length === 1 ? ' saved tool' : ' saved tools'));
+    var empty = host.querySelector('[data-tb-no-results]');
+    if (empty) empty.hidden = !query || visible > 0;
+    lastFilterQuery = query;
+    if (endsSearch) preSearchGroupState = null;
   }
 
   function wirePanel(host) {
@@ -419,6 +514,12 @@
       var d = e.target.closest && e.target.closest('.tb-group');
       if (d) groupState[d.getAttribute('data-group')] = d.open;
     }, true);
+    host.addEventListener('input', function (e) {
+      if (e.target && e.target.matches && e.target.matches('[data-tb-search]')) {
+        toolboxQuery = e.target.value;
+        filterPanel(host);
+      }
+    });
     host.addEventListener('click', function (e) {
       var t = e.target;
       if (!t.closest) return;
@@ -465,9 +566,17 @@
       } else if (kind === 'open-all') {
         if (slugs.length > 10 && !window.confirm('Open ' + slugs.length + ' tabs? Browsers may block them all.')) return;
         var base = panelBase();
-        slugs.slice(0, 40).forEach(function (s, i) {
-          setTimeout(function () { window.open(toolHref(s, base), '_blank', 'noopener'); }, i * 120);
+        var targets = slugs.slice(0, 40), blocked = 0;
+        targets.forEach(function (s) {
+          // Open synchronously inside the user gesture; delayed windows are
+          // routinely rejected by popup blockers. Detach each opener immediately.
+          var win = window.open(toolHref(s, base), '_blank');
+          if (!win) blocked++;
+          else try { win.opener = null; } catch (e) {}
         });
+        if (slugs.length > targets.length) toast('Opened the first 40 tools; use Export for the full list');
+        else if (blocked) toast('Your browser blocked some tabs; open tools from their titles instead');
+        else toast('Opened ' + targets.length + (targets.length === 1 ? ' tool' : ' tools'));
       }
     });
   }
@@ -479,6 +588,7 @@
     input.addEventListener('change', function () {
       var file = input.files && input.files[0];
       if (!file) return;
+      if (file.size > 1024 * 1024) { toast('Toolbox import must be under 1 MB'); return; }
       var reader = new FileReader();
       reader.onload = function () {
         var list;
@@ -588,7 +698,7 @@
       panel.setAttribute('data-open', 'true');
       panel.style.display = 'block';
     }
-    var toggle = document.querySelector('[data-toolbox-toggle]');
+    var toggle = document.querySelector('[data-toolbox-toggle], [data-xp-toolbox], [popovertarget="toolbox"]');
     if (toggle) {
       toggle.setAttribute('aria-expanded', 'true');
       toggle.classList.add('xp-open');
@@ -624,21 +734,9 @@
     });
     var close = document.getElementById('toolboxClose');
     if (close) close.addEventListener('click', function () {
-      var panel = document.getElementById(PANEL_ID);
-      if (panel && typeof panel.hidePopover === 'function' && panel.hasAttribute('popover')) {
-        try { panel.hidePopover(); } catch (e) {}
-        panel.setAttribute('aria-hidden', 'true');
-      } else if (panel) {
-        // No inline display:none here: on a fallback panel it would outlive
-        // the .open class and the panel could never reopen.
-        panel.classList.remove('open');
-        panel.removeAttribute('data-open');
-        panel.setAttribute('aria-hidden', 'true');
-        if (!panel.hasAttribute('data-popover-fallback')) {
-          panel.style.display = 'none';
-          panel.setAttribute('hidden', '');
-        }
-      }
+      hide();
+      var opener = document.querySelector('[data-toolbox-toggle], [data-xp-toolbox], [popovertarget="toolbox"]');
+      if (opener) opener.focus();
     });
     document.addEventListener('keydown', function (e) {
       if (e.ctrlKey || e.metaKey || e.altKey) return;
@@ -723,7 +821,10 @@
       if (panel.hasAttribute('hidden')) open(); else hide();
     });
     panel.addEventListener('click', function (e) {
-      if (e.target.closest && e.target.closest('#toolboxClose')) hide();
+      if (e.target.closest && e.target.closest('#toolboxClose')) {
+        hide();
+        toggle.focus();
+      }
     });
     document.addEventListener('keydown', function (e) {
       if (e.key === 'Escape' && !panel.hasAttribute('hidden')) hide();
@@ -743,7 +844,7 @@
       panel.setAttribute('hidden', '');
       panel.style.display = 'none';
     }
-    var toggle = document.querySelector('[data-toolbox-toggle]');
+    var toggle = document.querySelector('[data-toolbox-toggle], [data-xp-toolbox], [popovertarget="toolbox"]');
     if (toggle) {
       toggle.setAttribute('aria-expanded', 'false');
       toggle.classList.remove('xp-open');
@@ -767,10 +868,12 @@
       btn.className = 'xp-icon';
       btn.setAttribute('data-toolbox-add', slug);
       btn.setAttribute('aria-pressed', String(has(slug)));
-      btn.title = 'Add to my toolbox';
+      btn.title = 'Save to my toolbox';
       var label = row.querySelector('.xp-title');
-      btn.setAttribute('aria-label', 'Add ' + (label ? label.textContent.trim() : slug) + ' to your toolbox');
-      btn.textContent = '＋';
+      var itemName = label ? label.textContent.trim() : slug;
+      btn.setAttribute('data-toolbox-label', itemName);
+      btn.setAttribute('aria-label', 'Save ' + itemName + ' to your toolbox');
+      btn.textContent = '+';
       actions.appendChild(btn);
       row.appendChild(actions);
       if (has(slug)) btn.classList.add('xp-in');
