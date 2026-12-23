@@ -1966,7 +1966,31 @@ const importedSalvageMap = {
   'xmas-gravy-consistency': 'Christmas Kitchen',
   'xmas-sprout-tray-planner': 'Christmas Kitchen',
   'xmas-christmas-breakfast': 'Christmas Kitchen',
-  'xmas-pastry-fold-planner': 'Christmas Kitchen'
+  'xmas-pastry-fold-planner': 'Christmas Kitchen',
+  // 2026-12-19 — ten practical, input-driven catastrophe preparedness tools.
+  // These stay in the existing readiness category, separate from the fictional
+  // 5D Futures Lab games. All calculations are local and explicitly uncertain.
+  'ready-earthquake-household-planner': 'Survival & Emergency Readiness',
+  'ready-flood-evacuation-planner': 'Survival & Emergency Readiness',
+  'ready-tsunami-evacuation-planner': 'Survival & Emergency Readiness',
+  'ready-wildfire-smoke-planner': 'Survival & Emergency Readiness',
+  'ready-volcanic-ash-planner': 'Survival & Emergency Readiness',
+  'ready-pandemic-household-planner': 'Survival & Emergency Readiness',
+  'ready-food-stock-rotation-planner': 'Survival & Emergency Readiness',
+  'ready-solar-storm-comms-planner': 'Survival & Emergency Readiness',
+  'ready-cyber-recovery-planner': 'Survival & Emergency Readiness',
+  'ready-severe-storm-household-planner': 'Survival & Emergency Readiness',
+  // Ten offline 5D futures strategy games with sourced context and explicit uncertainty.
+  'fut-climate-chess': '5D Futures Lab',
+  'fut-pandemic-chess': '5D Futures Lab',
+  'fut-food-chess': '5D Futures Lab',
+  'fut-water-chess': '5D Futures Lab',
+  'fut-biodiversity-chess': '5D Futures Lab',
+  'fut-ai-chess': '5D Futures Lab',
+  'fut-cyber-chess': '5D Futures Lab',
+  'fut-energy-chess': '5D Futures Lab',
+  'fut-conflict-chess': '5D Futures Lab',
+  'fut-public-claims-chess': '5D Futures Lab'
 };
 
 function getCategory(name) {
