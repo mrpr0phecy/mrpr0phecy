@@ -1408,6 +1408,8 @@
     var note = el('p', 'vp-note');
     note.id = 'vp-note';
     note.textContent = 'Off by default: nothing is read aloud until you press a button. '
+      + 'Every voice here is synthesised by a machine — the natural-sounding ones too — '
+      + 'and none of them is a real person reading your page. '
       + 'Alt+L opens or closes this panel, Escape closes it.';
     panel.appendChild(note);
 
