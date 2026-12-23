@@ -1,0 +1,177 @@
+<!-- added: 2026-12-23 -->
+<h2 id="digit-span-trainer-title">🧠 Digit Span &amp; Memory Trainer</h2>
+<div id="digit-span-trainer-root">
+<p id="digit-span-trainer-desc" class="desc">A quiet working-memory workout: watch a sequence, type it back, and the length adapts to you. Forward and backward modes, with your best span kept on this device. This is a practice exercise, not a test or a diagnosis.</p>
+<div class="ds-tabs" role="tablist" aria-label="Memory direction">
+  <button type="button" id="digit-span-trainer-mode-forward" class="ds-tab" role="tab" aria-selected="true" aria-controls="digit-span-trainer-stage">Forward — type them in the same order</button>
+  <button type="button" id="digit-span-trainer-mode-backward" class="ds-tab" role="tab" aria-selected="false" aria-controls="digit-span-trainer-stage">Backward — type them in reverse</button>
+</div>
+<div id="digit-span-trainer-stage" class="ds-stage" role="tabpanel" aria-live="polite">
+  <div id="digit-span-trainer-display" class="ds-display" aria-hidden="true">—</div>
+  <p id="digit-span-trainer-prompt" class="ds-prompt">Press Start when you are ready.</p>
+  <div class="ds-row">
+    <label class="ds-label" for="digit-span-trainer-input">Your answer</label>
+    <input id="digit-span-trainer-input" type="text" inputmode="numeric" autocomplete="off" maxlength="20" placeholder="digits only">
+    <button type="button" id="digit-span-trainer-submit" class="secondary">Type it</button>
+  </div>
+  <div class="ds-actions">
+    <button type="button" id="digit-span-trainer-start">Start round</button>
+    <button type="button" id="digit-span-trainer-again" class="secondary">Show them again</button>
+  </div>
+  <p id="digit-span-trainer-status" class="ds-status" role="status" aria-live="polite"></p>
+  <div class="ds-stats">
+    <div class="ds-stat"><strong id="digit-span-trainer-level">3</strong><span>this round</span></div>
+    <div class="ds-stat"><strong id="digit-span-trainer-best">0</strong><span>best span</span></div>
+    <div class="ds-stat"><strong id="digit-span-trainer-streak">0</strong><span>streak</span></div>
+    <div class="ds-stat"><strong id="digit-span-trainer-accuracy">—</strong><span>accuracy</span></div>
+  </div>
+  <p class="ds-note">Two correct in a row adds a digit. Two wrong takes one away. There is no timer and no failing — you can stop whenever you like.</p>
+</div>
+<style>
+#digit-span-trainer-root .ds-tabs{display:flex;gap:6px;margin:12px 0;flex-wrap:wrap}
+#digit-span-trainer-root .ds-tab{padding:9px 13px;border:1px solid rgba(255,255,255,.2);border-radius:999px;background:transparent;color:inherit;font:inherit;font-size:.8rem;font-weight:700;cursor:pointer}
+#digit-span-trainer-root .ds-tab[aria-selected="true"]{background:rgba(255,215,0,.14);border-color:var(--accent);color:var(--accent)}
+#digit-span-trainer-root .ds-stage{margin-top:6px;padding:18px;border:1px solid rgba(255,255,255,.14);border-radius:12px;background:rgba(0,0,0,.12)}
+#digit-span-trainer-root .ds-display{min-height:86px;display:flex;align-items:center;justify-content:center;font-size:3.2rem;font-weight:800;letter-spacing:.2em;color:var(--accent);font-variant-numeric:tabular-nums}
+#digit-span-trainer-root .ds-prompt{margin:8px 0 12px;text-align:center;color:rgba(230,250,255,.7);font-size:.86rem}
+#digit-span-trainer-root .ds-row{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:center}
+#digit-span-trainer-root .ds-label{font-size:.8rem;color:var(--accent);font-weight:700}
+#digit-span-trainer-root input{box-sizing:border-box;padding:10px;border:1px solid rgba(255,255,255,.2);border-radius:8px;background:rgba(0,0,0,.22);color:inherit;font:inherit;font-size:1.1rem;letter-spacing:.15em;min-width:150px;text-align:center}
+#digit-span-trainer-root input:focus,#digit-span-trainer-root button:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+#digit-span-trainer-root .ds-actions{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin:12px 0}
+#digit-span-trainer-root button{padding:10px 14px;border:1px solid rgba(255,255,255,.28);border-radius:8px;background:rgba(255,255,255,.08);color:inherit;font:inherit;font-size:.85rem;font-weight:700;cursor:pointer}
+#digit-span-trainer-root button:hover{background:rgba(255,255,255,.15)}
+#digit-span-trainer-root button.secondary{background:transparent;border-color:rgba(255,255,255,.18)}
+#digit-span-trainer-root .ds-status{min-height:1.4em;margin:8px 0;text-align:center;color:var(--accent);font-size:.88rem}
+#digit-span-trainer-root .ds-stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(90px,1fr));gap:8px;margin-top:12px}
+#digit-span-trainer-root .ds-stat{padding:10px;border:1px solid rgba(255,255,255,.14);border-radius:8px;background:rgba(255,255,255,.04);text-align:center}
+#digit-span-trainer-root .ds-stat strong{display:block;color:var(--accent);font-size:1.15rem}
+#digit-span-trainer-root .ds-stat span{font-size:.7rem;color:rgba(230,250,255,.55);text-transform:uppercase;letter-spacing:.04em}
+#digit-span-trainer-root .ds-note{margin:12px 0 0;color:rgba(230,250,255,.55);font-size:.75rem;line-height:1.5}
+</style>
+<script>
+(function () {
+  'use strict';
+  function init() {
+    var root = document.getElementById('digit-span-trainer-root');
+    if (!root || root.getAttribute('data-ready') === 'true') return;
+    root.setAttribute('data-ready', 'true');
+
+    var $ = function (id) { return root.querySelector('#digit-span-trainer-' + id); };
+    var display = $('display'), prompt = $('prompt'), input = $('input'), status = $('status');
+    var levelEl = $('level'), bestEl = $('best'), streakEl = $('streak'), accuracyEl = $('accuracy');
+    var modeForward = $('mode-forward'), modeBackward = $('mode-backward');
+    var STORE = 'dst-stats';
+    var level = 3, best = 0, streak = 0, correct = 0, rounds = 0, sequence = '', shown = false, backward = false;
+    var timers = [];
+
+    function save() {
+      try { window.localStorage.setItem(STORE, JSON.stringify({ best: best, correct: correct, rounds: rounds })); } catch (e) {}
+    }
+    function load() {
+      try {
+        var raw = window.localStorage.getItem(STORE);
+        if (!raw) return;
+        var data = JSON.parse(raw);
+        best = Number(data.best) || 0;
+        correct = Number(data.correct) || 0;
+        rounds = Number(data.rounds) || 0;
+      } catch (e) {}
+    }
+    function paintStats() {
+      levelEl.textContent = String(level);
+      bestEl.textContent = String(best);
+      streakEl.textContent = String(streak);
+      accuracyEl.textContent = rounds ? Math.round(correct / rounds * 100) + '%' : '—';
+    }
+    function clearTimers() { timers.forEach(function (t) { clearTimeout(t); }); timers = []; }
+    function alive() { return !!document.getElementById('digit-span-trainer-root'); }
+    function makeSequence() {
+      var out = '';
+      for (var i = 0; i < level; i++) out += String(Math.floor(Math.random() * 10));
+      return out;
+    }
+    function showSequence() {
+      clearTimers();
+      sequence = makeSequence();
+      shown = true;
+      input.value = '';
+      display.textContent = '·';
+      prompt.textContent = 'Watch… ' + level + (backward ? ' digits, then type them backwards.' : ' digits, then type them in the same order.');
+      status.textContent = '';
+      for (var i = 0; i < sequence.length; i++) {
+        (function (index) {
+          timers.push(setTimeout(function () {
+            if (!alive()) return;
+            display.textContent = sequence[index];
+          }, 500 + index * 900));
+          timers.push(setTimeout(function () {
+            if (!alive()) return;
+            display.textContent = '·';
+          }, 500 + index * 900 + 650));
+        })(i);
+      }
+      timers.push(setTimeout(function () {
+        if (!alive()) return;
+        display.textContent = backward ? '↺' : '⌨';
+        prompt.textContent = backward ? 'Now type the digits in reverse order.' : 'Now type the digits in the same order.';
+        input.focus();
+      }, 500 + sequence.length * 900));
+    }
+    function check() {
+      if (!shown) { status.textContent = 'Start a round first.'; return; }
+      var value = input.value.replace(/\D/g, '');
+      if (!value) { status.textContent = 'Type the digits you saw.'; input.focus(); return; }
+      var want = backward ? sequence.split('').reverse().join('') : sequence;
+      rounds++;
+      if (value === want) {
+        correct++;
+        streak++;
+        best = Math.max(best, level);
+        status.textContent = 'Correct — ' + level + (level === 1 ? ' digit' : ' digits') + ' in ' + (backward ? 'reverse' : 'order') + '.';
+        if (streak % 2 === 0) { level++; status.textContent += ' The next round adds a digit.'; }
+      } else {
+        streak = 0;
+        status.textContent = 'Not this time. The sequence was ' + sequence.join(' ') + (backward ? ' (backwards: ' + want.split('').join(' ') + ')' : '') + '.';
+        if (value.length === want.length && level > 2) { level--; status.textContent += ' The next round is a little shorter.'; }
+      }
+      save();
+      paintStats();
+      shown = false;
+      display.textContent = '—';
+      prompt.textContent = 'Press Start for the next round.';
+      input.value = '';
+    }
+    function setMode(isBackward) {
+      backward = isBackward;
+      modeForward.setAttribute('aria-selected', isBackward ? 'false' : 'true');
+      modeBackward.setAttribute('aria-selected', isBackward ? 'true' : 'false');
+      clearTimers();
+      shown = false;
+      display.textContent = '—';
+      prompt.textContent = 'Press Start when you are ready.';
+      status.textContent = '';
+    }
+    $('start').addEventListener('click', showSequence);
+    $('again').addEventListener('click', function () {
+      if (!shown) { status.textContent = 'Start a round first — this shows the current sequence again.'; return; }
+      showSequence();
+    });
+    $('submit').addEventListener('click', check);
+    input.addEventListener('keydown', function (event) {
+      if (event.key === 'Enter') { event.preventDefault(); check(); }
+    });
+    modeForward.addEventListener('click', function () { setMode(false); });
+    modeBackward.addEventListener('click', function () { setMode(true); });
+
+    load();
+    paintStats();
+  }
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', init);
+  } else {
+    init();
+  }
+})();
+</script>
+</div>

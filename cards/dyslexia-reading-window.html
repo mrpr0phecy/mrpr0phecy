@@ -1,0 +1,216 @@
+<!-- added: 2026-12-23 -->
+<h2 id="dyslexia-reading-window-title">📖 Reading Window &amp; Line Tracker</h2>
+<div id="dyslexia-reading-window-root">
+<p id="dyslexia-reading-window-desc" class="desc">Mask everything except the lines you are reading. Paste text, then move a reading window with the mouse or arrow keys — adjustable window size, spacing and background tint for visual stress. Nothing leaves your browser.</p>
+<div class="rw-grid">
+  <div class="rw-field rw-field-wide"><label for="dyslexia-reading-window-text">Text to read</label><textarea id="dyslexia-reading-window-text" maxlength="20000" placeholder="Paste a page, chapter, letter or email here"></textarea><p class="rw-note">Up to 20,000 characters. The text stays on this device.</p></div>
+  <div class="rw-field"><label for="dyslexia-reading-window-fontSize">Text size (px)</label><input id="dyslexia-reading-window-fontSize" type="number" value="22" min="14" max="40" step="1"></div>
+  <div class="rw-field"><label for="dyslexia-reading-window-lineHeight">Line spacing</label><input id="dyslexia-reading-window-lineHeight" type="number" value="1.9" min="1.2" max="3" step="0.1"></div>
+  <div class="rw-field"><label for="dyslexia-reading-window-lines">Lines in the window</label><input id="dyslexia-reading-window-lines" type="number" value="3" min="1" max="8" step="1"></div>
+  <div class="rw-field"><label for="dyslexia-reading-window-width">Window width (%)</label><input id="dyslexia-reading-window-width" type="number" value="100" min="40" max="100" step="5"></div>
+  <div class="rw-field"><label for="dyslexia-reading-window-tint">Background tint</label><select id="dyslexia-reading-window-tint"><option value="dark">Dark (no tint)</option><option value="cream">Cream</option><option value="blue">Soft blue</option><option value="green">Soft green</option><option value="rose">Soft rose</option><option value="grey">Soft grey</option></select></div>
+  <div class="rw-field"><label for="dyslexia-reading-window-dim">Dim outside window</label><input id="dyslexia-reading-window-dim" type="number" value="0.82" min="0" max="0.95" step="0.01"></div>
+  <div class="rw-field rw-check"><input id="dyslexia-reading-window-snap" type="checkbox"><label for="dyslexia-reading-window-snap">Snap to whole lines</label></div>
+</div>
+<div class="rw-actions">
+  <button type="button" id="dyslexia-reading-window-start">Start reading window</button>
+  <button type="button" id="dyslexia-reading-window-up" class="secondary">↑ Line up</button>
+  <button type="button" id="dyslexia-reading-window-down" class="secondary">↓ Line down</button>
+  <button type="button" id="dyslexia-reading-window-full">Show full text</button>
+  <button type="button" id="dyslexia-reading-window-reset" class="secondary">Reset settings</button>
+</div>
+<p id="dyslexia-reading-window-status" class="rw-status" role="status" aria-live="polite"></p>
+<div id="dyslexia-reading-window-stage" class="rw-stage" hidden>
+  <div class="rw-view" id="dyslexia-reading-window-view" tabindex="0" aria-label="Reading window. Move the mouse or use the arrow keys to move the window.">
+    <div class="rw-copy rw-under" id="dyslexia-reading-window-under"></div>
+    <div class="rw-dim" id="dyslexia-reading-window-dimlayer"></div>
+    <div class="rw-window" id="dyslexia-reading-window-window"><div class="rw-copy rw-over" id="dyslexia-reading-window-over" aria-hidden="true"></div></div>
+  </div>
+  <p class="rw-hint">Move the mouse over the text, or use ↑ and ↓. <strong>Esc</strong> leaves the window. The shaded area is still there — it is just waiting.</p>
+</div>
+<div id="dyslexia-reading-window-plain" class="rw-plain" hidden></div>
+<style>
+#dyslexia-reading-window-root .rw-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin:12px 0;min-width:0}
+#dyslexia-reading-window-root .rw-field-wide{grid-column:1/-1;min-width:0}
+#dyslexia-reading-window-root .rw-field{min-width:0;overflow-wrap:anywhere}
+#dyslexia-reading-window-root label{display:block;margin-bottom:5px;color:var(--accent);font-size:.78rem;font-weight:700}
+#dyslexia-reading-window-root input,#dyslexia-reading-window-root select,#dyslexia-reading-window-root textarea{box-sizing:border-box;width:100%;padding:9px 10px;border:1px solid rgba(255,255,255,.2);border-radius:7px;background:rgba(0,0,0,.22);color:inherit;font:inherit;font-size:.9rem}
+#dyslexia-reading-window-root textarea{min-height:110px;resize:vertical}
+#dyslexia-reading-window-root input:focus,#dyslexia-reading-window-root select:focus,#dyslexia-reading-window-root textarea:focus,#dyslexia-reading-window-root button:focus-visible,#dyslexia-reading-window-root .rw-view:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+#dyslexia-reading-window-root .rw-note{margin:6px 0 0;color:rgba(230,250,255,.6);font-size:.75rem;line-height:1.45}
+#dyslexia-reading-window-root .rw-check{display:flex;align-items:center;gap:7px}
+#dyslexia-reading-window-root .rw-check input{width:auto}
+#dyslexia-reading-window-root .rw-check label{margin:0;color:inherit;font-size:.82rem;font-weight:400}
+#dyslexia-reading-window-root .rw-actions{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}
+#dyslexia-reading-window-root button{padding:9px 13px;border:1px solid rgba(255,255,255,.28);border-radius:7px;background:rgba(255,255,255,.08);color:inherit;font:inherit;font-size:.82rem;font-weight:700;cursor:pointer}
+#dyslexia-reading-window-root button:hover{background:rgba(255,255,255,.15)}
+#dyslexia-reading-window-root button.secondary{background:transparent;border-color:rgba(255,255,255,.18)}
+#dyslexia-reading-window-root .rw-status{min-height:1.4em;margin:8px 0;color:var(--accent);font-size:.82rem;line-height:1.45}
+#dyslexia-reading-window-root .rw-stage{margin-top:12px}
+#dyslexia-reading-window-root .rw-view{position:relative;overflow:hidden;border:1px solid rgba(255,255,255,.16);border-radius:10px;background:#101418;cursor:text}
+#dyslexia-reading-window-root .rw-copy{margin:0;padding:18px 22px;white-space:pre-wrap;overflow-wrap:anywhere;text-align:left}
+#dyslexia-reading-window-root .rw-dim{position:absolute;inset:0;background:rgba(0,0,0,.82);pointer-events:none}
+#dyslexia-reading-window-root .rw-window{position:absolute;top:0;left:0;right:0;height:120px;overflow:hidden;border-top:2px solid var(--accent);border-bottom:2px solid var(--accent);box-shadow:0 0 0 1px rgba(0,0,0,.4);pointer-events:none}
+#dyslexia-reading-window-root .rw-hint{margin:9px 0 0;color:rgba(230,250,255,.6);font-size:.78rem;line-height:1.5}
+#dyslexia-reading-window-root .rw-plain{margin-top:12px;padding:18px 22px;border:1px solid rgba(255,255,255,.14);border-radius:10px;white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.7}
+@media(max-width:520px){#dyslexia-reading-window-root .rw-grid{grid-template-columns:minmax(0,1fr)}#dyslexia-reading-window-root .rw-copy{padding:14px 16px}}
+</style>
+<script>
+(function () {
+  'use strict';
+  function init() {
+    var root = document.getElementById('dyslexia-reading-window-root');
+    if (!root || root.getAttribute('data-ready') === 'true') return;
+    root.setAttribute('data-ready', 'true');
+
+    var $ = function (id) { return root.querySelector('#dyslexia-reading-window-' + id); };
+    var textEl = $('text'), fontSizeEl = $('fontSize'), lineHeightEl = $('lineHeight'), linesEl = $('lines'),
+        widthEl = $('width'), tintEl = $('tint'), dimEl = $('dim'), snapEl = $('snap');
+    var stage = $('stage'), view = $('view'), under = $('under'), dimLayer = $('dimlayer'), win = $('window'), over = $('over'),
+        plain = $('plain'), status = $('status');
+
+    var TINTS = {
+      dark:  { bg: '#101418', fg: '#eef4f8', dim: 'rgba(0,0,0,' },
+      cream: { bg: '#f6eeda', fg: '#2b2416', dim: 'rgba(20,16,8,' },
+      blue:  { bg: '#dceaf5', fg: '#10202e', dim: 'rgba(6,14,22,' },
+      green: { bg: '#e2f0e4', fg: '#14261a', dim: 'rgba(8,18,11,' },
+      rose:  { bg: '#f6e2e2', fg: '#2c1414', dim: 'rgba(22,8,8,' },
+      grey:  { bg: '#e8e8e6', fg: '#1d1d1b', dim: 'rgba(12,12,12,' }
+    };
+    var DEFAULTS = { fontSize: 22, lineHeight: 1.9, lines: 3, width: 100, tint: 'dark', dim: 0.82, snap: false };
+    var settings = {};
+    try {
+      var raw = window.localStorage.getItem('drw-settings');
+      settings = raw ? JSON.parse(raw) : {};
+    } catch (e) { settings = {}; }
+    Object.keys(DEFAULTS).forEach(function (key) {
+      if (settings[key] === undefined || settings[key] === null) settings[key] = DEFAULTS[key];
+    });
+
+    function save() {
+      try { window.localStorage.setItem('drw-settings', JSON.stringify(settings)); } catch (e) {}
+    }
+    function setStatus(message) { status.textContent = message || ''; }
+    function num(el, fallback) { var v = Number(el.value); return isFinite(v) ? v : fallback; }
+
+    function applySettings() {
+      fontSizeEl.value = settings.fontSize; lineHeightEl.value = settings.lineHeight;
+      linesEl.value = settings.lines; widthEl.value = settings.width;
+      tintEl.value = settings.tint; dimEl.value = settings.dim; snapEl.checked = !!settings.snap;
+    }
+
+    function linePx() { return settings.fontSize * settings.lineHeight; }
+    function windowHeight() { return Math.max(1, Math.round(linePx() * settings.lines)); }
+    function clampY(y) {
+      var max = Math.max(0, under.offsetHeight - windowHeight());
+      return Math.min(max, Math.max(0, y));
+    }
+    function snapY(y) {
+      if (!settings.snap) return y;
+      var step = linePx();
+      return Math.round(y / step) * step;
+    }
+
+    function paint() {
+      var tint = TINTS[settings.tint] || TINTS.dark;
+      view.style.background = tint.bg;
+      under.style.color = tint.fg;
+      under.style.fontSize = settings.fontSize + 'px';
+      under.style.lineHeight = String(settings.lineHeight);
+      under.style.letterSpacing = '0.01em';
+      dimLayer.style.background = tint.dim + String(settings.dim) + ')';
+      win.style.background = tint.bg;
+      win.style.height = windowHeight() + 'px';
+      var side = (100 - Math.min(100, Math.max(40, settings.width))) / 2;
+      win.style.left = side + '%';
+      win.style.right = side + '%';
+      over.style.width = view.clientWidth + 'px';
+      over.style.color = tint.fg;
+      over.style.fontSize = settings.fontSize + 'px';
+      over.style.lineHeight = String(settings.lineHeight);
+      over.style.letterSpacing = '0.01em';
+    }
+
+    function place(y) {
+      y = snapY(clampY(y));
+      win.style.top = y + 'px';
+      over.style.marginTop = (-y) + 'px';
+      return y;
+    }
+
+    function render() {
+      var text = textEl.value;
+      under.textContent = text;
+      over.textContent = text;
+      paint();
+      place(0);
+      plain.textContent = text;
+      plain.style.whiteSpace = 'pre-wrap';
+    }
+
+    function start() {
+      if (!textEl.value.trim()) { setStatus('Paste some text first, then start the window.'); textEl.focus(); return; }
+      render();
+      stage.hidden = false;
+      plain.hidden = true;
+      setStatus('Window on. Move the mouse over the text to read; Esc leaves the window.');
+      view.focus();
+    }
+
+    function showFull() {
+      if (!textEl.value.trim()) { setStatus('Paste some text first.'); return; }
+      render();
+      stage.hidden = true;
+      plain.hidden = false;
+      setStatus('Full text shown. Start the window again whenever you are ready.');
+    }
+
+    function moveBy(delta) {
+      var current = parseFloat(win.style.top) || 0;
+      place(current + delta);
+    }
+
+    view.addEventListener('mousemove', function (event) {
+      var rect = view.getBoundingClientRect();
+      place(event.clientY - rect.top - windowHeight() / 2);
+    });
+    view.addEventListener('mouseleave', function () { view.blur(); });
+    view.addEventListener('keydown', function (event) {
+      if (event.key === 'ArrowDown') { event.preventDefault(); moveBy(linePx()); }
+      else if (event.key === 'ArrowUp') { event.preventDefault(); moveBy(-linePx()); }
+      else if (event.key === 'Escape') { event.preventDefault(); showFull(); }
+    });
+    $('start').addEventListener('click', start);
+    $('full').addEventListener('click', showFull);
+    $('up').addEventListener('click', function () { moveBy(-linePx()); });
+    $('down').addEventListener('click', function () { moveBy(linePx()); });
+    $('reset').addEventListener('click', function () {
+      settings = { fontSize: DEFAULTS.fontSize, lineHeight: DEFAULTS.lineHeight, lines: DEFAULTS.lines, width: DEFAULTS.width, tint: DEFAULTS.tint, dim: DEFAULTS.dim, snap: DEFAULTS.snap };
+      applySettings(); save(); render();
+      setStatus('Settings reset to the defaults.');
+    });
+    [fontSizeEl, lineHeightEl, linesEl, widthEl, tintEl, dimEl].forEach(function (el) {
+      el.addEventListener('input', function () {
+        settings.fontSize = Math.min(40, Math.max(14, num(fontSizeEl, DEFAULTS.fontSize)));
+        settings.lineHeight = Math.min(3, Math.max(1.2, num(lineHeightEl, DEFAULTS.lineHeight)));
+        settings.lines = Math.min(8, Math.max(1, num(linesEl, DEFAULTS.lines)));
+        settings.width = Math.min(100, Math.max(40, num(widthEl, DEFAULTS.width)));
+        settings.tint = tintEl.value;
+        settings.dim = Math.min(0.95, Math.max(0, num(dimEl, DEFAULTS.dim)));
+        settings.snap = snapEl.checked;
+        save();
+        if (!stage.hidden) render();
+      });
+    });
+
+    applySettings();
+    render();
+  }
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', init);
+  } else {
+    init();
+  }
+})();
+</script>
+</div>

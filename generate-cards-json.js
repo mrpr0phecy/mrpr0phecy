@@ -183,6 +183,18 @@ const aquariumList = [
 // Explicit slug → category map for tools added after 2026-09-05.
 // Checked before every substring list so nothing can steal these.
 const categoryMap = {
+  // 2026-12-23 — ten practical tools for learning difficulties (dyslexia,
+  // dyscalculia, working memory, executive function, autism and study access).
+  'dyslexia-reading-window': 'Reading & Learning',
+  'sounds-like-spelling-finder': 'Reading & Learning',
+  'dyscalculia-number-lab': 'Mathematics',
+  'money-counting-lab': 'Mathematics',
+  'one-step-at-a-time': 'Wellbeing & Community',
+  'digit-span-trainer': 'Wellbeing & Community',
+  'exam-question-unpicker': 'Reading & Learning',
+  'brain-dump-mind-map': 'Reading & Learning',
+  'visual-routine-builder': 'Wellbeing & Community',
+  'social-story-builder': 'Wellbeing & Community',
   // 2026-12-18 — operational capacity, resilience, and cost planning tools.
   'board-cut-list-stock-optimizer': 'Home & DIY',
   'accounts-receivable-aging-summary': 'Finance & Money',
