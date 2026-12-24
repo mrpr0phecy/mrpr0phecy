@@ -1762,6 +1762,13 @@
       fab.classList.toggle('vp-on', !!s.playing && !s.paused);
       fab.setAttribute('aria-label', s.playing ? (s.paused ? 'Resume voice' : 'Stop voice') : 'Open voice controls');
     });
+    // Our voice is the default, so a failure must be said out loud in the UI
+    // rather than only recorded: the visitor should know the voice changed.
+    on('fallback', function (e) {
+      var why = (e && e.error) || 'unknown';
+      if (fab) fab.setAttribute('title', 'Our voice could not load (' + why + ') — a device voice was used instead.');
+      setStatus('Our voice could not load (' + why + ') — this was read by a device voice. Pick Device above to keep using one.');
+    });
     // A page that asks for the voice on load does so explicitly; nothing here
     // speaks unless state.autoRead is true, and loadSettings forces it false.
     if (state.autoRead) readPage();
