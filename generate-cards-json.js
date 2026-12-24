@@ -200,6 +200,19 @@ const categoryMap = {
   'symptom-diary': 'Wellbeing & Community',
   'migraine-diary': 'Wellbeing & Community',
   'medication-schedule': 'Wellbeing & Community',
+  // 2026-12-23 — ten accessibility tools, all built on the site's own voice:
+  // hearing the time, numbers, money, spellings, appointments, instructions,
+  // phone numbers and medicine labels read back out loud.
+  'say-the-time': 'Accessibility & Assistive Tools',
+  'number-speaker': 'Accessibility & Assistive Tools',
+  'spell-it-aloud': 'Accessibility & Assistive Tools',
+  'easy-read-aloud': 'Accessibility & Assistive Tools',
+  'word-by-word-reader': 'Accessibility & Assistive Tools',
+  'instruction-steps': 'Accessibility & Assistive Tools',
+  'money-reader': 'Accessibility & Assistive Tools',
+  'appointment-aloud': 'Accessibility & Assistive Tools',
+  'phone-number-reader': 'Accessibility & Assistive Tools',
+  'medication-label-reader': 'Accessibility & Assistive Tools',
   // 2026-12-18 — operational capacity, resilience, and cost planning tools.
   'board-cut-list-stock-optimizer': 'Home & DIY',
   'accounts-receivable-aging-summary': 'Finance & Money',

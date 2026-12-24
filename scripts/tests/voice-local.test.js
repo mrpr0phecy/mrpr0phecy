@@ -100,10 +100,10 @@ browserTest('the local cache and manifest paths are fixed and same-origin', () =
   assert.equal(u.localCacheName(), 'mp-voice-model-v1');
 });
 
-browserTest('the local provider is offered, off by default, and never auto-selected', () => {
+browserTest('the local provider is the default, and nothing is ever read unasked', () => {
   const dom = mount(read('voice.js'));
   const VS = dom.window.VoiceSystem;
-  assert.equal(VS.settings.provider, 'device');
+  assert.equal(VS.settings.provider, 'local', 'our voice is the default engine');
   assert.equal(VS.settings.autoRead, false);
   assert.equal(JSON.stringify(VS.util.providers()), JSON.stringify(['device', 'local', 'elevenlabs', 'cartesia']));
   // The cloud key is the one thing our voice must never ask for.
@@ -111,7 +111,9 @@ browserTest('the local provider is offered, off by default, and never auto-selec
   VS.configure({ provider: 'local' });
   assert.equal(VS.settings.provider, 'local');
   VS.configure({ provider: 'device' });
-  assert.equal(VS.settings.provider, 'device', 'unknown providers fall back to device');
+  assert.equal(VS.settings.provider, 'device');
+  VS.configure({ provider: 'nope' });
+  assert.equal(VS.settings.provider, 'device', 'an unknown provider falls back to device');
 });
 
 browserTest('a missing artefact rejects loudly and does not read aloud', async () => {
@@ -191,4 +193,58 @@ test('the shipped phonemizer turns real text into model ids', async () => {
     assert.equal(phonemeIds[0], cfg.phonemeIdMap['^'][0], 'starts at BOS');
     assert.equal(phonemeIds[phonemeIds.length - 1], cfg.phonemeIdMap['$'][0], 'ends at EOS');
   }
+});
+
+/* The default engine is ours, so these two properties matter more than they
+   used to: our model must never be handed a language it cannot speak, and a
+   failure to load it must never leave the visitor silent. */
+
+browserTest('our voice takes English and hands every other language to a device voice', async () => {
+  const errors = [];
+  const dom = mount(read('voice.js'));
+  const w = dom.window;
+  w.fetch = () => Promise.reject(new Error('HTTP 404'));
+  const VS = w.VoiceSystem;
+  VS.on('error', () => errors.push('error'));
+  await VS.speak('hello there', { lang: 'en-GB' });
+  assert.equal(errors.length, 1, 'English is spoken by our voice (and fails loudly here: no artefact)');
+
+  const dom2 = mount(read('voice.js'));
+  const w2 = dom2.window;
+  w2.fetch = () => Promise.reject(new Error('HTTP 404'));
+  const VS2 = w2.VoiceSystem;
+  const errors2 = [];
+  VS2.on('error', () => errors2.push('error'));
+  await VS2.speak('こんにちは', { lang: 'ja-JP' });
+  assert.equal(errors2.length, 0, 'Japanese never reaches the English model');
+  assert.equal(VS2.util.lastFailure(), '', 'and nothing is recorded as a failure');
+});
+
+browserTest('a model that cannot load falls back to a device voice rather than silence', async () => {
+  const spoken = [];
+  const dom = new JSDOM('<!doctype html><html><body></body></html>', {
+    runScripts: 'outside-only', url: 'https://example.test/index.html', pretendToBeVisual: true,
+    beforeParse(w) {
+      w.fetch = () => Promise.reject(new Error('HTTP 404'));
+      w.speechSynthesis = { cancel() {}, getVoices() { return []; }, speak(u) { spoken.push(u.text); setTimeout(function () { if (u.onend) u.onend(); }, 0); } };
+      w.SpeechSynthesisUtterance = function (t) { this.text = t; };
+    },
+  });
+  const w = dom.window;
+  global.window = w; global.document = w.document; global.localStorage = w.localStorage;
+  Object.defineProperty(global, 'navigator', { value: w.navigator, configurable: true });
+  global.Audio = w.Audio;
+  global.speechSynthesis = w.speechSynthesis;
+  global.SpeechSynthesisUtterance = w.SpeechSynthesisUtterance;
+  w.eval(read('voice.js'));
+  const VS = w.VoiceSystem;
+  const fallbacks = [];
+  VS.on('fallback', (e) => fallbacks.push(e && e.provider || ''));
+  await VS.speak('the door is on your left');
+  assert.deepEqual(fallbacks, ['local'], 'the fallback is announced');
+  assert.equal(spoken.length, 1, 'the sentence was still said out loud');
+  assert.ok(String(spoken[0]).indexOf('door') >= 0, 'and it was the right sentence');
+  assert.ok(VS.util.lastFailure().length > 0, 'the reason is recorded for the UI');
+  delete global.speechSynthesis;
+  delete global.SpeechSynthesisUtterance;
 });

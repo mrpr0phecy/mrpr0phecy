@@ -88,7 +88,9 @@
     __shim: true,
     version: '0.1.0-shim',
     ready: load,
-    provider: 'device',
+    // Matches voice.js: the site's own voice is the default engine. The shim
+    // itself still says nothing until a button is pressed.
+    provider: 'local',
     speak: later('speak'),
     stop: function () { rawStop(); return later('stop')(); },
     pause: later('pause'),

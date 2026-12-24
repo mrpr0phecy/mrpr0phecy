@@ -1,0 +1,125 @@
+<!-- added: 2026-12-23 -->
+<h2 id="medication-label-reader-title">💊 Medication Label Reader</h2>
+<div id="medication-label-reader-root">
+<p id="medication-label-reader-desc" class="desc">Paste the text from a medicine label or patient leaflet and hear it read slowly, with the important lines — how to take it, food, warnings — highlighted. A reading aid, not medical advice: always follow the leaflet and your prescriber.</p>
+
+<div class="acc-grid">
+  <div class="acc-field acc-field-wide"><label for="medication-label-reader-LABEL">Text from the label or leaflet</label><textarea id="medication-label-reader-LABEL" maxlength="8000" placeholder="Paste the label text here"></textarea></div>
+  <div class="acc-field"><label for="medication-label-reader-RATE">Speed <span id="medication-label-reader-RATEV">0.80×</span></label><input id="medication-label-reader-RATE" type="range" min="0.5" max="1.5" step="0.05" value="0.8"></div>
+</div>
+<div class="acc-actions">
+  <button type="button" id="medication-label-reader-SAY">🔊 Read it slowly</button>
+  <button type="button" id="medication-label-reader-WARN" class="secondary">Highlight the important lines</button>
+  <button type="button" id="medication-label-reader-STOP" class="secondary danger">■ Stop</button>
+</div>
+<p id="medication-label-reader-STATUS" class="acc-status" role="status" aria-live="polite"></p>
+<div id="medication-label-reader-OUT" class="acc-out" aria-live="polite">The label will appear here.</div>
+<p class="acc-note">This only reads back what you paste into the box. It does not identify your medicine, does not check a dose and is not medical advice. If you are unsure about a medicine, ask your pharmacist or prescriber.</p>
+
+<style>
+#medication-label-reader-root .acc-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:10px;margin:12px 0;min-width:0}
+#medication-label-reader-root .acc-field{min-width:0;overflow-wrap:anywhere}
+#medication-label-reader-root .acc-field-wide{grid-column:1/-1;min-width:0}
+#medication-label-reader-root label{display:block;margin-bottom:5px;color:var(--accent);font-size:.78rem;font-weight:700}
+#medication-label-reader-root input,#medication-label-reader-root select,#medication-label-reader-root textarea{box-sizing:border-box;width:100%;padding:9px 10px;border:1px solid rgba(255,255,255,.2);border-radius:7px;background:rgba(0,0,0,.22);color:inherit;font:inherit;font-size:.9rem}
+#medication-label-reader-root textarea{min-height:96px;resize:vertical}
+#medication-label-reader-root input:focus,#medication-label-reader-root select:focus,#medication-label-reader-root textarea:focus,#medication-label-reader-root button:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+#medication-label-reader-root .acc-actions{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}
+#medication-label-reader-root button{padding:9px 13px;border:1px solid rgba(255,255,255,.28);border-radius:7px;background:rgba(255,255,255,.08);color:inherit;font:inherit;font-size:.82rem;font-weight:700;cursor:pointer}
+#medication-label-reader-root button:hover{background:rgba(255,255,255,.15)}
+#medication-label-reader-root button.secondary{background:transparent;border-color:rgba(255,255,255,.18)}
+#medication-label-reader-root button.danger{color:#ff9b8a;border-color:rgba(255,120,90,.4)}
+#medication-label-reader-root .acc-status{min-height:1.4em;margin:8px 0;color:var(--accent);font-size:.82rem;line-height:1.45}
+#medication-label-reader-root .acc-note{margin:14px 0 0;color:rgba(230,250,255,.55);font-size:.74rem;line-height:1.55}
+#medication-label-reader-root .acc-check{display:flex;align-items:center;gap:7px;margin:0 0 10px}
+#medication-label-reader-root .acc-check input{width:auto}
+#medication-label-reader-root .acc-check label{margin:0;color:inherit;font-size:.82rem;font-weight:400}
+#medication-label-reader-root .acc-out{margin-top:12px;padding:14px 16px;border:1px solid rgba(255,255,255,.12);border-radius:10px;background:rgba(0,0,0,.24);font-size:.95rem;line-height:1.7;white-space:pre-wrap;overflow-wrap:anywhere;min-height:2.4em}
+#medication-label-reader-root .acc-mark{background:#d4af37;color:#04070a;border-radius:3px;padding:0 2px}
+
+#__SLUG__-root .acc-line{padding:4px 6px;border-radius:5px;line-height:1.6}
+#__SLUG__-root .acc-warn{background:rgba(255,215,0,.16);border-left:3px solid var(--accent)}
+</style>
+<script>
+(function () {
+  'use strict';
+  var root = document.getElementById('medication-label-reader-root');
+  if (!root || root.getAttribute('data-ready') === 'true') return;
+  root.setAttribute('data-ready', 'true');
+  var $ = function (id) { return root.querySelector('#medication-label-reader-' + id); };
+  var STATUS = $('status');
+  function status(msg) { if (STATUS) STATUS.textContent = msg || ''; }
+
+  function speak(text, opts) {
+    opts = opts || {};
+    if (window.VoiceSystem && window.VoiceSystem.speak) {
+      window.VoiceSystem.speak(text, { lang: opts.lang || 'en-GB', rate: opts.rate, pitch: opts.pitch, volume: opts.volume });
+      return;
+    }
+    if ('speechSynthesis' in window) {
+      window.speechSynthesis.cancel();
+      var u = new SpeechSynthesisUtterance(text);
+      u.lang = opts.lang || 'en-GB';
+      if (opts.rate) u.rate = opts.rate;
+      window.speechSynthesis.speak(u);
+    }
+  }
+  function stopVoice() {
+    if (window.VoiceSystem && window.VoiceSystem.stop) { window.VoiceSystem.stop(); return; }
+    if ('speechSynthesis' in window) { try { window.speechSynthesis.cancel(); } catch (e) {} }
+  }
+  function spokenForm(text) {
+    if (window.VoiceSystem && window.VoiceSystem.util && window.VoiceSystem.util.normalise) {
+      try { return window.VoiceSystem.util.normalise(text); } catch (e) {}
+    }
+    return text;
+  }
+  function showOut(text) {
+    var out = $('OUT');
+    if (out) out.textContent = text;
+  }
+
+
+  var labelEl = $('LABEL'), rateEl = $('RATE'), rateV = $('RATEV'), out = $('OUT');
+  var WARN = /(take|food|water|alcohol|avoid|warning|side effect|symptom|doctor|pharmacist|pregnant|drowsy|drowsiness|swallow|chew|empty stomach|with or after)/i;
+  function lines() {
+    return String(labelEl.value).split(/\n+/).map(function (l) { return l.trim(); }).filter(Boolean);
+  }
+  function showLines() {
+    var ls = lines();
+    out.innerHTML = '';
+    if (!ls.length) { out.textContent = 'The label will appear here.'; return; }
+    ls.forEach(function (l) {
+      var d = document.createElement('div');
+      d.className = 'acc-line' + (WARN.test(l) ? ' acc-warn' : '');
+      d.textContent = l;
+      out.appendChild(d);
+    });
+  }
+  function say() {
+    var t = labelEl.value.trim();
+    if (!t) { status('Paste the label text first.'); labelEl.focus(); return; }
+    showLines();
+    speak(t, { rate: parseFloat(rateEl.value) });
+    status('Reading slowly.');
+  }
+  function highlight() {
+    if (!lines().length) { status('Paste the label text first.'); labelEl.focus(); return; }
+    showLines();
+    status('Lines about taking, food and warnings are highlighted.');
+  }
+  function init() {
+    rateEl.addEventListener('input', function () { rateV.textContent = parseFloat(rateEl.value).toFixed(2) + '×'; });
+    $('SAY').addEventListener('click', say);
+    $('WARN').addEventListener('click', highlight);
+    $('STOP').addEventListener('click', function () { stopVoice(); status('Stopped.'); });
+  }
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', init);
+  } else {
+    init();
+  }
+})();
+</script>
+</div>

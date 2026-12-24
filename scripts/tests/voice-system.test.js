@@ -43,7 +43,7 @@ browserTest('voice.js exposes the pure helpers and defaults to off', () => {
   assert.equal(VS.__voiceEngine, true);
   assert.equal(typeof VS.util.normalise, 'function');
   const s = VS.settings;
-  assert.equal(s.provider, 'device');
+  assert.equal(s.provider, 'local', 'the site\'s own voice is the default engine');
   assert.equal(s.autoRead, false, 'autoRead must be off by default');
   assert.equal(s.rate, 1);
   assert.equal(typeof VS.speak, 'function');
@@ -115,7 +115,7 @@ browserTest('the boot shim installs the button and a delegating API', async () =
   assert.equal(typeof w.VoiceSystem.speak, 'function');
   // The shim must never speak on its own.
   assert.equal(w.VoiceSystem.isSpeaking(), false);
-  assert.equal(w.VoiceSystem.provider, 'device');
+  assert.equal(w.VoiceSystem.provider, 'local');
 });
 
 browserTest('no page-level script reads aloud without a press', () => {

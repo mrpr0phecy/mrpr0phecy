@@ -1,4 +1,5 @@
-/* voice.js — the site's voice system. Four engines, off by default.
+/* voice.js — the site's voice system. Four engines; ours is the default.
+ * Nothing is read aloud until a button is pressed.
  *
  *   VoiceSystem.speak(text, {lang, rate, pitch, volume, onboundary, onend})
  *   VoiceSystem.stop() / .pause() / .resume()
@@ -60,7 +61,7 @@
    * ------------------------------------------------------------------ */
 
   var DEFAULTS = {
-    provider: 'device',
+    provider: 'local',
     deviceVoice: '',              // '' = pick the best for the language
     cloudVoice: { elevenlabs: '', cartesia: '' },
     persona: 'natural',
@@ -902,8 +903,8 @@
   // One plain line per engine, shown under the buttons, so nobody is left
   // wondering why a slider does nothing or where the text goes.
   var PROVIDER_NOTES = {
-    device: 'Device voices are already on this machine. Nothing is downloaded and nothing is sent anywhere.',
-    local: 'Our voice is one fixed voice character, so pitch does not change here. Speed, volume and the characters do. It downloads about 31 MB once, then works offline.',
+    device: 'Device voices are already on this machine, so they start instantly. Nothing is downloaded and nothing is sent anywhere. Use these for a language our voice does not speak.',
+    local: 'Our voice is the default: it runs on this device, costs nothing and works offline. It is one fixed English voice, so pitch does not change here; other languages use your device\'s own voices. It downloads about 31 MB once.',
     elevenlabs: 'ElevenLabs generates the voice. The text you read is sent to them, and the audio comes back over your connection.',
     cartesia: 'Cartesia generates the voice. The text you read is sent to them, and the audio comes back over your connection.'
   };
@@ -913,6 +914,7 @@
   var localWorker = null;
   var localReady = null;        // Promise once the worker has the session
   var localBroken = '';         // last failure, so the UI can say why
+  var localDown = false;         // set after a load failure, so one bad run is not retried per segment
   var failed = '';               // last provider failure (any provider)
 
   function localCacheUrl(url) {
@@ -1093,6 +1095,7 @@
   }
 
   function localSpeak(seg, opts) {
+    if (localDown) return deviceSpeak(seg, opts);
     if (!localReady) {
       localReady = ensureLocalWorker().catch(function (e) {
         localBroken = String(e && e.message || e);
@@ -1100,6 +1103,20 @@
         throw e;
       });
     }
+    return localSpeakInner(seg, opts).catch(function (e) {
+      // Our model is the default, so a failure here must never mean silence:
+      // say it with a device voice instead and say why, once.
+      localBroken = String((e && e.message) || e);
+      localDown = true;
+      localReady = null;
+      failed = localBroken;
+      emit('fallback', { provider: 'local', error: localBroken });
+      if (synth && Utterance) return deviceSpeak(seg, opts);
+      throw e;
+    });
+  }
+
+  function localSpeakInner(seg, opts) {
     return localReady.then(function (w) {
       return localPhonemes(seg.text).then(function (ids) {
         if (!ids || !ids.length) throw new Error('no-phonemes');
@@ -1137,6 +1154,7 @@
      engine, so the first sentence is not waiting on tens of MB. The worker
      shares this cache, so anything fetched here is reused there. */
   function localPrepare() {
+    localDown = false;
     return readLocalManifest().then(function (m) {
       if (typeof caches === 'undefined' || !caches.open) return true;
       return caches.open(LOCAL_CACHE).then(function (cache) {
@@ -1163,6 +1181,7 @@
   }
 
   function disposeLocal() {
+    localDown = false;
     if (localWorker) { try { localWorker.postMessage({ type: 'dispose' }); localWorker.terminate(); } catch (e) {} }
     localWorker = null;
     localReady = null;
@@ -1174,9 +1193,24 @@
    *  Player
    * ------------------------------------------------------------------ */
 
+  /* Our model is one English voice. Feed it Japanese, Welsh or Yoruba and it
+     will read the letters as English — confidently wrong. So the local engine
+     only ever takes English; anything else is handed to a device voice that
+     actually speaks that language, without asking the visitor to notice. */
+  function isEnglish(lang) {
+    var l = String(lang || '').trim();
+    // No language named means the site's own language, which is English.
+    if (!l) return true;
+    return /^en([-_]|$)/i.test(l);
+  }
+
   function providerSpeak(seg, opts) {
     if (state.provider === 'device') return deviceSpeak(seg, opts);
-    if (state.provider === 'local') return localSpeak(seg, opts);
+    if (state.provider === 'local') {
+      var lang = (opts && opts.lang) || state.lang || '';
+      if (!isEnglish(lang)) return deviceSpeak(seg, opts);
+      return localSpeak(seg, opts);
+    }
     return cloudSpeak(seg, opts);
   }
 
@@ -1444,7 +1478,7 @@
     close.addEventListener('click', function () { closePanel(); });
     seg.addEventListener('click', function (e) {
       var b = e.target.closest && e.target.closest('[data-vp-provider]');
-      if (b) setProvider(b.getAttribute('data-vp-provider'));
+      if (b) setProvider(b.getAttribute('data-vp-provider'), true);
     });
     personaSel.addEventListener('change', function () { state.persona = personaSel.value; saveSettings(); setStatus('Voice character: ' + state.persona); });
     voiceSel.addEventListener('change', function () {
@@ -1494,8 +1528,9 @@
     if (s) s.textContent = msg || '';
   }
 
-  function setProvider(p) {
+  function setProvider(p, warm) {
     if (!CLOUD[p] && p !== 'device' && p !== 'local') return;
+    localDown = false;
     state.provider = p;
     saveSettings();
     var seg = panel && panel.querySelector('.vp-seg');
@@ -1512,7 +1547,7 @@
     var segNote = document.getElementById('vp-provider-note');
     if (segNote) segNote.textContent = PROVIDER_NOTES[p] || '';
     refreshProviderVoices();
-    if (p === 'local') localPrepare();
+    if (warm !== false && p === 'local') localPrepare();
   }
 
   function refreshProviderVoices() {
@@ -1578,7 +1613,7 @@
     panel.hidden = false;
     panelOpen = true;
     if (fab) fab.setAttribute('aria-expanded', 'true');
-    setProvider(state.provider);
+    setProvider(state.provider, false);
     setStatus('Off by default — press Read this page when you want to hear it.');
     var focusable = panel.querySelector('button');
     if (focusable) focusable.focus();
@@ -1687,7 +1722,7 @@
   Object.defineProperty(VS, 'speaking', { get: function () { return playing; } });
   Object.defineProperty(VS, 'paused', { get: function () { return paused; } });
 
-  VS.setProvider = setProvider;
+  VS.setProvider = function (p) { setProvider(p, true); };
   VS.saveKey = function (provider, key) {
     state.cloudKeys[provider || state.provider] = String(key || '').trim();
     saveSettings();
