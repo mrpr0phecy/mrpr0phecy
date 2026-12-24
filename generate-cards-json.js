@@ -200,6 +200,13 @@ const categoryMap = {
   'symptom-diary': 'Wellbeing & Community',
   'migraine-diary': 'Wellbeing & Community',
   'medication-schedule': 'Wellbeing & Community',
+  // 2026-12-24 — the rest of the condition gap: two neurodevelopmental
+  // conditions, a daily memory aid, and one accessibility viewer. Same rule as
+  // the three above: a record or a practice, never a diagnosis.
+  'dyspraxia-everyday-planner': 'Wellbeing & Community',
+  'stammer-fluency-coach': 'Wellbeing & Community',
+  'dementia-daily-orientation': 'Wellbeing & Community',
+  'colour-blindness-viewer': 'Accessibility & Assistive Tools',
   // 2026-12-23 — ten accessibility tools, all built on the site's own voice:
   // hearing the time, numbers, money, spellings, appointments, instructions,
   // phone numbers and medicine labels read back out loud.
