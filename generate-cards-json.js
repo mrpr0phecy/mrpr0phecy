@@ -213,6 +213,20 @@ const categoryMap = {
   'appointment-aloud': 'Accessibility & Assistive Tools',
   'phone-number-reader': 'Accessibility & Assistive Tools',
   'medication-label-reader': 'Accessibility & Assistive Tools',
+  // 2026-12-23 — ten tools for problems the internet serves badly: caring for
+  // someone when the carer falls ill, a benefit appeal, an emergency plan, a
+  // bereavement checklist, an EHCP submission, and four honest self-tracking
+  // logs. All ten say "not medical or legal advice" and nothing is uploaded.
+  'carer-contingency-plan': 'Wellbeing & Community',
+  'benefit-appeal-letter': 'Legal & Professional',
+  'domestic-abuse-safety-plan': 'Wellbeing & Community',
+  'bereavement-checklist': 'Wellbeing & Community',
+  'ehcp-send-plan': 'Education & Teaching',
+  'bladder-bowel-diary': 'Health & Fitness',
+  'seizure-diary': 'Health & Fitness',
+  'blood-glucose-log': 'Health & Fitness',
+  'peak-flow-asthma-log': 'Health & Fitness',
+  'pacing-energy-planner': 'Health & Fitness',
   // 2026-12-18 — operational capacity, resilience, and cost planning tools.
   'board-cut-list-stock-optimizer': 'Home & DIY',
   'accounts-receivable-aging-summary': 'Finance & Money',
