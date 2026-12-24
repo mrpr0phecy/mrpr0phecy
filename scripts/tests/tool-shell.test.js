@@ -26,6 +26,7 @@ const src = [
   grab('toolApplyEmbedMode'),
   grab('toolReportEmbedHeight'),
   grab('toolBuildError'),
+  grab('toolSetEarlyStaticCanonical'),
   grab('toolUpdateMetadata'),
   grab('toolScheduleHeightReport'),
   grab('showContributionsPanel'),
@@ -131,8 +132,10 @@ const context = {
   },
   window: {
     parent: { postMessage: (msg, origin) => posts.push({ msg, origin }) },
+    location: { search: '' },
     addEventListener() {},
   },
+  URLSearchParams,
   // The navigation fallback writes location.href; a stub keeps the test off the network.
   location: { href: 'https://www.themostusefulsiteintheworld.com/tool.html' },
   setTimeout: fn => 0,
@@ -147,8 +150,8 @@ const panels = {};
 context.window.document = context.document;
 vm.createContext(context);
 vm.runInContext(src, context, { filename: 'tool.html<script>' });
-const { toolApplyEmbedMode, toolReportEmbedHeight, toolBuildError, toolUpdateMetadata,
-        showContributionsPanel } = context;
+const { toolApplyEmbedMode, toolReportEmbedHeight, toolBuildError, toolSetEarlyStaticCanonical,
+        toolUpdateMetadata, showContributionsPanel } = context;
 
 // ---- embed mode -------------------------------------------------------------
 assert.strictEqual(toolApplyEmbedMode(true), true);
@@ -201,6 +204,20 @@ assert.strictEqual(posts[0].msg.card, 'mortgage');
 assert.strictEqual(posts[0].msg.height, 812);
 assert.strictEqual(posts[0].origin, '*');
 
+// ---- early canonical before catalogue/network metadata --------------------
+context.window.location.search = '?card=mortgage&bmi-height=175';
+toolSetEarlyStaticCanonical();
+assert.strictEqual(head.canonical.attrs.href,
+  'https://www.themostusefulsiteintheworld.com/tool/mortgage.html',
+  'query launch URLs should canonicalize immediately to the static tool page');
+assert.strictEqual(head.bySelector('meta[property="og:url"]').attrs.content,
+  'https://www.themostusefulsiteintheworld.com/tool/mortgage.html');
+context.window.location.search = '?card=bad%2Fslug';
+toolSetEarlyStaticCanonical();
+assert.strictEqual(head.canonical.attrs.href,
+  'https://www.themostusefulsiteintheworld.com/tool/mortgage.html',
+  'invalid slugs must not rewrite canonical metadata');
+
 // ---- per-tool metadata ------------------------------------------------------
 toolUpdateMetadata('mortgage', '🏠 Mortgage Calculator', {
   name: 'mortgage',
@@ -211,9 +228,9 @@ const desc = head.bySelector('meta[name="description"]');
 assert.strictEqual(desc.attrs.content, 'Work out monthly repayments.');
 assert.strictEqual(head.bySelector('meta[property="og:title"]').attrs.content,
   '🏠 Mortgage Calculator · The Most Useful Site in the World');
-assert.ok(head.canonical.attrs.href.endsWith('/tool.html?card=mortgage'),
-  'canonical must be the per-tool deep link');
-assert.ok(!head.canonical.attrs.href.includes('?card=mortgage&'), 'no stray params in canonical');
+assert.ok(head.canonical.attrs.href.endsWith('/tool/mortgage.html'),
+  'canonical must prefer the crawlable static tool page');
+assert.ok(!head.canonical.attrs.href.includes('?'), 'canonical must not contain query parameters');
 // The created JSON-LD block: valid JSON, both types present.
 const created = head.els.find(e => e.id === 'tool-jsonld');
 assert(created, 'tool-jsonld block must be created');
@@ -221,7 +238,7 @@ const data = JSON.parse(created._text);
 assert.strictEqual(data.length, 2, 'WebApplication + BreadcrumbList expected');
 assert.strictEqual(data[0]['@type'], 'WebApplication');
 assert.strictEqual(data[0].name, '🏠 Mortgage Calculator');
-assert.strictEqual(data[0].url, 'https://www.themostusefulsiteintheworld.com/tool.html?card=mortgage');
+assert.strictEqual(data[0].url, 'https://www.themostusefulsiteintheworld.com/tool/mortgage.html');
 assert.strictEqual(data[1]['@type'], 'BreadcrumbList');
 const items = data[1].itemListElement;
 assert.deepStrictEqual(items.map(i => i.position), [1, 2, 3]);

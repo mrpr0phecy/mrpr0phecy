@@ -1,0 +1,81 @@
+<section id="retention-timeline-root" aria-labelledby="retention-timeline-title">
+<style>
+#retention-timeline-root{color:var(--text,#e6faff);font-family:var(--font-sans,system-ui,sans-serif);line-height:1.55}
+#retention-timeline-root *{box-sizing:border-box}#retention-timeline-root h2{margin:0 0 6px;color:var(--accent,#2dd4ff)}
+#retention-timeline-root .retention-timeline-muted{color:var(--text-secondary,rgba(230,250,255,.72));font-size:.88rem}
+#retention-timeline-root label{display:block;font-size:.86rem;font-weight:650}#retention-timeline-root input,#retention-timeline-root textarea{display:block;width:100%;margin-top:5px;padding:10px;border:1px solid #8a9aa5;border-radius:8px;background:var(--surface,#101c25);color:inherit;font:inherit}
+#retention-timeline-root textarea{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;resize:vertical}#retention-timeline-root button{min-height:44px;padding:9px 14px;border:1px solid var(--accent,#2dd4ff);border-radius:8px;background:rgba(45,212,255,.12);color:var(--accent,#2dd4ff);font:inherit;font-weight:750;cursor:pointer}
+#retention-timeline-root button.secondary{border-color:#8a9aa5;background:rgba(255,255,255,.04);color:inherit}#retention-timeline-root :focus-visible{outline:3px solid #ffd700;outline-offset:2px}
+#retention-timeline-root .retention-timeline-actions{display:flex;flex-wrap:wrap;gap:8px;margin:14px 0}#retention-timeline-root pre{white-space:pre-wrap;overflow-wrap:anywhere;padding:14px;border:1px solid #8a9aa5;border-radius:10px;background:var(--surface,#101c25);font:inherit}
+#retention-timeline-root .retention-timeline-status{min-height:1.5em;color:var(--accent,#2dd4ff);font-size:.85rem}
+</style>
+<h2 id="retention-timeline-title">📈 Retention Timeline — Find The Drop-Off</h2>
+<p id="retention-timeline-desc" class="small">Paste seconds and viewer percentages from your own analytics to locate the steepest drop and plan the next edit. Nothing is fetched or predicted.</p>
+<form id="retention-timeline-form">
+<label for="retention-timeline-data">Analytics points: second,viewer percent — one per line<textarea id="retention-timeline-data" rows="8" spellcheck="false">0,100
+3,72
+8,58
+15,61
+30,44</textarea></label>
+<label for="retention-timeline-duration" style="max-width:240px;margin-top:12px">Video duration (seconds)<input id="retention-timeline-duration" type="number" min="1" max="86400" value="30" required></label>
+<div class="retention-timeline-actions"><button type="submit">Map retention</button><button type="button" class="secondary" id="retention-timeline-copy">Copy report</button><button type="button" class="secondary" id="retention-timeline-download">Download CSV</button></div>
+</form>
+<p id="retention-timeline-status" class="retention-timeline-status" role="status" aria-live="polite"></p>
+<pre id="retention-timeline-output" aria-label="Retention analysis"></pre>
+<p class="retention-timeline-muted">Use the same metric and time window as your source report. A percentage can rise when viewers rewatch; a rise is not automatically a problem. This tool describes your input and does not access YouTube Studio.</p>
+<script>
+(function(){
+'use strict';
+function init(){
+ const root=document.getElementById('retention-timeline-root');if(!root||root.dataset.ready)return;root.dataset.ready='true';
+ const get=k=>root.querySelector('#retention-timeline-'+k),output=get('output'),status=get('status');let lastCsv='';
+ function number(v){const n=Number(v);if(!Number.isFinite(n))throw new Error('Use numeric seconds and percentages.');return n;}
+ function parse(){
+  const rows=get('data').value.split(/\r?\n/).map(x=>x.trim()).filter(x=>x&&!x.startsWith('#'));
+  if(rows.length<2)throw new Error('Add at least two analytics points.');
+  return rows.map((row,i)=>{
+   const parts=row.split(',');if(parts.length!==2)throw new Error('Line '+(i+1)+': use second,viewer percent.');
+   const second=number(parts[0]),percent=number(parts[1]);
+   if(second<0||second>86400||percent<0||percent>100)throw new Error('Line '+(i+1)+': seconds must be 0–86400 and percent 0–100.');
+   return {second,percent};
+  }).sort((a,b)=>a.second-b.second).filter((x,i,a)=>i===0||x.second!==a[i-1].second);
+ }
+ function analyze(){
+  try{
+   const points=parse(),duration=number(get('duration').value);if(duration<=0||duration>86400)throw new Error('Duration must be between 1 and 86400 seconds.');
+   if(points[0].second!==0)throw new Error('Start the series at second 0.');
+   if(points[points.length-1].second>duration)throw new Error('The last analytics point cannot be after the video duration.');
+   let largest={drop:-Infinity},early=null,recoveries=[];
+   for(let i=1;i<points.length;i++){
+    const a=points[i-1],b=points[i],drop=a.percent-b.percent;
+    if(drop>largest.drop)largest={drop,from:a,to:b};
+    if(b.percent>a.percent)recoveries.push({from:a,to:b});
+   }
+   const firstAfterZero=points.find(p=>p.second>=3)||points[points.length-1];
+   early={point:firstAfterZero,drop:points[0].percent-firstAfterZero.percent};
+   const fmt=x=>Number(x.toFixed(1)).toString();
+   const lines=['RETENTION MAP','Points: '+points.length+' · duration: '+duration+'s','Final entered retention: '+fmt(points[points.length-1].percent)+'%','Early change ('+early.point.second+'s): '+fmt(early.drop)+' percentage points',''];
+   lines.push('Steepest consecutive drop: '+fmt(largest.drop)+' points from '+largest.from.second+'s ('+fmt(largest.from.percent)+'%) to '+largest.to.second+'s ('+fmt(largest.to.percent)+'%).');
+   lines.push('');
+   points.forEach((p,i)=>{const prev=i?points[i-1]:null;lines.push(p.second+'s  '+fmt(p.percent)+'%'+ (prev?'  ('+fmt(p.percent-prev.percent)+' points)':''));});
+   if(recoveries.length)lines.push('\nRecovery/rewatch points: '+recoveries.map(r=>r.from.second+'s → '+r.to.second+'s').join(', ')+'.');
+   const at=largest.to.second;
+   lines.push('\nNEXT EDIT TO INSPECT\n'+(at<=5?'Check the opening frame and first spoken line around '+at+'s; remove any introductory beat that delays the payoff.':at<=15?'Check the transition and caption change around '+at+'s; make the next visual or idea arrive sooner.':'Inspect the scene around '+at+'s for a detour, repeated explanation, or a payoff that arrives too late.'));
+   lines.push('Compare this with a similar-length video before changing the whole edit. One curve is a clue, not a verdict.');
+   output.textContent=lines.join('\n');status.textContent='Retention map created from '+points.length+' local points.';
+   lastCsv=points.map(p=>p.second+','+p.percent).join('\n')+'\n';
+  }catch(e){output.textContent='';status.textContent=e.message;lastCsv='';}
+ }
+ root.querySelector('form').addEventListener('submit',e=>{e.preventDefault();analyze();});
+ get('copy').addEventListener('click',async()=>{if(!output.textContent){status.textContent='Map the retention points first.';return;}try{await navigator.clipboard.writeText(output.textContent);status.textContent='Report copied.';}catch(e){status.textContent='Clipboard unavailable; select the report and copy it manually.';}});
+ get('download').addEventListener('click',()=>{if(!lastCsv){status.textContent='Map the retention points first.';return;}const blob=new Blob([lastCsv],{type:'text/csv;charset=utf-8'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='retention-points.csv';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);status.textContent='CSV prepared for download.';});
+ analyze();
+}
+if (document.readyState === 'loading') {
+ document.addEventListener('DOMContentLoaded', init, { once: true });
+} else {
+ init();
+}
+})();
+</script>
+</section>

@@ -61,6 +61,32 @@ const MRPROPHECY_GAMES = [
   'mrprophecy-vinyl-catch.html',
 ];
 
+// The narrow audio exception is an allowlist of local instrument cards, not a
+// general permission to add players or promotion to Product A. Keep the
+// boundary explicit next to the other product-separation fixtures.
+const INSTRUMENT_SLUGS = [
+  'piano-keys-studio',
+  'acoustic-guitar-studio',
+  'drum-machine-studio',
+  'synth-pad-studio',
+  'bass-guitar-studio',
+  'flute-studio',
+  'trumpet-studio',
+  'vibraphone-studio',
+  'music-box-studio',
+  'theremin-studio',
+  'cello-studio',
+  'clarinet-studio',
+  'saxophone-studio',
+  'violin-studio',
+  'double-bass-studio',
+  'oboe-studio',
+  'bassoon-studio',
+  'harp-studio',
+  'accordion-studio',
+  'bagpipes-studio',
+];
+
 function collectHtml(dir, relative = '') {
   const ignored = new Set(['.git', 'node_modules', 'build', 'coverage', 'dist', 'target']);
   const result = [];
@@ -152,6 +178,24 @@ test('music and token pages do not link into the tools catalogue', () => {
     }
   }
   assert.deepEqual(violations, [], violations.join('\n'));
+});
+
+test('the explicit instrument audio exception retains transport and product separation', () => {
+  for (const slug of INSTRUMENT_SLUGS) {
+    const relativePath = `cards/${slug}.html`;
+    const html = readProductionHtml(relativePath);
+    assert.match(html, new RegExp(`id="${slug}-play"`), `${slug}: explicit Play control is missing`);
+    assert.match(html, new RegExp(`id="${slug}-stop"`), `${slug}: Stop control is missing`);
+    assert.match(html, /data-playing="false"/, `${slug}: initial off state is missing`);
+    assert.match(html, /Sound off/, `${slug}: visible off state is missing`);
+    assert.doesNotMatch(html, /\bautoplay\b/i, `${slug}: autoplay is not permitted`);
+    for (const href of anchorHrefs(html)) {
+      const url = resolvedUrl(relativePath, href);
+      if (!url || !['http:', 'https:'].includes(url.protocol)) continue;
+      assert(!((isFirstParty(url) && isProductBRoute(url.pathname)) || isArtistSocial(url)),
+        `${relativePath} -> ${href}: instrument audio must not promote Product B`);
+    }
+  }
 });
 
 test('the ten branded music games retain lazy audio controls without channel-promo links', () => {

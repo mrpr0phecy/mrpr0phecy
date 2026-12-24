@@ -31,6 +31,7 @@ const CATEGORY_ORDER = [
   ['Natural Remedies & Herbs', '🌿'],
   ['Lucid Dreaming & Sleep', '🌙'],
   ['Culinary & Food Science', '🍳'],
+  ['Christmas Kitchen', '❄'],
   ['Interactive Art & Living Worlds', '🎨'],
   ['Mind-Blowing Demos', '🤯'],
   ['Algorithms & Computer Science', '🖥️'],
@@ -53,6 +54,13 @@ const CATEGORY_ORDER = [
   ['Museum & Collection', '🏛️'],
   ['Trucking & Freight', '🚚'],
   ['Legal & Professional', '⚖️'],
+  ['Education & Teaching', '🎒'],
+  ['Reading & Learning', '📖'],
+  ['Plumbing & Drainage', '🚰'],
+  ['Veterinary Practice', '🩺'],
+  ['Hairdressing & Barbering', '💇'],
+  ['Mobile Wireless Lab', '📡'],
+  ['RF Evidence Lab', '🧪'],
 ];
 
 const CAT_ICON_MAP = Object.fromEntries(CATEGORY_ORDER);
@@ -121,6 +129,22 @@ const FEATURED_SLUGS = new Set([
   'color-contrast-checker'
 ]);
 
+// The mobile wireless batch uses two curated tags per tool to keep the lazy
+// catalogue within its measured gzip budget. Titles and descriptions still
+// provide the full search text; existing tools keep the nine-tag default.
+const CURATED_TAGS = {
+  'mobile-wireless-xray': ['wireless', 'browser'],
+  'mobile-bluetooth-lens': ['bluetooth', 'chooser'],
+  'mobile-wifi-channel-lab': ['wifi', 'overlap'],
+  'mobile-cellular-generation-lens': ['cellular', '5g'],
+  'mobile-radio-spectrum-atlas': ['radio', 'wavelength'],
+  'mobile-connection-timeline': ['connection', 'timeline'],
+  'mobile-wireless-privacy-receipt': ['privacy', 'wireless'],
+  'mobile-rf-wave-visualizer': ['radio', 'wave'],
+  'mobile-wireless-field-journal': ['journal', 'observations'],
+  'mobile-signal-quality-trend': ['signal', 'trend']
+};
+
 const STOP_WORDS = new Set([
   'a', 'an', 'and', 'are', 'as', 'at', 'be', 'by', 'for', 'from',
   'has', 'he', 'in', 'is', 'it', 'its', 'of', 'on', 'that', 'the',
@@ -137,7 +161,9 @@ function extractTags(slug, title, desc, catName) {
   const combined = `${cleanSlug} ${cleanTitle} ${cleanCat} ${cleanDesc}`;
   const tokens = combined.split(/\s+/).filter(w => w.length > 2 && !STOP_WORDS.has(w));
   const unique = Array.from(new Set(tokens));
-  return unique.slice(0, 10);
+  // Nine keywords retain useful search coverage without making the lazy
+  // catalogue grow past its measured gzip budget as tools are added.
+  return CURATED_TAGS[slug] || unique.slice(0, 9);
 }
 
 function computePopularity(slug, index, total) {
@@ -172,11 +198,11 @@ function build() {
     if (catMap.has(catName)) {
       seenCats.add(catName);
       categories.push({
-        slug: categorySlug(catName),
-        name: catName,
-        count: catMap.get(catName).length,
+        iconId: iconIdFor(catName),
         icon: icon,
-        iconId: iconIdFor(catName)
+        count: catMap.get(catName).length,
+        slug: categorySlug(catName),
+        name: catName
       });
     }
   }
@@ -184,11 +210,11 @@ function build() {
   for (const catName of Array.from(catMap.keys()).sort()) {
     if (!seenCats.has(catName)) {
       categories.push({
-        slug: categorySlug(catName),
-        name: catName,
-        count: catMap.get(catName).length,
+        iconId: iconIdFor(catName),
         icon: CAT_ICON_MAP[catName] || '🛠️',
-        iconId: iconIdFor(catName)
+        count: catMap.get(catName).length,
+        slug: categorySlug(catName),
+        name: catName
       });
     }
   }
@@ -210,25 +236,37 @@ function build() {
     // &embed=1, jobs) that carry values a static page cannot answer.
     const url = `tool/${slug}.html`;
 
+    // Key order is a lossless gzip optimization: consumers read fields by
+    // name, while this order keeps repeated values close together.
     return {
-      slug: slug,
-      title: c.title || slug,
+      tags: tags,
+      url: url,
       description: (c.description || 'Free browser tool.').replace(/\s+/g, ' ').trim(),
       category: catSlug,
-      categoryName: catName,
-      tags: tags,
-      popularity: popularity,
       featured: featured,
-      updated: '2026-09-19',
-      url: url
+      categoryName: catName,
+      // Keep the catalogue's legacy date for older tools, but publish the
+      // explicit date on newly added cards so machine-readable specs do not
+      // claim that a new tool was updated months ago.
+      updated: c.added || '2026-09-19',
+      slug: slug,
+      popularity: popularity,
+      title: c.title || slug
     };
   });
 
+  // The browser sorts its visible rows itself. Grouping the lookup payload by
+  // category keeps repeated values close together and is a lossless gzip
+  // optimization; no search tags or public fields are removed.
+  tools.sort((a, b) => a.categoryName.localeCompare(b.categoryName) || a.slug.localeCompare(b.slug));
+
+  // Field order is a lossless gzip optimization. Consumers read fields by
+  // name; these orders keep repeated values close together in the payload.
   return {
     version: '2026-09-19',
-    count: tools.length,
+    tools: tools,
     categories: categories,
-    tools: tools
+    count: tools.length
   };
 }
 

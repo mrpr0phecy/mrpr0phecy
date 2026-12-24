@@ -1,0 +1,156 @@
+<!-- added: 2026-12-19 -->
+<section id="adsb-map-root" aria-labelledby="adsb-map-title">
+<style>
+#adsb-map-root{color:var(--text,#e6faff);font-family:var(--font-sans,Inter,system-ui,sans-serif);line-height:1.5}
+#adsb-map-root *{box-sizing:border-box}
+#adsb-map-root h2{margin:0 0 8px;color:var(--accent,#7dd3fc);font-size:clamp(1.3rem,3vw,1.8rem)}
+#adsb-map-root p{margin:0 0 12px}
+#adsb-map-root .panel{padding:14px;border:1px solid rgba(125,211,252,.22);border-radius:12px;background:rgba(0,0,0,.18);margin:12px 0}
+#adsb-map-root .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px;align-items:end}
+#adsb-map-root label{display:block;color:var(--text-secondary,#b8c7d9);font-size:.75rem}
+#adsb-map-root input,#adsb-map-root textarea{width:100%;min-width:0;margin-top:5px;padding:9px;border:1px solid rgba(255,255,255,.18);border-radius:8px;background:rgba(0,0,0,.32);color:var(--text,#e6faff);font:inherit;font-size:.84rem}
+#adsb-map-root textarea{resize:vertical;min-height:110px}
+#adsb-map-root button{min-height:40px;padding:9px 12px;border:1px solid rgba(125,211,252,.4);border-radius:8px;background:rgba(125,211,252,.12);color:var(--accent,#7dd3fc);font:700 .8rem inherit;cursor:pointer}
+#adsb-map-root button.secondary{background:rgba(255,255,255,.05);border-color:rgba(255,255,255,.16);color:var(--text-secondary,#b8c7d9)}
+#adsb-map-root button:focus-visible,#adsb-map-root input:focus-visible,#adsb-map-root textarea:focus-visible{outline:3px solid var(--accent,#7dd3fc);outline-offset:2px}
+#adsb-map-root .status{min-height:1.5em;color:var(--text-secondary,#b8c7d9);font-size:.8rem}
+#adsb-map-root .note{padding:9px 11px;border-left:3px solid var(--accent,#7dd3fc);border-radius:0 8px 8px 0;background:rgba(125,211,252,.06);color:var(--text-secondary,#b8c7d9);font-size:.78rem}
+#adsb-map-root .actions{display:flex;flex-wrap:wrap;gap:8px;margin:11px 0}
+#adsb-map-root .result{display:grid;grid-template-columns:repeat(auto-fit,minmax(135px,1fr));gap:8px;margin:12px 0}
+#adsb-map-root .result div{padding:9px;border:1px solid rgba(255,255,255,.09);border-radius:8px}
+#adsb-map-root .result span{display:block;color:var(--text-secondary,#b8c7d9);font-size:.68rem;text-transform:uppercase}
+#adsb-map-root .result strong{display:block;margin-top:4px;color:var(--accent,#7dd3fc);font:700 .84rem ui-monospace,SFMono-Regular,Menlo,monospace;overflow-wrap:anywhere}
+#adsb-map-root svg{display:block;width:100%;height:auto;border:1px solid rgba(255,255,255,.1);border-radius:10px;background:#050a10}
+#adsb-map-root ol{list-style:none;margin:12px 0 0;padding:0;display:grid;gap:7px;max-height:260px;overflow:auto}
+#adsb-map-root li{padding:8px 10px;border:1px solid rgba(255,255,255,.09);border-radius:8px;background:rgba(255,255,255,.025)}
+#adsb-map-root li strong{display:block;color:var(--accent,#7dd3fc);font-size:.8rem}
+#adsb-map-root li span{display:block;margin-top:3px;color:var(--text-secondary,#b8c7d9);font:.72rem ui-monospace,SFMono-Regular,Menlo,monospace;overflow-wrap:anywhere}
+#adsb-map-root .empty{color:var(--text-secondary,#b8c7d9);font-size:.82rem}
+</style>
+<h2 id="adsb-map-title">✈️ Public ADS-B Map</h2>
+<p id="adsb-map-desc" class="small desc">Map an imported public aircraft snapshot.</p>
+<p class="note">Offline viewer for a public ADS-B JSON export you are authorised to use. It does not receive radio signals or fetch a feed. It cannot show every drone or plane: many aircraft do not broadcast ADS-B.</p>
+<div class="panel">
+  <div class="grid">
+    <div><label for="adsb-map-source">Public source name</label><input id="adsb-map-source" type="text" maxlength="120" placeholder="Name the feed or dataset"></div>
+    <div><label for="adsb-map-file">Import a local JSON file</label><input id="adsb-map-file" type="file" accept=".json,application/json"></div>
+  </div>
+  <div style="margin-top:10px"><label for="adsb-map-data">Or paste public ADS-B JSON</label><textarea id="adsb-map-data" maxlength="200000" placeholder="Paste an array, an OpenSky states object, or an ac object array"></textarea></div>
+  <div class="actions"><button type="button" id="adsb-map-render">Run snapshot render</button><button type="button" class="secondary" id="adsb-map-example">Load example</button><button type="button" class="secondary" id="adsb-map-clear">Clear snapshot</button></div>
+  <p class="status" id="adsb-map-status" role="status" aria-live="polite">Import a snapshot to begin. No data is saved or transmitted.</p>
+  <div class="result">
+    <div><span>Valid positions</span><strong id="adsb-map-count">0</strong></div>
+    <div><span>Source</span><strong id="adsb-map-source-result">Not named</strong></div>
+  </div>
+  <svg id="adsb-map-svg" viewBox="0 0 900 450" role="img" aria-label="Offline world grid; no aircraft snapshot loaded"></svg>
+  <p id="adsb-map-output" class="status" aria-live="polite">Aircraft identifiers are ignored. Positions are shown only for this snapshot and are not stored.</p>
+  <ol id="adsb-map-list" aria-label="Imported aircraft positions, without aircraft identifiers"></ol>
+  <p class="empty" id="adsb-map-empty">No aircraft positions loaded. The example is illustrative, not live data.</p>
+</div>
+<details class="panel"><summary>Coverage and privacy limits</summary><p>Public ADS-B feeds contain only aircraft whose transponders broadcast position data. Drones, military aircraft, and aircraft without suitable transponders may be absent. This viewer ignores callsigns, registrations, ICAO addresses and owner fields; it does not track people, save a history or provide a live feed. Altitude and speed are reproduced in the feed’s units, so consult its documentation.</p></details>
+<script>
+(function () {
+  'use strict';
+  function init() {
+    var root = document.getElementById('adsb-map-root');
+    if (!root || root.getAttribute('data-ready')) return;
+    root.setAttribute('data-ready', 'true');
+    var $ = function (id) { return root.querySelector('#' + id); };
+    var NS = 'http://www.w3.org/2000/svg';
+    function text(id, value) { var el = $(id); if (el) el.textContent = value; }
+    function number(value) { if (value === null || typeof value === 'undefined' || value === '') return null; var n = Number(value); return isFinite(n) ? n : null; }
+    function first(object, keys) { for (var i = 0; i < keys.length; i += 1) { if (object[keys[i]] !== undefined) return object[keys[i]]; } return null; }
+    function parseSnapshot(data) {
+      var rows = Array.isArray(data) ? data : data && Array.isArray(data.states) ? data.states : data && Array.isArray(data.ac) ? data.ac : [];
+      var points = [], skipped = 0;
+      rows.forEach(function (row) {
+        var lat = null, lon = null, alt = null, speed = null;
+        if (Array.isArray(row)) {
+          lon = number(row[4]); lat = number(row[5]); alt = number(row[6]); speed = number(row[8]);
+        } else if (row && typeof row === 'object') {
+          lat = number(first(row, ['lat', 'latitude'])); lon = number(first(row, ['lon', 'lng', 'longitude']));
+          alt = number(first(row, ['alt_baro', 'altitude', 'alt', 'baro_altitude'])); speed = number(first(row, ['gs', 'ground_speed', 'velocity']));
+        }
+        if (lat === null || lon === null || lat < -90 || lat > 90 || lon < -180 || lon > 180) { skipped += 1; return; }
+        points.push({ lat: lat, lon: lon, alt: alt, speed: speed });
+      });
+      return { points: points.slice(0, 200), total: points.length, skipped: skipped, truncated: points.length > 200 };
+    }
+    function svgEl(tag, attrs, parent) {
+      var el = document.createElementNS(NS, tag);
+      Object.keys(attrs || {}).forEach(function (key) { el.setAttribute(key, attrs[key]); });
+      if (parent) parent.appendChild(el);
+      return el;
+    }
+    function coordinate(value, positive, negative) { return Math.abs(value).toFixed(2) + '°' + (value >= 0 ? positive : negative); }
+    function draw(points) {
+      var svg = $('adsb-map-svg'), width = 900, height = 450;
+      svg.replaceChildren(); svg.setAttribute('viewBox', '0 0 ' + width + ' ' + height);
+      svgEl('rect', { x: 0, y: 0, width: width, height: height, fill: '#050a10' }, svg);
+      for (var lon = -180; lon <= 180; lon += 60) {
+        var x = (lon + 180) / 360 * width;
+        svgEl('line', { x1: x, y1: 0, x2: x, y2: height, stroke: 'rgba(125,211,252,.10)', 'stroke-width': 1 }, svg);
+        var lonLabel = svgEl('text', { x: x + 4, y: height - 8, fill: '#718096', 'font-family': 'system-ui,sans-serif', 'font-size': 11 }, svg); lonLabel.textContent = coordinate(lon, 'E', 'W');
+      }
+      for (var lat = -60; lat <= 60; lat += 30) {
+        var y = (90 - lat) / 180 * height;
+        svgEl('line', { x1: 0, y1: y, x2: width, y2: y, stroke: 'rgba(125,211,252,.10)', 'stroke-width': 1 }, svg);
+        var latLabel = svgEl('text', { x: 5, y: y - 5, fill: '#718096', 'font-family': 'system-ui,sans-serif', 'font-size': 11 }, svg); latLabel.textContent = coordinate(lat, 'N', 'S');
+      }
+      points.forEach(function (point, index) {
+        var x = (point.lon + 180) / 360 * width, y = (90 - point.lat) / 180 * height;
+        svgEl('circle', { cx: x, cy: y, r: 6, fill: '#7dd3fc', stroke: '#e0f2fe', 'stroke-width': 1.5 }, svg);
+        if (points.length <= 40) { var label = svgEl('text', { x: x + 9, y: y - 8, fill: '#e0f2fe', 'font-family': 'system-ui,sans-serif', 'font-size': 11 }, svg); label.textContent = 'Aircraft ' + (index + 1); }
+      });
+      svg.setAttribute('aria-label', 'Offline world grid with ' + points.length + ' imported public aircraft positions; identifiers omitted');
+      var list = $('adsb-map-list'); list.replaceChildren();
+      points.slice(0, 50).forEach(function (point, index) {
+        var item = document.createElement('li'), heading = document.createElement('strong'), detail = document.createElement('span');
+        heading.textContent = 'Aircraft ' + (index + 1);
+        detail.textContent = coordinate(point.lat, 'N', 'S') + ', ' + coordinate(point.lon, 'E', 'W') + (point.alt !== null ? ' · altitude ' + point.alt + ' (source units)' : '') + (point.speed !== null ? ' · ground speed ' + point.speed + ' (source units)' : '');
+        item.appendChild(heading); item.appendChild(detail); list.appendChild(item);
+      });
+      text('adsb-map-count', String(points.length)); $('adsb-map-empty').hidden = points.length > 0;
+    }
+    function renderSnapshot() {
+      var raw = $('adsb-map-data').value.trim(), source = $('adsb-map-source').value.trim();
+      text('adsb-map-source-result', source || 'Not named');
+      if (!raw) { draw([]); text('adsb-map-status', 'Paste JSON or choose a local file first.'); text('adsb-map-output', 'No snapshot loaded; no data was saved or transmitted.'); return; }
+      var data;
+      try { data = JSON.parse(raw); } catch (e) { draw([]); text('adsb-map-status', 'The pasted data is not valid JSON.'); text('adsb-map-output', 'Check the JSON and try again.'); return; }
+      var parsed = parseSnapshot(data);
+      draw(parsed.points);
+      text('adsb-map-status', parsed.total ? 'Rendered ' + parsed.points.length + ' of ' + parsed.total + ' valid public position' + (parsed.total === 1 ? '' : 's') + '.' : 'No valid latitude/longitude pairs were found.');
+      text('adsb-map-output', (parsed.skipped ? parsed.skipped + ' row(s) skipped. ' : '') + (parsed.truncated ? 'Only the first 200 positions are drawn. ' : '') + 'Identifiers were ignored; this snapshot is not saved.');
+    }
+    $('adsb-map-render').addEventListener('click', renderSnapshot);
+    $('adsb-map-example').addEventListener('click', function () {
+      $('adsb-map-source').value = 'Illustrative example — not live';
+      $('adsb-map-data').value = JSON.stringify({ ac: [{ lat: 40, lon: -70, alt_baro: 1000, gs: 0 }, { lat: -20, lon: 110, alt_baro: 10000, gs: 450 }] });
+      renderSnapshot();
+    });
+    $('adsb-map-clear').addEventListener('click', function () {
+      $('adsb-map-data').value = ''; $('adsb-map-source').value = ''; $('adsb-map-file').value = '';
+      draw([]); text('adsb-map-source-result', 'Not named'); text('adsb-map-status', 'Snapshot cleared. Nothing was saved.'); text('adsb-map-output', 'No aircraft positions loaded.');
+    });
+    $('adsb-map-file').addEventListener('change', function () {
+      var file = this.files && this.files[0];
+      if (!file || typeof window.FileReader !== 'function') { text('adsb-map-status', 'Choose a JSON file to import.'); return; }
+      var reader = new window.FileReader();
+      reader.onload = function () {
+        if (document.getElementById('adsb-map-root') !== root) return;
+        $('adsb-map-data').value = String(reader.result || ''); renderSnapshot();
+      };
+      reader.onerror = function () { if (document.getElementById('adsb-map-root') === root) text('adsb-map-status', 'The local file could not be read.'); };
+      reader.readAsText(file);
+    });
+    draw([]);
+  }
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', init, { once: true });
+  } else {
+    init();
+  }
+})();
+</script>
+</section>

@@ -292,6 +292,9 @@ deep_generated() {
   expect "index.html's pre-rendered first screen matches the catalogue" \
          "stale first screen — run: python3 scripts/build-home-prerender.py" \
          python3 scripts/build-home-prerender.py --check
+  expect "new.html archive matches the dated catalogue cards" \
+         "new-tool archive drift — run: python3 scripts/build-new-page.py" \
+         python3 scripts/build-new-page.py --check
   expect "embed.html grid matches the catalogue (every tool, true count)" \
          "embed grid drift — run: python3 scripts/build-embed-catalog.py" \
          python3 scripts/build-embed-catalog.py --check

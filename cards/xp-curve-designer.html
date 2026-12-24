@@ -1,0 +1,121 @@
+<!-- added: 2026-12-19 -->
+<section id="xp-curve-designer-root" aria-labelledby="xp-curve-designer-title">
+<style>
+#xp-curve-designer-root{color:var(--text,#e6faff);font-family:var(--font-sans,system-ui,sans-serif);line-height:1.5;background:linear-gradient(145deg,rgba(45,212,255,.06),transparent 45%);border:1px solid rgba(148,180,199,.2);border-radius:14px;padding:18px}
+#xp-curve-designer-root *{box-sizing:border-box}
+#xp-curve-designer-root h2{color:var(--accent,#ffd700);margin:0 0 6px;font-size:1.45rem}
+#xp-curve-designer-root .xp-curve-designer-muted{color:var(--text-secondary,rgba(230,250,255,.72));font-size:.88rem}
+#xp-curve-designer-root .xp-curve-designer-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(125px,1fr));gap:10px;margin:16px 0}
+#xp-curve-designer-root label{display:block;font-size:.82rem;font-weight:700;margin-bottom:5px;color:#b9d7e5}
+#xp-curve-designer-root input,#xp-curve-designer-root select,#xp-curve-designer-root textarea{width:100%;padding:10px;border:1px solid rgba(148,180,199,.35);border-radius:8px;background:#09131f;color:inherit;font:inherit}
+#xp-curve-designer-root textarea{min-height:170px;resize:vertical;font: .75rem ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
+#xp-curve-designer-root button{min-height:42px;padding:9px 14px;border:1px solid rgba(45,212,255,.5);border-radius:8px;background:rgba(45,212,255,.12);color:#8de8ff;font:inherit;font-weight:800;cursor:pointer;margin:4px 6px 4px 0}
+#xp-curve-designer-root button.secondary{border-color:rgba(148,180,199,.35);background:rgba(255,255,255,.04);color:inherit}
+#xp-curve-designer-root button:focus-visible,#xp-curve-designer-root input:focus-visible,#xp-curve-designer-root select:focus-visible,#xp-curve-designer-root textarea:focus-visible{outline:3px solid #8de8ff;outline-offset:2px}
+#xp-curve-designer-root .xp-curve-designer-status{min-height:1.5em;color:#8de8ff;font-size:.84rem}
+#xp-curve-designer-root .xp-curve-designer-chart{display:block;width:100%;height:auto;border:1px solid rgba(148,180,199,.25);border-radius:10px;background:#07111d;margin:12px 0}
+#xp-curve-designer-root .xp-curve-designer-metrics{display:grid;grid-template-columns:repeat(auto-fit,minmax(110px,1fr));gap:8px;margin:12px 0}
+#xp-curve-designer-root .xp-curve-designer-metrics div{padding:10px;border:1px solid rgba(148,180,199,.2);border-radius:8px;background:rgba(255,255,255,.035)}
+#xp-curve-designer-root output{display:block;color:#ffd700;font-size:1.15rem;font-weight:800;margin-top:3px}
+#xp-curve-designer-root .xp-curve-designer-table{max-height:220px;overflow:auto;border:1px solid rgba(148,180,199,.2);border-radius:8px}
+#xp-curve-designer-root table{width:100%;border-collapse:collapse;font-size:.8rem}
+#xp-curve-designer-root th,#xp-curve-designer-root td{text-align:left;padding:7px 9px;border-bottom:1px solid rgba(148,180,199,.12)}
+#xp-curve-designer-root th{color:#8de8ff;position:sticky;top:0;background:#09131f}
+</style>
+<h2 id="xp-curve-designer-title">📈 XP Curve Designer</h2>
+<p id="xp-curve-designer-desc" class="xp-curve-designer-muted">Shape a leveling curve, inspect every XP requirement, and export a progression table for your game.</p>
+<div class="xp-curve-designer-grid">
+  <div><label for="xp-curve-designer-max-level">Maximum level</label><input id="xp-curve-designer-max-level" type="number" min="10" max="100" step="1" value="30"></div>
+  <div><label for="xp-curve-designer-base-xp">Base XP</label><input id="xp-curve-designer-base-xp" type="number" min="1" max="100000" step="1" value="100"></div>
+  <div><label for="xp-curve-designer-growth">Growth (%)</label><input id="xp-curve-designer-growth" type="number" min="-50" max="200" step="1" value="15"></div>
+  <div><label for="xp-curve-designer-curve">Curve type</label><select id="xp-curve-designer-curve"><option value="exponential">Exponential</option><option value="linear">Linear</option><option value="logarithmic">Logarithmic</option></select></div>
+</div>
+<div><button id="xp-curve-designer-draw" type="button">Draw progression</button><button id="xp-curve-designer-download" class="secondary" type="button">Download JSON</button></div>
+<p id="xp-curve-designer-status" class="xp-curve-designer-status" role="status" aria-live="polite">Design a curve to begin.</p>
+<svg id="xp-curve-designer-chart" class="xp-curve-designer-chart" viewBox="0 0 640 260" role="img" aria-label="XP requirements by level"></svg>
+<div class="xp-curve-designer-metrics" aria-live="polite">
+  <div>Total XP<output id="xp-curve-designer-total">—</output></div>
+  <div>Final level XP<output id="xp-curve-designer-final">—</output></div>
+  <div>Average XP<output id="xp-curve-designer-average">—</output></div>
+</div>
+<div class="xp-curve-designer-table"><table><thead><tr><th>Level</th><th>XP to next</th><th>Cumulative XP</th></tr></thead><tbody id="xp-curve-designer-levels"></tbody></table></div>
+<label for="xp-curve-designer-output" style="margin-top:12px">JSON preview</label>
+<textarea id="xp-curve-designer-output" readonly placeholder="Draw the progression to preview its JSON."></textarea>
+<script>
+(function () {
+  'use strict';
+  function init() {
+    var root = document.getElementById('xp-curve-designer-root');
+    if (!root || root.dataset.ready) return;
+    root.dataset.ready = '1';
+    var $ = function (id) { return root.querySelector('#xp-curve-designer-' + id); };
+    var svgNS = 'http://www.w3.org/2000/svg', curveText = '';
+    function say(message) { $('status').textContent = message; }
+    function number(id, min, max, label, integer) {
+      var value = Number($(id).value);
+      if (!isFinite(value) || value < min || value > max || (integer && Math.floor(value) !== value)) throw new Error(label + ' must be ' + (integer ? 'a whole number ' : '') + 'from ' + min + ' to ' + max + '.');
+      return value;
+    }
+    function clear(node) { while (node.firstChild) node.removeChild(node.firstChild); }
+    function svg(name, attributes, text) {
+      var element = document.createElementNS(svgNS, name);
+      Object.keys(attributes || {}).forEach(function (key) { element.setAttribute(key, attributes[key]); });
+      if (text !== undefined) element.textContent = text;
+      return element;
+    }
+    function xpFor(level, base, growth, curve) {
+      var factor = 1 + growth / 100;
+      if (curve === 'linear') return Math.max(1, Math.round(base * (1 + (level - 1) * growth / 100)));
+      if (curve === 'logarithmic') {
+        var ratio = Math.log(level + 1) / Math.log(2) - 1;
+        return Math.max(1, Math.round(base * (1 + ratio * factor)));
+      }
+      return Math.max(1, Math.round(base * Math.pow(factor, level - 1)));
+    }
+    function draw() {
+      try {
+        var maxLevel = number('max-level', 10, 100, 'Maximum level', true), base = number('base-xp', 1, 100000, 'Base XP', true);
+        var growth = number('growth', -50, 200, 'Growth', false), curve = $('curve').value, levels = [], cumulative = 0, total = 0;
+        for (var level = 1; level <= maxLevel; level++) {
+          var xp = xpFor(level, base, growth, curve); cumulative += xp; total += xp;
+          levels.push({ level: level, xpToNext: xp, cumulativeXP: cumulative });
+        }
+        var preview = $('chart'); clear(preview);
+        var maxXP = Math.max.apply(null, levels.map(function (item) { return item.xpToNext; })) || 1, left = 42, right = 620, top = 18, bottom = 218;
+        [0, .25, .5, .75, 1].forEach(function (fraction) {
+          var y = bottom - fraction * (bottom - top);
+          preview.appendChild(svg('line', { x1: left, y1: y, x2: right, y2: y, stroke: 'rgba(148,180,199,.18)', 'stroke-width': 1 }));
+          preview.appendChild(svg('text', { x: 5, y: y + 4, fill: '#8aa5b5', 'font-size': 10 }, Math.round(maxXP * fraction).toLocaleString()));
+        });
+        var points = levels.map(function (item, index) { return { x: left + (levels.length === 1 ? 0 : index / (levels.length - 1)) * (right - left), y: bottom - item.xpToNext / maxXP * (bottom - top) }; });
+        var area = 'M ' + points[0].x + ' ' + bottom + ' L ' + points.map(function (point) { return point.x + ' ' + point.y; }).join(' L ') + ' L ' + points[points.length - 1].x + ' ' + bottom + ' Z';
+        preview.appendChild(svg('path', { d: area, fill: 'rgba(45,212,255,.12)' }));
+        preview.appendChild(svg('polyline', { points: points.map(function (point) { return point.x + ',' + point.y; }).join(' '), fill: 'none', stroke: '#2dd4ff', 'stroke-width': 3, 'stroke-linejoin': 'round', 'stroke-linecap': 'round' }));
+        points.forEach(function (point, index) { if (index % Math.max(1, Math.floor(levels.length / 8)) === 0 || index === points.length - 1) preview.appendChild(svg('circle', { cx: point.x, cy: point.y, r: 3.5, fill: '#ffd700' })); });
+        preview.appendChild(svg('text', { x: left, y: 244, fill: '#8aa5b5', 'font-size': 11 }, 'Level 1'));
+        preview.appendChild(svg('text', { x: right - 45, y: 244, fill: '#8aa5b5', 'font-size': 11 }, 'Level ' + maxLevel));
+        preview.setAttribute('aria-label', curve + ' XP curve from level 1 to ' + maxLevel);
+        $('total').textContent = total.toLocaleString(); $('final').textContent = levels[levels.length - 1].xpToNext.toLocaleString(); $('average').textContent = Math.round(total / levels.length).toLocaleString();
+        $('levels').textContent = '';
+        levels.forEach(function (item) { var tr = document.createElement('tr'); [item.level, item.xpToNext.toLocaleString(), item.cumulativeXP.toLocaleString()].forEach(function (value) { var td = document.createElement('td'); td.textContent = String(value); tr.appendChild(td); }); $('levels').appendChild(tr); });
+        curveText = JSON.stringify({ format: 'xp-curve-v1', maxLevel: maxLevel, baseXP: base, growth: growth, curve: curve, levels: levels }, null, 2); $('output').value = curveText;
+        say(maxLevel + ' levels designed · ' + total.toLocaleString() + ' total XP.');
+      } catch (error) { say(error.message || 'Check the progression settings.'); }
+    }
+    $('draw').addEventListener('click', draw);
+    $('download').addEventListener('click', function () {
+      if (!curveText) { say('Draw the progression before downloading.'); return; }
+      if (!window.URL || !URL.createObjectURL) { say('Downloads are unavailable in this browser context.'); return; }
+      var blob = new Blob([curveText], { type: 'application/json;charset=utf-8' }), url = URL.createObjectURL(blob), a = document.createElement('a');
+      a.href = url; a.download = 'xp-curve.json'; root.appendChild(a); a.click(); a.remove(); setTimeout(function () { URL.revokeObjectURL(url); }, 0); say('Progression JSON downloaded locally.');
+    });
+    draw();
+  }
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', init, { once: true });
+  } else {
+    init();
+  }
+})();
+</script>
+</section>

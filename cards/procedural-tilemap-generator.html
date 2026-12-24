@@ -1,0 +1,130 @@
+<!-- added: 2026-12-19 -->
+<section id="procedural-tilemap-generator-root" aria-labelledby="procedural-tilemap-generator-title">
+<style>
+#procedural-tilemap-generator-root{color:var(--text,#e6faff);font-family:var(--font-sans,system-ui,sans-serif);line-height:1.55}
+#procedural-tilemap-generator-root *{box-sizing:border-box}
+#procedural-tilemap-generator-root h2{color:var(--accent,#ffd700);margin-top:0}
+#procedural-tilemap-generator-root .procedural-tilemap-generator-muted{color:var(--text-secondary,rgba(230,250,255,.72));font-size:.88rem}
+#procedural-tilemap-generator-root .procedural-tilemap-generator-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px;margin:12px 0}
+#procedural-tilemap-generator-root label{display:block;font-size:.86rem;font-weight:650;margin-bottom:5px}
+#procedural-tilemap-generator-root input,#procedural-tilemap-generator-root textarea{width:100%;padding:10px;border:1px solid rgba(148,180,199,.4);border-radius:8px;background:var(--surface,#0b1219);color:inherit;font:inherit}
+#procedural-tilemap-generator-root textarea{min-height:190px;resize:vertical;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:.76rem}
+#procedural-tilemap-generator-root button{min-height:42px;padding:9px 14px;border:1px solid rgba(255,215,0,.45);border-radius:8px;background:rgba(255,215,0,.12);color:var(--accent,#ffd700);font:inherit;font-weight:700;cursor:pointer;margin:5px 6px 5px 0}
+#procedural-tilemap-generator-root button.secondary{border-color:rgba(148,180,199,.35);background:rgba(255,255,255,.04);color:inherit}
+#procedural-tilemap-generator-root button:focus-visible,#procedural-tilemap-generator-root input:focus-visible,#procedural-tilemap-generator-root textarea:focus-visible{outline:3px solid var(--accent,#ffd700);outline-offset:2px}
+#procedural-tilemap-generator-root .procedural-tilemap-generator-preview{display:block;width:100%;height:auto;min-height:220px;border:1px solid rgba(148,180,199,.3);border-radius:8px;background:#08111d}
+#procedural-tilemap-generator-root .procedural-tilemap-generator-status{min-height:1.5em;color:var(--text-secondary,rgba(230,250,255,.72));font-size:.84rem}
+</style>
+<h2 id="procedural-tilemap-generator-title">🗺️ Procedural Tilemap Generator</h2>
+<p id="procedural-tilemap-generator-desc" class="procedural-tilemap-generator-muted">Generate a deterministic tilemap for a game prototype, preview its terrain, and download a JSON grid with spawn and exit tiles.</p>
+<div class="procedural-tilemap-generator-grid">
+  <div><label for="procedural-tilemap-generator-seed">Seed</label><input id="procedural-tilemap-generator-seed" type="text" value="ember-isle" autocomplete="off"></div>
+  <div><label for="procedural-tilemap-generator-width">Columns</label><input id="procedural-tilemap-generator-width" type="number" min="4" max="32" step="1" value="16"></div>
+  <div><label for="procedural-tilemap-generator-height">Rows</label><input id="procedural-tilemap-generator-height" type="number" min="4" max="24" step="1" value="12"></div>
+  <div><label for="procedural-tilemap-generator-water">Initial water (%)</label><input id="procedural-tilemap-generator-water" type="number" min="10" max="70" step="1" value="30"></div>
+</div>
+<div><button id="procedural-tilemap-generator-generate" type="button">Generate tilemap</button><button id="procedural-tilemap-generator-download" class="secondary" type="button">Download JSON</button></div>
+<p id="procedural-tilemap-generator-status" class="procedural-tilemap-generator-status" role="status" aria-live="polite">Generate a map to begin.</p>
+<svg id="procedural-tilemap-generator-preview" class="procedural-tilemap-generator-preview" viewBox="0 0 640 480" role="img" aria-label="Generated tilemap preview"></svg>
+<p class="procedural-tilemap-generator-muted">Tile IDs: 0 water · 1 grass · 2 sand · 3 forest · 4 mountain. The same seed and settings produce the same map.</p>
+<label for="procedural-tilemap-generator-output">JSON preview</label>
+<textarea id="procedural-tilemap-generator-output" readonly placeholder="Generate a tilemap to preview its JSON."></textarea>
+<script>
+(function () {
+  'use strict';
+  function init() {
+    var root = document.getElementById('procedural-tilemap-generator-root');
+    if (!root || root.dataset.ready) return;
+    root.dataset.ready = '1';
+    var $ = function (id) { return root.querySelector('#procedural-tilemap-generator-' + id); };
+    var svgNS = 'http://www.w3.org/2000/svg';
+    function say(message) { $('status').textContent = message; }
+    function integer(id, min, max, label) {
+      var value = Number($(id).value);
+      if (!isFinite(value) || Math.floor(value) !== value || value < min || value > max) throw new Error(label + ' must be a whole number from ' + min + ' to ' + max + '.');
+      return value;
+    }
+    function makeRng(text) {
+      var h = 2166136261;
+      for (var i = 0; i < text.length; i++) { h ^= text.charCodeAt(i); h = Math.imul(h, 16777619); }
+      var a = h >>> 0;
+      return function () { a += 0x6D2B79F5; var t = a; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+    }
+    function clear(node) { while (node.firstChild) node.removeChild(node.firstChild); }
+    function svgElement(name, attributes) {
+      var element = document.createElementNS(svgNS, name);
+      Object.keys(attributes || {}).forEach(function (key) { element.setAttribute(key, attributes[key]); });
+      return element;
+    }
+    function generate() {
+      try {
+        var cols = integer('width', 4, 32, 'Columns'), rows = integer('height', 4, 24, 'Rows');
+        var water = Number($('water').value);
+        if (!isFinite(water) || water < 10 || water > 70) throw new Error('Initial water must be between 10% and 70%.');
+        var seed = $('seed').value.trim() || 'tilemap', random = makeRng(seed), cells = [], i, r, c;
+        for (i = 0; i < cols * rows; i++) cells.push(random() * 100 < water ? 0 : 1);
+        for (var pass = 0; pass < 2; pass++) {
+          var next = cells.slice();
+          for (r = 0; r < rows; r++) for (c = 0; c < cols; c++) {
+            var neighbours = 0;
+            for (var dr = -1; dr <= 1; dr++) for (var dc = -1; dc <= 1; dc++) {
+              var rr = r + dr, cc = c + dc;
+              if ((dr || dc) && rr >= 0 && rr < rows && cc >= 0 && cc < cols && cells[rr * cols + cc] === 0) neighbours++;
+            }
+            i = r * cols + c;
+            if (cells[i] === 0 && neighbours >= 6) next[i] = 1;
+            else if (cells[i] === 1 && neighbours <= 2) next[i] = 0;
+          }
+          cells = next;
+        }
+        var land = [];
+        for (i = 0; i < cells.length; i++) if (cells[i] === 1) land.push(i);
+        if (!land.length) { i = Math.floor(rows / 2) * cols + Math.floor(cols / 2); cells[i] = 1; land.push(i); }
+        var tileRows = [], counts = [0, 0, 0, 0, 0];
+        for (r = 0; r < rows; r++) {
+          var row = [];
+          for (c = 0; c < cols; c++) {
+            i = r * cols + c;
+            var tile = 0;
+            if (cells[i]) { var q = random(); tile = q < 0.12 ? 4 : q < 0.25 ? 3 : q < 0.35 ? 2 : 1; }
+            row.push(tile); counts[tile]++;
+          }
+          tileRows.push(row);
+        }
+        var spawn = land[0], exit = land[land.length - 1];
+        if (land.length > 1 && exit === spawn) exit = land[1];
+        var preview = $('preview'); clear(preview);
+        var size = Math.min(640 / cols, 480 / rows), offsetX = (640 - size * cols) / 2, offsetY = (480 - size * rows) / 2;
+        var colors = ['#2d6a9f', '#79b791', '#d8c58a', '#3f7d4e', '#7b8794'];
+        for (r = 0; r < rows; r++) for (c = 0; c < cols; c++) {
+          preview.appendChild(svgElement('rect', { x: offsetX + c * size, y: offsetY + r * size, width: size + 0.25, height: size + 0.25, fill: colors[tileRows[r][c]] }));
+        }
+        [[spawn, '#ffd700'], [exit, '#ff7b72']].forEach(function (marker) {
+          var x = marker[0] % cols, y = Math.floor(marker[0] / cols);
+          preview.appendChild(svgElement('circle', { cx: offsetX + (x + 0.5) * size, cy: offsetY + (y + 0.5) * size, r: Math.max(3, size * 0.18), fill: marker[1], stroke: '#08111d', 'stroke-width': 1, 'aria-hidden': 'true' }));
+        });
+        preview.setAttribute('aria-label', 'Generated ' + cols + ' by ' + rows + ' tilemap from seed ' + seed);
+        var data = { format: 'game-tilemap-v1', seed: seed, width: cols, height: rows, tileSize: 16, legend: { 0: 'water', 1: 'grass', 2: 'sand', 3: 'forest', 4: 'mountain' }, tiles: tileRows, spawn: { x: spawn % cols, y: Math.floor(spawn / cols) }, exit: { x: exit % cols, y: Math.floor(exit / cols) } };
+        $('output').value = JSON.stringify(data, null, 2);
+        say(cols + ' × ' + rows + ' tiles · ' + counts[0] + ' water · ' + (cols * rows - counts[0]) + ' land · seed reproduced locally.');
+      } catch (error) { say(error.message || 'Check the map settings.'); }
+    }
+    $('generate').addEventListener('click', generate);
+    $('download').addEventListener('click', function () {
+      if (!$('output').value) { say('Generate a tilemap before downloading.'); return; }
+      if (!window.URL || !URL.createObjectURL) { say('Downloads are unavailable in this browser context.'); return; }
+      var blob = new Blob([$('output').value], { type: 'application/json;charset=utf-8' }), url = URL.createObjectURL(blob), a = document.createElement('a');
+      a.href = url; a.download = 'procedural-tilemap.json'; root.appendChild(a); a.click(); a.remove();
+      setTimeout(function () { URL.revokeObjectURL(url); }, 0);
+      say('Tilemap JSON downloaded locally.');
+    });
+    generate();
+  }
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', init, { once: true });
+  } else {
+    init();
+  }
+})();
+</script>
+</section>

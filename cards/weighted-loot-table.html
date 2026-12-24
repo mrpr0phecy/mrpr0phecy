@@ -1,0 +1,99 @@
+<!-- added: 2026-12-19 -->
+<section id="weighted-loot-table-root" aria-labelledby="weighted-loot-table-title">
+<style>
+#weighted-loot-table-root{color:var(--text,#e6faff);font-family:var(--font-sans,system-ui,sans-serif);line-height:1.55}
+#weighted-loot-table-root *{box-sizing:border-box}
+#weighted-loot-table-root h2{color:var(--accent,#ffd700);margin-top:0}
+#weighted-loot-table-root .weighted-loot-table-muted{color:var(--text-secondary,rgba(230,250,255,.72));font-size:.88rem}
+#weighted-loot-table-root .weighted-loot-table-row{display:grid;grid-template-columns:minmax(160px,2fr) minmax(90px,1fr);gap:10px;padding:10px 0;border-bottom:1px solid rgba(148,180,199,.18)}
+#weighted-loot-table-root label{display:block;font-size:.82rem;font-weight:650;margin-bottom:4px}
+#weighted-loot-table-root input,#weighted-loot-table-root textarea{width:100%;padding:9px;border:1px solid rgba(148,180,199,.4);border-radius:8px;background:var(--surface,#0b1219);color:inherit;font:inherit}
+#weighted-loot-table-root textarea{min-height:190px;resize:vertical;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:.78rem}
+#weighted-loot-table-root button{min-height:42px;padding:9px 14px;border:1px solid rgba(255,215,0,.45);border-radius:8px;background:rgba(255,215,0,.12);color:var(--accent,#ffd700);font:inherit;font-weight:700;cursor:pointer;margin:5px 6px 5px 0}
+#weighted-loot-table-root button.secondary{border-color:rgba(148,180,199,.35);background:rgba(255,255,255,.04);color:inherit}
+#weighted-loot-table-root button:focus-visible,#weighted-loot-table-root input:focus-visible,#weighted-loot-table-root textarea:focus-visible{outline:3px solid var(--accent,#ffd700);outline-offset:2px}
+#weighted-loot-table-root .weighted-loot-table-status{min-height:1.5em;color:var(--text-secondary,rgba(230,250,255,.72));font-size:.84rem}
+#weighted-loot-table-root ul{padding-left:20px;color:var(--text-secondary,rgba(230,250,255,.8));font-size:.88rem}
+</style>
+<h2 id="weighted-loot-table-title">🎁 Weighted Loot Table Planner</h2>
+<p id="weighted-loot-table-desc" class="weighted-loot-table-muted">Turn item weights into clear drop chances, roll a sample reward, and download a JSON loot table for your game.</p>
+<div id="weighted-loot-table-rows">
+  <div class="weighted-loot-table-row" data-loot-row><div><label for="weighted-loot-table-name-1">Item 1 name</label><input id="weighted-loot-table-name-1" type="text" value="Health potion"></div><div><label for="weighted-loot-table-weight-1">Weight</label><input id="weighted-loot-table-weight-1" type="number" min="0" max="1000000" step="1" value="40"></div></div>
+  <div class="weighted-loot-table-row" data-loot-row><div><label for="weighted-loot-table-name-2">Item 2 name</label><input id="weighted-loot-table-name-2" type="text" value="Mana potion"></div><div><label for="weighted-loot-table-weight-2">Weight</label><input id="weighted-loot-table-weight-2" type="number" min="0" max="1000000" step="1" value="30"></div></div>
+  <div class="weighted-loot-table-row" data-loot-row><div><label for="weighted-loot-table-name-3">Item 3 name</label><input id="weighted-loot-table-name-3" type="text" value="Rare sword"></div><div><label for="weighted-loot-table-weight-3">Weight</label><input id="weighted-loot-table-weight-3" type="number" min="0" max="1000000" step="1" value="15"></div></div>
+  <div class="weighted-loot-table-row" data-loot-row><div><label for="weighted-loot-table-name-4">Item 4 name</label><input id="weighted-loot-table-name-4" type="text" value="Epic gem"></div><div><label for="weighted-loot-table-weight-4">Weight</label><input id="weighted-loot-table-weight-4" type="number" min="0" max="1000000" step="1" value="10"></div></div>
+  <div class="weighted-loot-table-row" data-loot-row><div><label for="weighted-loot-table-name-5">Item 5 name</label><input id="weighted-loot-table-name-5" type="text" value="Legendary crown"></div><div><label for="weighted-loot-table-weight-5">Weight</label><input id="weighted-loot-table-weight-5" type="number" min="0" max="1000000" step="1" value="5"></div></div>
+</div>
+<div><button id="weighted-loot-table-calculate" type="button">Calculate odds</button><button id="weighted-loot-table-roll" class="secondary" type="button">Roll loot</button><button id="weighted-loot-table-download" class="secondary" type="button">Download JSON</button></div>
+<p id="weighted-loot-table-status" class="weighted-loot-table-status" role="status" aria-live="polite">Weights are relative; a weight of zero is never rolled.</p>
+<label for="weighted-loot-table-odds">Drop chances</label>
+<ul id="weighted-loot-table-odds" aria-live="polite"></ul>
+<label for="weighted-loot-table-output">JSON preview</label>
+<textarea id="weighted-loot-table-output" readonly placeholder="Calculate the table to preview its JSON."></textarea>
+<script>
+(function () {
+  'use strict';
+  function init() {
+    var root = document.getElementById('weighted-loot-table-root');
+    if (!root || root.dataset.ready) return;
+    root.dataset.ready = '1';
+    var $ = function (id) { return root.querySelector('#weighted-loot-table-' + id); };
+    var rows = Array.prototype.slice.call(root.querySelectorAll('[data-loot-row]'));
+    var manifestText = '';
+    function say(message) { $('status').textContent = message; }
+    function readTable() {
+      return rows.map(function (row, index) {
+        var name = row.querySelector('input[type=text]').value.trim();
+        var weight = Number(row.querySelector('input[type=number]').value);
+        if (!name) throw new Error('Give item ' + (index + 1) + ' a name.');
+        if (!isFinite(weight) || weight < 0 || weight > 1000000) throw new Error('Item weights must be between 0 and 1,000,000.');
+        return { name: name, weight: weight };
+      });
+    }
+    function calculate() {
+      try {
+        var items = readTable(), total = items.reduce(function (sum, item) { return sum + item.weight; }, 0);
+        if (total <= 0) throw new Error('Give at least one item a weight greater than zero.');
+        $('odds').textContent = '';
+        var exportItems = items.map(function (item) {
+          var probability = item.weight / total;
+          var li = document.createElement('li');
+          li.textContent = item.name + ' — ' + (probability * 100).toFixed(2) + '% (weight ' + item.weight + ')';
+          $('odds').appendChild(li);
+          return { name: item.name, weight: item.weight, probability: Math.round(probability * 1000000) / 1000000 };
+        });
+        manifestText = JSON.stringify({ format: 'weighted-loot-table-v1', totalWeight: total, items: exportItems }, null, 2);
+        $('output').value = manifestText;
+        say('Table ready: ' + items.length + ' items, total weight ' + total + '.');
+        return true;
+      } catch (error) { say(error.message || 'Check the loot table.'); return false; }
+    }
+    $('calculate').addEventListener('click', calculate);
+    $('roll').addEventListener('click', function () {
+      if (!manifestText && !calculate()) return;
+      try {
+        var items = readTable(), total = items.reduce(function (sum, item) { return sum + item.weight; }, 0);
+        if (total <= 0) { say('Give at least one item a weight greater than zero.'); return; }
+        var pick = Math.random() * total, rolled = items[items.length - 1];
+        for (var i = 0; i < items.length; i++) { pick -= items[i].weight; if (pick < 0 && items[i].weight > 0) { rolled = items[i]; break; } }
+        say('Rolled loot: ' + rolled.name + '.');
+      } catch (error) { say(error.message || 'Check the loot table.'); }
+    });
+    $('download').addEventListener('click', function () {
+      if (!manifestText) { say('Calculate the table before downloading.'); return; }
+      if (!window.URL || !URL.createObjectURL) { say('Downloads are unavailable in this browser context.'); return; }
+      var blob = new Blob([manifestText], { type: 'application/json;charset=utf-8' }), url = URL.createObjectURL(blob), a = document.createElement('a');
+      a.href = url; a.download = 'weighted-loot-table.json'; root.appendChild(a); a.click(); a.remove();
+      setTimeout(function () { URL.revokeObjectURL(url); }, 0);
+      say('Loot table downloaded locally.');
+    });
+    calculate();
+  }
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', init, { once: true });
+  } else {
+    init();
+  }
+})();
+</script>
+</section>

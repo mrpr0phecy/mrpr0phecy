@@ -1,0 +1,102 @@
+<!-- added: 2026-12-19 -->
+<section id="ics-calendar-exporter-root" aria-labelledby="ics-calendar-exporter-title">
+<style>
+#ics-calendar-exporter-root{color:var(--text,#e6faff);font-family:var(--font-sans,system-ui,sans-serif);line-height:1.55}
+#ics-calendar-exporter-root *{box-sizing:border-box}
+#ics-calendar-exporter-root h2{color:var(--accent,#ffd700);margin-top:0}
+#ics-calendar-exporter-root .ics-calendar-exporter-muted{color:var(--text-secondary,rgba(230,250,255,.72));font-size:.88rem}
+#ics-calendar-exporter-root label{display:block;font-size:.86rem;font-weight:650;margin:10px 0 5px}
+#ics-calendar-exporter-root input,#ics-calendar-exporter-root textarea{width:100%;padding:10px;border:1px solid rgba(148,180,199,.4);border-radius:8px;background:var(--surface,#0b1219);color:inherit;font:inherit}
+#ics-calendar-exporter-root textarea{resize:vertical;min-height:90px}
+#ics-calendar-exporter-root button{min-height:42px;padding:9px 14px;border:1px solid rgba(255,215,0,.45);border-radius:8px;background:rgba(255,215,0,.12);color:var(--accent,#ffd700);font:inherit;font-weight:700;cursor:pointer;margin:5px 6px 5px 0}
+#ics-calendar-exporter-root button.secondary{border-color:rgba(148,180,199,.35);background:rgba(255,255,255,.04);color:inherit}
+#ics-calendar-exporter-root button:focus-visible,#ics-calendar-exporter-root input:focus-visible,#ics-calendar-exporter-root textarea:focus-visible{outline:3px solid var(--accent,#ffd700);outline-offset:2px}
+#ics-calendar-exporter-root .ics-calendar-exporter-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}
+#ics-calendar-exporter-root .ics-calendar-exporter-check{display:flex;align-items:center;gap:8px;font-size:.85rem;font-weight:400;margin:12px 0;min-height:32px}
+#ics-calendar-exporter-root .ics-calendar-exporter-check input{width:auto;accent-color:var(--accent,#ffd700)}
+#ics-calendar-exporter-root .ics-calendar-exporter-status{min-height:1.5em;color:var(--text-secondary,rgba(230,250,255,.72));font-size:.84rem}
+</style>
+<h2 id="ics-calendar-exporter-title">📅 ICS Calendar Exporter</h2>
+<p id="ics-calendar-exporter-desc" class="ics-calendar-exporter-muted">Create an .ics calendar file for events you enter yourself.</p>
+<div class="ics-calendar-exporter-grid">
+  <div><label for="ics-calendar-exporter-title-input">Event title</label><input id="ics-calendar-exporter-title-input" type="text" placeholder="Community meeting"></div>
+  <div><label for="ics-calendar-exporter-date">Date</label><input id="ics-calendar-exporter-date" type="date"></div>
+</div>
+<label class="ics-calendar-exporter-check" for="ics-calendar-exporter-allday"><input id="ics-calendar-exporter-allday" type="checkbox"> All-day event</label>
+<div class="ics-calendar-exporter-grid">
+  <div><label for="ics-calendar-exporter-start">Start time</label><input id="ics-calendar-exporter-start" type="time" value="09:00"></div>
+  <div><label for="ics-calendar-exporter-end">End time</label><input id="ics-calendar-exporter-end" type="time" value="10:00"></div>
+</div>
+<label for="ics-calendar-exporter-location">Location (optional)</label>
+<input id="ics-calendar-exporter-location" type="text" placeholder="Community hall or online">
+<label for="ics-calendar-exporter-description">Description (optional)</label>
+<textarea id="ics-calendar-exporter-description" placeholder="Agenda, access notes, or other details"></textarea>
+<div><button id="ics-calendar-exporter-create" type="button">Create calendar file</button><button id="ics-calendar-exporter-download" class="secondary" type="button">Download .ics</button></div>
+<p id="ics-calendar-exporter-status" class="ics-calendar-exporter-status" role="status" aria-live="polite">Enter an event title and date.</p>
+<p class="ics-calendar-exporter-muted">Timed events use floating local time, without a timezone conversion. Import the file and review the event in your calendar app. This tool does not import or read existing calendars.</p>
+<script>
+(function () {
+  'use strict';
+  function init() {
+    var root = document.getElementById('ics-calendar-exporter-root');
+    if (!root || root.dataset.ready) return;
+    root.dataset.ready = '1';
+    var $ = function (id) { return root.querySelector('#ics-calendar-exporter-' + id); };
+    var calendarText = '';
+    function live() { return document.getElementById('ics-calendar-exporter-root') === root; }
+    function say(message) { if (live()) $('status').textContent = message; }
+    function escapeText(value) { return String(value || '').replace(/\\/g, '\\\\').replace(/\r?\n/g, '\\n').replace(/;/g, '\\;').replace(/,/g, '\\,'); }
+    function pad(number) { return String(number).padStart(2, '0'); }
+    function dateOnly(date) { return String(date.getUTCFullYear()) + pad(date.getUTCMonth() + 1) + pad(date.getUTCDate()); }
+    function fold(line) {
+      var parts = [], current = '';
+      for (var i = 0; i < line.length; i++) {
+        if (current.length >= 73) { parts.push(current); current = ' '; }
+        current += line.charAt(i);
+      }
+      parts.push(current); return parts.join('\r\n');
+    }
+    function create() {
+      var title = $('title-input').value.trim(), date = $('date').value;
+      if (!title || !date) { say('Enter both an event title and a date.'); return; }
+      var match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(date);
+      if (!match) { say('Choose a valid date.'); return; }
+      var allDay = $('allday').checked, lines = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//The Most Useful Site//ICS Calendar Exporter//EN', 'CALSCALE:GREGORIAN', 'METHOD:PUBLISH', 'BEGIN:VEVENT'];
+      var stamp = new Date().toISOString().replace(/[-:]/g, '').replace(/\.\d{3}/, '');
+      lines.push('UID:' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2) + '@local.invalid', 'DTSTAMP:' + stamp);
+      if (allDay) {
+        var start = new Date(Date.UTC(Number(match[1]), Number(match[2]) - 1, Number(match[3])));
+        var end = new Date(start.getTime() + 86400000);
+        lines.push('DTSTART;VALUE=DATE:' + dateOnly(start), 'DTEND;VALUE=DATE:' + dateOnly(end));
+      } else {
+        var startTime = $('start').value, endTime = $('end').value;
+        if (!startTime || !endTime) { say('Enter a start and end time, or choose all-day.'); return; }
+        if (endTime <= startTime) { say('The end time must be after the start time on the same date.'); return; }
+        lines.push('DTSTART:' + date.replace(/-/g, '') + 'T' + startTime.replace(':', '') + '00', 'DTEND:' + date.replace(/-/g, '') + 'T' + endTime.replace(':', '') + '00');
+      }
+      lines.push('SUMMARY:' + escapeText(title));
+      if ($('location').value.trim()) lines.push('LOCATION:' + escapeText($('location').value.trim()));
+      if ($('description').value.trim()) lines.push('DESCRIPTION:' + escapeText($('description').value.trim()));
+      lines.push('END:VEVENT', 'END:VCALENDAR');
+      calendarText = lines.map(fold).join('\r\n') + '\r\n';
+      say('Calendar file ready. Download it and import it into your chosen app.');
+    }
+    $('allday').addEventListener('change', function () { $('start').disabled = this.checked; $('end').disabled = this.checked; });
+    $('create').addEventListener('click', create);
+    $('download').addEventListener('click', function () {
+      if (!calendarText) { say('Create a calendar file first.'); return; }
+      if (!window.URL || !URL.createObjectURL) { say('Downloads are unavailable in this browser context.'); return; }
+      var blob = new Blob([calendarText], { type: 'text/calendar;charset=utf-8' }), url = URL.createObjectURL(blob), a = document.createElement('a');
+      a.href = url; a.download = 'calendar.ics'; root.appendChild(a); a.click(); a.remove();
+      setTimeout(function () { URL.revokeObjectURL(url); }, 1000);
+      say('Calendar file downloaded.');
+    });
+  }
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', init, { once: true });
+  } else {
+    init();
+  }
+})();
+</script>
+</section>

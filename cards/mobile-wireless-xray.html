@@ -1,0 +1,77 @@
+<section id="mwl-xray-root" aria-labelledby="mwl-xray-title">
+<style>
+#mwl-xray-root{color:var(--text,#e6faff);font-family:var(--font-sans,Inter,system-ui,sans-serif);line-height:1.5}
+#mwl-xray-root *{box-sizing:border-box}
+#mwl-xray-root h2{margin:0 0 8px;color:var(--accent,#2dd4ff);font-size:clamp(1.3rem,3vw,1.8rem)}
+#mwl-xray-root p{margin:0 0 12px}
+#mwl-xray-root .panel{padding:14px;border:1px solid rgba(45,212,255,.22);border-radius:12px;background:rgba(0,0,0,.18);margin:12px 0}
+#mwl-xray-root .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:9px}
+#mwl-xray-root .item{padding:10px;border:1px solid rgba(255,255,255,.09);border-radius:9px;background:rgba(255,255,255,.025)}
+#mwl-xray-root .item span{display:block;color:var(--text-secondary,#b8c7d9);font-size:.7rem;text-transform:uppercase;letter-spacing:.05em}
+#mwl-xray-root .value{display:block;margin-top:5px;color:var(--accent,#2dd4ff);font:700 .86rem ui-monospace,SFMono-Regular,Menlo,monospace;overflow-wrap:anywhere}
+#mwl-xray-root button{min-height:40px;padding:9px 12px;border:1px solid rgba(45,212,255,.4);border-radius:8px;background:rgba(45,212,255,.12);color:var(--accent,#2dd4ff);font:700 .8rem inherit;cursor:pointer}
+#mwl-xray-root button:focus-visible{outline:3px solid var(--accent,#2dd4ff);outline-offset:2px}
+#mwl-xray-root .status{min-height:1.5em;color:var(--text-secondary,#b8c7d9);font-size:.8rem}
+#mwl-xray-root .note{padding:9px 11px;border-left:3px solid var(--accent,#2dd4ff);border-radius:0 8px 8px 0;background:rgba(45,212,255,.06);color:var(--text-secondary,#b8c7d9);font-size:.78rem}
+</style>
+<h2 id="mwl-xray-title">📡 Wireless X-Ray</h2>
+<p id="mwl-xray-desc" class="small desc">See your phone’s wireless visibility.</p>
+<p class="note">Live browser hints only. This card does not scan nearby networks, collect device identifiers or read your location.</p>
+<div class="panel">
+  <div class="grid">
+    <div class="item"><span>Internet state</span><strong class="value" id="mwl-xray-online">Checking…</strong></div>
+    <div class="item"><span>Connection hint</span><strong class="value" id="mwl-xray-connection">Checking…</strong></div>
+    <div class="item"><span>Bluetooth API</span><strong class="value" id="mwl-xray-bluetooth">Checking…</strong></div>
+    <div class="item"><span>Wi-Fi visibility</span><strong class="value" id="mwl-xray-wifi">Checking…</strong></div>
+    <div class="item"><span>Cellular hint</span><strong class="value" id="mwl-xray-cellular">Checking…</strong></div>
+    <div class="item"><span>Broadcast radio</span><strong class="value" id="mwl-xray-radio">Checking…</strong></div>
+  </div>
+  <div style="display:flex;flex-wrap:wrap;gap:9px;align-items:center;margin-top:12px">
+    <button type="button" id="mwl-xray-refresh">Refresh phone hints</button>
+    <span class="status" id="mwl-xray-status" role="status" aria-live="polite"></span>
+  </div>
+</div>
+<details class="panel">
+  <summary>What is visible—and what is still hidden?</summary>
+  <p><strong>Online state</strong> is a browser boolean. <strong>Network Information</strong> may offer a coarse effective-type, downlink or round-trip-time hint. It is not a certified speed test and usually cannot distinguish 5G from 4G.</p>
+  <p><strong>Web Bluetooth</strong> support means a browser may offer a device chooser after you press a button. It does not mean every nearby device is visible. <strong>Wi-Fi scanning, SSIDs, signal strength and cellular radio details are not generally exposed to websites.</strong> Broadcast radio cannot be tuned by these cards.</p>
+</details>
+<script>
+(function () {
+  'use strict';
+  function init() {
+    var root = document.getElementById('mwl-xray-root');
+    if (!root || root.getAttribute('data-ready')) return;
+    root.setAttribute('data-ready', 'true');
+    var $ = function (id) { return root.querySelector('#' + id); };
+    function text(id, value) { var el = $(id); if (el) el.textContent = value; }
+    function readHints() {
+      var connection = navigator.connection || navigator.mozConnection || navigator.webkitConnection;
+      text('mwl-xray-online', typeof navigator.onLine === 'boolean' ? (navigator.onLine ? 'Online' : 'Offline') : 'Not exposed');
+      if (connection) {
+        var hints = [];
+        if (connection.effectiveType) hints.push('effective type: ' + connection.effectiveType);
+        if (typeof connection.downlink === 'number') hints.push('downlink hint: ' + connection.downlink + ' Mb/s');
+        if (typeof connection.rtt === 'number') hints.push('RTT hint: ' + connection.rtt + ' ms');
+        if (typeof connection.saveData === 'boolean') hints.push('save data: ' + (connection.saveData ? 'on' : 'off'));
+        text('mwl-xray-connection', hints.length ? hints.join(' · ') : 'API present; no values exposed');
+      } else {
+        text('mwl-xray-connection', 'Network Information API not exposed');
+      }
+      text('mwl-xray-bluetooth', navigator.bluetooth ? 'Available; chooser required' : 'Not exposed by this browser');
+      text('mwl-xray-wifi', 'No nearby-network enumeration');
+      text('mwl-xray-cellular', connection && connection.effectiveType ? 'Hint only: ' + connection.effectiveType + '; 5G not distinguishable' : 'No cellular generation exposed');
+      text('mwl-xray-radio', 'No broadcast-RF scanning API');
+      text('mwl-xray-status', 'Hints refreshed. “Not exposed” is a browser limitation, not a phone fault.');
+    }
+    $('mwl-xray-refresh').addEventListener('click', readHints);
+    readHints();
+  }
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', init, { once: true });
+  } else {
+    init();
+  }
+})();
+</script>
+</section>

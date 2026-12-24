@@ -1,0 +1,121 @@
+<!-- added: 2026-12-19 -->
+<section id="particle-effects-lab-root" aria-labelledby="particle-effects-lab-title">
+<style>
+#particle-effects-lab-root{color:var(--text,#e6faff);font-family:var(--font-sans,system-ui,sans-serif);line-height:1.5;background:radial-gradient(circle at 50% 0,rgba(255,123,114,.1),transparent 55%);border:1px solid rgba(148,180,199,.22);border-radius:14px;padding:18px}
+#particle-effects-lab-root *{box-sizing:border-box}
+#particle-effects-lab-root h2{color:var(--accent,#ffd700);margin:0 0 6px;font-size:1.45rem}
+#particle-effects-lab-root .particle-effects-lab-muted{color:var(--text-secondary,rgba(230,250,255,.72));font-size:.88rem}
+#particle-effects-lab-root .particle-effects-lab-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(115px,1fr));gap:9px;margin:16px 0}
+#particle-effects-lab-root label{display:block;font-size:.8rem;font-weight:700;margin-bottom:5px;color:#b9d7e5}
+#particle-effects-lab-root input,#particle-effects-lab-root select{width:100%;padding:9px;border:1px solid rgba(148,180,199,.35);border-radius:8px;background:#09131f;color:inherit;font:inherit}
+#particle-effects-lab-root button{min-height:42px;padding:9px 13px;border:1px solid rgba(255,123,114,.55);border-radius:8px;background:rgba(255,123,114,.14);color:#ffb4ad;font:inherit;font-weight:800;cursor:pointer;margin:4px 5px 4px 0}
+#particle-effects-lab-root button.secondary{border-color:rgba(148,180,199,.35);background:rgba(255,255,255,.04);color:inherit}
+#particle-effects-lab-root button:focus-visible,#particle-effects-lab-root input:focus-visible,#particle-effects-lab-root select:focus-visible,#particle-effects-lab-root canvas:focus-visible{outline:3px solid #ffd700;outline-offset:2px}
+#particle-effects-lab-root .particle-effects-lab-status{min-height:1.5em;color:#ffb4ad;font-size:.84rem}
+#particle-effects-lab-root canvas{display:block;width:100%;height:auto;max-height:400px;border:1px solid rgba(148,180,199,.25);border-radius:10px;background:#07111d;margin:12px 0;cursor:crosshair}
+#particle-effects-lab-root .particle-effects-lab-metrics{display:grid;grid-template-columns:repeat(auto-fit,minmax(105px,1fr));gap:8px;margin:12px 0}
+#particle-effects-lab-root .particle-effects-lab-metrics div{padding:10px;border:1px solid rgba(148,180,199,.2);border-radius:8px;background:rgba(255,255,255,.035)}
+#particle-effects-lab-root output{display:block;color:#ffd700;font-size:1.15rem;font-weight:800;margin-top:3px}
+#particle-effects-lab-root .particle-effects-lab-hint{font-size:.78rem;color:#8aa5b5;margin-top:8px}
+</style>
+<h2 id="particle-effects-lab-title">✨ Particle Effects Lab</h2>
+<p id="particle-effects-lab-desc" class="particle-effects-lab-muted">Shape a real-time particle field for game effects, click the canvas to burst, and export the scene as PNG or JSON.</p>
+<div class="particle-effects-lab-grid">
+  <div><label for="particle-effects-lab-preset">Preset</label><select id="particle-effects-lab-preset"><option value="embers">Embers</option><option value="snow">Snowfall</option><option value="magic">Magic dust</option><option value="space">Space sparks</option></select></div>
+  <div><label for="particle-effects-lab-count">Particles</label><input id="particle-effects-lab-count" type="number" min="20" max="500" step="10" value="140"></div>
+  <div><label for="particle-effects-lab-gravity">Gravity</label><input id="particle-effects-lab-gravity" type="range" min="0" max="100" step="1" value="35"></div>
+  <div><label for="particle-effects-lab-speed">Speed</label><input id="particle-effects-lab-speed" type="range" min="10" max="200" step="5" value="80"></div>
+  <div><label for="particle-effects-lab-size">Particle size</label><input id="particle-effects-lab-size" type="range" min="1" max="8" step="1" value="3"></div>
+  <div><label for="particle-effects-lab-color">Accent color</label><input id="particle-effects-lab-color" type="color" value="#ff7b72"></div>
+</div>
+<div><button id="particle-effects-lab-run" type="button">Start simulation</button><button id="particle-effects-lab-burst" class="secondary" type="button">Burst at center</button><button id="particle-effects-lab-reset" class="secondary" type="button">Reset field</button></div>
+<p id="particle-effects-lab-status" class="particle-effects-lab-status" role="status" aria-live="polite">Ready. Choose a preset or click the canvas to emit particles.</p>
+<canvas id="particle-effects-lab-preview" width="720" height="360" tabindex="0" role="img" aria-label="Interactive particle effect preview. Click to emit a burst." aria-describedby="particle-effects-lab-hint"></canvas>
+<p id="particle-effects-lab-hint" class="particle-effects-lab-hint">Tip: click or tap the preview to emit a burst. Use the center button if you prefer keyboard controls.</p>
+<div class="particle-effects-lab-metrics" aria-live="polite"><div>Active particles<output id="particle-effects-lab-active">0</output></div><div>Simulation<output id="particle-effects-lab-state">Paused</output></div><div>Frame<output id="particle-effects-lab-frame">0</output></div></div>
+<div><button id="particle-effects-lab-download-png" class="secondary" type="button">Download PNG</button><button id="particle-effects-lab-download-json" class="secondary" type="button">Download settings JSON</button></div>
+<script>
+(function () {
+  'use strict';
+  function init() {
+    var root = document.getElementById('particle-effects-lab-root');
+    if (!root || root.dataset.ready) return;
+    root.dataset.ready = '1';
+    var $ = function (id) { return root.querySelector('#particle-effects-lab-' + id); };
+    var canvas = $('preview'), ctx = canvas.getContext('2d'), particles = [], running = false, raf = null, frame = 0, last = 0;
+    var presets = {
+      embers: { color: '#ff7b72', gravity: 35, speed: 80, size: 3, count: 140 },
+      snow: { color: '#8de8ff', gravity: 12, speed: 35, size: 2, count: 180 },
+      magic: { color: '#d4c5ff', gravity: -10, speed: 65, size: 3, count: 120 },
+      space: { color: '#ffd700', gravity: 0, speed: 150, size: 2, count: 220 }
+    };
+    function alive() { return !!document.getElementById(root.id); }
+    function say(message) { $('status').textContent = message; }
+    function clamp(value, min, max) { return Math.max(min, Math.min(max, value)); }
+    function number(id, min, max, label) { var value = Number($(id).value); if (!isFinite(value) || value < min || value > max) throw new Error(label + ' must be between ' + min + ' and ' + max + '.'); return value; }
+    function settings() {
+      return { preset: $('preset').value, count: Math.round(number('count', 20, 500, 'Particle count')), gravity: number('gravity', 0, 100, 'Gravity'), speed: number('speed', 10, 200, 'Speed'), size: number('size', 1, 8, 'Particle size'), color: $('color').value };
+    }
+    function makeParticle(s) {
+      var angle = Math.random() * Math.PI * 2, velocity = (0.35 + Math.random()) * s.speed / 60;
+      return { x: Math.random() * canvas.width, y: canvas.height * (0.15 + Math.random() * 0.7), vx: Math.cos(angle) * velocity, vy: Math.sin(angle) * velocity - (s.preset === 'space' ? 0 : 1), life: 0.45 + Math.random() * 0.55, size: s.size * (0.55 + Math.random() * 0.9), color: s.color };
+    }
+    function reset() {
+      try {
+        var s = settings(); particles = [];
+        for (var i = 0; i < s.count; i++) particles.push(makeParticle(s));
+        frame = 0; $('frame').textContent = '0'; draw(); updateMetrics(); say('Field reset with ' + s.count + ' particles.');
+      } catch (error) { say(error.message || 'Check the particle settings.'); }
+    }
+    function emit(x, y, amount) {
+      try {
+        var s = settings(), n = amount || 28;
+        for (var i = 0; i < n; i++) { var p = makeParticle(s), angle = Math.random() * Math.PI * 2, velocity = (0.5 + Math.random() * 1.8) * s.speed / 60; p.x = x; p.y = y; p.vx = Math.cos(angle) * velocity; p.vy = Math.sin(angle) * velocity; p.life = 0.35 + Math.random() * 0.65; particles.push(p); }
+        if (particles.length > 700) particles.splice(0, particles.length - 700);
+        draw(); updateMetrics(); say('Emitted ' + n + ' particles at ' + Math.round(x) + ', ' + Math.round(y) + '.');
+      } catch (error) { say(error.message || 'Check the particle settings.'); }
+    }
+    function draw() {
+      if (!ctx) return;
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      var gradient = ctx.createLinearGradient(0, 0, 0, canvas.height); gradient.addColorStop(0, '#0b1b2b'); gradient.addColorStop(1, '#07111d'); ctx.fillStyle = gradient; ctx.fillRect(0, 0, canvas.width, canvas.height);
+      ctx.fillStyle = 'rgba(255,255,255,.16)';
+      for (var i = 0; i < 34; i++) { var x = (i * 97 + frame * 2) % canvas.width, y = (i * 53 + frame) % canvas.height; ctx.fillRect(x, y, 1.5, 1.5); }
+      particles.forEach(function (p) { ctx.globalAlpha = clamp(p.life, 0, 1); ctx.fillStyle = p.color; ctx.beginPath(); ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2); ctx.fill(); ctx.globalAlpha = 1; });
+    }
+    function updateMetrics() { $('active').textContent = particles.length; $('state').textContent = running ? 'Running' : 'Paused'; }
+    function tick(time) {
+      raf = null;
+      if (!alive() || !running) return;
+      var s; try { s = settings(); } catch (error) { running = false; say(error.message); updateMetrics(); return; }
+      var dt = last ? Math.min(2, (time - last) / 16.67) : 1; last = time; frame++;
+      particles.forEach(function (p) { p.vy += s.gravity / 1800 * dt; p.vx *= 0.995; p.vy *= 0.995; p.x += p.vx * dt; p.y += p.vy * dt; p.life -= 0.0025 * dt; if (p.x < -20 || p.x > canvas.width + 20 || p.y > canvas.height + 30 || p.life <= 0) { var fresh = makeParticle(s); p.x = fresh.x; p.y = fresh.y; p.vx = fresh.vx; p.vy = fresh.vy; p.life = fresh.life; p.size = fresh.size; p.color = fresh.color; } });
+      draw(); $('frame').textContent = frame; updateMetrics();
+      if (running && alive()) raf = window.requestAnimationFrame(tick);
+    }
+    function start() {
+      try {
+        settings(); if (running) { running = false; if (raf !== null) window.cancelAnimationFrame(raf); raf = null; last = 0; updateMetrics(); say('Simulation paused.'); return; }
+        running = true; last = 0; updateMetrics(); say('Simulation running. Click the preview for a burst.'); raf = window.requestAnimationFrame(tick);
+      } catch (error) { say(error.message || 'Check the particle settings.'); }
+    }
+    function stop() { running = false; if (raf !== null) window.cancelAnimationFrame(raf); raf = null; last = 0; updateMetrics(); }
+    $('run').addEventListener('click', start);
+    $('burst').addEventListener('click', function () { emit(canvas.width / 2, canvas.height / 2, 36); });
+    $('reset').addEventListener('click', function () { stop(); reset(); });
+    $('preset').addEventListener('change', function () { var p = presets[$('preset').value]; if (!p) return; $('gravity').value = p.gravity; $('speed').value = p.speed; $('size').value = p.size; $('count').value = p.count; $('color').value = p.color; stop(); reset(); });
+    canvas.addEventListener('click', function (event) { var rect = canvas.getBoundingClientRect(), x = (event.clientX - rect.left) * canvas.width / (rect.width || canvas.width), y = (event.clientY - rect.top) * canvas.height / (rect.height || canvas.height); emit(x, y, 30); });
+    canvas.addEventListener('keydown', function (event) { if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); emit(canvas.width / 2, canvas.height / 2, 30); } });
+    function download(blob, name) { if (!window.URL || !URL.createObjectURL) { say('Downloads are unavailable in this browser context.'); return false; } var url = URL.createObjectURL(blob), a = document.createElement('a'); a.href = url; a.download = name; root.appendChild(a); a.click(); a.remove(); setTimeout(function () { URL.revokeObjectURL(url); }, 0); return true; }
+    $('download-png').addEventListener('click', function () { draw(); if (!canvas.toDataURL) { say('PNG export is unavailable in this browser.'); return; } var a = document.createElement('a'); a.href = canvas.toDataURL('image/png'); a.download = 'particle-effects.png'; root.appendChild(a); a.click(); a.remove(); say('Particle preview PNG downloaded locally.'); });
+    $('download-json').addEventListener('click', function () { try { var s = settings(); var data = JSON.stringify({ format: 'particle-effects-v1', settings: s, activeParticles: particles.length, frame: frame }, null, 2); if (download(new Blob([data], { type: 'application/json;charset=utf-8' }), 'particle-effects.json')) say('Particle settings JSON downloaded locally.'); } catch (error) { say(error.message || 'Check the particle settings.'); } });
+    reset();
+  }
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', function () { if (document.getElementById('particle-effects-lab-root')) init(); }, { once: true });
+  } else {
+    init();
+  }
+})();
+</script>
+</section>
