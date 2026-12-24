@@ -1075,7 +1075,7 @@
     // The featured list, trending list and category grid stay on the page
     // while you filter. Hiding them made search feel like the whole site had
     // collapsed to one box — the shelves are how people discover the other
-    // 1,902 tools they did not type.
+    // 1,852 tools they did not type.
   }
 
   function focusInput() {

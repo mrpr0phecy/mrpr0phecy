@@ -174,7 +174,7 @@ function inferSpec(tool, cardEntry, standalonePaths) {
       const hrefRe = /href=["'](https?:\/\/[^"']+)["']/gi;
       while ((m = hrefRe.exec(html)) !== null) {
         const u = m[1];
-        if (/who\.int|nih\.gov|irs\.gov|nhs\.uk|fca\.org\.uk|\.gov(\.uk)?\//i.test(u) && !sources.includes(u)) sources.push(u);
+        if (/who\.int|nih\.gov|irs\.gov|nhs\.uk|fca\.org\.uk|metmuseum\.org|britishmuseum\.org|cdli\.earth|cdli\.(?:mpiwg-berlin\.mpg\.de|ucla\.edu)|\.gov(\.uk)?\//i.test(u) && !sources.includes(u)) sources.push(u);
       }
       sources = sources.slice(0, 4);
     }

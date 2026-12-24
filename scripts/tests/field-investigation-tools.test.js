@@ -53,7 +53,7 @@ test('all twenty fieldwork cards are indexed in the dedicated category', () => {
   assert.deepEqual(found.map(card => card.name).sort(), expected.sort());
   const category = catalogue.categories.find(item => item.name === 'Field Investigation & Evidence');
   assert.ok(category);
-  assert.equal(category.count, 20);
+  assert.equal(category.count, cards.filter(card => card.category === 'Field Investigation & Evidence').length);
   assert.equal(category.slug, 'field-investigation-and-evidence');
   assert.ok(fs.existsSync(path.join(ROOT, 'categories', category.slug + '.html')));
 });

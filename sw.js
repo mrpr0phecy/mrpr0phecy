@@ -213,7 +213,7 @@
 // throws TypeError (WebKit/Safari); ?v=-stamped shell assets serve cache-first
 // from STATIC_CACHE instead of revalidating all 9 files every 10 minutes; and
 // navigationPreload enables in activate() with the full uncached budget.
-const CACHE_VERSION = 'v62-2026-12-18';
+const CACHE_VERSION = 'v63-2026-12-18';
 const STATIC_CACHE = `static-${CACHE_VERSION}`;
 const CARDS_CACHE = `cards-${CACHE_VERSION}`;
 const RUNTIME_CACHE = `runtime-${CACHE_VERSION}`;
