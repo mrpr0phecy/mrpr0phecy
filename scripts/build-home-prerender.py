@@ -95,6 +95,11 @@ def category_counts(catalogue: dict[str, dict]) -> dict[str, int]:
     return counts
 
 
+def display_title(title: str) -> str:
+    """Avoid tofu boxes from leading pictograms in compact homepage rows."""
+    return re.sub(r"^[^\w\s]+\s+", "", title, count=1, flags=re.UNICODE)
+
+
 def row(name: str, title: str, category: str, description: str = "", url: str = "", compact: bool = False) -> str:
     """One list row, in the same markup explore.js renders at runtime.
 
@@ -105,6 +110,7 @@ def row(name: str, title: str, category: str, description: str = "", url: str = 
     """
     safe_name = html.escape(name, quote=True)
     safe_title = html.escape(title, quote=True)
+    visible_title = html.escape(display_title(title))
     safe_cat = html.escape(category or "Tools", quote=True)
     safe_url = html.escape(url or f"tool/{name}.html", quote=True)
     if compact:
@@ -113,27 +119,31 @@ def row(name: str, title: str, category: str, description: str = "", url: str = 
         # metadata and redundant tooltips from the render-blocking HTML.
         return (f'<li class="xp-row" data-toolbox-row="{safe_name}">'
                 f'<a class="xp-open" href="{safe_url}">'
-                f'<span class="xp-title">{html.escape(title)}</span>'
+                f'<span class="xp-title">{visible_title}</span>'
                 f'<span class="xp-cat">{safe_cat}</span></a></li>')
     return (
         f'                    <li class="xp-row" data-slug="{safe_name}" data-toolbox-row="{safe_name}" data-cat-name="{safe_cat}">\n'
         f'                        <a class="xp-open" href="{safe_url}" title="{safe_title}">\n'
-        f'                            <span class="xp-title">{html.escape(title)}</span>\n'
+        f'                            <span class="xp-title">{visible_title}</span>\n'
         f'                            <span class="xp-cat">{safe_cat}</span>\n'
         f'                        </a>\n'
         f'                    </li>'
     )
 
 
-def featured_rows(catalogue: dict[str, dict], index: dict) -> str:
+def featured_selection(index: dict) -> list[dict]:
     tools = index.get("tools") or []
     picked = [t for t in tools if t.get("featured")]
     if len(picked) < FEATURED_N:
-        # Fall back to the most-used, so the block is never short or empty.
+        # Keep the starting shelf full, but only use popularity as a fallback.
         extra = [t for t in sorted(tools, key=lambda t: -(t.get("popularity") or 0))
                  if t not in picked]
         picked = (picked + extra)[:FEATURED_N]
-    picked = picked[:FEATURED_N]
+    return picked[:FEATURED_N]
+
+
+def featured_rows(catalogue: dict[str, dict], index: dict) -> str:
+    picked = featured_selection(index)
     if not picked:
         sys.exit("build-home-prerender.py: tools-index.json has no tools — run: node scripts/build-tools-index.js")
     rows = [row(t["slug"], t["title"], t.get("categoryName") or "", t.get("description") or "", t.get("url") or "", compact=True) for t in picked]
@@ -142,7 +152,9 @@ def featured_rows(catalogue: dict[str, dict], index: dict) -> str:
 
 
 def trending_rows(catalogue: dict[str, dict], index: dict) -> str:
-    tools = sorted(index.get("tools") or [], key=lambda t: -(t.get("popularity") or 0))
+    featured_slugs = {t["slug"] for t in featured_selection(index)}
+    tools = sorted((t for t in (index.get("tools") or []) if t["slug"] not in featured_slugs),
+                   key=lambda t: -(t.get("popularity") or 0))
     picked = tools[:TRENDING_N]
     rows = [row(t["slug"], t["title"], t.get("categoryName") or "", "", t.get("url") or "", compact=True) for t in picked]
     header = f"{TRENDING[0]} — generated; do not hand-edit. Static popularity links. -->"
