@@ -26,6 +26,7 @@ const src = [
   grab('toolApplyEmbedMode'),
   grab('toolReportEmbedHeight'),
   grab('toolBuildError'),
+  grab('toolSetEarlyStaticCanonical'),
   grab('toolUpdateMetadata'),
   grab('toolScheduleHeightReport'),
   grab('showContributionsPanel'),
@@ -131,8 +132,10 @@ const context = {
   },
   window: {
     parent: { postMessage: (msg, origin) => posts.push({ msg, origin }) },
+    location: { search: '' },
     addEventListener() {},
   },
+  URLSearchParams,
   // The navigation fallback writes location.href; a stub keeps the test off the network.
   location: { href: 'https://www.themostusefulsiteintheworld.com/tool.html' },
   setTimeout: fn => 0,
@@ -147,8 +150,8 @@ const panels = {};
 context.window.document = context.document;
 vm.createContext(context);
 vm.runInContext(src, context, { filename: 'tool.html<script>' });
-const { toolApplyEmbedMode, toolReportEmbedHeight, toolBuildError, toolUpdateMetadata,
-        showContributionsPanel } = context;
+const { toolApplyEmbedMode, toolReportEmbedHeight, toolBuildError, toolSetEarlyStaticCanonical,
+        toolUpdateMetadata, showContributionsPanel } = context;
 
 // ---- embed mode -------------------------------------------------------------
 assert.strictEqual(toolApplyEmbedMode(true), true);
@@ -200,6 +203,20 @@ assert.strictEqual(posts[0].msg.type, 'tmusitw:height');
 assert.strictEqual(posts[0].msg.card, 'mortgage');
 assert.strictEqual(posts[0].msg.height, 812);
 assert.strictEqual(posts[0].origin, '*');
+
+// ---- early canonical before catalogue/network metadata --------------------
+context.window.location.search = '?card=mortgage&bmi-height=175';
+toolSetEarlyStaticCanonical();
+assert.strictEqual(head.canonical.attrs.href,
+  'https://www.themostusefulsiteintheworld.com/tool/mortgage.html',
+  'query launch URLs should canonicalize immediately to the static tool page');
+assert.strictEqual(head.bySelector('meta[property="og:url"]').attrs.content,
+  'https://www.themostusefulsiteintheworld.com/tool/mortgage.html');
+context.window.location.search = '?card=bad%2Fslug';
+toolSetEarlyStaticCanonical();
+assert.strictEqual(head.canonical.attrs.href,
+  'https://www.themostusefulsiteintheworld.com/tool/mortgage.html',
+  'invalid slugs must not rewrite canonical metadata');
 
 // ---- per-tool metadata ------------------------------------------------------
 toolUpdateMetadata('mortgage', '🏠 Mortgage Calculator', {

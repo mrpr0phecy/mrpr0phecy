@@ -20,6 +20,21 @@
     <meta name="theme-color" content="#0a0f14">
     <script type="application/ld+json">{"@context": "https://schema.org", "@type": "WebApplication", "name": "Tool Viewer | The Most Useful Site in the World", "url": "https://www.themostusefulsiteintheworld.com/tool.html", "description": "Opens any of the 1952 free tools from The Most Useful Site in the World in a single focused view, with share and embed options. No sign-ups, no ads.", "applicationCategory": "UtilitiesApplication", "offers": {"@type": "Offer", "price": "0", "priceCurrency": "GBP"}}</script>
     <meta name="description" content="Free online tool from The Most Useful Site in the World. No sign-ups, no friction.">
+    <script>
+    // Set the static per-tool canonical before the asynchronous catalogue/card
+    // loader runs. Search crawlers and link unfurlers should not have to wait
+    // for API metadata to resolve a query-based launcher URL.
+        function toolSetEarlyStaticCanonical() {
+            const slug = new URLSearchParams(window.location.search).get('card');
+            if (!slug || !/^[a-z0-9][a-z0-9-]*$/i.test(slug)) return;
+            const url = `https://www.themostusefulsiteintheworld.com/tool/${encodeURIComponent(slug)}.html`;
+            const canonical = document.head.querySelector('link[rel="canonical"]');
+            if (canonical) canonical.setAttribute('href', url);
+            const ogUrl = document.head.querySelector('meta[property="og:url"]');
+            if (ogUrl) ogUrl.setAttribute('content', url);
+        }
+        toolSetEarlyStaticCanonical();
+    </script>
     <!-- Inter is self-hosted (fonts/, SIL OFL 1.1), exactly as on the home page.
          The old Google-Fonts stylesheet was render-blocking on every tool view:
          a slow fonts.gstatic.com left visitors staring at a blank page — no
@@ -855,10 +870,10 @@
             return box;
         }
 
-        // Per-tool crawlable metadata (ROADMAP "Next"): the static head serves
-        // the Tool Viewer; once the catalogue tells us WHICH tool this is, the
-        // description, social cards, canonical deep link and JSON-LD
-        // (WebApplication + BreadcrumbList) are updated client-side.
+        // Per-tool metadata: the static standalone page is the indexable URL.
+        // toolSetEarlyStaticCanonical() handles the canonical as soon as the
+        // query is available; once the catalogue identifies the card, enrich
+        // descriptions, social cards, and JSON-LD (WebApplication + crumbs).
         // The card fragments remain the single implementation.
         function toolUpdateMetadata(cardName, title, meta) {
             const description = (meta && meta.description) ||
