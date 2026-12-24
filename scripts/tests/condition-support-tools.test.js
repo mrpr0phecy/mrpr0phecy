@@ -62,12 +62,13 @@ function mount(slug, opts = {}) {
       // A tool page always has the voice system. The card must speak through
       // it, and this records what it asked for so the test can check.
       window.__spoken = spoken;
+      window.__stopped = 0;
       window.VoiceSystem = {
         __shim: true,
         provider: 'local',
         ready: () => Promise.resolve(window.VoiceSystem),
         speak: (text, o) => { spoken.push({ text: String(text == null ? '' : text), opts: o || {} }); return Promise.resolve(0); },
-        stop: () => {}, pause: () => {}, resume: () => {},
+        stop: () => { window.__stopped += 1; }, pause: () => {}, resume: () => {},
         open: () => {}, close: () => {}, readPage: () => Promise.resolve(0),
         voices: () => Promise.resolve([]), refreshVoices: () => Promise.resolve([]),
         on: () => () => {}, off: () => {},
@@ -108,6 +109,7 @@ function mount(slug, opts = {}) {
 
   return {
     window, doc, store, spoken,
+    get stopped() { return window.__stopped; },
     $: id => doc.getElementById(slug + '-' + id),
     text: id => (doc.getElementById(slug + '-' + id).textContent || '').replace(/\s+/g, ' ').trim(),
     set(id, value) {
@@ -385,6 +387,31 @@ test('a card writes its feedback to its status line', () => {
     const t = mount(slug);
     act(t);
     assert.match(t.text('STATUS'), expected, `${slug} put its message on the status line`);
+  }
+});
+
+// Every card that can speak must be able to stop. The accessibility batch had
+// a Stop button; the later batches did not, so the only way to halt playback
+// was the floating Listen control on the other side of the page.
+test('every generated card that speaks has a working Stop button', () => {
+  const slugs = [
+    'say-the-time', 'number-speaker', 'spell-it-aloud', 'easy-read-aloud',
+    'word-by-word-reader', 'instruction-steps', 'money-reader', 'appointment-aloud',
+    'phone-number-reader', 'medication-label-reader',
+    'carer-contingency-plan', 'benefit-appeal-letter', 'domestic-abuse-safety-plan',
+    'bereavement-checklist', 'ehcp-send-plan', 'bladder-bowel-diary', 'seizure-diary',
+    'blood-glucose-log', 'peak-flow-asthma-log', 'pacing-energy-planner',
+    'dyspraxia-everyday-planner', 'stammer-fluency-coach', 'dementia-daily-orientation',
+    'colour-blindness-viewer',
+  ];
+  for (const slug of slugs) {
+    const t = mount(slug);
+    const stop = t.doc.getElementById(slug + '-STOP');
+    assert.ok(stop, `${slug} carries a Stop button`);
+    assert.strictEqual(stop.getAttribute('type'), 'button', `${slug}'s Stop is a real button`);
+    assert.strictEqual(t.stopped, 0, `${slug} had not stopped yet`);
+    stop.click();
+    assert.strictEqual(t.stopped, 1, `${slug}'s Stop called VoiceSystem.stop()`);
   }
 });
 
