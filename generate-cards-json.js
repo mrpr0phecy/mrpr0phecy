@@ -195,6 +195,11 @@ const categoryMap = {
   'brain-dump-mind-map': 'Reading & Learning',
   'visual-routine-builder': 'Wellbeing & Community',
   'social-story-builder': 'Wellbeing & Community',
+  // 2026-12-23 — condition-specific support: the gap analysis found almost no
+  // coverage for long-term health conditions, only consumer wellness.
+  'symptom-diary': 'Wellbeing & Community',
+  'migraine-diary': 'Wellbeing & Community',
+  'medication-schedule': 'Wellbeing & Community',
   // 2026-12-18 — operational capacity, resilience, and cost planning tools.
   'board-cut-list-stock-optimizer': 'Home & DIY',
   'accounts-receivable-aging-summary': 'Finance & Money',

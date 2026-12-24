@@ -1,0 +1,259 @@
+<!-- added: 2026-12-23 -->
+<h2 id="symptom-diary-title">🩺 Symptom Diary &amp; Trigger Log</h2>
+<div id="symptom-diary-root">
+<p id="symptom-diary-desc" class="desc">Keep a plain record of what happened, when, how bad it was and what else was going on. A diary you can read back, spot patterns in, and hand to a clinician — not a diagnosis. Entries stay in this browser.</p>
+<div class="sd-grid">
+  <div class="sd-field"><label for="symptom-diary-date">Date</label><input id="symptom-diary-date" type="date"></div>
+  <div class="sd-field"><label for="symptom-diary-time">Time</label><input id="symptom-diary-time" type="time"></div>
+  <div class="sd-field sd-field-wide"><label for="symptom-diary-symptom">What happened</label><input id="symptom-diary-symptom" type="text" maxlength="80" placeholder="e.g. throbbing headache, nausea, dizziness"></div>
+  <div class="sd-field"><label for="symptom-diary-area">Where / what kind</label><select id="symptom-diary-area"><option value="">Not sure</option><option>Head</option><option>Stomach / gut</option><option>Chest / breathing</option><option>Skin</option><option>Muscles / joints</option><option>Energy / fatigue</option><option>Sleep</option><option> Mood / mind</option><option>Other</option></select></div>
+  <div class="sd-field"><label for="symptom-diary-severity">How bad (0–10)</label><input id="symptom-diary-severity" type="range" min="0" max="10" step="1" value="5"><span class="sd-val" id="symptom-diary-severityv">5</span></div>
+  <div class="sd-field"><label for="symptom-diary-duration">How long it lasted</label><input id="symptom-diary-duration" type="text" maxlength="40" placeholder="e.g. about 2 hours"></div>
+  <div class="sd-field sd-field-wide"><label for="symptom-diary-trigger">Possible trigger or context</label><input id="symptom-diary-trigger" type="text" maxlength="120" placeholder="e.g. after cheese, poor sleep, bright light, stress"></div>
+  <div class="sd-field sd-field-wide"><label for="symptom-diary-notes">Notes</label><textarea id="symptom-diary-notes" rows="2" maxlength="600" placeholder="Anything else: what helped, what you were doing, medication taken"></textarea></div>
+</div>
+<div class="sd-actions">
+  <button type="button" id="symptom-diary-add">Add entry</button>
+  <button type="button" id="symptom-diary-sample" class="secondary">Fill an example</button>
+  <button type="button" id="symptom-diary-export" class="secondary">Copy as text</button>
+  <button type="button" id="symptom-diary-print" class="secondary">Print</button>
+  <button type="button" id="symptom-diary-clear" class="secondary danger">Delete all entries</button>
+</div>
+<p id="symptom-diary-status" class="sd-status" role="status" aria-live="polite"></p>
+<div class="sd-field sd-field-wide"><label for="symptom-diary-filter">Show only</label><select id="symptom-diary-filter"><option value="">All entries</option><option value="7">Bad days (7 or worse)</option><option value="4">Mild days (under 4)</option></select></div>
+<div id="symptom-diary-chart" class="sd-chart" aria-label="Severity over time, most recent on the right"></div>
+<p class="sd-hint">Bars are your last 14 entries, newest on the right. A pattern is a thing to talk about with a clinician — this page cannot tell you what is wrong.</p>
+<div id="symptom-diary-list" class="sd-list"></div>
+<p class="sd-note">This diary records what you choose to type. It is not medical advice, it cannot diagnose anything, and it does not replace a clinician. If you are worried about a symptom, seek medical care. Your entries never leave this browser.</p>
+<style>
+#symptom-diary-root .sd-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:10px;margin:12px 0;min-width:0}
+#symptom-diary-root .sd-field-wide{grid-column:1/-1;min-width:0}
+#symptom-diary-root .sd-field{min-width:0;overflow-wrap:anywhere}
+#symptom-diary-root label{display:block;margin-bottom:5px;color:var(--accent);font-size:.78rem;font-weight:700}
+#symptom-diary-root input,#symptom-diary-root select,#symptom-diary-root textarea{box-sizing:border-box;width:100%;padding:9px 10px;border:1px solid rgba(255,255,255,.2);border-radius:7px;background:rgba(0,0,0,.22);color:inherit;font:inherit;font-size:.9rem}
+#symptom-diary-root textarea{min-height:56px;resize:vertical}
+#symptom-diary-root input[type=range]{padding:0}
+#symptom-diary-root input:focus,#symptom-diary-root select:focus,#symptom-diary-root textarea:focus,#symptom-diary-root button:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+#symptom-diary-root .sd-val{display:inline-block;margin-top:5px;font-size:.82rem;font-weight:700;color:var(--accent)}
+#symptom-diary-root .sd-actions{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}
+#symptom-diary-root button{padding:9px 13px;border:1px solid rgba(255,255,255,.28);border-radius:7px;background:rgba(255,255,255,.08);color:inherit;font:inherit;font-size:.82rem;font-weight:700;cursor:pointer}
+#symptom-diary-root button:hover{background:rgba(255,255,255,.15)}
+#symptom-diary-root button.secondary{background:transparent;border-color:rgba(255,255,255,.18)}
+#symptom-diary-root button.danger{color:#ff9b8a;border-color:rgba(255,120,90,.4)}
+#symptom-diary-root .sd-status{min-height:1.4em;margin:8px 0;color:var(--accent);font-size:.82rem;line-height:1.45}
+#symptom-diary-root .sd-chart{display:flex;align-items:flex-end;gap:4px;height:96px;margin:14px 0 4px;padding:6px;border:1px solid rgba(255,255,255,.14);border-radius:8px;background:rgba(0,0,0,.2)}
+#symptom-diary-root .sd-bar{flex:1;min-width:6px;border-radius:3px 3px 0 0;background:linear-gradient(180deg,var(--accent),rgba(255,215,0,.25));min-height:2px}
+#symptom-diary-root .sd-hint{margin:0 0 12px;color:rgba(230,250,255,.6);font-size:.76rem;line-height:1.5}
+#symptom-diary-root .sd-list{display:flex;flex-direction:column;gap:8px}
+#symptom-diary-root .sd-item{border:1px solid rgba(255,255,255,.12);border-radius:9px;padding:10px 12px;background:rgba(255,255,255,.03)}
+#symptom-diary-root .sd-item-top{display:flex;justify-content:space-between;gap:8px;align-items:baseline;flex-wrap:wrap}
+#symptom-diary-root .sd-item-when{font-size:.78rem;color:rgba(230,250,255,.65)}
+#symptom-diary-root .sd-item-what{font-weight:700;overflow-wrap:anywhere}
+#symptom-diary-root .sd-item-bad{font-size:.76rem;font-weight:800;color:var(--accent);white-space:nowrap}
+#symptom-diary-root .sd-item-line{font-size:.8rem;margin-top:4px;overflow-wrap:anywhere}
+#symptom-diary-root .sd-item-line span{color:rgba(230,250,255,.6)}
+#symptom-diary-root .sd-item-del{margin-top:8px;padding:5px 9px;font-size:.72rem;border-radius:6px;border:1px solid rgba(255,120,90,.35);background:transparent;color:#ff9b8a;cursor:pointer}
+#symptom-diary-root .sd-empty{color:rgba(230,250,255,.55);font-size:.82rem;padding:12px;border:1px dashed rgba(255,255,255,.16);border-radius:9px}
+#symptom-diary-root .sd-note{margin:14px 0 0;color:rgba(230,250,255,.55);font-size:.74rem;line-height:1.55}
+</style>
+<script>
+(function () {
+  'use strict';
+  var root = document.getElementById('symptom-diary-root');
+  if (!root || root.getAttribute('data-ready') === 'true') return;
+  root.setAttribute('data-ready', 'true');
+
+  var KEY = 'symptom-diary-v1';
+  var $ = function (id) { return root.querySelector('#symptom-diary-' + id); };
+  var els = {
+    date: $('date'), time: $('time'), symptom: $('symptom'), area: $('area'),
+    severity: $('severity'), severityv: $('severityv'), duration: $('duration'),
+    trigger: $('trigger'), notes: $('notes'), status: $('status'),
+    filter: $('filter'), chart: $('chart'), list: $('list')
+  };
+
+  function pad(n) { return (n < 10 ? '0' : '') + n; }
+  function today() { var d = new Date(); return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()); }
+  function nowTime() { var d = new Date(); return pad(d.getHours()) + ':' + pad(d.getMinutes()); }
+  function load() {
+    try { var v = JSON.parse(localStorage.getItem(KEY) || '[]'); return Array.isArray(v) ? v : []; }
+    catch (e) { return []; }
+  }
+  function save(list) { try { localStorage.setItem(KEY, JSON.stringify(list)); } catch (e) {} }
+  function status(msg) { els.status.textContent = msg || ''; }
+
+  function render() {
+    var list = load();
+    var filter = els.filter.value;
+    var shown = list.filter(function (e) {
+      if (filter === '7') return Number(e.severity) >= 7;
+      if (filter === '4') return Number(e.severity) < 4;
+      return true;
+    });
+
+    // chart: last 14 entries, newest right
+    var recent = list.slice(-14);
+    els.chart.innerHTML = '';
+    if (!recent.length) {
+      var emptyBar = document.createElement('div');
+      emptyBar.className = 'sd-bar';
+      emptyBar.style.height = '2px';
+      emptyBar.style.opacity = '.25';
+      els.chart.appendChild(emptyBar);
+    }
+    recent.forEach(function (e) {
+      var b = document.createElement('div');
+      b.className = 'sd-bar';
+      b.style.height = Math.max(2, Math.round(Number(e.severity) / 10 * 100)) + '%';
+      b.title = (e.symptom || 'symptom') + ' — ' + e.severity + '/10';
+      els.chart.appendChild(b);
+    });
+
+    els.list.innerHTML = '';
+    if (!shown.length) {
+      var p = document.createElement('div');
+      p.className = 'sd-empty';
+      p.textContent = list.length ? 'No entries match that filter.' : 'No entries yet. Add your first one above.';
+      els.list.appendChild(p);
+      return;
+    }
+    shown.slice().reverse().forEach(function (e) {
+      var item = document.createElement('div');
+      item.className = 'sd-item';
+
+      var top = document.createElement('div');
+      top.className = 'sd-item-top';
+      var when = document.createElement('span');
+      when.className = 'sd-item-when';
+      when.textContent = [e.date, e.time].filter(Boolean).join(' ') + (e.area ? ' · ' + e.area : '');
+      var bad = document.createElement('span');
+      bad.className = 'sd-item-bad';
+      bad.textContent = e.severity + '/10';
+      top.appendChild(when); top.appendChild(bad);
+      item.appendChild(top);
+
+      var what = document.createElement('div');
+      what.className = 'sd-item-what';
+      what.textContent = e.symptom || '(no description)';
+      item.appendChild(what);
+
+      if (e.duration) {
+        var d = document.createElement('div');
+        d.className = 'sd-item-line';
+        d.textContent = 'Lasted: ' + e.duration;
+        item.appendChild(d);
+      }
+      if (e.trigger) {
+        var t = document.createElement('div');
+        t.className = 'sd-item-line';
+        t.textContent = 'Possible trigger: ' + e.trigger;
+        item.appendChild(t);
+      }
+      if (e.notes) {
+        var n = document.createElement('div');
+        n.className = 'sd-item-line';
+        n.textContent = 'Notes: ' + e.notes;
+        item.appendChild(n);
+      }
+
+      var del = document.createElement('button');
+      del.type = 'button';
+      del.className = 'sd-item-del';
+      del.textContent = 'Delete';
+      del.addEventListener('click', function () {
+        var remaining = load().filter(function (x) { return x.id !== e.id; });
+        save(remaining);
+        status('Entry deleted.');
+        render();
+      });
+      item.appendChild(del);
+      els.list.appendChild(item);
+    });
+  }
+
+  function addEntry() {
+    var symptom = els.symptom.value.trim();
+    if (!symptom) { status('Write what happened first.'); els.symptom.focus(); return; }
+    var list = load();
+    list.push({
+      id: 'e' + Date.now() + '-' + Math.random().toString(36).slice(2, 7),
+      date: els.date.value || today(),
+      time: els.time.value || '',
+      symptom: symptom,
+      area: els.area.value || '',
+      severity: Number(els.severity.value) || 0,
+      duration: els.duration.value.trim(),
+      trigger: els.trigger.value.trim(),
+      notes: els.notes.value.trim()
+    });
+    save(list);
+    els.symptom.value = ''; els.duration.value = ''; els.trigger.value = ''; els.notes.value = '';
+    els.symptom.focus();
+    status('Entry saved on this device.');
+    render();
+  }
+
+  function fillExample() {
+    els.date.value = today();
+    els.time.value = nowTime();
+    els.symptom.value = 'Throbbing headache, one side';
+    els.area.value = 'Head';
+    els.severity.value = '7';
+    els.severityv.textContent = '7';
+    els.duration.value = 'about 3 hours';
+    els.trigger.value = 'Poor sleep, bright screen';
+    els.notes.value = 'Lay down in a dark room. Water and rest helped.';
+    status('Example filled in — change it to your own, then Add entry.');
+  }
+
+  function exportText() {
+    var list = load();
+    if (!list.length) { status('Nothing to copy yet.'); return; }
+    var lines = ['SYMPTOM DIARY — exported ' + new Date().toLocaleString(), ''];
+    list.forEach(function (e, i) {
+      lines.push((i + 1) + '. ' + [e.date, e.time].filter(Boolean).join(' ') + ' — ' + (e.symptom || '(no description)'));
+      lines.push('   Severity ' + e.severity + '/10' + (e.area ? ' · ' + e.area : '') + (e.duration ? ' · lasted ' + e.duration : ''));
+      if (e.trigger) lines.push('   Possible trigger: ' + e.trigger);
+      if (e.notes) lines.push('   Notes: ' + e.notes);
+      lines.push('');
+    });
+    var text = lines.join('\n');
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(text).then(function () { status('Copied to the clipboard.'); }, function () { status('Copy failed — select the text another way.'); });
+    } else {
+      var ta = document.createElement('textarea');
+      ta.value = text;
+      root.appendChild(ta);
+      ta.select();
+      try { document.execCommand('copy'); status('Copied to the clipboard.'); } catch (e) { status('Copy failed — printing instead.'); window.print(); }
+      root.removeChild(ta);
+    }
+  }
+
+  function clearAll() {
+    var list = load();
+    if (!list.length) { status('There are no entries to delete.'); return; }
+    if (!window.confirm('Delete all ' + list.length + ' entries? This cannot be undone.')) return;
+    save([]);
+    status('All entries deleted from this browser.');
+    render();
+  }
+
+  els.severity.addEventListener('input', function () { els.severityv.textContent = els.severity.value; });
+  $('add').addEventListener('click', addEntry);
+  $('sample').addEventListener('click', fillExample);
+  $('export').addEventListener('click', exportText);
+  $('print').addEventListener('click', function () { window.print(); });
+  $('clear').addEventListener('click', clearAll);
+  els.filter.addEventListener('change', render);
+
+  els.date.value = today();
+  els.time.value = nowTime();
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', function () { render(); });
+  } else {
+    render();
+  }
+})();
+</script>
+</div>

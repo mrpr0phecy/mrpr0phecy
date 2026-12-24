@@ -1,0 +1,253 @@
+<!-- added: 2026-12-23 -->
+<h2 id="medication-schedule-title">💊 Medication Schedule &amp; Reminders</h2>
+<div id="medication-schedule-root">
+<p id="medication-schedule-desc" class="desc">A simple, forgiving timetable for tablets and doses: what to take, when, and a tick for when you have. Missed a dose? Write down what actually happened — do not guess, and follow the leaflet or your prescriber's advice. Stays in this browser.</p>
+<div class="ms-grid">
+  <div class="ms-field ms-field-wide"><label for="medication-schedule-name">Medicine name</label><input id="medication-schedule-name" type="text" maxlength="60" placeholder="e.g. amlodipine"></div>
+  <div class="ms-field"><label for="medication-schedule-dose">Dose</label><input id="medication-schedule-dose" type="text" maxlength="40" placeholder="e.g. 5mg, one tablet"></div>
+  <div class="ms-field"><label for="medication-schedule-times">Times in the day</label><input id="medication-schedule-times" type="text" maxlength="60" placeholder="e.g. 08:00 and 20:00"></div>
+  <div class="ms-field"><label for="medication-schedule-start">Start date</label><input id="medication-schedule-start" type="date"></div>
+  <div class="ms-field"><label for="medication-schedule-days">How many days</label><input id="medication-schedule-days" type="number" value="7" min="1" max="365" step="1"></div>
+  <div class="ms-field ms-check"><input id="medication-schedule-withfood" type="checkbox"><label for="medication-schedule-withfood">With food</label></div>
+  <div class="ms-field ms-field-wide"><label for="medication-schedule-note">Note for yourself</label><input id="medication-schedule-note" type="text" maxlength="120" placeholder="e.g. do not take with grapefruit"></div>
+</div>
+<div class="ms-actions">
+  <button type="button" id="medication-schedule-add">Add to my schedule</button>
+  <button type="button" id="medication-schedule-sample" class="secondary">Fill an example</button>
+  <button type="button" id="medication-schedule-export" class="secondary">Copy as text</button>
+  <button type="button" id="medication-schedule-clear" class="secondary danger">Delete schedule</button>
+</div>
+<p id="medication-schedule-status" class="ms-status" role="status" aria-live="polite"></p>
+<div id="medication-schedule-list" class="ms-list"></div>
+<p id="medication-schedule-today" class="ms-today"></p>
+<p class="ms-note">This is a memory aid, not a prescription. Always follow the patient information leaflet and your prescriber or pharmacist. If you miss a dose, check the leaflet before taking anything extra — never double up unless a professional tells you to. If you think a medicine has harmed you, contact your clinician or pharmacist. Nothing here leaves your browser.</p>
+<style>
+#medication-schedule-root .ms-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:10px;margin:12px 0;min-width:0}
+#medication-schedule-root .ms-field-wide{grid-column:1/-1;min-width:0}
+#medication-schedule-root .ms-field{min-width:0;overflow-wrap:anywhere}
+#medication-schedule-root label{display:block;margin-bottom:5px;color:var(--accent);font-size:.78rem;font-weight:700}
+#medication-schedule-root input,#medication-schedule-root select{box-sizing:border-box;width:100%;padding:9px 10px;border:1px solid rgba(255,255,255,.2);border-radius:7px;background:rgba(0,0,0,.22);color:inherit;font:inherit;font-size:.9rem}
+#medication-schedule-root input:focus,#medication-schedule-root select:focus,#medication-schedule-root button:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+#medication-schedule-root .ms-check{display:flex;align-items:center;gap:7px}
+#medication-schedule-root .ms-check input{width:auto}
+#medication-schedule-root .ms-check label{margin:0;color:inherit;font-size:.82rem;font-weight:400}
+#medication-schedule-root .ms-actions{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}
+#medication-schedule-root button{padding:9px 13px;border:1px solid rgba(255,255,255,.28);border-radius:7px;background:rgba(255,255,255,.08);color:inherit;font:inherit;font-size:.82rem;font-weight:700;cursor:pointer}
+#medication-schedule-root button:hover{background:rgba(255,255,255,.15)}
+#medication-schedule-root button.secondary{background:transparent;border-color:rgba(255,255,255,.18)}
+#medication-schedule-root button.danger{color:#ff9b8a;border-color:rgba(255,120,90,.4)}
+#medication-schedule-root .ms-status{min-height:1.4em;margin:8px 0;color:var(--accent);font-size:.82rem;line-height:1.45}
+#medication-schedule-root .ms-list{display:flex;flex-direction:column;gap:10px}
+#medication-schedule-root .ms-item{border:1px solid rgba(255,255,255,.12);border-radius:9px;padding:10px 12px;background:rgba(255,255,255,.03)}
+#medication-schedule-root .ms-item-top{display:flex;justify-content:space-between;gap:8px;align-items:baseline;flex-wrap:wrap}
+#medication-schedule-root .ms-item-name{font-weight:700;overflow-wrap:anywhere}
+#medication-schedule-root .ms-item-dose{font-size:.76rem;color:rgba(230,250,255,.65);white-space:nowrap}
+#medication-schedule-root .ms-item-meta{font-size:.78rem;color:rgba(230,250,255,.6);margin-top:4px;overflow-wrap:anywhere}
+#medication-schedule-root .ms-slots{display:flex;flex-wrap:wrap;gap:6px;margin-top:9px}
+#medication-schedule-root .ms-slot{display:inline-flex;align-items:center;gap:6px;padding:6px 9px;border-radius:7px;border:1px solid rgba(255,255,255,.16);background:rgba(0,0,0,.22);font-size:.78rem;cursor:pointer}
+#medication-schedule-root .ms-slot input{width:auto;margin:0}
+#medication-schedule-root .ms-slot.done{border-color:rgba(120,220,140,.5);color:#9fe6b0}
+#medication-schedule-root .ms-item-del{margin-top:9px;padding:5px 9px;font-size:.72rem;border-radius:6px;border:1px solid rgba(255,120,90,.35);background:transparent;color:#ff9b8a;cursor:pointer}
+#medication-schedule-root .ms-empty{color:rgba(230,250,255,.55);font-size:.82rem;padding:12px;border:1px dashed rgba(255,255,255,.16);border-radius:9px}
+#medication-schedule-root .ms-today{margin:12px 0 0;font-size:.8rem;color:rgba(230,250,255,.6);line-height:1.5}
+#medication-schedule-root .ms-note{margin:14px 0 0;color:rgba(230,250,255,.55);font-size:.74rem;line-height:1.55}
+</style>
+<script>
+(function () {
+  'use strict';
+  var root = document.getElementById('medication-schedule-root');
+  if (!root || root.getAttribute('data-ready') === 'true') return;
+  root.setAttribute('data-ready', 'true');
+
+  var KEY = 'medication-schedule-v1';
+  var TICKS = 'medication-schedule-ticks-v1';
+  var $ = function (id) { return root.querySelector('#medication-schedule-' + id); };
+  var nameEl = $('name'), doseEl = $('dose'), timesEl = $('times'), startEl = $('start'),
+      daysEl = $('days'), foodEl = $('withfood'), noteEl = $('note'),
+      status = $('status'), list = $('list'), today = $('today');
+
+  function pad(n) { return (n < 10 ? '0' : '') + n; }
+  function iso(d) { return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()); }
+  function todayIso() { return iso(new Date()); }
+  function parseTimes(str) {
+    // "08:00 and 20:00", "08:00, 20:00", "morning and night"
+    var found = [];
+    var re = /(\d{1,2}):(\d{2})/g, m;
+    while ((m = re.exec(str))) {
+      var h = Math.min(23, Math.max(0, parseInt(m[1], 10)));
+      var min = Math.min(59, Math.max(0, parseInt(m[2], 10)));
+      var t = pad(h) + ':' + pad(min);
+      if (found.indexOf(t) < 0) found.push(t);
+    }
+    if (!found.length && str.trim()) { found.push(''); }
+    return found;
+  }
+  function load() { try { var v = JSON.parse(localStorage.getItem(KEY) || '[]'); return Array.isArray(v) ? v : []; } catch (e) { return []; } }
+  function ticks() { try { var v = JSON.parse(localStorage.getItem(TICKS) || '{}'); return v && typeof v === 'object' ? v : {}; } catch (e) { return {}; } }
+  function save(list) { try { localStorage.setItem(KEY, JSON.stringify(list)); } catch (e) {} }
+  function saveTicks(t) { try { localStorage.setItem(TICKS, JSON.stringify(t)); } catch (e) {} }
+  function say(msg) { status.textContent = msg || ''; }
+
+  function render() {
+    var items = load();
+    list.innerHTML = '';
+    if (!items.length) {
+      var e = document.createElement('div');
+      e.className = 'ms-empty';
+      e.textContent = 'Your schedule is empty. Add a medicine above, or fill an example to see how it looks.';
+      list.appendChild(e);
+      today.textContent = '';
+      return;
+    }
+    var t = ticks();
+    var tickDate = todayIso();
+    var counts = { due: 0, done: 0 };
+    items.forEach(function (m) {
+      var item = document.createElement('div');
+      item.className = 'ms-item';
+
+      var top = document.createElement('div');
+      top.className = 'ms-item-top';
+      var n = document.createElement('span');
+      n.className = 'ms-item-name';
+      n.textContent = m.name;
+      var d = document.createElement('span');
+      d.className = 'ms-item-dose';
+      d.textContent = m.dose || '';
+      top.appendChild(n); top.appendChild(d);
+      item.appendChild(top);
+
+      var meta = document.createElement('div');
+      meta.className = 'ms-item-meta';
+      var bits = [];
+      if (m.start) bits.push('from ' + m.start);
+      if (m.days) bits.push(m.days + (Number(m.days) === 1 ? ' day' : ' days'));
+      if (m.food) bits.push('with food');
+      if (m.note) bits.push(m.note);
+      meta.textContent = bits.join(' · ');
+      item.appendChild(meta);
+
+      var slots = document.createElement('div');
+      slots.className = 'ms-slots';
+      m.times.forEach(function (time, i) {
+        var key = m.id + '|' + time;
+        var done = !!(t[tickDate] && t[tickDate][key]);
+        var label = document.createElement('label');
+        label.className = 'ms-slot' + (done ? ' done' : '');
+        var box = document.createElement('input');
+        box.type = 'checkbox';
+        box.checked = done;
+        if (!time) box.disabled = true;
+        box.addEventListener('change', function () {
+          var all = ticks();
+          all[tickDate] = all[tickDate] || {};
+          if (box.checked) all[tickDate][key] = true; else delete all[tickDate][key];
+          saveTicks(all);
+          say(box.checked ? 'Ticked: ' + m.name + (time ? ' at ' + time : '') + '.' : 'Unticked: ' + m.name + (time ? ' at ' + time : '') + '.');
+          render();
+        });
+        var txt = document.createElement('span');
+        txt.textContent = time || 'time not set';
+        label.appendChild(box); label.appendChild(txt);
+        slots.appendChild(label);
+        if (done) counts.done++; else if (time) counts.due++;
+      });
+      item.appendChild(slots);
+
+      var del = document.createElement('button');
+      del.type = 'button';
+      del.className = 'ms-item-del';
+      del.textContent = 'Remove';
+      del.addEventListener('click', function () {
+        save(load().filter(function (x) { return x.id !== m.id; }));
+        say('Removed ' + m.name + '.');
+        render();
+      });
+      item.appendChild(del);
+      list.appendChild(item);
+    });
+    var line = counts.due + ' dose' + (counts.due === 1 ? '' : 's') + ' still to take today';
+    if (counts.done) line += ' · ' + counts.done + ' ticked';
+    today.textContent = items.length ? line : '';
+  }
+
+  function add() {
+    var name = nameEl.value.trim();
+    if (!name) { say('Write the medicine name first.'); nameEl.focus(); return; }
+    var times = parseTimes(timesEl.value);
+    if (!times.length) times = [''];
+    var items = load();
+    items.push({
+      id: 'm' + Date.now() + '-' + Math.random().toString(36).slice(2, 7),
+      name: name,
+      dose: doseEl.value.trim(),
+      times: times,
+      start: startEl.value || todayIso(),
+      days: Math.min(365, Math.max(1, parseInt(daysEl.value, 10) || 7)),
+      food: foodEl.checked,
+      note: noteEl.value.trim()
+    });
+    save(items);
+    nameEl.value = ''; doseEl.value = ''; timesEl.value = ''; noteEl.value = ''; foodEl.checked = false;
+    daysEl.value = '7';
+    nameEl.focus();
+    say('Added ' + name + ' with ' + times.length + (times.length === 1 ? ' time' : ' times') + ' a day.');
+    render();
+  }
+
+  function example() {
+    nameEl.value = 'Amlodipine';
+    doseEl.value = '5mg, one tablet';
+    timesEl.value = '08:00';
+    startEl.value = todayIso();
+    daysEl.value = '7';
+    foodEl.checked = true;
+    noteEl.value = 'Do not take with grapefruit';
+    say('Example filled in — change it to your own, then Add to my schedule.');
+  }
+
+  function exportText() {
+    var items = load();
+    if (!items.length) { say('Nothing to copy yet.'); return; }
+    var lines = ['MY MEDICATION SCHEDULE — exported ' + new Date().toLocaleString(), ''];
+    items.forEach(function (m, i) {
+      lines.push((i + 1) + '. ' + m.name + (m.dose ? ' — ' + m.dose : ''));
+      var bits = [];
+      if (m.times && m.times.length) bits.push('at ' + m.times.filter(Boolean).join(', '));
+      if (m.start) bits.push('from ' + m.start);
+      if (m.days) bits.push('for ' + m.days + (Number(m.days) === 1 ? ' day' : ' days'));
+      if (m.food) bits.push('with food');
+      if (m.note) bits.push(m.note);
+      if (bits.length) lines.push('   ' + bits.join(', '));
+    });
+    lines.push('');
+    lines.push('Follow the leaflet and your prescriber. Never double a dose unless told to.');
+    var text = lines.join('\n');
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(text).then(function () { say('Copied to the clipboard.'); }, function () { say('Copy failed.'); });
+    } else { say('Copy is not available in this browser.'); }
+  }
+
+  function clearAll() {
+    var items = load();
+    if (!items.length) { say('There is nothing to delete.'); return; }
+    if (!window.confirm('Delete the whole schedule? This cannot be undone.')) return;
+    save([]);
+    saveTicks({});
+    say('Schedule deleted from this browser.');
+    render();
+  }
+
+  $('add').addEventListener('click', add);
+  $('sample').addEventListener('click', example);
+  $('export').addEventListener('click', exportText);
+  $('clear').addEventListener('click', clearAll);
+  startEl.value = todayIso();
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', function () { render(); });
+  } else {
+    render();
+  }
+})();
+</script>
+</div>
