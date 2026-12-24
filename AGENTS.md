@@ -105,7 +105,7 @@ approval. No plans, ledgers or extra docs.
 | Visible UI | also 360 & 1440 px (§5) |
 | Anything the home page loads first | `npm test` (the catalogue-lazy suite), `npm run verify` (speed budget), and the throttled load numbers in the PR — see §3 line 8 |
 
-`build` regenerates derived surfaces · `verify` 11 checks (~20 s) · `verify:deep`
+`build` regenerates derived surfaces · `verify` 12 checks (~20 s) · `verify:deep`
 adds audits and product tests (~105 s) · `test` runs the product suite
 (`node --test scripts/tests/<name>.test.js` for one file). Extra checks only
 when impact is uncertain. CI: fast gate on PRs and pushes, `--deep` on `main`

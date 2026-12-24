@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # verify.sh — would this change break the site?
 #
-#   bash scripts/verify.sh          # the gate: 11 checks, ~8 s
+#   bash scripts/verify.sh          # the gate: 12 checks, ~8 s
 #   bash scripts/verify.sh --deep   # gate + the slow audits, ~75 s with jsdom
 #   bash scripts/verify.sh --live   # gate + ask the deployed site what it serves
 #
@@ -130,6 +130,16 @@ card_voice() {
   expect "no card synthesises speech itself — every card speaks through VoiceSystem" \
          "a card has a second voice path — read scripts/check-card-voice.py" \
          python3 scripts/check-card-voice.py
+}
+
+card_id_case() {
+  # Ids are case-sensitive, and a card guards its lookups, so asking for
+  # #status against id="STATUS" returns null silently. Twenty-four cards did
+  # exactly that and dropped every status message they had. The guard's
+  # docstring tells the whole story.
+  expect "every id a card asks for exists, or differs by more than case" \
+         "a card asks for an id by the wrong case — the lookup returns null and the message is dropped" \
+         python3 scripts/check-card-id-case.py
 }
 
   # Parsing is not the same as being reachable. An inline on*="…" handler runs
@@ -444,6 +454,7 @@ check "hygiene: secrets, placeholders, rel=noopener" hygiene
 check "catalogue consistency"                      catalogue
 check "card JavaScript syntax"                     card_js
 check "card voice routing"                          card_voice
+check "card id case"                              card_id_case
 check "card load: nothing waits on the network before paint" card_load
 check "internal links"                             links
 check "published tool counts"                      counts
