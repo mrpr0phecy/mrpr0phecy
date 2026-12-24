@@ -105,12 +105,12 @@ const FILE_BUDGETS = {
     'explore.js': 25 * 1024,
     'toolbox.js': 12 * 1024,
     'fonts/inter-latin.woff2': 50 * 1024,
-    // Ten additional comparison planners add roughly 1.2 KB compressed; keep the
-    // catalogue lazy-loaded beyond the first screen and outside critical budgets.
-    'tools-index.json': 260 * 1024,
-    // The lite catalogue stays lazy-loaded; this ceiling does not change
-    // first-paint or first-screen budgets.
-    'cards/cards-lite.json': 50 * 1024,
+    // The history collections add rows to this deferred, lazy-loaded catalogue.
+    // Retain headroom for the current 60 new entries; first-paint budgets stay fixed.
+    'tools-index.json': 266 * 1024,
+    // Compact name/title/category catalogue, also lazy-loaded and outside
+    // first paint; scale its ceiling with the same catalogue growth.
+    'cards/cards-lite.json': 52 * 1024,
 };
 
 // ---------------------------------------------------------------------------
