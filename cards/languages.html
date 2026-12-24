@@ -413,47 +413,19 @@ function languagesSpeech(btn) {
     return;
   }
   
-  if (window.VoiceSystem && window.VoiceSystem.speak) {
-    window.VoiceSystem.speak(text, { lang: target, rate: 0.8 });
-    languagesShowHint(card, "Speaking...", "info");
+  if (!window.VoiceSystem || !window.VoiceSystem.speak) {
+    languagesShowHint(card, "Speech synthesis not supported", "error");
     return;
   }
-  if ('speechSynthesis' in window) {
-    // Cancel any ongoing speech
-    speechSynthesis.cancel();
-    
-    const utterance = new SpeechSynthesisUtterance(text);
-    
-    // Try to set language
-    try {
-      utterance.lang = target;
-    } catch (e) {
-      // Language code might not be supported
-    }
-    
-    utterance.rate = 0.8;
-    utterance.pitch = 1;
-    utterance.volume = 1;
-    
-    utterance.onstart = () => {
-      languagesShowHint(card, "Speaking...", "info");
-    };
-    
-    utterance.onend = () => {
-      setTimeout(() => {
-        const hint = card.querySelector('#languages-hint');
-        if (hint.textContent === "Speaking...") hint.textContent = "";
-      }, 1000);
-    };
-    
-    utterance.onerror = () => {
-      languagesShowHint(card, "Speech synthesis failed", "error");
-    };
-    
-    speechSynthesis.speak(utterance);
-  } else {
-    languagesShowHint(card, "Speech synthesis not supported", "error");
-  }
+  languagesShowHint(card, "Speaking...", "info");
+  window.VoiceSystem.speak(text, { lang: target, rate: 0.8 }).then(() => {
+    setTimeout(() => {
+      const hint = card.querySelector('#languages-hint');
+      if (hint.textContent === "Speaking...") hint.textContent = "";
+    }, 1000);
+  }).catch(() => {
+    languagesShowHint(card, "Speech synthesis failed", "error");
+  });
 }
 
 function languagesCopyDetails(btn) {

@@ -152,23 +152,18 @@
   var STATUS = $('status');
   function status(msg) { if (STATUS) STATUS.textContent = msg || ''; }
 
+  /* One voice path. voice-boot.js always puts `window.VoiceSystem` on a tool
+     page, and its own fallback covers a failed engine load, so a card never
+     needs a second synthesis route of its own: that second route is how the
+     same utterance ends up labelled differently in two tools, and how a
+     fallback nobody audits quietly bypasses the one the visitor chose. */
   function speak(text, opts) {
     opts = opts || {};
-    if (window.VoiceSystem && window.VoiceSystem.speak) {
-      window.VoiceSystem.speak(text, { lang: opts.lang || 'en-GB', rate: opts.rate, pitch: opts.pitch, volume: opts.volume });
-      return;
-    }
-    if ('speechSynthesis' in window) {
-      window.speechSynthesis.cancel();
-      var u = new SpeechSynthesisUtterance(text);
-      u.lang = opts.lang || 'en-GB';
-      if (opts.rate) u.rate = opts.rate;
-      window.speechSynthesis.speak(u);
-    }
+    if (!window.VoiceSystem || !window.VoiceSystem.speak) return;
+    window.VoiceSystem.speak(text, { lang: opts.lang || 'en-GB', rate: opts.rate, pitch: opts.pitch, volume: opts.volume });
   }
   function stopVoice() {
-    if (window.VoiceSystem && window.VoiceSystem.stop) { window.VoiceSystem.stop(); return; }
-    if ('speechSynthesis' in window) { try { window.speechSynthesis.cancel(); } catch (e) {} }
+    if (window.VoiceSystem && window.VoiceSystem.stop) window.VoiceSystem.stop();
   }
   function spokenForm(text) {
     if (window.VoiceSystem && window.VoiceSystem.util && window.VoiceSystem.util.normalise) {

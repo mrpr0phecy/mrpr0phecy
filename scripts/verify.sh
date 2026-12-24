@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # verify.sh — would this change break the site?
 #
-#   bash scripts/verify.sh          # the gate: 10 checks, ~7 s
+#   bash scripts/verify.sh          # the gate: 11 checks, ~8 s
 #   bash scripts/verify.sh --deep   # gate + the slow audits, ~75 s with jsdom
 #   bash scripts/verify.sh --live   # gate + ask the deployed site what it serves
 #
@@ -122,6 +122,16 @@ card_js() {
            "a card would be dead in production — fix the syntax error above" \
            python3 scripts/check-card-js.py
   fi
+card_voice() {
+  # One voice layer, used by every card. The docstring of the guard says what a
+  # second path costs; the short version is that a card which speaks for itself
+  # is not covered by the engine's fallback messaging and can read with a voice
+  # the visitor never chose.
+  expect "no card synthesises speech itself — every card speaks through VoiceSystem" \
+         "a card has a second voice path — read scripts/check-card-voice.py" \
+         python3 scripts/check-card-voice.py
+}
+
   # Parsing is not the same as being reachable. An inline on*="…" handler runs
   # in the window scope, so a card that defines its controls inside an IIFE —
   # or calls a function that was never written — ships a button that throws
@@ -433,6 +443,7 @@ printf '\033[1mverify.sh\033[0m — %s\n' "$([ "$DEEP" = "1" ] && echo "gate + d
 check "hygiene: secrets, placeholders, rel=noopener" hygiene
 check "catalogue consistency"                      catalogue
 check "card JavaScript syntax"                     card_js
+check "card voice routing"                          card_voice
 check "card load: nothing waits on the network before paint" card_load
 check "internal links"                             links
 check "published tool counts"                      counts

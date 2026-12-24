@@ -243,10 +243,18 @@ hears the same voices everywhere and a tool never has to pick a voice itself.
   enables the Listen control or a tool is used for its own sake. The panel
   labels the speech as synthesised.
 - **Cards call it, they do not ship it.** A card that needs speech calls
-  `window.VoiceSystem.speak(text, {lang, rate})` and keeps its own raw
-  `speechSynthesis` path only as a fallback. `cards/text-to-speech.html` (the
-  Voice Studio) is the one card that exposes the whole engine: engine, voice,
-  persona, speed, pitch, volume, follow-along.
+  `window.VoiceSystem.speak(text, {lang, rate})` and nothing else. There is no
+  per-card `speechSynthesis` path: `voice-boot.js` is on every tool page before
+  any card script can run, and its own fallback covers a failed engine load, so
+  a second route in a card would be dead code with a second set of
+  consequences — a different voice than the one chosen, and a fallback that
+  bypasses the panel's "our voice is unavailable" message. Twenty-two cards
+  carried one until 2026-12-24; `scripts/check-card-voice.py` (gate check "card
+  voice routing") now fails on any card that grows another.
+  `cards/text-to-speech.html` (the Voice Studio) is the one exempt card and the
+  one card that exposes the whole engine: engine, voice, persona, speed, pitch,
+  volume, follow-along. It has to enumerate and drive the platform's own voices
+  to compare them against ours; its references are capped in the guard.
 - `mpnews.html` and `opensourcenews.html` route their narration queues through
   the same system, keeping their own per-anchor rate/pitch/volume.
 

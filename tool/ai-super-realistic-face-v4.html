@@ -304,6 +304,10 @@
 
   $('asrf-speak').addEventListener('click', ()=>{
     const text=$('asrf-text').value.trim(); if(!text) return;
+    // The viseme table drives the mouth either way, so it lives outside the
+    // engine branch rather than inside the fallback that used to own it.
+    const visemeMap={a:['a','o','u'], i:['i','e'], o:['o'], f:['f','v'], m:['m','b','p'], l:['l']};
+    function getViseme(ch){ ch=ch.toLowerCase(); if(/[aou]/i.test(ch)) return {v:'a',o:0.72}; if(/[ei]/i.test(ch)) return {v:'i',o:0.42}; if(/o/i.test(ch)) return {v:'o',o:0.58}; if(/[fv]/i.test(ch)) return {v:'f',o:0.22}; if(/[bmp]/i.test(ch)) return {v:'m',o:0.06}; if(/l/i.test(ch)) return {v:'l',o:0.32}; return {v:'rest',o:0.18}; }
     if (window.VoiceSystem && window.VoiceSystem.speak) {
       const off = window.VoiceSystem.on('boundary', e=>{
         const ch=((e.text||'')[e.charIndex])||''; const gv=getViseme(ch);
@@ -312,21 +316,8 @@
       window.VoiceSystem.speak(text, { rate:0.96, pitch:1.08 }).then(()=>{ off(); face.setMouthOpen(0,'rest'); });
       return;
     }
-    if(!window.speechSynthesis){ alert('TTS not supported'); return; }
-    const utter=new SpeechSynthesisUtterance(text);
-    utter.rate=0.96; utter.pitch=1.08;
-    const visemeMap={a:['a','o','u'], i:['i','e'], o:['o'], f:['f','v'], m:['m','b','p'], l:['l']};
-    function getViseme(ch){ ch=ch.toLowerCase(); if(/[aou]/i.test(ch)) return {v:'a',o:0.72}; if(/[ei]/i.test(ch)) return {v:'i',o:0.42}; if(/o/i.test(ch)) return {v:'o',o:0.58}; if(/[fv]/i.test(ch)) return {v:'f',o:0.22}; if(/[bmp]/i.test(ch)) return {v:'m',o:0.06}; if(/l/i.test(ch)) return {v:'l',o:0.32}; return {v:'rest',o:0.18}; }
-    utter.onboundary=e=>{ const ch=text[e.charIndex]||''; const gv=getViseme(ch); face.setMouthOpen(gv.o + Math.random()*0.12, gv.v); };
-    utter.onend=()=>{ face.setMouthOpen(0,'rest'); };
-    utter.onerror=()=>{ face.setMouthOpen(0,'rest'); };
-    speechSynthesis.cancel(); speechSynthesis.speak(utter);
-    // Fallback interval
-    const words=text.split(/\s+/); let wIdx=0;
-    const interval=setInterval(()=>{
-      if(!speechSynthesis.speaking){ clearInterval(interval); face.setMouthOpen(0,'rest'); return; }
-      if(wIdx<words.length){ const w=words[wIdx]; const gv=getViseme(w[0]||''); face.setMouthOpen(gv.o + Math.random()*0.18, gv.v); wIdx++; }
-    }, 110);
+    // No engine and no shim: say so, and leave the face at rest.
+    $('asrf-status').textContent='Speech is unavailable on this page.';
   });
 })();
 </script>
