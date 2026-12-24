@@ -1,0 +1,99 @@
+<!-- added: 2026-12-19 -->
+<section id="game-encounter-planner-root" aria-labelledby="game-encounter-planner-title">
+<style>
+#game-encounter-planner-root{color:var(--text,#e6faff);font-family:var(--font-sans,system-ui,sans-serif);line-height:1.55}
+#game-encounter-planner-root *{box-sizing:border-box}
+#game-encounter-planner-root h2{color:var(--accent,#ffd700);margin-top:0}
+#game-encounter-planner-root .game-encounter-planner-muted{color:var(--text-secondary,rgba(230,250,255,.72));font-size:.88rem}
+#game-encounter-planner-root .game-encounter-planner-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px;margin:12px 0}
+#game-encounter-planner-root label{display:block;font-size:.86rem;font-weight:650;margin-bottom:5px}
+#game-encounter-planner-root input{width:100%;padding:10px;border:1px solid rgba(148,180,199,.4);border-radius:8px;background:var(--surface,#0b1219);color:inherit;font:inherit}
+#game-encounter-planner-root button{min-height:42px;padding:9px 14px;border:1px solid rgba(255,215,0,.45);border-radius:8px;background:rgba(255,215,0,.12);color:var(--accent,#ffd700);font:inherit;font-weight:700;cursor:pointer;margin:5px 6px 5px 0}
+#game-encounter-planner-root button.secondary{border-color:rgba(148,180,199,.35);background:rgba(255,255,255,.04);color:inherit}
+#game-encounter-planner-root button:focus-visible,#game-encounter-planner-root input:focus-visible{outline:3px solid var(--accent,#ffd700);outline-offset:2px}
+#game-encounter-planner-root .game-encounter-planner-status{min-height:1.5em;color:var(--text-secondary,rgba(230,250,255,.72));font-size:.84rem}
+#game-encounter-planner-root .game-encounter-planner-results{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:8px;margin:12px 0}
+#game-encounter-planner-root .game-encounter-planner-results div{padding:10px;border:1px solid rgba(148,180,199,.25);border-radius:8px;background:rgba(255,255,255,.035)}
+#game-encounter-planner-root output{display:block;font-size:1.15rem;font-weight:800;color:var(--accent,#ffd700);margin-top:4px}
+</style>
+<h2 id="game-encounter-planner-title">⚔️ Game Encounter Planner</h2>
+<p id="game-encounter-planner-desc" class="game-encounter-planner-muted">Plan a simple wave-based encounter, estimate rounds and incoming damage, and see where the party might fall.</p>
+<div class="game-encounter-planner-grid">
+  <div><label for="game-encounter-planner-party">Party size</label><input id="game-encounter-planner-party" type="number" min="1" max="8" step="1" value="4"></div>
+  <div><label for="game-encounter-planner-player-hp">HP per player</label><input id="game-encounter-planner-player-hp" type="number" min="1" max="10000" step="1" value="100"></div>
+  <div><label for="game-encounter-planner-player-damage">Damage per player / round</label><input id="game-encounter-planner-player-damage" type="number" min="1" max="10000" step="1" value="25"></div>
+  <div><label for="game-encounter-planner-enemy-hp">HP per enemy</label><input id="game-encounter-planner-enemy-hp" type="number" min="1" max="100000" step="1" value="120"></div>
+  <div><label for="game-encounter-planner-enemy-damage">Damage per enemy / round</label><input id="game-encounter-planner-enemy-damage" type="number" min="0" max="10000" step="1" value="12"></div>
+  <div><label for="game-encounter-planner-enemies">Enemies per wave</label><input id="game-encounter-planner-enemies" type="number" min="1" max="50" step="1" value="3"></div>
+  <div><label for="game-encounter-planner-waves">Waves</label><input id="game-encounter-planner-waves" type="number" min="1" max="20" step="1" value="3"></div>
+  <div><label for="game-encounter-planner-rest">Rest heal between waves (%)</label><input id="game-encounter-planner-rest" type="number" min="0" max="100" step="1" value="25"></div>
+</div>
+<div><button id="game-encounter-planner-calculate" type="button">Calculate encounter</button><button id="game-encounter-planner-reset" class="secondary" type="button">Reset values</button></div>
+<p id="game-encounter-planner-status" class="game-encounter-planner-status" role="status" aria-live="polite">Enter your combat rules to begin.</p>
+<div class="game-encounter-planner-results" aria-live="polite">
+  <div>Total rounds<output id="game-encounter-planner-rounds">—</output></div>
+  <div>Incoming damage<output id="game-encounter-planner-damage">—</output></div>
+  <div>Final party HP<output id="game-encounter-planner-final-hp">—</output></div>
+  <div>Waves cleared<output id="game-encounter-planner-waves-cleared">—</output></div>
+</div>
+<p class="game-encounter-planner-muted">This is a transparent starting model, not a full combat simulator: each player and enemy attacks once per round, and every enemy acts until its wave falls. Tune the numbers to your own rules.</p>
+<script>
+(function () {
+  'use strict';
+  function init() {
+    var root = document.getElementById('game-encounter-planner-root');
+    if (!root || root.dataset.ready) return;
+    root.dataset.ready = '1';
+    var $ = function (id) { return root.querySelector('#game-encounter-planner-' + id); };
+    function say(message) { $('status').textContent = message; }
+    function integer(id, min, max, label) {
+      var value = Number($(id).value);
+      if (!isFinite(value) || Math.floor(value) !== value || value < min || value > max) throw new Error(label + ' must be a whole number from ' + min + ' to ' + max + '.');
+      return value;
+    }
+    function calculate() {
+      try {
+        var party = integer('party', 1, 8, 'Party size');
+        var playerHp = integer('player-hp', 1, 10000, 'HP per player');
+        var playerDamage = integer('player-damage', 1, 10000, 'Player damage');
+        var enemyHp = integer('enemy-hp', 1, 100000, 'Enemy HP');
+        var enemyDamage = integer('enemy-damage', 0, 10000, 'Enemy damage');
+        var enemies = integer('enemies', 1, 50, 'Enemies per wave');
+        var waves = integer('waves', 1, 20, 'Waves');
+        var rest = integer('rest', 0, 100, 'Rest heal');
+        var maxHp = party * playerHp, hp = maxHp, totalRounds = 0, totalDamage = 0, cleared = 0, failedWave = 0;
+        for (var wave = 1; wave <= waves; wave++) {
+          var rounds = Math.ceil((enemyHp * enemies) / (playerDamage * party));
+          var incoming = rounds * enemyDamage * enemies;
+          totalRounds += rounds; totalDamage += incoming;
+          hp = Math.max(0, hp - incoming);
+          if (hp <= 0) { failedWave = wave; break; }
+          cleared = wave;
+          if (wave < waves) hp = Math.min(maxHp, hp + maxHp * rest / 100);
+        }
+        $('rounds').textContent = String(totalRounds);
+        $('damage').textContent = totalDamage.toLocaleString();
+        $('final-hp').textContent = Math.round(hp * 10) / 10 + ' / ' + maxHp.toLocaleString();
+        $('waves-cleared').textContent = cleared + ' / ' + waves;
+        say(failedWave ? 'The party falls in wave ' + failedWave + ' under this model. Adjust healing or enemy damage to test another encounter.' : 'All ' + waves + ' waves cleared. Final party HP is ' + (Math.round(hp * 10) / 10) + '.');
+      } catch (error) {
+        $('rounds').textContent = '—'; $('damage').textContent = '—'; $('final-hp').textContent = '—'; $('waves-cleared').textContent = '—';
+        say(error.message || 'Check the encounter values.');
+      }
+    }
+    var defaults = { party: '4', 'player-hp': '100', 'player-damage': '25', 'enemy-hp': '120', 'enemy-damage': '12', enemies: '3', waves: '3', rest: '25' };
+    $('calculate').addEventListener('click', calculate);
+    $('reset').addEventListener('click', function () {
+      Object.keys(defaults).forEach(function (id) { $(id).value = defaults[id]; });
+      calculate();
+    });
+    calculate();
+  }
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', init, { once: true });
+  } else {
+    init();
+  }
+})();
+</script>
+</section>

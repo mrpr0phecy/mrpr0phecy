@@ -1,0 +1,65 @@
+<!-- added: 2026-12-19 -->
+<section id="rfe-term-root" aria-labelledby="rfe-term-title">
+<style>
+#rfe-term-root{color:var(--text,#e6faff);font-family:var(--font-sans,Inter,system-ui,sans-serif);line-height:1.5}
+#rfe-term-root *{box-sizing:border-box}
+#rfe-term-root h2{margin:0 0 8px;color:var(--accent,#7dd3fc);font-size:clamp(1.3rem,3vw,1.8rem)}
+#rfe-term-root p{margin:0 0 12px}
+#rfe-term-root .panel{padding:14px;border:1px solid rgba(125,211,252,.22);border-radius:12px;background:rgba(0,0,0,.18);margin:12px 0}
+#rfe-term-root label{display:block;color:var(--text-secondary,#b8c7d9);font-size:.75rem}
+#rfe-term-root select,#rfe-term-root textarea{width:100%;min-width:0;margin-top:5px;padding:9px;border:1px solid rgba(255,255,255,.18);border-radius:8px;background:rgba(0,0,0,.32);color:var(--text,#e6faff);font:inherit;font-size:.84rem}
+#rfe-term-root textarea{resize:vertical;min-height:70px}
+#rfe-term-root button{min-height:40px;padding:9px 12px;border:1px solid rgba(125,211,252,.4);border-radius:8px;background:rgba(125,211,252,.12);color:var(--accent,#7dd3fc);font:700 .8rem inherit;cursor:pointer}
+#rfe-term-root button:focus-visible,#rfe-term-root select:focus-visible,#rfe-term-root textarea:focus-visible{outline:3px solid var(--accent,#7dd3fc);outline-offset:2px}
+#rfe-term-root .status{min-height:1.5em;color:var(--text-secondary,#b8c7d9);font-size:.8rem}
+#rfe-term-root .note{padding:9px 11px;border-left:3px solid var(--accent,#7dd3fc);border-radius:0 8px 8px 0;background:rgba(125,211,252,.06);color:var(--text-secondary,#b8c7d9);font-size:.78rem}
+#rfe-term-root .result{margin:12px 0;padding:12px;border:1px solid rgba(255,255,255,.09);border-radius:9px;background:rgba(255,255,255,.025)}
+#rfe-term-root .result span{display:block;color:var(--text-secondary,#b8c7d9);font-size:.68rem;text-transform:uppercase}
+#rfe-term-root .result strong{display:block;margin-top:5px;color:var(--accent,#7dd3fc);font-size:.9rem;overflow-wrap:anywhere}
+</style>
+<h2 id="rfe-term-title">💬 RF Terminology</h2>
+<p id="rfe-term-desc" class="small desc">Explain RF claim terms.</p>
+<p class="note">Plain-language definitions to help read public claims carefully. Definitions are general education, not a finding about any manufacturer.</p>
+<div class="panel">
+  <div><label for="rfe-term-select">Term to explain</label><select id="rfe-term-select"><option value="signal">Signal strength</option><option value="density">Power density</option><option value="sar">SAR</option><option value="eirp">EIRP</option><option value="duty">Duty cycle</option><option value="limit">Regulatory limit</option><option value="disclosure">Manufacturer disclosure</option></select></div>
+  <div style="margin-top:10px"><label for="rfe-term-claim">Claim or wording you are reading (optional)</label><textarea id="rfe-term-claim" maxlength="300" placeholder="Paste a non-sensitive phrase to keep for context"></textarea></div>
+  <div style="margin-top:11px"><button type="button" id="rfe-term-run">Run term lookup</button></div>
+  <p class="status" id="rfe-term-status" role="status" aria-live="polite"></p>
+  <div class="result"><span>Definition</span><strong id="rfe-term-result">—</strong></div>
+  <div class="result"><span>What it does not show</span><strong id="rfe-term-caveat">—</strong></div>
+  <p id="rfe-term-output" class="status" aria-live="polite"></p>
+</div>
+<details class="panel"><summary>Read claims in context</summary><p>A term can have different meanings in a product specification, a measurement report and a legal standard. Check the source’s units, method and date before comparing it with another statement.</p></details>
+<script>
+(function () {
+  'use strict';
+  function init() {
+    var root = document.getElementById('rfe-term-root');
+    if (!root || root.getAttribute('data-ready')) return;
+    root.setAttribute('data-ready', 'true');
+    var $ = function (id) { return root.querySelector('#' + id); };
+    function text(id, value) { var el = $(id); if (el) el.textContent = value; }
+    var terms = {
+      signal: { definition: 'Signal strength is a relative indication of received power or link quality.', caveat: 'It does not by itself provide power density, exposure or a safety conclusion.' },
+      density: { definition: 'Power density describes power crossing a unit area, commonly expressed in W/m².', caveat: 'It needs a defined distance, field region and measurement method to be meaningful.' },
+      sar: { definition: 'SAR describes radio-frequency energy absorbed by the body, usually in watts per kilogram.', caveat: 'It is not the same as ambient power density or a general measure of all wireless signals.' },
+      eirp: { definition: 'EIRP describes equivalent power in a specified direction, including antenna gain.', caveat: 'It does not describe what happens at every distance or in the near field.' },
+      duty: { definition: 'Duty cycle is the fraction of time a pulsed source is active.', caveat: 'A simple duty cycle does not replace the averaging rules of a particular standard.' },
+      limit: { definition: 'A regulatory limit is a threshold set by a particular authority and method.', caveat: 'Limits differ by jurisdiction, frequency, averaging time and measurement procedure.' },
+      disclosure: { definition: 'A manufacturer disclosure is a statement supplied by a company about its product or practices.', caveat: 'A disclosure is evidence to examine, not automatic proof of either compliance or wrongdoing.' }
+    };
+    $('rfe-term-run').addEventListener('click', function () {
+      var selected = terms[$('rfe-term-select').value] || terms.signal, claim = $('rfe-term-claim').value.trim();
+      text('rfe-term-result', selected.definition); text('rfe-term-caveat', selected.caveat);
+      text('rfe-term-output', claim ? 'Your note is retained only in this page. Compare the wording with the definition, source context and units; no claim was verified.' : 'Use the definition as a reading aid, then check the original source and method.');
+      text('rfe-term-status', 'Terminology lookup completed locally.');
+    });
+  }
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', init, { once: true });
+  } else {
+    init();
+  }
+})();
+</script>
+</section>

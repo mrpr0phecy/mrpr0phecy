@@ -211,9 +211,9 @@ const desc = head.bySelector('meta[name="description"]');
 assert.strictEqual(desc.attrs.content, 'Work out monthly repayments.');
 assert.strictEqual(head.bySelector('meta[property="og:title"]').attrs.content,
   '🏠 Mortgage Calculator · The Most Useful Site in the World');
-assert.ok(head.canonical.attrs.href.endsWith('/tool.html?card=mortgage'),
-  'canonical must be the per-tool deep link');
-assert.ok(!head.canonical.attrs.href.includes('?card=mortgage&'), 'no stray params in canonical');
+assert.ok(head.canonical.attrs.href.endsWith('/tool/mortgage.html'),
+  'canonical must prefer the crawlable static tool page');
+assert.ok(!head.canonical.attrs.href.includes('?'), 'canonical must not contain query parameters');
 // The created JSON-LD block: valid JSON, both types present.
 const created = head.els.find(e => e.id === 'tool-jsonld');
 assert(created, 'tool-jsonld block must be created');
@@ -221,7 +221,7 @@ const data = JSON.parse(created._text);
 assert.strictEqual(data.length, 2, 'WebApplication + BreadcrumbList expected');
 assert.strictEqual(data[0]['@type'], 'WebApplication');
 assert.strictEqual(data[0].name, '🏠 Mortgage Calculator');
-assert.strictEqual(data[0].url, 'https://www.themostusefulsiteintheworld.com/tool.html?card=mortgage');
+assert.strictEqual(data[0].url, 'https://www.themostusefulsiteintheworld.com/tool/mortgage.html');
 assert.strictEqual(data[1]['@type'], 'BreadcrumbList');
 const items = data[1].itemListElement;
 assert.deepStrictEqual(items.map(i => i.position), [1, 2, 3]);

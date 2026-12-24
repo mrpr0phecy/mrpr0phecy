@@ -189,4 +189,11 @@ def card_files_on_disk() -> set[str]:
 def load_lite_tier() -> list[dict]:
     if not os.path.exists(CARDS_LITE_JSON):
         return []
-    return _load_json(CARDS_LITE_JSON)
+    data = _load_json(CARDS_LITE_JSON)
+    # The shipped lite tier uses compact positional rows to stay within the
+    # payload budget. Normalize them for the Python catalogue checks while
+    # retaining support for older object-shaped fixtures and caches.
+    return [
+        {"n": row[0], "t": row[1], "c": row[2]} if isinstance(row, list) and len(row) >= 3 else row
+        for row in data
+    ]

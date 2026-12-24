@@ -34,7 +34,7 @@ KNOWN_CATEGORIES = {
     "Astronomy & Space", "Wellbeing & Community", "Home & DIY",
     "Science & Engineering", "Productivity & Lifestyle", "Writing & Language",
     "Finance & Money", "Mathematics", "Music & Audio", "Health & Fitness",
-    "Culinary & Food Science", "SaaS & Business Killers", "Lucid Dreaming & Sleep",
+    "Culinary & Food Science", "Christmas Kitchen", "SaaS & Business Killers", "Lucid Dreaming & Sleep",
     "Interactive Art & Living Worlds", "Natural Remedies & Herbs",
     "AI & Autonomous Agents", "Anime & Otaku Culture", "Aquatics & Fishkeeping",
     "Birdwatching & Ornithology", "Dogs & Canine Care", "Cats & Feline Care",
@@ -45,6 +45,13 @@ KNOWN_CATEGORIES = {
     "Rocketry & Propulsion",
     "Halloween",
     "Legal & Professional",
+    "Education & Teaching",
+    "Reading & Learning",
+    "Plumbing & Drainage",
+    "Veterinary Practice",
+    "Hairdressing & Barbering",
+    "Mobile Wireless Lab",
+    "RF Evidence Lab",
 }
 
 fails: list[str] = []

@@ -1,0 +1,84 @@
+<!-- added: 2026-12-19 -->
+<section id="combat-math-calculator-root" aria-labelledby="combat-math-calculator-title">
+<style>
+#combat-math-calculator-root{color:var(--text,#e6faff);font-family:var(--font-sans,system-ui,sans-serif);line-height:1.55}
+#combat-math-calculator-root *{box-sizing:border-box}
+#combat-math-calculator-root h2{color:var(--accent,#ffd700);margin-top:0}
+#combat-math-calculator-root .combat-math-calculator-muted{color:var(--text-secondary,rgba(230,250,255,.72));font-size:.88rem}
+#combat-math-calculator-root .combat-math-calculator-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px;margin:12px 0}
+#combat-math-calculator-root label{display:block;font-size:.86rem;font-weight:650;margin-bottom:5px}
+#combat-math-calculator-root input{width:100%;padding:10px;border:1px solid rgba(148,180,199,.4);border-radius:8px;background:var(--surface,#0b1219);color:inherit;font:inherit}
+#combat-math-calculator-root button{min-height:42px;padding:9px 14px;border:1px solid rgba(255,215,0,.45);border-radius:8px;background:rgba(255,215,0,.12);color:var(--accent,#ffd700);font:inherit;font-weight:700;cursor:pointer;margin:5px 6px 5px 0}
+#combat-math-calculator-root button:focus-visible,#combat-math-calculator-root input:focus-visible{outline:3px solid var(--accent,#ffd700);outline-offset:2px}
+#combat-math-calculator-root .combat-math-calculator-status{min-height:1.5em;color:var(--text-secondary,rgba(230,250,255,.72));font-size:.84rem}
+#combat-math-calculator-root .combat-math-calculator-results{display:grid;grid-template-columns:repeat(auto-fit,minmax(125px,1fr));gap:8px;margin:12px 0}
+#combat-math-calculator-root .combat-math-calculator-results div{padding:10px;border:1px solid rgba(148,180,199,.25);border-radius:8px;background:rgba(255,255,255,.035)}
+#combat-math-calculator-root output{display:block;font-size:1.12rem;font-weight:800;color:var(--accent,#ffd700);margin-top:4px}
+</style>
+<h2 id="combat-math-calculator-title">📐 Combat Math Calculator</h2>
+<p id="combat-math-calculator-desc" class="combat-math-calculator-muted">Compare simple attack builds using defense, critical hits, attack speed, and a target's health pool.</p>
+<div class="combat-math-calculator-grid">
+  <div><label for="combat-math-calculator-attack">Attack damage</label><input id="combat-math-calculator-attack" type="number" min="1" max="100000" step="1" value="40"></div>
+  <div><label for="combat-math-calculator-defense">Target defense</label><input id="combat-math-calculator-defense" type="number" min="0" max="99999" step="1" value="10"></div>
+  <div><label for="combat-math-calculator-crit-chance">Critical chance (%)</label><input id="combat-math-calculator-crit-chance" type="number" min="0" max="100" step="1" value="15"></div>
+  <div><label for="combat-math-calculator-crit-multiplier">Critical multiplier</label><input id="combat-math-calculator-crit-multiplier" type="number" min="1" max="10" step="0.1" value="2"></div>
+  <div><label for="combat-math-calculator-speed">Attacks per second</label><input id="combat-math-calculator-speed" type="number" min="0.1" max="20" step="0.1" value="1.5"></div>
+  <div><label for="combat-math-calculator-hp">Target HP</label><input id="combat-math-calculator-hp" type="number" min="1" max="10000000" step="1" value="500"></div>
+</div>
+<div><button id="combat-math-calculator-calculate" type="button">Calculate combat</button></div>
+<p id="combat-math-calculator-status" class="combat-math-calculator-status" role="status" aria-live="polite">Enter your combat values to begin.</p>
+<div class="combat-math-calculator-results" aria-live="polite">
+  <div>Average hit<output id="combat-math-calculator-average">—</output></div>
+  <div>Expected DPS<output id="combat-math-calculator-dps">—</output></div>
+  <div>Hits to defeat<output id="combat-math-calculator-hits">—</output></div>
+  <div>Estimated time<output id="combat-math-calculator-time">—</output></div>
+  <div>Hit range<output id="combat-math-calculator-range">—</output></div>
+</div>
+<p class="combat-math-calculator-muted">The model uses max(1, attack − defense) for a normal hit. A critical replaces that hit with attack × crit multiplier after defense; expected DPS is an average, not a guarantee.</p>
+<script>
+(function () {
+  'use strict';
+  function init() {
+    var root = document.getElementById('combat-math-calculator-root');
+    if (!root || root.dataset.ready) return;
+    root.dataset.ready = '1';
+    var $ = function (id) { return root.querySelector('#combat-math-calculator-' + id); };
+    function say(message) { $('status').textContent = message; }
+    function number(id, min, max, label) {
+      var value = Number($(id).value);
+      if (!isFinite(value) || value < min || value > max) throw new Error(label + ' must be between ' + min + ' and ' + max + '.');
+      return value;
+    }
+    function calculate() {
+      try {
+        var attack = number('attack', 1, 100000, 'Attack damage');
+        var defense = number('defense', 0, 99999, 'Target defense');
+        var critChance = number('crit-chance', 0, 100, 'Critical chance') / 100;
+        var critMultiplier = number('crit-multiplier', 1, 10, 'Critical multiplier');
+        var speed = number('speed', 0.1, 20, 'Attacks per second');
+        var hp = number('hp', 1, 10000000, 'Target HP');
+        var normal = Math.max(1, attack - defense), critical = normal * critMultiplier;
+        var average = normal * (1 - critChance) + critical * critChance;
+        var dps = average * speed, hits = Math.ceil(hp / average), seconds = hits / speed;
+        $('average').textContent = average.toFixed(2);
+        $('dps').textContent = dps.toFixed(2);
+        $('hits').textContent = String(hits);
+        $('time').textContent = seconds < 60 ? seconds.toFixed(2) + ' s' : (seconds / 60).toFixed(2) + ' min';
+        $('range').textContent = normal.toFixed(2) + '–' + critical.toFixed(2);
+        say('Estimated ' + hits + ' hits to defeat the target at ' + speed + ' attacks per second.');
+      } catch (error) {
+        ['average', 'dps', 'hits', 'time', 'range'].forEach(function (id) { $(id).textContent = '—'; });
+        say(error.message || 'Check the combat values.');
+      }
+    }
+    $('calculate').addEventListener('click', calculate);
+    calculate();
+  }
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', init, { once: true });
+  } else {
+    init();
+  }
+})();
+</script>
+</section>
