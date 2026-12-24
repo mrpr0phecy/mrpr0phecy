@@ -1,4 +1,4 @@
-/* voice.js — the site's voice system. One engine, three providers, off by default.
+/* voice.js — the site's voice system. Four engines, off by default.
  *
  *   VoiceSystem.speak(text, {lang, rate, pitch, volume, onboundary, onend})
  *   VoiceSystem.stop() / .pause() / .resume()
@@ -8,7 +8,7 @@
  *   VoiceSystem.util                       — the pure text/voice helpers (tested)
  *
  * Why it exists in this shape: the site is static, and its first promise is that
- * a tool runs in the browser. So the engine has three providers and the default
+ * a tool runs in the browser. So the engine has four providers and the default
  * one never touches the network:
  *
  *   device     the platform's own speechSynthesis voices. On Windows these are
@@ -31,7 +31,9 @@
  * isolation, which GitHub Pages cannot send. So the heavy path is never on the
  * first screen: the cloud providers are offered and off, and `local` downloads
  * its weights only when a visitor chooses it (then keeps them in Cache Storage).
- * The panel says what it will download before it downloads it.
+ * The panel says what it will download before it downloads it, and it also says
+ * what each engine can do — our model has one fixed voice character, so pitch
+ * is not adjustable there even though the slider is present.
  *
  * A key entered here is written to this browser's localStorage and sent only to
  * the provider the visitor chose. It is never written to the repo, a log or an
@@ -897,6 +899,14 @@
    * ------------------------------------------------------------------ */
 
   var PROVIDERS = [['device', 'Device'], ['local', 'Ours'], ['elevenlabs', 'ElevenLabs'], ['cartesia', 'Cartesia']];
+  // One plain line per engine, shown under the buttons, so nobody is left
+  // wondering why a slider does nothing or where the text goes.
+  var PROVIDER_NOTES = {
+    device: 'Device voices are already on this machine. Nothing is downloaded and nothing is sent anywhere.',
+    local: 'Our voice is one fixed voice character, so pitch does not change here. Speed, volume and the characters do. It downloads about 31 MB once, then works offline.',
+    elevenlabs: 'ElevenLabs generates the voice. The text you read is sent to them, and the audio comes back over your connection.',
+    cartesia: 'Cartesia generates the voice. The text you read is sent to them, and the audio comes back over your connection.'
+  };
   var MANIFEST_URL = '/voice-model/manifest.json';
   var LOCAL_CACHE = 'mp-voice-model-v1';
   var localManifest = null;
@@ -1334,6 +1344,11 @@
     });
     panel.appendChild(seg);
 
+    var segNote = el('p', 'vp-note');
+    segNote.id = 'vp-provider-note';
+    segNote.textContent = PROVIDER_NOTES[state.provider] || '';
+    panel.appendChild(segNote);
+
     var voiceRow = el('div', 'vp-row');
     voiceRow.appendChild(el('label', null, 'Voice'));
     var voiceSel = document.createElement('select');
@@ -1494,6 +1509,8 @@
     if (cloud) cloud.hidden = (p === 'device' || p === 'local');
     var key = document.getElementById('vp-key');
     if (key) key.value = state.cloudKeys[p] || '';
+    var segNote = document.getElementById('vp-provider-note');
+    if (segNote) segNote.textContent = PROVIDER_NOTES[p] || '';
     refreshProviderVoices();
     if (p === 'local') localPrepare();
   }
