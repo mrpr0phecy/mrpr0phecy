@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # verify.sh — would this change break the site?
 #
-#   bash scripts/verify.sh          # the gate: 12 checks, ~8 s
+#   bash scripts/verify.sh          # the gate: 13 checks, ~8 s
 #   bash scripts/verify.sh --deep   # gate + the slow audits, ~75 s with jsdom
 #   bash scripts/verify.sh --live   # gate + ask the deployed site what it serves
 #
@@ -140,6 +140,15 @@ card_id_case() {
   expect "every id a card asks for exists, or differs by more than case" \
          "a card asks for an id by the wrong case — the lookup returns null and the message is dropped" \
          python3 scripts/check-card-id-case.py
+}
+
+card_generators() {
+  # Twenty-four cards are generated. The generators live in scripts/ and this
+  # proves the committed cards are exactly what they emit — otherwise a card
+  # hand-edited after generation is one regeneration away from being reverted.
+  expect "the committed generated cards are what their generators emit" \
+         "a generated card drifted from its generator — edit the generator, then regenerate" \
+         python3 scripts/check-card-generators.py
 }
 
   # Parsing is not the same as being reachable. An inline on*="…" handler runs
@@ -455,6 +464,7 @@ check "catalogue consistency"                      catalogue
 check "card JavaScript syntax"                     card_js
 check "card voice routing"                          card_voice
 check "card id case"                              card_id_case
+check "card generators"                           card_generators
 check "card load: nothing waits on the network before paint" card_load
 check "internal links"                             links
 check "published tool counts"                      counts
