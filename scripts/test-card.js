@@ -568,6 +568,45 @@ function makeWindow(sink) {
         return { currentTime: 0, sampleRate: 44100, state: 'running', destination: node(), createOscillator: node, createGain: node, createAnalyser: node, createBufferSource: node, createBiquadFilter: node, createStereoPanner: node, createDelay: node, createConvolver: node, createDynamicsCompressor: node, createBuffer: (c, l, r) => ({ getChannelData: () => new Float32Array(l), duration: l / r, length: l, numberOfChannels: c }), createPeriodicWave: () => ({}), resume: () => Promise.resolve(), suspend: () => Promise.resolve(), close: () => Promise.resolve(), decodeAudioData: () => Promise.resolve({}) };
       };
       window.speechSynthesis = { speak() {}, cancel() {}, getVoices: () => [], pause() {}, resume() {}, speaking: false, addEventListener() {} };
+      // A real tool page always has window.VoiceSystem: tool.html loads
+      // voice-boot.js, whose shim is there before any card script can run.
+      // Cards must speak through it, so the harness has to provide it — with
+      // the same surface as the shim, and recording what was asked for so a
+      // test can assert on it.
+      window.__spoken = [];
+      window.VoiceSystem = {
+        __shim: true,
+        provider: 'local',
+        ready: () => Promise.resolve(window.VoiceSystem),
+        speak: (text, opts) => { window.__spoken.push({ text: String(text == null ? '' : text), opts: opts || {} }); return Promise.resolve(0); },
+        stop: () => {}, pause: () => {}, resume: () => {},
+        open: () => {}, close: () => {},
+        readPage: () => Promise.resolve(0),
+        voices: () => Promise.resolve([]),
+        refreshVoices: () => Promise.resolve([]),
+        on: () => () => {}, off: () => {},
+        isSpeaking: () => false, isPaused: () => false,
+        // The Voice Studio drives the engine's own controls, so the stub needs
+        // the same knobs the real engine exposes or the studio's engine path
+        // is never exercised here.
+        configure: patch => patch || {},
+        saveKey: () => {},
+        setProvider: () => {},
+        settings: {},
+        speaking: false,
+        paused: false,
+        util: {
+          personas: [], persona: () => null,
+          normalise: t => t, segments: t => [t], cleanPageText: t => t,
+          rankVoices: l => l, voiceQuality: () => 0, clamp: (v) => v,
+          intToWords: String, ordinalWords: String,
+          validateManifest: () => true, wavFromPcm: () => new ArrayBuffer(0),
+          workerSource: () => '', providers: () => ['local', 'device'],
+          localCacheName: () => '', localManifestUrl: () => '',
+          prepareLocal: () => Promise.resolve(), disposeLocal: () => {},
+          localBroken: () => false, lastFailure: () => null, SEGMENT_MAX: 1
+        }
+      };
       window.SpeechSynthesisUtterance = function (t) { this.text = t; };
       window.navigator.clipboard = { writeText: () => Promise.resolve(), readText: () => Promise.resolve('') };
       // jsdom ships no execCommand, so a card that falls back to it (the

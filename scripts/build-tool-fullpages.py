@@ -463,6 +463,9 @@ def render_page(tool: dict, fragment: str, ctx: dict) -> str:
 </footer>
 <script defer src="../risk-notices.js?v={v}"></script>
 <script defer src="../toolbox.js?v={v}"></script>
+<!-- voice-boot.js is a ~6 KB shim plus the floating Listen button; it loads
+     voice.js on demand, so the engine is never on a tool page's first screen. -->
+<script defer src="../voice-boot.js?v={v}"></script>
 {boot_script(slug, title, cat)}
 </body>
 </html>

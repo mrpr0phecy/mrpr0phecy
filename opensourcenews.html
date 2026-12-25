@@ -1157,6 +1157,7 @@ canvas { display: block; }
 .source-marker.military { background: var(--secondary2); box-shadow: 0 0 8px var(--secondary2); }
 .source-marker.sport { background: var(--pink); box-shadow: 0 0 8px var(--pink); }
 </style>
+<script defer src="/voice-boot.js?v=53"></script>
 <script async src="https://www.googletagmanager.com/gtag/js?id=G-G058FVW6Z2"></script>
 <script>window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments);}
 gtag('js',new Date());gtag('config','G-G058FVW6Z2');</script>
@@ -1822,6 +1823,32 @@ function drainQ() {
   const { text, anchor, onDone } = narrateQ.shift();
   const voice = anchorVoices[anchor] || anchorVoices.mrp;
   const settings = CONFIG.VOICES[anchor === 'mrp' ? 'RUSTY' : anchor.toUpperCase()] || CONFIG.VOICES.RUSTY;
+
+  // The site's voice system when it is loaded: one normalising, queuing,
+  // voice-ranking pipeline for the whole site, so a broadcast here sounds like
+  // every other spoken tool. The local utterance below is the fallback.
+  if (window.VoiceSystem && window.VoiceSystem.speak) {
+    const anchorEq = () => { if (studioAnchors[currentAnchor]) studioAnchors[currentAnchor].userData.talking = true; };
+    isTalking = true; setStudioEq(true); anchorEq();
+    window.VoiceSystem.speak(text, {
+      rate: settings.rate,
+      pitch: settings.pitch,
+      volume: settings.volume * currentSpeechVolume
+    }).then(() => {
+      isTalking = false; setStudioEq(false);
+      if (studioAnchors[currentAnchor]) studioAnchors[currentAnchor].userData.talking = false;
+      narrating = false;
+      if (onDone) onDone();
+      if (narrateQ.length) drainQ();
+    }, () => {
+      isTalking = false; setStudioEq(false);
+      if (studioAnchors[currentAnchor]) studioAnchors[currentAnchor].userData.talking = false;
+      narrating = false;
+      if (onDone) onDone();
+      drainQ();
+    });
+    return;
+  }
   
   const u = new SpeechSynthesisUtterance(text);
   u.rate = settings.rate; 
@@ -1893,6 +1920,7 @@ function setStudioEq(on) {
 
 function clearQ() { 
   narrateQ = []; 
+  if (window.VoiceSystem && window.VoiceSystem.stop) window.VoiceSystem.stop();
   if ('speechSynthesis' in window) {
     try { speechSynthesis.cancel(); } catch(e) {}
   }

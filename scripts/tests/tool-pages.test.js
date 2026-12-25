@@ -22,8 +22,11 @@ const PAGES = {};
 for (const page of source.pages) PAGES[page.path] = page.slug;
 
 function unescapeEntities(s) {
+  // html.escape(quote=True) writes a straight apostrophe as &#x27;, not &#39;.
+  // Missing it made any FAQ question containing "HMRC's" differ from its own
+  // structured data, which is a helper gap rather than a page fault.
   return s.replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"')
-    .replace(/&#39;/g, "'").replace(/&amp;/g, '&');
+    .replace(/&#39;/g, "'").replace(/&#x27;/gi, "'").replace(/&amp;/g, '&');
 }
 
 for (const [page, slug] of Object.entries(PAGES)) {

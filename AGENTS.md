@@ -8,7 +8,7 @@ stay stable. Everything else is reference (§6).
 Static GitHub Pages — no runtime deps, no deploy build; `main` is live.
 Two products share the domain and must stay separate (§3 hard line 6).
 
-### Product A — the catalogue (1,982 tools)
+### Product A — the catalogue (2,039 tools)
 
 `cards/<slug>.html` fragments — the single implementation of each tool,
 inlined verbatim into its own full page at `tool/<slug>.html` (the browse
@@ -105,7 +105,7 @@ approval. No plans, ledgers or extra docs.
 | Visible UI | also 360 & 1440 px (§5) |
 | Anything the home page loads first | `npm test` (the catalogue-lazy suite), `npm run verify` (speed budget), and the throttled load numbers in the PR — see §3 line 8 |
 
-`build` regenerates derived surfaces · `verify` 10 checks (~20 s) · `verify:deep`
+`build` regenerates derived surfaces · `verify` 14 checks (~25 s) · `verify:deep`
 adds audits and product tests (~105 s) · `test` runs the product suite
 (`node --test scripts/tests/<name>.test.js` for one file). Extra checks only
 when impact is uncertain. CI: fast gate on PRs and pushes, `--deep` on `main`
@@ -167,6 +167,18 @@ breaks a real URL now)
 and `tool.html?card=<slug>&embed=1`; health/finance also `docs/TRUST.md`.
 `scripts/add-tool.sh` commits and pushes (`--no-push` still commits) — only
 when those actions are wanted.
+
+**Regenerate a generated card:** generated cards are emitted by scripts in
+`scripts/` — `generate-accessibility-cards.py` (ten),
+`generate-hard-times-cards.py` (ten), `generate-condition-cards.py` (four,
+which reuses the hard-times shell for its CSS, voice path and storage helpers),
+`generate-global-unison-cards.py` (ten offline coordination and rehearsal
+tools) and `generate-oncology-research-cards.py` (ten local research-operations
+tools). Change the generator, run it, and commit the generator **and** the
+cards it writes. The gate check `card generators` runs each one into a
+temporary directory and compares it with `cards/`, so a card hand-edited
+afterwards fails until the generator catches up. `MP_CARD_OUT=<dir>` redirects
+a run somewhere else.
 
 **Retire or merge a tool (owner approval, §3):** delete `cards/<slug>.html`
 and its `api/tools/<slug>.json`, add `old → new` to `scripts/tool-redirects.json`

@@ -95,7 +95,10 @@ TARGETS_TOP = [
     # history ("+10 tools, 23 categories, 562 total") and rewriting them
     # would turn the changelog into a lie.
     "about.html", "ai.html", "case-studies.html", "embed.html", "guides.html",
-    "help.html", "legal.html", "new.html", "popular.html", "press.html",
+    # new.html is generator-owned by build-new-page.py. Its "N new tools"
+    # archive count is deliberately not the catalogue total, so the generic
+    # count synchroniser must not rewrite it.
+    "help.html", "legal.html", "popular.html", "press.html",
     "sitemap.html", "tools.html", "tools-index.html", "use-case.html",
     # The flagship portfolio repeats the live catalogue count in its meta,
     # SVG inspector, metrics and protocol copy; keep it derived too.
