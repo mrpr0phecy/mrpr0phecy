@@ -183,6 +183,17 @@ const aquariumList = [
 // Explicit slug → category map for tools added after 2026-09-05.
 // Checked before every substring list so nothing can steal these.
 const categoryMap = {
+  // 2026-12-18 — practical macOS administration and developer command helpers.
+  'macos-launchd-agent-plist-builder': 'Algorithms & Computer Science',
+  'macos-homebrew-bundle-planner': 'Algorithms & Computer Science',
+  'macos-unified-log-predicate-builder': 'Algorithms & Computer Science',
+  'macos-plist-conversion-command-planner': 'Algorithms & Computer Science',
+  'macos-quarantine-gatekeeper-check-planner': 'Algorithms & Computer Science',
+  'macos-sips-image-command-planner': 'Algorithms & Computer Science',
+  'macos-open-command-builder': 'Algorithms & Computer Science',
+  'macos-time-machine-status-guide': 'Algorithms & Computer Science',
+  'macos-keyboard-shortcut-notation-converter': 'Algorithms & Computer Science',
+  'macos-codesign-verification-planner': 'Algorithms & Computer Science',
   // 2026-12-18 — Unix and POSIX shell command planning and diagnostics.
   'unix-umask-permission-planner': 'Algorithms & Computer Science',
   'unix-path-search-auditor': 'Algorithms & Computer Science',
