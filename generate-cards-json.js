@@ -183,6 +183,17 @@ const aquariumList = [
 // Explicit slug → category map for tools added after 2026-09-05.
 // Checked before every substring list so nothing can steal these.
 const categoryMap = {
+  // 2026-12-18 — Unix and POSIX shell command planning and diagnostics.
+  'unix-umask-permission-planner': 'Algorithms & Computer Science',
+  'unix-path-search-auditor': 'Algorithms & Computer Science',
+  'unix-shell-argument-quoting-lab': 'Algorithms & Computer Science',
+  'unix-find-expression-builder': 'Algorithms & Computer Science',
+  'unix-tar-archive-command-planner': 'Algorithms & Computer Science',
+  'unix-pipeline-exit-status-guide': 'Algorithms & Computer Science',
+  'unix-shebang-selector': 'Algorithms & Computer Science',
+  'unix-file-descriptor-redirection-visualizer': 'Algorithms & Computer Science',
+  'unix-link-type-planner': 'Algorithms & Computer Science',
+  'unix-text-file-diagnostics': 'Algorithms & Computer Science',
   // 2026-12-18 — practical seasonal tool suites added from the current branch.
   'christmas-corner-tool-suite': 'Productivity & Lifestyle',
   'wellbeing-earth-tool-suite': 'Wellbeing & Community',
