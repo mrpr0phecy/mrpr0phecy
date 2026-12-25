@@ -183,6 +183,17 @@ const aquariumList = [
 // Explicit slug → category map for tools added after 2026-09-05.
 // Checked before every substring list so nothing can steal these.
 const categoryMap = {
+  // 2026-12-18 — illustration, printmaking, fiber arts, and paper craft studios.
+  'stained-glass-rose-window-studio': 'Interactive Art & Living Worlds',
+  'paper-marbling-ebru-studio': 'Interactive Art & Living Worlds',
+  'loom-weaving-draft-studio': 'Interactive Art & Living Worlds',
+  'bookbinding-signature-planner': 'Interactive Art & Living Worlds',
+  'ceramic-glaze-swatch-atlas': 'Interactive Art & Living Worlds',
+  'pressed-flower-composition-board': 'Interactive Art & Living Worlds',
+  'letterpress-poster-layout-studio': 'Interactive Art & Living Worlds',
+  'embroidery-sampler-grid-studio': 'Interactive Art & Living Worlds',
+  'paper-tessellation-crease-studio': 'Interactive Art & Living Worlds',
+  'shadow-lantern-cutout-studio': 'Interactive Art & Living Worlds',
   // 2026-12-18 — practical macOS administration and developer command helpers.
   'macos-launchd-agent-plist-builder': 'Algorithms & Computer Science',
   'macos-homebrew-bundle-planner': 'Algorithms & Computer Science',
