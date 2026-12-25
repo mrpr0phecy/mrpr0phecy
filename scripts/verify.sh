@@ -151,6 +151,18 @@ card_generators() {
          python3 scripts/check-card-generators.py
 }
 
+thin_content() {
+  # A card about money, health or law that says nothing about what it is not
+  # reads as advice, and 1,750 of them are one paragraph long. The guard walks
+  # every card for an honest "not advice" signal or a deep tools/ page, and
+  # fails on any card that claims a superlative the site cannot stand behind —
+  # "WORLD'S FIRST" and "Used by universities worldwide!" both shipped once.
+  # Its own --json report is the backlog of cards worth deepening.
+  expect "every YMYL card is honest about what it is, and no card overclaims" \
+         "a card reads as advice or as an advertisement it cannot back — see above" \
+         python3 scripts/check-thin-content.py --gate
+}
+
   # Parsing is not the same as being reachable. An inline on*="…" handler runs
   # in the window scope, so a card that defines its controls inside an IIFE —
   # or calls a function that was never written — ships a button that throws
@@ -413,9 +425,6 @@ deep_floors() {
   expect "YMYL checks: BMI WHO bands, deposit cap rule, caveats" \
          "YMYL regression — see scripts/check-ymyl.js" \
          node scripts/check-ymyl.js
-  expect "no thin-content page is published as a tool" \
-         "thin content — see scripts/check-thin-content.py" \
-         python3 scripts/check-thin-content.py
   expect "growth surfaces are intact (no fake urgency, no dark patterns)" \
          "growth-surface regression — see scripts/check-growth.py" \
          python3 scripts/check-growth.py
@@ -465,6 +474,7 @@ check "card JavaScript syntax"                     card_js
 check "card voice routing"                          card_voice
 check "card id case"                              card_id_case
 check "card generators"                           card_generators
+check "thin content and claims"                   thin_content
 check "card load: nothing waits on the network before paint" card_load
 check "internal links"                             links
 check "published tool counts"                      counts
