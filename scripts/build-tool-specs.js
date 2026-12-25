@@ -174,7 +174,7 @@ function inferSpec(tool, cardEntry, standalonePaths) {
       const hrefRe = /href=["'](https?:\/\/[^"']+)["']/gi;
       while ((m = hrefRe.exec(html)) !== null) {
         const u = m[1];
-        if (/who\.int|nih\.gov|irs\.gov|nhs\.uk|fca\.org\.uk|metmuseum\.org|britishmuseum\.org|cdli\.earth|whc\.unesco\.org|smarthistory\.org|oxfordre\.com|cdli\.(?:mpiwg-berlin\.mpg\.de|ucla\.edu)|\.gov(\.uk)?\//i.test(u) && !sources.includes(u)) sources.push(u);
+        if (/who\.int|nih\.gov|irs\.gov|nhs\.uk|fca\.org\.uk|metmuseum\.org|britishmuseum\.org|cdli\.earth|whc\.unesco\.org|smarthistory\.org|oxfordre\.com|sagepub\.com|nature\.com|icom\.museum|smithsonian\.edu|iranicaonline\.org|mpg\.de|classics\.ox\.ac\.uk|science\.org|wrap\.ngo|rhs\.org\.uk|food\.gov\.uk|ready\.gov|cdli\.(?:mpiwg-berlin\.mpg\.de|ucla\.edu)|\.gov(\.uk)?\//i.test(u) && !sources.includes(u)) sources.push(u);
       }
       sources = sources.slice(0, 4);
     }

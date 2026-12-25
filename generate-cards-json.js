@@ -19,7 +19,7 @@ const files = fs.readdirSync(cardsDir).filter(f => f.endsWith('.html'));
 const musicList = ['audio-tone-frequency-generator', 'binaural-neuro-tuner', 'bpm-counter', 'capo-calculator', 'carol-karaoke', 'chord-finder', 'chord-progression', 'instrument-care', 'interval-trainer', 'metronome', 'music-quiz', 'music-theory', 'recording-basics', 'rhythm-generator', 'scale-trainer', 'sheet-music', 'song-writer', 'tempo-map', 'transposer', 'tuner', 'youtube-dj'];
 const healthList = ['crisis-offline-triage', 'bmi', 'bmr', 'bodyfat', 'calorie', 'childgrowth', 'fitnesscore', 'heartrate', 'hydration', 'idealweight', 'leanbodymass', 'macros', 'metabolicage', 'onerepmax', 'sleep', 'steps', 'vo2max', 'waisthip'];
 const financeList = ['fire-financial-independence-calc', 'freelance-rate-calculator', 'smart-contract-gas-estimator', 'break-even', 'budget', 'compoundinterest', 'currency', 'datecalc', 'debtpayoff', 'discount', 'fuelcost', 'grocerybudget', 'inflation', 'investment', 'lease', 'loan', 'meal-cost-calculator', 'mortgage', 'networth', 'rent', 'retirement', 'roi', 'salary', 'savings', 'subscription', 'tax'];
-const museumList = ['bayes-chance-hall', 'constant-treasury', 'deep-time-museum', 'energy-watt-exchange', 'statistics-illusion-gallery', 'thermal-wall-simulator', 'structural-beam-stress', 'pipe-flow-simulator', 'room-acoustics-simulator', 'daylight-room-simulator', 'moisture-capillary-simulator'];
+const museumList = ['bayes-chance-hall', 'constant-treasury', 'deep-time-museum', 'energy-watt-exchange', 'statistics-illusion-gallery', 'thermal-wall-simulator', 'structural-beam-stress', 'pipe-flow-simulator', 'room-acoustics-simulator', 'daylight-room-simulator', 'moisture-capillary-simulator', 'sogdian-silk-road-merchant-network-explorer', 'kushan-gandhara-crossroads-explorer', 'urartu-citadels-and-water-engineering', 'moche-ceramics-and-context-lab', 'mimbres-imagery-and-burial-ceramics', 'garamantes-foggara-water-landscape', 'xiongnu-elite-women-and-frontier-networks', 'cahokia-mounds-and-mississippian-city', 'liangzhu-city-rice-and-water-system', 'scythian-animal-art-and-contact-explorer'];
 const slList = ['second-life-surnames-guide', 'raycast-pocket-dungeon', 'polyhedral-dice-3d-roller', 'sl-buildmate', 'sl-events', 'sl-exchange', 'sl-market', 'sl-region-map', 'sl-texture'];
 const mathList = ['mental-math-sprint-trainer', 'function-terrain-3d-explorer', 'klein-bottle-mobius-lab', 'algebra', 'calculus', 'complex-numbers', 'differential-equations', 'discrete-math', 'equation-solver', 'exam-prep-maths', 'exponents', 'formula-library', 'fractions', 'geometry', 'gpa', 'grade', 'graphing-calculator', 'hex-decimal', 'linear-algebra', 'logarithms', 'math-practice', 'math-universe-explorer', 'maths-flashcards', 'maths', 'number-theory', 'percentages', 'probability', 'sequences-series', 'statistics', 'trigonometry'];
 const scienceList = [
@@ -182,6 +182,19 @@ const aquariumList = [
 // Explicit slug → category map for tools added after 2026-09-05.
 // Checked before every substring list so nothing can steal these.
 const categoryMap = {
+  // 2026-12-18 — ten evidence-led history tools across South and Southeast Asia, Africa and the Americas.
+  'pyu-ancient-cities-and-water-management': 'Museum & Collection',
+  'gaya-confederacy-tumuli-and-political-parity': 'Museum & Collection',
+  'paracas-textiles-and-funerary-context': 'Museum & Collection',
+  'dong-son-bronze-drum-context-lab': 'Museum & Collection',
+  'wari-empire-textile-and-image-explorer': 'Museum & Collection',
+  'bmac-oxus-interactions-and-chronology': 'Museum & Collection',
+  'chachapoya-cloud-forest-archaeology-context': 'Museum & Collection',
+  'diquis-stone-spheres-and-chiefdom-settlements': 'Museum & Collection',
+  'poverty-point-earthworks-and-gatherer-societies': 'Museum & Collection',
+  'casarabe-amazonian-low-density-urbanism': 'Museum & Collection',
+  // 2026-12-18 — comparative visual timeline of source-scoped ancient history spans.
+  'ancient-worlds-timeline-and-evidence-atlas': 'Museum & Collection',
   // 2026-12-18 — Hittite, African, Andean, Pacific and North American histories.
   'hittite-hattusha-capital-and-temples': 'Museum & Collection',
   'mapungubwe-southern-african-kingdom-explorer': 'Museum & Collection',
@@ -1310,7 +1323,7 @@ const survivalList = [
   'evacuation-go-bag-planner',
   'personal-safety-awareness-planner',
   'cold-water-ice-drowning-rescue'
-];
+, 'heat-health-neighbour-checkin-planner', 'personal-flood-readiness-plan-builder', 'community-flood-action-coordination-map', 'household-water-leak-and-use-audit', 'food-waste-prevention-and-rescue-planner', 'urban-shade-and-cooling-site-audit', 'pollinator-habitat-patch-planner', 'drought-ready-garden-water-budget', 'household-wildfire-smoke-readiness-planner', 'community-climate-risk-dependency-mapper', 'power-outage-priority-planner', 'offline-household-communications-plan', 'medication-and-care-continuity-card', 'important-records-recovery-kit', 'account-security-first-steps-planner', 'suspicious-message-verification-helper', 'income-shock-first-month-planner', 'essential-supplies-rotation-planner', 'water-service-interruption-plan', 'care-network-backup-plan'];
 
 const interactiveArtList = ['3d-spirograph-nebula', 'heightmap-3d-sculptor', 
   'pixel-collaborative-infinite-mural',
@@ -1322,7 +1335,8 @@ const interactiveArtList = ['3d-spirograph-nebula', 'heightmap-3d-sculptor',
   'quilt-tapestry-geometric-mosaic',
   'voxel-monolith-3d-time-capsule',
   'synapse-thought-constellation-network',
-  'echo-pond-water-cymatics-soundscape'
+  'echo-pond-water-cymatics-soundscape',
+  'stained-glass-dream-window', 'contour-atlas-maker', 'paper-cut-horizon-studio', 'ceramic-glaze-flow-lab', 'architectural-facade-composer', 'pixel-afterglow-city', 'ink-garden-botanical-studio', 'radial-bloom-composer', 'liquid-marble-drift-studio', 'deco-night-poster-maker'
 ];
 
 const culinaryList = [
@@ -1415,7 +1429,17 @@ const aiList = [
   'ai-tool-use-simulator',
   'ai-reasoning-trace-visualizer',
   'ai-thinking-machine-lab'
-];
+,
+  'frontier-research-question-workbench',
+  'frontier-code-review-redteam-workbench',
+  'frontier-socratic-learning-coach',
+  'frontier-decision-red-team-workbench',
+  'frontier-data-analysis-audit-workbench',
+  'frontier-meeting-to-action-verifier',
+  'frontier-product-prototype-architect',
+  'frontier-creative-direction-workbench',
+  'frontier-multi-model-answer-arena',
+  'frontier-long-document-claim-auditor', 'ai-civic-deliberation-assembly', 'ai-tool-sanctuary'];
 
 const astronomyList = [
   // Crew-facing mission planning tools. Keep explicit so regeneration cannot
