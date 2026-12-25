@@ -12,7 +12,7 @@ One GitHub Pages site serving **two unrelated products** from one domain:
 
 | | Product | Entry point |
 |---|---|---|
-| **A** | **The Most Useful Site In The World** — 2000 self-contained browser tools | `index.html` |
+| **A** | **The Most Useful Site In The World** — 2039 self-contained browser tools | `index.html` |
 | **B** | **MrProphecy** — the owner's music project | `listen.html` |
 
 **They are kept separate deliberately** (owner instruction): no music players,
@@ -47,7 +47,7 @@ scripts/train-voice/    the fine-tune/export recipe, the artefact checker, the
                         making the voice genuinely ours
 cards/
   cards-lite.json       generated critical-path tier: [name, title, category]
-  cards.json            generated full index of all 2000 tools (descriptions feed search)
+  cards.json            generated full index of all 2039 tools (descriptions feed search)
   <tool>.html           1312 fragments — NOT full documents
 generate-cards-json.js  rebuilds cards.json + cards-lite.json from cards/
 ai.html                 Lantern: standalone on-device AI (own name, mark, palette; no
@@ -101,7 +101,7 @@ tool (half-drawn cards, clicks landing before listeners exist, phones out of
 memory), and each way lost a visitor. What is left is a page that links:
 
 - first paint waits for nothing but its own chrome;
-- `tool.html` fails the same way for all 2,000 tools, and
+- `tool.html` fails the same way for all 2,039 tools, and
   `scripts/check-tool-graph.py` proves every link into it lands on a real tool;
 - filtering, sorting, keyboard nav, density and the toolbox are properties of a
   *list*, and were impossible while the catalogue's first job was executing;
@@ -360,7 +360,7 @@ A card is an **HTML fragment** — no `<!doctype>`, `<html>`, `<head>` or `<body
 ```
 
 1. **Fragment only.** A nested full document breaks the shell's layout.
-2. **IDs must be globally unique across all 2000 cards** (one shared DOM). Use a
+2. **IDs must be globally unique across all 2039 cards** (one shared DOM). Use a
    short per-tool prefix (`b3js-`, `cwf-`, `mytl-`) on every element — a
    collision silently makes another tool misbehave.
 3. **Inline styles** plus the CSS variables in §5; there is no per-card stylesheet.
@@ -405,24 +405,24 @@ reads `tools-index.json` for the category hub links it writes into `index.html`.
 `title` and `description` are scraped from `#<prefix>-title` and
 `#<prefix>-desc`; a card missing them shows up blank in the catalogue.
 
-### Categories (2000 tools)
+### Categories (2039 tools)
 
 Derived from `cards/cards.json` — regenerate rather than hand-edit.
 
 | Count | Category | | Count | Category |
 |---|---|---|---|---|
 | 222 | Science & Engineering | | 21 | Aquatics & Fishkeeping |
-| 214 | Productivity & Lifestyle | | 20 | Birdwatching & Ornithology |
-| 121 | Finance & Money | | 20 | Trucking & Freight |
-| 111 | Wellbeing & Community | | 19 | Legal & Professional |
-| 110 | Writing & Language | | 17 | Mind-Blowing Demos |
-| 91 | Algorithms & Computer Science | | 15 | Anime & Otaku Culture |
+| 219 | Productivity & Lifestyle | | 20 | Birdwatching & Ornithology |
+| 122 | Finance & Money | | 20 | Trucking & Freight |
+| 112 | Wellbeing & Community | | 19 | Legal & Professional |
+| 111 | Algorithms & Computer Science | | 17 | Mind-Blowing Demos |
+| 111 | Writing & Language | | 15 | Anime & Otaku Culture |
 | 87 | Mathematics | | 15 | Cats & Feline Care |
 | 85 | SaaS & Business Killers | | 15 | Natural Remedies & Herbs |
-| 74 | Interactive Art & Living Worlds | | 14 | Reading & Learning |
+| 84 | Interactive Art & Living Worlds | | 14 | Reading & Learning |
 | 72 | AI & Autonomous Agents | | 13 | Lucid Dreaming & Sleep |
-| 65 | Music & Audio | | 11 | Accessibility & Assistive Tools |
-| 64 | Home & DIY | | 11 | Dogs & Canine Care |
+| 65 | Home & DIY | | 11 | Accessibility & Assistive Tools |
+| 65 | Music & Audio | | 11 | Dogs & Canine Care |
 | 57 | Sports | | 11 | Education & Teaching |
 | 54 | Health & Fitness | | 11 | RF Evidence Lab |
 | 50 | Astronomy & Space | | 10 | Christmas Kitchen |
@@ -434,7 +434,7 @@ Derived from `cards/cards.json` — regenerate rather than hand-edit.
 | 22 | Field Investigation & Evidence | | 10 | Rocketry & Propulsion |
 | 22 | Halloween | | 10 | Veterinary Practice |
 
-Total: 2000 tools in 44 categories.
+Total: 2039 tools in 44 categories.
 
 ## 4. Product B — MrProphecy music
 
@@ -655,7 +655,7 @@ The 12 language pages are an **hreflang cluster**: each lists all twelve
 siblings plus `en` and `x-default` → `listen.html`. Add a language in all
 thirteen pages or Google treats them as duplicates competing with each other.
 
-`sitemap.xml` lists all indexable pages (2,000 cards included) and is built by
+`sitemap.xml` lists all indexable pages (2,039 cards included) and is built by
 `python3 scripts/build-sitemap.py` **from git, not the working tree**, so a
 sparse checkout cannot silently drop the card pages. URLs are percent-encoded —
 some `images/` filenames contain spaces. `scan-seo.py` scans every root `*.html`;
@@ -838,7 +838,7 @@ for about a minute) and every six hours; failure modes are pinned by
 
 ## 9. Current state
 
-2000 tools in `cards/` across 44 categories, one shared DOM, every derived
+2039 tools in `cards/` across 44 categories, one shared DOM, every derived
 surface regenerated by `npm run build`. Gate: `npm run verify`; `verify:deep`
 for shared infrastructure. CI runs the fast gate on PRs and pushes, and the deep
 gate on `main` (the deploy) and nightly. Local validation: AGENTS.md §1.
@@ -908,7 +908,7 @@ are missing. Run it before and after anything that touches the first screen.
 
 The home page's first section is one button: *Pick a random tool*. It replaced a
 fidget-spinner dial on 2026-10-23 at the owner's request. The dial's angle was
-the catalogue index (one turn walked all 2,000 tools), and that idea was the
+the catalogue index (one turn walked all 2,039 tools), and that idea was the
 reason it cost what it did: a 19 KB canvas instrument fetched on intent, 4.5 KB
 of CSS and a resting SVG, all to answer "give me something I did not come for".
 
