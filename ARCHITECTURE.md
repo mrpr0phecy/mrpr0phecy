@@ -278,6 +278,10 @@ only becomes a global when it runs *as* a script.
 Nothing is downloaded unless a visitor picks **Ours**; the whole stack is about
 31 MB, warmed into Cache Storage (`mp-voice-model-v1`) at the moment they choose
 it. A missing or broken artefact rejects loudly and leaves nothing "playing".
+Because that is a real download, the provider note links to
+`voice-samples/index.html` — six short clips rendered by the shipped model, so
+the choice can be made on sound rather than on a description. The link is
+shown only while **Ours** is selected.
 
 **The timbre is not exclusive** — CC0 is public domain, so anyone may use it.
 That is the trade for a voice with no licence review, no attribution obligation

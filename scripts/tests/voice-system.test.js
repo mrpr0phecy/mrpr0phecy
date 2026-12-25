@@ -135,3 +135,41 @@ browserTest('no page-level script reads aloud without a press', () => {
   });
 });
 
+
+browserTest('the panel links to the shipped voice clips, and only for our voice', () => {
+  // voice-samples/index.html is a real page, but nothing linked to it. The one
+  // place a visitor asks "what does this voice sound like?" before downloading
+  // 31 MB is the provider note, so that is where the link belongs — and it
+  // should disappear for the providers that are not the shipped voice.
+  //
+  // This mounts the script as a real <script> in the page rather than eval'ing
+  // it against reassigned globals: voice.js builds the panel with the document
+  // it was parsed in, and the eval harness cannot reproduce that.
+  const dom = new JSDOM('<!doctype html><html><body><main><p>Hello</p></main></body></html>', {
+    runScripts: 'dangerously',
+    url: 'https://example.test/tool/bmi.html',
+    pretendToBeVisual: true,
+  });
+  const w = dom.window;
+  const script = w.document.createElement('script');
+  script.textContent = read('voice.js');
+  w.document.body.appendChild(script);
+  w.VoiceSystem.open();
+  const row = w.document.getElementById('vp-samples');
+  assert.ok(row, 'the panel carries a samples row');
+  const a = row.querySelector('a');
+  assert.ok(a, 'the samples row is a link');
+  assert.equal(a.getAttribute('href'), '/voice-samples/', 'it points at the clips page');
+  assert.notEqual(row.hidden, true, 'visible while our own voice is selected');
+  w.VoiceSystem.setProvider('device');
+  assert.equal(row.hidden, true, 'hidden for a device voice');
+  // jsdom has no speechSynthesis, which is also the shape of an old or
+  // locked-down browser. Choosing the device voice there must say so once, not
+  // retry forever: refreshDeviceVoices() answers synchronously when there is no
+  // synth, so an unconditional retry would recurse without bound.
+  const sel = w.document.getElementById('vp-voice');
+  assert.equal(sel.options.length, 1, 'one honest empty state');
+  assert.equal(sel.options[0].textContent, 'No speech voices on this device');
+  w.VoiceSystem.setProvider('local');
+  assert.notEqual(row.hidden, true, 'shown again for our own voice');
+});

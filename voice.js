@@ -1319,6 +1319,7 @@
     '.vp-btn.vp-primary:hover{filter:brightness(1.06);color:#04070a}',
     '.vp-note{font-size:11.5px;line-height:1.6;color:var(--xp-muted,#8a8a8a);margin:8px 0 0}',
     '.vp-note strong{color:var(--xp-text,#e6faff)}',
+    '.vp-note a{color:var(--xp-text,#e6faff);text-decoration:underline}',
     '.vp-cloud{margin-top:10px;padding-top:10px;border-top:1px solid var(--xp-line,rgba(255,255,255,.12)}',
     '.vp-warn{margin-top:8px;padding:8px 10px;border-radius:8px;background:rgba(255,215,0,.1);border:1px solid rgba(255,215,0,.35);font-size:11.5px;line-height:1.55;color:#f0dc9a}',
     '@media (prefers-reduced-motion:reduce){.vp-fab.vp-on .vp-fab-dot{animation:none;opacity:1}}',
@@ -1382,6 +1383,18 @@
     segNote.id = 'vp-provider-note';
     segNote.textContent = PROVIDER_NOTES[state.provider] || '';
     panel.appendChild(segNote);
+
+    // The shipped voice is a real audio file, so a visitor can hear it before
+    // downloading the model. The clips page is otherwise reachable only from the
+    // sitemap, and this is the one place where the question comes up.
+    var samples = el('p', 'vp-note');
+    samples.id = 'vp-samples';
+    var samplesLink = el('a', null, 'Hear this voice');
+    samplesLink.href = '/voice-samples/';
+    samples.appendChild(samplesLink);
+    samples.appendChild(document.createTextNode(' — six short clips of the voice that ships here.'));
+    samples.hidden = state.provider !== 'local';
+    panel.appendChild(samples);
 
     var voiceRow = el('div', 'vp-row');
     voiceRow.appendChild(el('label', null, 'Voice'));
@@ -1546,6 +1559,8 @@
     if (key) key.value = state.cloudKeys[p] || '';
     var segNote = document.getElementById('vp-provider-note');
     if (segNote) segNote.textContent = PROVIDER_NOTES[p] || '';
+    var samples = document.getElementById('vp-samples');
+    if (samples) samples.hidden = (p !== 'local');
     refreshProviderVoices();
     if (warm !== false && p === 'local') localPrepare();
   }
@@ -1557,6 +1572,16 @@
     if (state.provider === 'device') {
       var list = rankVoices(voices.device.length ? voices.device : deviceVoices(), state.lang || undefined);
       if (!list.length) {
+        if (!synth) {
+          // No speechSynthesis at all — an old or locked-down browser. There is
+          // nothing to wait for, and refreshDeviceVoices() would answer
+          // synchronously, so retrying here would recurse without bound.
+          var none = document.createElement('option');
+          none.value = '';
+          none.textContent = 'No speech voices on this device';
+          sel.appendChild(none);
+          return;
+        }
         var o = document.createElement('option');
         o.value = '';
         o.textContent = 'Loading device voices…';
