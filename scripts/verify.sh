@@ -143,9 +143,9 @@ card_id_case() {
 }
 
 card_generators() {
-  # Twenty-four cards are generated. The generators live in scripts/ and this
-  # proves the committed cards are exactly what they emit — otherwise a card
-  # hand-edited after generation is one regeneration away from being reverted.
+  # Generated cards live with their generators in scripts/. This proves the
+  # committed cards are exactly what they emit — otherwise a card hand-edited
+  # after generation is one regeneration away from being reverted.
   expect "the committed generated cards are what their generators emit" \
          "a generated card drifted from its generator — edit the generator, then regenerate" \
          python3 scripts/check-card-generators.py

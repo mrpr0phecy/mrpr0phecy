@@ -2,12 +2,13 @@
 """check-card-generators.py — the committed cards must be what the generators
 emit.
 
-Twenty-four cards in `cards/` are produced by three scripts in `scripts/`:
-the ten accessibility tools, the ten hard-times tools and the four
-condition-support tools. They were written as one-off scripts in a scratch
-directory, which meant that if the scratch directory went away, the only copy
-of the source of truth for those cards was the output. They now live in the
-repository, and this check proves the output still matches.
+Thirty-four cards in `cards/` are produced by four scripts in `scripts/`:
+the ten accessibility tools, the ten hard-times tools, the four
+condition-support tools and the ten Global AI Unison planning tools. They were
+written as one-off scripts in a scratch directory, which meant that if the
+scratch directory went away, the only copy of the source of truth for those
+cards was the output. They now live in the repository, and this check proves
+the output still matches.
 
 It runs each generator with `MP_CARD_OUT` pointed at a temporary directory and
 compares every file it writes against the committed `cards/<slug>.html`. A
@@ -32,6 +33,7 @@ GENERATORS = [
     "generate-accessibility-cards.py",
     "generate-hard-times-cards.py",
     "generate-condition-cards.py",
+    "generate-global-unison-cards.py",
 ]
 
 
@@ -79,7 +81,7 @@ def main() -> int:
 
     if not problems:
         print(f"CARD GENERATORS OK — {len(produced)} cards in cards/ are "
-              f"byte-for-byte what the three generators emit")
+              f"byte-for-byte what the four generators emit")
         return 0
 
     print(f"CARD GENERATORS DRIFTED — {len(problems)} problem(s). A generated "

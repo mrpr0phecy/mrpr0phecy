@@ -8,7 +8,7 @@ stay stable. Everything else is reference (§6).
 Static GitHub Pages — no runtime deps, no deploy build; `main` is live.
 Two products share the domain and must stay separate (§3 hard line 6).
 
-### Product A — the catalogue (1,980 tools)
+### Product A — the catalogue (1,990 tools)
 
 `cards/<slug>.html` fragments — the single implementation of each tool,
 inlined verbatim into its own full page at `tool/<slug>.html` (the browse
@@ -168,15 +168,16 @@ and `tool.html?card=<slug>&embed=1`; health/finance also `docs/TRUST.md`.
 `scripts/add-tool.sh` commits and pushes (`--no-push` still commits) — only
 when those actions are wanted.
 
-**Regenerate a generated card:** twenty-four cards are emitted by three
-scripts — `scripts/generate-accessibility-cards.py` (ten),
-`scripts/generate-hard-times-cards.py` (ten) and
-`scripts/generate-condition-cards.py` (four, which reuses the hard-times shell
-for its CSS, voice path and storage helpers). Change the generator, run it,
-and commit the generator **and** the cards it writes. The gate check
-`card generators` runs each one into a temporary directory and compares it
-with `cards/`, so a card hand-edited afterwards fails until the generator
-catches up. `MP_CARD_OUT=<dir>` redirects a run somewhere else.
+**Regenerate a generated card:** generated cards are emitted by scripts in
+`scripts/` — `generate-accessibility-cards.py` (ten),
+`generate-hard-times-cards.py` (ten), `generate-condition-cards.py` (four,
+which reuses the hard-times shell for its CSS, voice path and storage helpers)
+and `generate-global-unison-cards.py` (ten offline coordination and rehearsal
+tools). Change the generator, run it, and commit the generator **and** the
+cards it writes. The gate check `card generators` runs each one into a
+temporary directory and compares it with `cards/`, so a card hand-edited
+afterwards fails until the generator catches up. `MP_CARD_OUT=<dir>` redirects
+a run somewhere else.
 
 **Retire or merge a tool (owner approval, §3):** delete `cards/<slug>.html`
 and its `api/tools/<slug>.json`, add `old → new` to `scripts/tool-redirects.json`
