@@ -108,10 +108,9 @@ const FILE_BUDGETS = {
     // Ten additional comparison planners add roughly 1.2 KB compressed; keep the
     // catalogue lazy-loaded beyond the first screen and outside critical budgets.
     'tools-index.json': 260 * 1024,
-    // +1.5 KiB on 2026-12-18 for ten macOS administration/developer tools.
-    // This compact index is requested only when the visitor opens search/list;
-    // the change does not touch first-paint or first-screen budgets.
-    'cards/cards-lite.json': 51.5 * 1024,
+    // The lite catalogue stays lazy-loaded; this ceiling does not change
+    // first-paint or first-screen budgets.
+    'cards/cards-lite.json': 50 * 1024,
 };
 
 // ---------------------------------------------------------------------------
