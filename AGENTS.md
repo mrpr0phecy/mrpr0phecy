@@ -8,7 +8,7 @@ stay stable. Everything else is reference (§6).
 Static GitHub Pages — no runtime deps, no deploy build; `main` is live.
 Two products share the domain and must stay separate (§3 hard line 6).
 
-### Product A — the catalogue (1,990 tools)
+### Product A — the catalogue (2,000 tools)
 
 `cards/<slug>.html` fragments — the single implementation of each tool,
 inlined verbatim into its own full page at `tool/<slug>.html` (the browse
@@ -171,8 +171,9 @@ when those actions are wanted.
 **Regenerate a generated card:** generated cards are emitted by scripts in
 `scripts/` — `generate-accessibility-cards.py` (ten),
 `generate-hard-times-cards.py` (ten), `generate-condition-cards.py` (four,
-which reuses the hard-times shell for its CSS, voice path and storage helpers)
-and `generate-global-unison-cards.py` (ten offline coordination and rehearsal
+which reuses the hard-times shell for its CSS, voice path and storage helpers),
+`generate-global-unison-cards.py` (ten offline coordination and rehearsal
+tools) and `generate-oncology-research-cards.py` (ten local research-operations
 tools). Change the generator, run it, and commit the generator **and** the
 cards it writes. The gate check `card generators` runs each one into a
 temporary directory and compares it with `cards/`, so a card hand-edited
