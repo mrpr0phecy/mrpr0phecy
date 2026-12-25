@@ -38,6 +38,36 @@ around it (the normalisation layer, the personas, the queue, the honest
 To make the timbre genuinely ours, train a replacement and point `manifest.json`
 at it. That route is below, and it is the same engine — no rewrite needed.
 
+## The decision on timbre (2026-12-23)
+
+**We stay on the CC0 voice.** This was weighed against training one of our
+own, and it is a decision rather than an oversight:
+
+- Everything the site actually needs is already met. The voice is ours to use
+  forever: no key, no per-request fee, no vendor who can withdraw it, no
+  licence to review, no attribution to track, nothing that can lapse. That is
+  the strongest form of "our own tech" available, and CC0 is what provides it.
+- The one property it lacks is exclusivity, and exclusivity is not an
+  engineering problem. It needs a speaker who consents in writing, a signed
+  perpetual grant (see `scripts/train-voice/consent-and-licence.md`) and a GPU
+  to fine-tune on. Nothing inside this repository changes that arithmetic.
+- The obvious shortcuts do not buy it either. Pitch- or formant-shifting the
+  output, or swapping to a different CC0 checkpoint, would still be
+  non-exclusive — anyone can apply the same transform to the same file — and
+  both would cost the clarity that makes this voice usable for reading a tool
+  aloud. Changing the site's voice on a guess, with nobody able to listen to
+  the result first, is not a change worth shipping.
+
+**Trigger to revisit:** a signed grant plus 10–30 minutes of clean speech from
+one speaker. At that point the swap is `manifest.json` and two commands —
+`make_manifest.py` then `verify.sh --deep` — because the engine does not
+change. The recipe, the base-model licence comparison and the consent
+checklist are already written, so the day a recording exists this decision
+flips on its own.
+
+Until then the honest description of the artefact is: a public-domain voice,
+ours to use forever, not ours alone.
+
 ## What it costs
 
 - **First load**: about 31 MB, downloaded once, then held in Cache Storage.
