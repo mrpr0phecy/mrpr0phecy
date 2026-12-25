@@ -208,9 +208,10 @@
              page that reads the full cards.json shape keeps working, and the
              test suite now drives a real compact payload rather than a fetch
              that always fails. */
-          var slug = t.n || t.name;
+          var positional = Array.isArray(t);
+          var slug = positional ? t[0] : (t.n || t.name);
           if (!slug) return;
-          byslug[slug] = { name: slug, title: t.t || t.title || slug, category: t.c || t.category || '' };
+          byslug[slug] = { name: slug, title: positional ? (t[1] || slug) : (t.t || t.title || slug), category: positional ? (t[2] || '') : (t.c || t.category || '') };
         });
         return byslug;
       })
@@ -860,6 +861,12 @@
       var row = rows[i];
       if (row.querySelector('[data-toolbox-add]')) continue;
       var slug = row.getAttribute('data-toolbox-row');
+      if (!slug) {
+        // Compact static rows keep the marker empty; derive only from their own canonical tool link.
+        var link = row.querySelector('a[href]');
+        var match = link && /tool\/([^/?#]+)\.html(?:[?#]|$)/.exec(link.getAttribute('href') || '');
+        slug = match ? match[1] : '';
+      }
       if (!slug) continue;
       var actions = document.createElement('div');
       actions.className = 'xp-actions';

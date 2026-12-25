@@ -49,6 +49,7 @@ const CAT_BLURBS = {
   'Natural Remedies & Herbs': 'Evidence-informed herbal monographs, home remedy references, interaction guides, and preparation formulas with folklore clearly flagged as folklore.',
   'Lucid Dreaming & Sleep': 'Sleep cycle optimization, WBTB alarm calculators, dream journal prompts, reality testing aids, and hypnagogia trackers for better rest and conscious dreaming.',
   'Culinary & Food Science': 'Recipe scaling calculators, yeast converters, candy temperature stages, meat cooking thermometers, and ABV dilution calculators for cooks and bakers.',
+  'Christmas Kitchen': 'Ten offline Christmas cooking tools for portions, puddings, cakes, icing, trifle, proofing, gravy, sprouts, breakfast and laminated pastry, with nostalgic kitchen styling and practical assumptions stated.',
   'Interactive Art & Living Worlds': 'Generative algorithmic art, cellular automata, chaotic pendulums, particle sandboxes, and evolving digital ecosystems running live in your browser.',
   'Mind-Blowing Demos': 'Showcase physics engines, fractal explorers, gravitational N-body simulators, optical illusions, and mesmerizing visual science experiments.',
   'Algorithms & Computer Science': 'Regular expression testers, binary bitwise tools, Big-O complexity explorers, hash generators, Base64 encoders, and data structure visualizers.',
@@ -71,6 +72,13 @@ const CAT_BLURBS = {
   'Museum & Collection': 'Collection inventory organizers, coin and stamp grade guides, artifact scale calculators, and archival reference tools for collectors.',
   'Trucking & Freight': 'Hours-of-service clocks, axle-weight and bridge-formula checks, tyre load and pressure, load plans, stopping distances, grade descent, cost per mile, load-offer maths, pre-trip walkarounds and roadside breakdown triage. Written for drivers on both sides of the Atlantic — every tool carries US and EU/UK units, limits and rule references.',
   'Legal & Professional': 'Limitation and claim-deadline calculators, CPR service and response dates, current court and tribunal fees, employment tribunal award estimates and Inheritance Tax with probate — every figure sourced and dated.',
+  'Education & Teaching': 'Offline classroom planning and preparation tools: timed lesson plans, seating charts, rubrics, differentiated worksheets, exit tickets, attendance registers, homework schedules, flashcards, math word problems and printable word searches.',
+  'Reading & Learning': 'Offline reading logs, library loan planning, goals, TBR prioritization, book-club guides, highlight indexes, personal catalogues, recommendations, bibliography deduplication and accessible reading plans.',
+  'Plumbing & Drainage': 'Offline plumber materials takeoffs, job quotes, pressure and flow logs, drainage fall, thermal movement, pipe insulation, safety planning, water-heater recovery, job scheduling and handover reports.',
+  'Veterinary Practice': 'Offline veterinary weight trends, lab result logs, medication inventory, vaccination due dates, dental records, anesthesia monitoring, treatment plans, consent reports, referral summaries and appointment scheduling.',
+  'Hairdressing & Barbering': 'Offline colour-mix calculations, client consultations, chemical service history, haircut measurements, service costing, stock reorder planning, sanitisation logs, aftercare summaries, training records and salon checklists.',
+  'Mobile Wireless Lab': 'Offline mobile-phone wireless awareness tools: browser-visible connection hints, consent-based Bluetooth selection, Wi-Fi channel simulation, cellular-generation comparison, radio spectrum and wave visualisations, local connection history, privacy receipts, field journals and signal-trend logs. Live scanning limitations are stated clearly.',
+  'RF Evidence Lab': 'Offline public-disclosure comparison, RF unit and far-field estimators, measurement-quality checks, local evidence records and an identifier-free ADS-B snapshot viewer. Educational only; no covert scanning, person tracking or unsupported claims.',
 };
 
 function esc(str) {

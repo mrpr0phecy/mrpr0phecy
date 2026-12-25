@@ -9,8 +9,9 @@ const outputFile = path.join(cardsDir, 'cards.json');
 // Two-tier catalogue: cards.json is the full index (title, description,
 // category, ...); cards-lite.json holds name/title/category only — small
 // enough to be the home page's critical path. The grid builds from the lite
-// file; search fetches the full file in the background. Short keys because
-// it is machine-only (generated here, consumed by index.html). Compact by
+// file; search fetches the full file in the background. Positional [name,
+// title, category] rows avoid repeating object keys in this machine-only
+// payload (generated here, consumed by index.html and the toolbox). Compact by
 // design: no indent, no whitespace.
 const liteOutputFile = path.join(cardsDir, 'cards-lite.json');
 
@@ -1916,6 +1917,28 @@ const importedSalvageMap = {
   'uk-holiday-entitlement-calculator': 'Finance & Money',
   'uk-postcode-formatter': 'Productivity & Lifestyle',
   'user-agent-browser-fingerprint-analyzer': 'Algorithms & Computer Science',
+  // Interactive world-wonder visualizations added 2026-12-19.
+  'earth-day-night-orbiter': 'Astronomy & Space',
+  'cosmic-distance-zoom': 'Astronomy & Space',
+  'deep-sea-pressure-lens': 'Science & Engineering',
+  'urban-heat-island-lab': 'Science & Engineering',
+  'river-oxbow-studio': 'Science & Engineering',
+  'mycelium-network-explorer': 'Interactive Art & Living Worlds',
+  'coral-bleaching-scenario-lab': 'Aquatics & Fishkeeping',
+  'language-family-constellation': 'Writing & Language',
+  'microbiome-petri-lab': 'Science & Engineering',
+  'ocean-current-conveyor': 'Science & Engineering',
+  // Universe study tools added 2026-12-19.
+  'moon-phase-eclipse-lab': 'Astronomy & Space',
+  'exoplanet-transit-lab': 'Astronomy & Space',
+  'stellar-life-cycle-lab': 'Astronomy & Space',
+  'black-hole-horizon-lab': 'Astronomy & Space',
+  'galaxy-rotation-lab': 'Astronomy & Space',
+  'cosmic-expansion-lab': 'Astronomy & Space',
+  'pulsar-timing-lab': 'Astronomy & Space',
+  'light-travel-lab': 'Astronomy & Space',
+  'neutron-star-lab': 'Astronomy & Space',
+  'habitable-zone-lab': 'Astronomy & Space',
   'vat-gst-sales-tax-calculator': 'Finance & Money',
   'vcard-contact-generator': 'Algorithms & Computer Science',
   'venn-diagram-visualiser': 'Mathematics',
@@ -1932,7 +1955,96 @@ const importedSalvageMap = {
   'wind-wave-fetch-forecaster': 'Science & Engineering',
   'world-capitals-quiz': 'Arcade',
   'yeast-fresh-instant-converter': 'Culinary & Food Science',
-  'younger-futhark-runes': 'Museum & Collection'
+  'younger-futhark-runes': 'Museum & Collection',
+  // 2026-12-19 — ten offline classroom tools for planning, preparation and review.
+  'teacher-lesson-plan-builder': 'Education & Teaching',
+  'teacher-seating-planner': 'Education & Teaching',
+  'teacher-rubric-builder': 'Education & Teaching',
+  'teacher-differentiation-worksheet-generator': 'Education & Teaching',
+  'teacher-exit-ticket-generator': 'Education & Teaching',
+  'teacher-attendance-register': 'Education & Teaching',
+  'teacher-homework-planner': 'Education & Teaching',
+  'teacher-flashcard-studio': 'Education & Teaching',
+  'teacher-math-word-problems': 'Education & Teaching',
+  'teacher-printable-word-search': 'Education & Teaching',
+  // 2026-12-19 — ten offline reading, reference and learning tools.
+  'reading-log-stats': 'Reading & Learning',
+  'library-loan-renewal-planner': 'Reading & Learning',
+  'reading-goal-planner': 'Reading & Learning',
+  'tbr-reading-list-prioritizer': 'Reading & Learning',
+  'book-club-discussion-guide': 'Reading & Learning',
+  'reading-notes-highlights-index': 'Reading & Learning',
+  'personal-library-catalogue': 'Reading & Learning',
+  'reading-recommendation-matcher': 'Reading & Learning',
+  'bibliography-deduplicator': 'Reading & Learning',
+  'accessible-reading-plan-builder': 'Reading & Learning',
+  // 2026-12-19 — ten offline plumbing and drainage tools.
+  'plumber-materials-takeoff': 'Plumbing & Drainage',
+  'plumber-job-quote-calculator': 'Plumbing & Drainage',
+  'plumber-pressure-flow-log': 'Plumbing & Drainage',
+  'plumber-drainage-fall-planner': 'Plumbing & Drainage',
+  'plumber-thermal-expansion-planner': 'Plumbing & Drainage',
+  'plumber-pipe-insulation-estimator': 'Plumbing & Drainage',
+  'plumber-job-safety-planner': 'Plumbing & Drainage',
+  'plumber-water-heater-recovery': 'Plumbing & Drainage',
+  'plumber-job-schedule-planner': 'Plumbing & Drainage',
+  'plumber-job-report-builder': 'Plumbing & Drainage',
+  // 2026-12-19 — ten offline professional veterinary workflow tools.
+  'veterinary-weight-trend': 'Veterinary Practice',
+  'veterinary-lab-result-log': 'Veterinary Practice',
+  'veterinary-medication-inventory': 'Veterinary Practice',
+  'veterinary-vaccination-planner': 'Veterinary Practice',
+  'veterinary-dental-exam-record': 'Veterinary Practice',
+  'veterinary-anesthesia-monitor': 'Veterinary Practice',
+  'veterinary-treatment-plan': 'Veterinary Practice',
+  'veterinary-client-consent-report': 'Veterinary Practice',
+  'veterinary-referral-summary': 'Veterinary Practice',
+  'veterinary-appointment-scheduler': 'Veterinary Practice',
+  // 2026-12-19 — ten offline hairdressing and barbering professional tools.
+  'hairdressing-colour-mix-calculator': 'Hairdressing & Barbering',
+  'hairdressing-client-consultation-record': 'Hairdressing & Barbering',
+  'hairdressing-chemical-service-history': 'Hairdressing & Barbering',
+  'hairdressing-haircut-measurement-log': 'Hairdressing & Barbering',
+  'hairdressing-service-costing-planner': 'Hairdressing & Barbering',
+  'hairdressing-product-reorder-planner': 'Hairdressing & Barbering',
+  'hairdressing-tool-sanitisation-log': 'Hairdressing & Barbering',
+  'hairdressing-client-aftercare-summary': 'Hairdressing & Barbering',
+  'hairdressing-staff-training-log': 'Hairdressing & Barbering',
+  'hairdressing-salon-checklist': 'Hairdressing & Barbering',
+  // Ten offline mobile wireless awareness and transparency tools.
+  'mobile-wireless-xray': 'Mobile Wireless Lab',
+  'mobile-bluetooth-lens': 'Mobile Wireless Lab',
+  'mobile-wifi-channel-lab': 'Mobile Wireless Lab',
+  'mobile-cellular-generation-lens': 'Mobile Wireless Lab',
+  'mobile-radio-spectrum-atlas': 'Mobile Wireless Lab',
+  'mobile-connection-timeline': 'Mobile Wireless Lab',
+  'mobile-wireless-privacy-receipt': 'Mobile Wireless Lab',
+  'mobile-rf-wave-visualizer': 'Mobile Wireless Lab',
+  'mobile-wireless-field-journal': 'Mobile Wireless Lab',
+  'mobile-signal-quality-trend': 'Mobile Wireless Lab',
+  // Ten evidence-focused RF tools and one identifier-free public ADS-B viewer.
+  'rf-disclosure-comparator': 'RF Evidence Lab',
+  'rf-limit-unit-converter': 'RF Evidence Lab',
+  'rf-power-density-estimate': 'RF Evidence Lab',
+  'rf-duty-cycle-averager': 'RF Evidence Lab',
+  'rf-uncertainty-calculator': 'RF Evidence Lab',
+  'rf-evidence-ledger': 'RF Evidence Lab',
+  'rf-scenario-comparer': 'RF Evidence Lab',
+  'rf-measurement-checklist': 'RF Evidence Lab',
+  'rf-source-quality-checker': 'RF Evidence Lab',
+  'rf-claim-terminology': 'RF Evidence Lab',
+  'adsb-public-snapshot-map': 'RF Evidence Lab',
+  // Ten offline Christmas cooking tools with nostalgic kitchen styling.
+  'xmas-mince-pie-batch': 'Christmas Kitchen',
+  'xmas-pudding-steam-planner': 'Christmas Kitchen',
+  'xmas-cake-icing-planner': 'Christmas Kitchen',
+  'xmas-gingerbread-decorate': 'Christmas Kitchen',
+  'xmas-trifle-layer-planner': 'Christmas Kitchen',
+  'xmas-cinnamon-roll-proof': 'Christmas Kitchen',
+  'xmas-gravy-consistency': 'Christmas Kitchen',
+  'xmas-sprout-tray-planner': 'Christmas Kitchen',
+  'xmas-christmas-breakfast': 'Christmas Kitchen',
+  'xmas-pastry-fold-planner': 'Christmas Kitchen'
 };
 
 function getCategory(name) {
@@ -2055,7 +2167,11 @@ const manifest = files.map(file => {
 // cards/cards.json still matches (drift gate for verify.sh). No writes.
 const CHECK = process.argv.includes('--check');
 const serialized = JSON.stringify(manifest, null, 2);
-const liteManifest = manifest.map(m => ({ n: m.name, t: m.title, c: m.category }));
+// The lite tier is a slug lookup, not an ordered feed. Grouping rows by
+// category keeps repeated category strings together and materially improves
+// gzip compression without changing any public title, slug or category.
+const liteManifest = manifest.map(m => [m.name, m.title, m.category])
+  .sort((a, b) => a[2].localeCompare(b[2]) || a[0].localeCompare(b[0]));
 const liteSerialized = JSON.stringify(liteManifest);
 
 if (CHECK) {
@@ -2092,4 +2208,4 @@ if (CHECK) {
 fs.writeFileSync(outputFile, serialized);
 fs.writeFileSync(liteOutputFile, liteSerialized);
 console.log(`✅ cards.json updated with ${manifest.length} cards`);
-console.log(`✅ cards-lite.json updated — ${(liteSerialized.length / 1024).toFixed(0)} KB compact (name/title/category only)`);
+console.log(`✅ cards-lite.json updated — ${(liteSerialized.length / 1024).toFixed(0)} KB compact (positional name/title/category rows)`);

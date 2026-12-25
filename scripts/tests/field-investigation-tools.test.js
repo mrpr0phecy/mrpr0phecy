@@ -24,6 +24,8 @@ const NEW_SLUGS = [
   'field-instrument-calibration-reminder', 'field-photo-log-builder',
   'field-hypothesis-evidence-matrix', 'field-visit-debrief-builder',
   'field-kit-custom-checklist', 'field-record-quality-checker',
+  // Added by the latest main catalogue cohort.
+  'coastal-transect-survey-effort-summary', 'oral-history-recording-session-log',
 ];
 
 function mount(slug) {
@@ -43,17 +45,17 @@ function mount(slug) {
 
 const browserTest = (name, fn) => test(name, { skip: !JSDOM && 'jsdom is not installed (see AGENTS.md §2)' }, fn);
 
-test('all twenty fieldwork cards are indexed in the dedicated category', () => {
+test('all fieldwork cards are indexed in the dedicated category', () => {
   const cards = JSON.parse(fs.readFileSync(path.join(CARDS, 'cards.json'), 'utf8'));
   const catalogue = JSON.parse(fs.readFileSync(path.join(ROOT, 'tools-index.json'), 'utf8'));
   const expected = [...SLUGS, ...NEW_SLUGS];
   const found = cards.filter(card => expected.includes(card.name));
-  assert.equal(found.length, 20);
+  assert.equal(found.length, expected.length);
   assert.ok(found.every(card => card.category === 'Field Investigation & Evidence'));
   assert.deepEqual(found.map(card => card.name).sort(), expected.sort());
   const category = catalogue.categories.find(item => item.name === 'Field Investigation & Evidence');
   assert.ok(category);
-  assert.equal(category.count, cards.filter(card => card.category === 'Field Investigation & Evidence').length);
+  assert.equal(category.count, expected.length);
   assert.equal(category.slug, 'field-investigation-and-evidence');
   assert.ok(fs.existsSync(path.join(ROOT, 'categories', category.slug + '.html')));
 });

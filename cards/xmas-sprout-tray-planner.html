@@ -1,0 +1,70 @@
+<!-- added: 2026-12-19 -->
+<section id="xk-sprout-root" aria-labelledby="xk-sprout-title">
+<style>
+#xk-sprout-root{color:var(--text,#fff7ed);font-family:var(--font-sans,Inter,system-ui,sans-serif);line-height:1.5}
+#xk-sprout-root *{box-sizing:border-box}
+#xk-sprout-root h2{margin:0 0 8px;color:#fde68a;font-size:clamp(1.3rem,3vw,1.8rem)}
+#xk-sprout-root p{margin:0 0 12px}
+#xk-sprout-root .panel{padding:14px;border:1px solid rgba(253,230,138,.3);border-radius:12px;background:linear-gradient(145deg,rgba(20,83,45,.28),rgba(127,29,29,.18));margin:12px 0}
+#xk-sprout-root .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:10px;align-items:end}
+#xk-sprout-root label{display:block;color:#d1fae5;font-size:.75rem}
+#xk-sprout-root input{width:100%;min-width:0;margin-top:5px;padding:9px;border:1px solid rgba(255,255,255,.2);border-radius:8px;background:rgba(0,0,0,.3);color:#fff7ed;font:inherit;font-size:.84rem}
+#xk-sprout-root button{min-height:40px;padding:9px 12px;border:1px solid #fde68a;border-radius:8px;background:#9f1239;color:#fff7ed;font:700 .8rem inherit;cursor:pointer}
+#xk-sprout-root button:focus-visible,#xk-sprout-root input:focus-visible{outline:3px solid #fde68a;outline-offset:2px}
+#xk-sprout-root .status{min-height:1.5em;color:#d1fae5;font-size:.8rem}
+#xk-sprout-root .note{padding:9px 11px;border-left:3px solid #fde68a;border-radius:0 8px 8px 0;background:rgba(253,230,138,.08);color:#d1fae5;font-size:.78rem}
+#xk-sprout-root .scene{display:flex;gap:12px;align-items:center;margin:0 0 12px;padding:10px 12px;border-radius:10px;background:rgba(0,0,0,.2);font-size:1.25rem}
+#xk-sprout-root .scene span:last-child{margin-left:auto;color:#fde68a}
+#xk-sprout-root .result{display:grid;grid-template-columns:repeat(auto-fit,minmax(135px,1fr));gap:8px;margin:12px 0}
+#xk-sprout-root .result div{padding:9px;border:1px solid rgba(255,255,255,.12);border-radius:8px}
+#xk-sprout-root .result span{display:block;color:#d1fae5;font-size:.68rem;text-transform:uppercase}
+#xk-sprout-root .result strong{display:block;margin-top:4px;color:#fde68a;font:700 .84rem ui-monospace,SFMono-Regular,Menlo,monospace;overflow-wrap:anywhere}
+</style>
+<h2 id="xk-sprout-title">❄ Sprout Tray Planner</h2>
+<p id="xk-sprout-desc" class="small desc">Plan a sprout and chestnut tray.</p>
+<div class="scene" aria-hidden="true"><span>❄</span><span>✦</span><span>✦</span></div>
+<p class="note">A snowy tray of sprouts and chestnuts, roasting while the rest of Christmas dinner comes together.</p>
+<div class="panel">
+  <div class="grid">
+    <div><label for="xk-sprout-guests">Guests</label><input id="xk-sprout-guests" type="number" min="1" step="1" value="8"></div>
+    <div><label for="xk-sprout-per-guest">Sprouts per guest</label><input id="xk-sprout-per-guest" type="number" min="0" step="any" value="4"></div>
+    <div><label for="xk-sprout-chestnuts-per-guest">Chestnuts per guest</label><input id="xk-sprout-chestnuts-per-guest" type="number" min="0" step="any" value="2"></div>
+    <div><label for="xk-sprout-capacity">Tray capacity (pieces)</label><input id="xk-sprout-capacity" type="number" min="1" step="1" value="30"></div>
+  </div>
+  <div style="margin-top:11px"><button type="button" id="xk-sprout-run">Calculate tray plan</button></div>
+  <p class="status" id="xk-sprout-status" role="status" aria-live="polite"></p>
+  <div class="result">
+    <div><span>Sprouts</span><strong id="xk-sprout-result">—</strong></div>
+    <div><span>Chestnuts</span><strong id="xk-sprout-chestnuts">—</strong></div>
+    <div><span>Trays needed</span><strong id="xk-sprout-trays">—</strong></div>
+  </div>
+  <p id="xk-sprout-output" class="status" aria-live="polite"></p>
+</div>
+<details class="panel"><summary>Give the tray some room</summary><p>This plans portions and tray space, not a roasting time. Roast until the sprouts are tender and lightly browned, following your chosen recipe.</p></details>
+<script>
+(function () {
+  'use strict';
+  function init() {
+    var root = document.getElementById('xk-sprout-root');
+    if (!root || root.getAttribute('data-ready')) return;
+    root.setAttribute('data-ready', 'true');
+    var $ = function (id) { return root.querySelector('#' + id); };
+    function text(id, value) { var el = $(id); if (el) el.textContent = value; }
+    function fmt(value) { return isFinite(value) ? String(Number(value.toPrecision(6))) : '—'; }
+    $('xk-sprout-run').addEventListener('click', function () {
+      var guests = Number($('xk-sprout-guests').value), sproutsPer = Number($('xk-sprout-per-guest').value), chestnutsPer = Number($('xk-sprout-chestnuts-per-guest').value), capacity = Number($('xk-sprout-capacity').value);
+      if (!Number.isInteger(guests) || guests <= 0 || !Number.isInteger(sproutsPer) || sproutsPer < 0 || !Number.isInteger(chestnutsPer) || chestnutsPer < 0 || !Number.isInteger(capacity) || capacity <= 0) { text('xk-sprout-status', 'Enter whole guest, portion and tray-capacity counts; portions cannot be negative.'); return; }
+      var sprouts = guests * sproutsPer, chestnuts = guests * chestnutsPer, trays = Math.ceil((sprouts + chestnuts) / capacity);
+      text('xk-sprout-result', fmt(sprouts)); text('xk-sprout-chestnuts', fmt(chestnuts)); text('xk-sprout-trays', String(trays));
+      text('xk-sprout-output', 'A festive tray plan for ' + guests + ' guests: ' + fmt(sprouts + chestnuts) + ' pieces in total.');
+      text('xk-sprout-status', 'Tray plan calculated locally.');
+    });
+  }
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', init, { once: true });
+  } else {
+    init();
+  }
+})();
+</script>
+</section>
