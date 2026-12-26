@@ -175,7 +175,7 @@
 
   /* ------------------------------------------------------------ tool lookup */
   // cards-lite.json is about 167 KB and name/title/category only, so the panel
-  // can name a saved tool without pulling the about 900 KB index.
+  // can name a saved tool without pulling the about 1.1 MB index.
   function lite() {
     if (byslug) return Promise.resolve(byslug);
     if (litePromise) return litePromise;

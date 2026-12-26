@@ -110,7 +110,11 @@ const FILE_BUDGETS = {
     // +1 KB on 2026-12-23 for the ten offline flood-safety decision cards. The
     // measured increase is about 0.9 KB compressed; curated tags keep it below
     // this reviewed ceiling. First-paint and first-screen budgets do not change.
-    'tools-index.json': 261 * 1024,
+    // +2 KB on 2026-12-23 for twenty guided maths-theory coaching cards. The
+    // lazy catalogue grows by about 1.8 KB compressed; full descriptions and
+    // nine search tags are retained. First-paint and first-screen budgets stay
+    // unchanged, and the catalogue remains lazy-loaded beyond the first screen.
+    'tools-index.json': 263 * 1024,
     // The lite catalogue stays lazy-loaded; this ceiling does not change
     // first-paint or first-screen budgets. +4 KB on 2026-12-23 for the ten
     // accessibility voice tools: about 0.1 KB of it is new catalogue text and
