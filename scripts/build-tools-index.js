@@ -129,10 +129,21 @@ const FEATURED_SLUGS = new Set([
   'color-contrast-checker'
 ]);
 
-// The mobile wireless batch uses two curated tags per tool to keep the lazy
-// catalogue within its measured gzip budget. Titles and descriptions still
-// provide the full search text; existing tools keep the nine-tag default.
+// The mobile wireless and flood-safety batches use two curated tags per tool
+// to keep the lazy catalogue within its measured gzip budget. Titles and
+// descriptions still provide the full search text; existing tools keep the
+// nine-tag default.
 const CURATED_TAGS = {
+  'flood-immediate-risk-check': ['flood', 'emergency'],
+  'flood-evacuation-route-check': ['flood', 'evacuation'],
+  'flood-supply-planner': ['flood', 'supplies'],
+  'flood-contact-tree': ['flood', 'contacts'],
+  'flood-water-safety-check': ['flood', 'water'],
+  'flood-utility-hazard-check': ['flood', 'utilities'],
+  'flood-access-needs-planner': ['flood', 'access'],
+  'flood-headcount-planner': ['flood', 'headcount'],
+  'flood-damage-evidence-log': ['flood', 'evidence'],
+  'flood-return-home-check': ['flood', 'return'],
   'mobile-wireless-xray': ['wireless', 'browser'],
   'mobile-bluetooth-lens': ['bluetooth', 'chooser'],
   'mobile-wifi-channel-lab': ['wifi', 'overlap'],
