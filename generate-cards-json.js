@@ -238,6 +238,18 @@ const categoryMap = {
   'board-cut-list-stock-optimizer': 'Home & DIY',
   'accounts-receivable-aging-summary': 'Finance & Money',
   'water-outage-reserve-planner': 'Survival & Emergency Readiness',
+  // 2026-12-23 — ten offline flood-decision aids. These supplement, rather
+  // than replace, local emergency services and official flood warnings.
+  'flood-immediate-risk-check': 'Survival & Emergency Readiness',
+  'flood-evacuation-route-check': 'Survival & Emergency Readiness',
+  'flood-supply-planner': 'Survival & Emergency Readiness',
+  'flood-contact-tree': 'Survival & Emergency Readiness',
+  'flood-water-safety-check': 'Survival & Emergency Readiness',
+  'flood-utility-hazard-check': 'Survival & Emergency Readiness',
+  'flood-access-needs-planner': 'Survival & Emergency Readiness',
+  'flood-headcount-planner': 'Survival & Emergency Readiness',
+  'flood-damage-evidence-log': 'Survival & Emergency Readiness',
+  'flood-return-home-check': 'Survival & Emergency Readiness',
   'api-retry-backoff-schedule-planner': 'Algorithms & Computer Science',
   'backup-restore-objective-planner': 'Productivity & Lifestyle',
   'reusable-container-cost-crossover': 'Finance & Money',

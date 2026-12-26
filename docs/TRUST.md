@@ -1,6 +1,6 @@
 # Trust — pointers #5 + #6 (YMYL, site-level signals)
 
-Pointer #5 is YMYL. About 119 of 2039 tools touch money or the body. If those
+Pointer #5 is YMYL. About 119 of 2049 tools touch money or the body. If those
 pages feel like a bash-mash of thin fragments with no accountable author,
 Google's quality raters (and users) are right to distrust the whole site.
 This doc is the checklist we hold every deep page and every card to.
@@ -230,6 +230,30 @@ adapted to an existing EA's own inputs in the MetaTrader Strategy Tester or a
 demo account first. The session gate uses the terminal's own `Hour()`, and the
 card tells the visitor to match the terminal clock to the clock in their CSV.
 This is not trading or financial advice. **Last reviewed: 2026-09-29.**
+
+## Flood-safety decision cards
+
+The ten cards `flood-immediate-risk-check`, `flood-evacuation-route-check`,
+`flood-supply-planner`, `flood-contact-tree`, `flood-water-safety-check`,
+`flood-utility-hazard-check`, `flood-access-needs-planner`,
+`flood-headcount-planner`, `flood-damage-evidence-log`, and
+`flood-return-home-check` are offline, user-entered decision aids. They do not
+receive live warnings, determine that a location or route is safe, diagnose or
+change treatment, or replace local emergency services and official flood
+warnings. They deliberately fail closed: moving water, an unknown route,
+contamination, a missing person, or an unconfirmed utility/structural check
+produces an urgent or waiting instruction rather than a safety clearance.
+Floodwater must not be drunk or used to wash wounds; boiling does not remove
+chemical or fuel contamination. Never enter floodwater to operate utilities,
+search alone for someone, or drive through water. Generators must never be
+used indoors or in a garage. In immediate danger, call the local emergency
+number and follow official instructions.
+
+Entries remain in volatile page memory until the visitor copies the output.
+Exported plans and evidence logs may contain addresses, contact details,
+medical/access needs, or other sensitive information; review them before
+sharing and store or dispose of them appropriately. No card uploads or
+transmits entries. **Last reviewed: 2026-12-23.**
 
 ## Site-level trust signals (pointer #6)
 

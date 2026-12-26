@@ -334,6 +334,23 @@ def _is_exempt(text: str, start: int, end: int) -> bool:
     # These are the kind of sentence the docstring warns about rewriting.
     if re.search(r"\b20\d{2}-\d{2}-\d{2}\b", line):
         return True
+    # Human-readable dates and date ranges are narrative too. In particular,
+    # a <time> element can be immediately followed by a historical headline;
+    # the count regex can otherwise cross the tags and rewrite the year.
+    if re.search(
+        r"<time\b|datetime\s*=|(?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Sept|Oct|Nov|Dec)[a-z]*\s+20\d{2}|20\d{2}\s+(?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Sept|Oct|Nov|Dec)",
+        line,
+        re.IGNORECASE,
+    ):
+        return True
+    # Dimensions such as "1200×2039 social card" are not catalogue totals.
+    if re.search(r"\d[\d,]*\s*[x×]\s*\d[\d,]*", line, re.IGNORECASE):
+        return True
+    # Preserve dated project histories, including the count in an old
+    # milestone or evolution entry. Current catalogue claims elsewhere still
+    # get synchronised normally.
+    if re.search(r"\b(?:Conceived in|By January|evolution:)", line, re.IGNORECASE):
+        return True
     return False
 
 
@@ -342,8 +359,10 @@ _CATEGORY_BADGE = re.compile(r'class="(?:cat-)?count"[^>]*>\s*$')
 
 
 def _plausible(n: int) -> bool:
-    # Keep the upper guard ahead of the catalogue as new cards are added.
-    return 200 <= n <= 2000
+    # Keep the lower guard to avoid rewriting prices, years and measurements.
+    # The old 2,000 ceiling made the synchroniser silently stop at that total;
+    # the catalogue has since passed it, so allow normal catalogue growth.
+    return 200 <= n <= 100000
 
 
 def fix_text(text: str, n: int, cats: int) -> tuple[str, list[str]]:  # noqa: C901
