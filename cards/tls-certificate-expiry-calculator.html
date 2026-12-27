@@ -1,0 +1,109 @@
+<section id="tls-certificate-expiry-calculator-root" aria-labelledby="tls-certificate-expiry-calculator-title">
+<style>
+#tls-certificate-expiry-calculator-root{color:var(--text,#e6faff);font-family:var(--font-sans,system-ui,-apple-system,"Segoe UI",sans-serif);line-height:1.55;color-scheme:dark}
+#tls-certificate-expiry-calculator-root *{box-sizing:border-box}
+#tls-certificate-expiry-calculator-root h2{margin:0 0 8px;color:var(--accent,#ffd700);font-size:clamp(1.35rem,3vw,1.8rem)}
+#tls-certificate-expiry-calculator-root .u-muted{color:var(--text-secondary,rgba(230,250,255,.7));font-size:.86rem}
+#tls-certificate-expiry-calculator-root .u-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin:12px 0}
+#tls-certificate-expiry-calculator-root .u-field{min-width:0;max-width:100%}
+#tls-certificate-expiry-calculator-root label{display:block;margin-bottom:5px;color:var(--text-secondary,rgba(230,250,255,.7));font-size:.8rem;font-weight:650}
+#tls-certificate-expiry-calculator-root input,#tls-certificate-expiry-calculator-root textarea,#tls-certificate-expiry-calculator-root select{width:100%;min-width:0;max-width:100%;min-height:44px;padding:10px 12px;border:1px solid var(--border-light,rgba(255,255,255,.14));border-radius:8px;background:#070f18;color:var(--text,#e6faff);font:inherit;font-size:.84rem}
+#tls-certificate-expiry-calculator-root textarea{min-height:120px;resize:vertical;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:.8rem;line-height:1.5}
+#tls-certificate-expiry-calculator-root input:focus-visible,#tls-certificate-expiry-calculator-root textarea:focus-visible,#tls-certificate-expiry-calculator-root select:focus-visible,#tls-certificate-expiry-calculator-root button:focus-visible{outline:2px solid var(--accent,#ffd700);outline-offset:3px}
+#tls-certificate-expiry-calculator-root .u-actions{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}
+#tls-certificate-expiry-calculator-root button{min-height:44px;padding:9px 14px;border:1px solid var(--accent,#ffd700);border-radius:8px;background:rgba(255,255,255,.05);color:var(--accent,#ffd700);font:inherit;font-size:.82rem;font-weight:750;cursor:pointer}
+#tls-certificate-expiry-calculator-root button.u-secondary{border-color:var(--border-light,rgba(255,255,255,.18));background:rgba(255,255,255,.04);color:var(--text,#e6faff)}
+#tls-certificate-expiry-calculator-root .u-status{min-height:1.5em;margin:8px 0;color:var(--text-secondary,rgba(230,250,255,.7));font-size:.82rem}
+#tls-certificate-expiry-calculator-root .u-output{max-height:440px;margin:10px 0 0;padding:13px;overflow:auto;border:1px solid var(--border-light,rgba(255,255,255,.14));border-radius:9px;background:#070f18;color:var(--text,#e6faff);white-space:pre-wrap;overflow-wrap:anywhere;font:.78rem/1.55 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
+#tls-certificate-expiry-calculator-root .u-note{padding:10px 12px;margin:12px 0;border-left:3px solid var(--accent,#ffd700);border-radius:0 8px 8px 0;background:rgba(255,255,255,.035);color:var(--text-secondary,rgba(230,250,255,.7));font-size:.82rem}
+@media(max-width:640px){#tls-certificate-expiry-calculator-root .u-grid{grid-template-columns:1fr}}
+@media(prefers-reduced-motion:reduce){#tls-certificate-expiry-calculator-root *{scroll-behavior:auto!important;transition:none!important;animation:none!important}}
+</style>
+<h2 id="tls-certificate-expiry-calculator-title">📅 TLS Certificate Expiry Calculator</h2>
+<p id="tls-certificate-expiry-calculator-desc" class="u-muted desc">Calculate days remaining, renewal dates, and validity spans from certificate dates you supply. Dates are handled in UTC and no certificate is downloaded.</p>
+<div class="u-grid">
+  <div class="u-field"><label for="tls-certificate-expiry-calculator-expiry">Expiry date (UTC)</label><input id="tls-certificate-expiry-calculator-expiry" data-clear type="date"></div>
+  <div class="u-field"><label for="tls-certificate-expiry-calculator-reference">Reference date (optional, UTC)</label><input id="tls-certificate-expiry-calculator-reference" data-clear type="date"></div>
+  <div class="u-field"><label for="tls-certificate-expiry-calculator-issued">Issued date (optional, UTC)</label><input id="tls-certificate-expiry-calculator-issued" data-clear type="date"></div>
+  <div class="u-field"><label for="tls-certificate-expiry-calculator-renewal">Renewal window (days)</label><input id="tls-certificate-expiry-calculator-renewal" data-clear data-default="30" type="number" min="0" max="3650" step="1"></div>
+</div>
+<p class="u-note">This performs date arithmetic only. It does not retrieve a live certificate, validate a chain of trust, or replace your renewal monitoring.</p>
+<div class="u-actions">
+  <button type="button" id="tls-certificate-expiry-calculator-run">Calculate expiry</button>
+  <button type="button" class="u-secondary" id="tls-certificate-expiry-calculator-sample">Load sample</button>
+  <button type="button" class="u-secondary" id="tls-certificate-expiry-calculator-clear">Clear</button>
+</div>
+<p id="tls-certificate-expiry-calculator-status" class="u-status" role="status" aria-live="polite">Enter certificate dates, then choose Calculate expiry.</p>
+<pre id="tls-certificate-expiry-calculator-output" class="u-output" tabindex="0" aria-label="Result">Run the calculator to see renewal timing.</pre>
+<script>
+(function () {
+  'use strict';
+  function init() {
+    var root = document.getElementById('tls-certificate-expiry-calculator-root');
+    if (!root || root.getAttribute('data-tls-certificate-expiry-calculator-ready') === 'true') return;
+    root.setAttribute('data-tls-certificate-expiry-calculator-ready', 'true');
+    var $ = function (name) { return root.querySelector('#tls-certificate-expiry-calculator-' + name); };
+    var output = $('output'), status = $('status');
+    var emptyText = "Run the calculator to see renewal timing.";
+    var emptyStatus = "Enter certificate dates, then choose Calculate expiry.";
+    function show(text, message) { output.textContent = text; status.textContent = message; }
+    function clearFields() {
+      var fields = root.querySelectorAll('[data-clear]');
+      for (var i = 0; i < fields.length; i++) {
+        var field = fields[i], fallback = field.getAttribute('data-default');
+        if (field.tagName === 'SELECT') {
+          if (fallback !== null) field.value = fallback;
+          else field.selectedIndex = 0;
+        } else field.value = fallback === null ? '' : fallback;
+      }
+    }
+
+    var DAY = 86400000;
+    function parseDate(value) {
+      var match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(value);
+      if (!match) return null;
+      var date = new Date(Date.UTC(Number(match[1]), Number(match[2]) - 1, Number(match[3])));
+      if (date.getUTCFullYear() !== Number(match[1]) || date.getUTCMonth() !== Number(match[2]) - 1 || date.getUTCDate() !== Number(match[3])) return null;
+      return date;
+    }
+    function iso(date) { return date.toISOString().slice(0, 10); }
+    function run() {
+      var expiry = parseDate($('expiry').value);
+      if (!expiry) { show('Enter a valid expiry date.', 'Use a real calendar date in YYYY-MM-DD form.'); return; }
+      var referenceValue = $('reference').value, reference;
+      if (referenceValue) reference = parseDate(referenceValue);
+      else { var now = new Date(); reference = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate())); }
+      if (!reference) { show('Enter a valid reference date.', 'Use a real calendar date in YYYY-MM-DD form.'); return; }
+      var renewal = $('renewal').value === '' ? 30 : Number($('renewal').value);
+      if (!Number.isInteger(renewal) || renewal < 0 || renewal > 3650) { show('Enter a renewal window from 0 to 3650 days.', 'Renewal window is invalid.'); return; }
+      var issued = $('issued').value ? parseDate($('issued').value) : null;
+      if ($('issued').value && !issued) { show('Enter a valid issued date.', 'Use a real calendar date in YYYY-MM-DD form.'); return; }
+      if (issued && issued.getTime() > expiry.getTime()) { show('The issued date is after the expiry date.', 'Check the certificate dates.'); return; }
+      var days = Math.round((expiry.getTime() - reference.getTime()) / DAY);
+      var renewalDate = new Date(expiry.getTime() - renewal * DAY);
+      var state = days < 0 ? 'EXPIRED' : days <= renewal ? 'RENEWAL WINDOW' : 'VALID ON REFERENCE DATE';
+      var lines = ['TLS CERTIFICATE DATE CALCULATION', 'Expiry (UTC): ' + iso(expiry), 'Reference (UTC): ' + iso(reference),
+        'Days remaining: ' + days, 'Status: ' + state, 'Renewal window: ' + renewal + ' days', 'Renewal date (UTC): ' + iso(renewalDate)];
+      if (issued) lines.push('Issued (UTC): ' + iso(issued), 'Validity span: ' + Math.round((expiry.getTime() - issued.getTime()) / DAY) + ' days');
+      lines.push('', 'Date arithmetic only; no live certificate was fetched.');
+      show(lines.join('\n'), state === 'EXPIRED' ? 'The supplied expiry date is before the reference date.' : 'Date calculation complete.');
+    }
+    function sample() {
+      $('expiry').value = '2027-12-31'; $('reference').value = '2026-12-19'; $('issued').value = '2026-01-01'; $('renewal').value = '30'; run();
+    }
+
+    function clear() { clearFields(); if (typeof reset === 'function') reset(); show(emptyText, emptyStatus); }
+    $('run').addEventListener('click', run);
+    $('sample').addEventListener('click', sample);
+    $('clear').addEventListener('click', clear);
+    clear();
+  }
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', function () {
+      if (!document.getElementById('tls-certificate-expiry-calculator-root')) return;
+      init();
+    }, { once: true });
+  } else { init(); }
+})();
+</script>
+</section>

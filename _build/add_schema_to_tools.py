@@ -65,7 +65,7 @@ TOOL_SCHEMAS = [
         'path': 'cards/password.html',
         'slug': 'password',
         'title': 'Password Generator',
-        'description': 'Create strong, random passwords instantly. Customize length and character sets. Runs in your browser, no data sent anywhere.',
+        'description': 'Create strong, random passwords instantly. Customize length and character sets. Runs in your browser; check the tool’s network and privacy notice before entering sensitive information.',
         'application_category': 'UtilitiesApplication',
         'application_sub_category': 'Password Generator',
         'howto_steps': [
@@ -170,7 +170,7 @@ TOOL_SCHEMAS = [
             ('Why do APIs use JSON?',
              'JSON is text, so it travels over any network. It is small (less verbose than XML). It is unambiguous to parse. Almost every programming language has a JSON parser in its standard library.'),
             ('Is it safe to paste JSON into a random web tool?',
-             'Not always. The JSON tools on this site run entirely in your browser — no network requests are made — so it is safe to paste sensitive payloads.'),
+             'Not always. Check the individual JSON tool’s network and privacy notice before pasting sensitive payloads.'),
         ],
     },
     {

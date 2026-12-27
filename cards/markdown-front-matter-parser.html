@@ -1,0 +1,103 @@
+<section id="markdown-front-matter-parser-root" aria-labelledby="markdown-front-matter-parser-title">
+<style>
+#markdown-front-matter-parser-root{color:var(--text,#e6faff);font-family:var(--font-sans,system-ui,-apple-system,"Segoe UI",sans-serif);line-height:1.55;color-scheme:dark}
+#markdown-front-matter-parser-root *{box-sizing:border-box}
+#markdown-front-matter-parser-root h2{margin:0 0 8px;color:var(--accent,#ffd700);font-size:clamp(1.35rem,3vw,1.8rem)}
+#markdown-front-matter-parser-root .u-muted{color:var(--text-secondary,rgba(230,250,255,.7));font-size:.86rem}
+#markdown-front-matter-parser-root .u-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin:12px 0}
+#markdown-front-matter-parser-root .u-field{min-width:0;max-width:100%}
+#markdown-front-matter-parser-root label{display:block;margin-bottom:5px;color:var(--text-secondary,rgba(230,250,255,.7));font-size:.8rem;font-weight:650}
+#markdown-front-matter-parser-root input,#markdown-front-matter-parser-root textarea,#markdown-front-matter-parser-root select{width:100%;min-width:0;max-width:100%;min-height:44px;padding:10px 12px;border:1px solid var(--border-light,rgba(255,255,255,.14));border-radius:8px;background:#070f18;color:var(--text,#e6faff);font:inherit;font-size:.84rem}
+#markdown-front-matter-parser-root textarea{min-height:120px;resize:vertical;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:.8rem;line-height:1.5}
+#markdown-front-matter-parser-root input[type="file"]{padding:8px}
+#markdown-front-matter-parser-root input:focus-visible,#markdown-front-matter-parser-root textarea:focus-visible,#markdown-front-matter-parser-root select:focus-visible,#markdown-front-matter-parser-root button:focus-visible{outline:2px solid var(--accent,#ffd700);outline-offset:3px}
+#markdown-front-matter-parser-root .u-actions{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}
+#markdown-front-matter-parser-root button{min-height:44px;padding:9px 14px;border:1px solid var(--accent,#ffd700);border-radius:8px;background:rgba(255,255,255,.05);color:var(--accent,#ffd700);font:inherit;font-size:.82rem;font-weight:750;cursor:pointer}
+#markdown-front-matter-parser-root button.u-secondary{border-color:var(--border-light,rgba(255,255,255,.18));background:rgba(255,255,255,.04);color:var(--text,#e6faff)}
+#markdown-front-matter-parser-root .u-status{min-height:1.5em;margin:8px 0;color:var(--text-secondary,rgba(230,250,255,.7));font-size:.82rem}
+#markdown-front-matter-parser-root .u-output{max-height:440px;margin:10px 0 0;padding:13px;overflow:auto;border:1px solid var(--border-light,rgba(255,255,255,.14));border-radius:9px;background:#070f18;color:var(--text,#e6faff);white-space:pre-wrap;overflow-wrap:anywhere;font:.78rem/1.55 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
+#markdown-front-matter-parser-root .u-note{padding:10px 12px;margin:12px 0;border-left:3px solid var(--accent,#ffd700);border-radius:0 8px 8px 0;background:rgba(255,255,255,.035);color:var(--text-secondary,rgba(230,250,255,.7));font-size:.82rem}
+@media(max-width:640px){#markdown-front-matter-parser-root .u-grid{grid-template-columns:1fr}}
+@media(prefers-reduced-motion:reduce){#markdown-front-matter-parser-root *{scroll-behavior:auto!important;transition:none!important;animation:none!important}}
+</style>
+<h2 id="markdown-front-matter-parser-title">📄 Markdown Front Matter Parser</h2>
+<p id="markdown-front-matter-parser-desc" class="u-muted desc">Extract simple Markdown front matter and report duplicate keys, missing colons and unclosed delimiters. Body text is counted but not sent anywhere.</p>
+<div class="u-grid"><div class="u-field"><label for="markdown-front-matter-parser-input">Markdown document</label><textarea id="markdown-front-matter-parser-input" data-clear spellcheck="false" placeholder="Paste Markdown with optional --- front matter." ></textarea></div></div>
+<p class="u-note">This handles a deliberately small front-matter subset, not the full YAML specification. Use a YAML-aware tool for complex nested values.</p>
+<div class="u-actions">
+  <button type="button" id="markdown-front-matter-parser-run">Parse front matter</button>
+  <button type="button" class="u-secondary" id="markdown-front-matter-parser-sample">Load sample</button>
+  <button type="button" class="u-secondary" id="markdown-front-matter-parser-clear">Clear</button>
+</div>
+<p id="markdown-front-matter-parser-status" class="u-status" role="status" aria-live="polite">Paste Markdown, then choose Parse front matter.</p>
+<pre id="markdown-front-matter-parser-output" class="u-output" tabindex="0" aria-label="Result">Run the parser to see front-matter fields and findings.</pre>
+<script>
+(function () {
+  'use strict';
+  function init() {
+    var root = document.getElementById('markdown-front-matter-parser-root');
+    if (!root || root.getAttribute('data-markdown-front-matter-parser-ready') === 'true') return;
+    root.setAttribute('data-markdown-front-matter-parser-ready', 'true');
+    var $ = function (name) { return root.querySelector('#markdown-front-matter-parser-' + name); };
+    var output = $('output'), status = $('status');
+    var emptyText = "Run the parser to see front-matter fields and findings.";
+    var emptyStatus = "Paste Markdown, then choose Parse front matter.";
+    function show(text, message) { output.textContent = text; status.textContent = message; }
+    function clearFields() {
+      var fields = root.querySelectorAll('[data-clear]');
+      for (var i = 0; i < fields.length; i++) {
+        var field = fields[i], fallback = field.getAttribute('data-default');
+        if (field.type === 'checkbox' || field.type === 'radio') field.checked = fallback === 'true';
+        else if (field.tagName === 'SELECT') {
+          if (fallback !== null) field.value = fallback;
+          else field.selectedIndex = 0;
+        } else field.value = fallback === null ? '' : fallback;
+      }
+    }
+
+    function run() {
+      var raw = $('input').value.replace(/^\uFEFF/, '');
+      if (!raw.trim()) { show('Paste a Markdown document to parse.', 'Markdown source is required.'); return; }
+      var lines = raw.replace(/\r\n?/g, '\n').split('\n'), start = lines[0] === '---' ? 1 : -1, end = -1, issues = [], fields = [], seen = {};
+      if (start >= 0) {
+        for (var i = start; i < lines.length; i++) if (lines[i] === '---' || lines[i] === '...') { end = i; break; }
+        if (end < 0) issues.push('front matter closing delimiter is missing');
+        else {
+          for (i = start; i < end; i++) {
+            var text = lines[i].trim(); if (!text || text.charAt(0) === '#') continue;
+            var match = text.match(/^([A-Za-z_][A-Za-z0-9_-]*)\s*:\s*(.*)$/);
+            if (!match) { issues.push('line ' + (i + 1) + ': missing colon or invalid key'); continue; }
+            var key = match[1], value = match[2];
+            if (seen[key]) issues.push('line ' + (i + 1) + ': duplicate key: ' + key);
+            seen[key] = true; fields.push(key);
+            if ((value.charAt(0) === '"' || value.charAt(0) === "'") && value.charAt(value.length - 1) !== value.charAt(0)) issues.push('line ' + (i + 1) + ': unclosed quote for ' + key);
+          }
+        }
+      }
+      var bodyStart = end >= 0 ? end + 1 : 0, bodyLines = Math.max(0, lines.length - bodyStart);
+      var out = ['MARKDOWN FRONT MATTER', 'Front matter: ' + (start >= 0 ? 'present' : 'missing'), 'Fields: ' + fields.length, 'Body lines: ' + bodyLines, 'Issues: ' + issues.length, ''];
+      if (fields.length) out.push('Keys: ' + fields.join(', '));
+      if (issues.length) out.push('', issues.map(function (x) { return '- ' + x; }).join('\n'));
+      else out.push('No common front-matter issues found.');
+      show(out.join('\n'), issues.length ? 'Review the front-matter findings.' : 'Markdown parsed locally.');
+    }
+    function sample() {
+      $('input').value = '---\ntitle: Example\ntitle: Duplicate\ntags: [one, two]\nbroken\n---\n# Heading';
+      run();
+    }
+
+    function clear() { clearFields(); if (typeof reset === 'function') reset(); show(emptyText, emptyStatus); }
+    $('run').addEventListener('click', run);
+    $('sample').addEventListener('click', sample);
+    $('clear').addEventListener('click', clear);
+    clear();
+  }
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', function () {
+      if (!document.getElementById('markdown-front-matter-parser-root')) return;
+      init();
+    }, { once: true });
+  } else { init(); }
+})();
+</script>
+</section>

@@ -53,10 +53,12 @@ The card is inlined, but two things are rewritten:
   touched; only real markup attributes.
 - a card's `cards/<slug>.html` link (raw fragment) becomes the full page.
 
-Nothing here leaves the device: no analytics on these pages (they are the
-catalogue, Product A), no third-party scripts, no cookies. The only runtime
-requests are the card's own (offline by rule) plus toolbox.js's lazy
-cards-lite.json lookup, which the list pages already make.
+These pages do not load the site's analytics. Runtime requests still depend on
+the inlined card and shared assets: a reviewed set of cards loads CDN libraries,
+fetches live data, or sends input to a third-party service. Those exceptions are
+classified by scripts/check-egress.py and must be disclosed by the relevant
+card. toolbox.js may also make a same-origin cards-lite.json lookup. See
+help.html#privacy for the visitor-facing explanation.
 """
 from __future__ import annotations
 
@@ -356,12 +358,12 @@ def boot_script(slug: str, title: str, category: str) -> str:
   window.showContributionsPanel = function () {
     location.href = '../index.html#contributionsPanel';
   };
-  /* '/' goes to the catalogue search, as on the list pages. */
+  /* '/' goes to the static catalogue search, as on the list pages. */
   document.addEventListener('keydown', function (e) {
     if (e.ctrlKey || e.metaKey || e.altKey) return;
     var t = e.target;
     if (t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.tagName === 'SELECT' || t.isContentEditable)) return;
-    if (e.key === '/') { e.preventDefault(); location.href = '../index.html'; }
+    if (e.key === '/') { e.preventDefault(); location.href = '../tools.html'; }
   });
 })();
 </script>"""
@@ -484,7 +486,7 @@ def render_page(tool: dict, fragment: str, ctx: dict) -> str:
 <nav class="tp-nav" aria-label="Site">
   <div class="tp-nav-in">
     <a class="tp-brand" href="../index.html" aria-label="The Most Useful Site in the World — home"><img class="tp-mark" src="../logo-mark.svg" alt="" width="22" height="22"><span>The Most Useful Site in The World</span></a>
-    <form class="tp-search" role="search" action="../index.html" method="get">
+    <form class="tp-search" role="search" action="../tools.html" method="get">
       <label class="tp-sr" for="tp-q">Search all {ctx['count']} tools</label>
       <input id="tp-q" type="search" name="q" placeholder="Search {ctx['count']} tools" autocomplete="off">
     </form>
@@ -520,7 +522,7 @@ def render_page(tool: dict, fragment: str, ctx: dict) -> str:
 </main>
 <footer class="tp-foot">
   <p class="tp-foot-links">{FOOT_LINKS.replace('__COUNT__', str(ctx['count']))}</p>
-  <p class="tp-foot-note">No ads · no accounts · no sign-ups · no paywalls · this tool runs entirely in your browser</p>
+  <p class="tp-foot-note">No ads · no accounts · no sign-ups · no paywalls · <a href="../help.html#privacy">Privacy &amp; network behaviour</a> · <a href="../guides/learning-paths.html">Learning paths</a></p>
 </footer>
 <script defer src="../risk-notices.js?v={v}"></script>
 <script defer src="../toolbox.js?v={v}"></script>

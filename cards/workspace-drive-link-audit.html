@@ -1,0 +1,128 @@
+<section id="workspace-drive-link-audit-root">
+<style>
+#workspace-drive-link-audit-root{color:var(--text,#d6d6d6);font-family:var(--font-sans,system-ui,sans-serif);line-height:1.55}
+#workspace-drive-link-audit-root *{box-sizing:border-box}
+#workspace-drive-link-audit-root h2{margin:0 0 8px;color:var(--text,#f8fafc);font-size:clamp(1.35rem,3vw,1.8rem)}
+#workspace-drive-link-audit-root .wsla-panel{padding:18px;border:1px solid rgba(212,175,55,.28);border-radius:16px;background:linear-gradient(145deg,rgba(255,255,255,.045),rgba(255,255,255,.015))}
+#workspace-drive-link-audit-root label{display:block;margin-bottom:5px;color:var(--text-secondary,#a3a3a3);font-size:.78rem}
+#workspace-drive-link-audit-root textarea{width:100%;min-width:0;margin-top:4px;padding:12px;border:1px solid rgba(255,255,255,.18);border-radius:9px;background:rgba(0,0,0,.32);color:var(--text,#f8fafc);font:.78rem/1.6 ui-monospace,SFMono-Regular,Menlo,monospace;resize:vertical;min-height:220px}
+#workspace-drive-link-audit-root button{margin:12px 6px 0 0;padding:9px 13px;border:1px solid rgba(255,215,0,.45);border-radius:9px;background:rgba(255,215,0,.1);color:var(--accent,#ffd700);font:700 .78rem inherit;cursor:pointer}
+#workspace-drive-link-audit-root button.wsla-secondary{border-color:rgba(255,255,255,.18);background:rgba(255,255,255,.04);color:var(--text,#d6d6d6)}
+#workspace-drive-link-audit-root textarea:focus-visible,#workspace-drive-link-audit-root button:focus-visible{outline:3px solid var(--accent,#ffd700);outline-offset:2px}
+#workspace-drive-link-audit-root .wsla-metrics{display:flex;flex-wrap:wrap;gap:7px;margin:12px 0}
+#workspace-drive-link-audit-root .wsla-metric{padding:6px 9px;border:1px solid rgba(255,255,255,.12);border-radius:8px;background:rgba(255,255,255,.035);color:var(--text-secondary,#a3a3a3);font-size:.75rem}
+#workspace-drive-link-audit-root pre{max-height:500px;margin:12px 0 0;padding:14px;overflow:auto;border:1px solid rgba(255,255,255,.1);border-radius:10px;background:rgba(0,0,0,.3);color:var(--accent,#ffd700);white-space:pre-wrap;overflow-wrap:anywhere;font:.76rem/1.55 ui-monospace,monospace}
+#workspace-drive-link-audit-root .wsla-status,#workspace-drive-link-audit-root .wsla-note{margin:10px 0 0;color:var(--text-secondary,#a3a3a3);font-size:.78rem}
+</style>
+<h2 id="workspace-drive-link-audit-title">Drive Link &amp; Export Audit</h2>
+<p id="workspace-drive-link-audit-desc" class="desc">Paste Drive, Docs, Sheets, Slides or Forms links and get a local link-format report, duplicate-ID check and export-preparation checklist.</p>
+<div class="wsla-panel">
+  <label for="wsla-input">Google workspace links — one per line</label>
+  <textarea id="wsla-input" spellcheck="false" placeholder="https://docs.google.com/document/d/…/edit&#10;https://drive.google.com/file/d/…/view"></textarea>
+  <button type="button" id="wsla-analyze">Audit links</button>
+  <button type="button" class="wsla-secondary" id="wsla-sample">Load sample</button>
+  <button type="button" class="wsla-secondary" id="wsla-clear">Clear</button>
+  <button type="button" class="wsla-secondary" id="wsla-copy">Copy report</button>
+  <button type="button" class="wsla-secondary" id="wsla-download">Download .txt</button>
+  <p class="wsla-status" id="wsla-status" role="status">Load the sample or paste links to begin.</p>
+  <div class="wsla-metrics" id="wsla-metrics" aria-label="Link audit metrics"></div>
+  <pre id="wsla-output" aria-live="polite">Your link and export report will appear here.</pre>
+  <p class="wsla-note">Independent, vendor-neutral tool; not affiliated with Google. This checks URL syntax only: it does not open links, verify permissions, download files, or guarantee export fidelity. Review sharing settings and test the exported copy before sharing.</p>
+</div>
+<script>
+(function () {
+  'use strict';
+  var SAMPLE = 'https://docs.google.com/document/d/doc123456789012345678901234567890/edit\nhttps://docs.google.com/spreadsheets/d/sheet123456789012345678901234567890/edit\nhttps://drive.google.com/file/d/file123456789012345678901234567890/view\nnot-a-valid-link\nhttps://docs.google.com/document/d/doc123456789012345678901234567890/edit';
+  function init() {
+    var root = document.getElementById('workspace-drive-link-audit-root');
+    if (!root || root.getAttribute('data-ready')) return;
+    root.setAttribute('data-ready', 'true');
+    var $ = function (id) { return root.querySelector('#wsla-' + id); };
+    var input = $('input'), output = $('output'), status = $('status'), metrics = $('metrics');
+    function parseLink(raw, lineNumber) {
+      var url;
+      try { url = new URL(raw); } catch (error) { return { line: lineNumber, raw: raw, error: 'not a valid absolute URL' }; }
+      var host = url.hostname.toLowerCase();
+      if (host !== 'docs.google.com' && host !== 'drive.google.com') return { line: lineNumber, raw: raw, error: 'unsupported host; use a Drive or Docs Editors link' };
+      var path = url.pathname, match, id = '', type = '', canonical = '';
+      var patterns = [
+        { re: /^\/document\/d\/([^/]+)/, type: 'Docs', kind: 'document' },
+        { re: /^\/spreadsheets\/d\/([^/]+)/, type: 'Sheets', kind: 'spreadsheets' },
+        { re: /^\/presentation\/d\/([^/]+)/, type: 'Slides', kind: 'presentation' },
+        { re: /^\/forms\/d\/(?:e\/)?([^/]+)/, type: 'Forms', kind: 'forms' },
+        { re: /^\/file\/d\/([^/]+)/, type: 'Drive file', kind: 'file' }
+      ];
+      for (var i = 0; i < patterns.length; i++) {
+        match = path.match(patterns[i].re);
+        if (match) { id = match[1]; type = patterns[i].type; break; }
+      }
+      if (!id && (path === '/open' || path === '/uc')) id = url.searchParams.get('id') || '';
+      if (!id) return { line: lineNumber, raw: raw, error: 'no recognizable file ID in the URL path' };
+      if (id.length > 200 || /\s/.test(id)) return { line: lineNumber, raw: raw, error: 'the file ID contains whitespace or is too long' };
+      if (type === 'Docs') canonical = 'https://docs.google.com/document/d/' + id + '/edit';
+      else if (type === 'Sheets') canonical = 'https://docs.google.com/spreadsheets/d/' + id + '/edit';
+      else if (type === 'Slides') canonical = 'https://docs.google.com/presentation/d/' + id + '/edit';
+      else if (type === 'Forms') canonical = 'https://docs.google.com/forms/d/' + (path.indexOf('/forms/d/e/') !== -1 ? 'e/' : '') + id + (path.indexOf('/forms/d/e/') !== -1 ? '/viewform' : '/edit');
+      else canonical = 'https://drive.google.com/file/d/' + id + '/view';
+      return { line: lineNumber, raw: raw, type: type, id: id, canonical: canonical, error: '' };
+    }
+    function exportAdvice(type) {
+      if (type === 'Docs') return 'Download a copy and test headings, tables, images, comments and accessibility.';
+      if (type === 'Sheets') return 'Export a copy and test formulas, formatting, hidden rows and linked data.';
+      if (type === 'Slides') return 'Export a copy and test fonts, layout, animations and image quality.';
+      if (type === 'Forms') return 'Download responses and test question mapping and required fields.';
+      return 'Download the original file and check that it opens and matches the expected version.';
+    }
+    function analyze() {
+      try {
+        var raw = input.value;
+        if (!raw.trim()) throw new Error('Paste at least one link or load the sample first.');
+        if (raw.length > 100000) throw new Error('Please audit 100,000 characters or fewer at a time.');
+        var lines = raw.split(/\r?\n/).map(function (line) { return line.trim(); }).filter(Boolean);
+        if (lines.length > 2000) throw new Error('Please audit 2,000 links or fewer at a time.');
+        var results = lines.map(function (line, index) { return parseLink(line, index + 1); });
+        var valid = results.filter(function (r) { return !r.error; }), issues = results.filter(function (r) { return r.error; });
+        var seen = {}, duplicates = [];
+        valid.forEach(function (r) { if (seen[r.id]) duplicates.push(r.id); seen[r.id] = true; });
+        var metricData = [lines.length + ' links', valid.length + ' valid formats', issues.length + ' issue(s)', duplicates.length + ' duplicate ID(s)'];
+        metrics.textContent = '';
+        metricData.forEach(function (text) { var span = document.createElement('span'); span.className = 'wsla-metric'; span.textContent = text; metrics.appendChild(span); });
+        var report = ['DRIVE LINK & EXPORT AUDIT', '', 'Links: ' + lines.length + ' · Valid URL formats: ' + valid.length + ' · Issues: ' + issues.length, '', 'LINK CHECKS'];
+        results.forEach(function (r) {
+          if (r.error) report.push('⚠ Line ' + r.line + ': ' + r.error + ' · ' + r.raw);
+          else report.push('✓ Line ' + r.line + ': ' + r.type + ' · ID ' + r.id + '\n  Canonical: ' + r.canonical);
+        });
+        if (duplicates.length) { report.push('', 'DUPLICATE FILE IDs'); duplicates.forEach(function (id) { report.push('⚠ ' + id + ' appears more than once; keep one canonical link for the backup list.'); }); }
+        report.push('', 'EXPORT-PREPARATION CHECKLIST');
+        if (valid.length) valid.forEach(function (r) { report.push('• ' + r.type + ' (line ' + r.line + '): ' + exportAdvice(r.type)); });
+        else report.push('• Fix the invalid links above before preparing an export list.');
+        report.push('', 'IMPORTANT', 'A syntactically valid URL does not prove that the file exists, is public, or has the right sharing permission. This tool made no network requests.');
+        output.textContent = report.join('\n');
+        status.textContent = 'Link audit complete · ' + (issues.length || duplicates.length ? (issues.length + duplicates.length) + ' flag(s) to review.' : 'all links have recognizable formats.');
+      } catch (error) { output.textContent = error.message; status.textContent = error.message; metrics.textContent = ''; }
+    }
+    function copyReport() {
+      var text = output.textContent;
+      function done(ok) { status.textContent = ok ? 'Report copied to the clipboard.' : 'Clipboard unavailable; the report is selected for manual copying.'; }
+      function fallback() { var area = document.createElement('textarea'); area.value = text; area.setAttribute('readonly', ''); area.style.position = 'fixed'; area.style.opacity = '0'; document.body.appendChild(area); area.focus(); area.select(); var ok = document.execCommand && document.execCommand('copy'); document.body.removeChild(area); done(!!ok); }
+      if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(text).then(function () { done(true); }, fallback); else fallback();
+    }
+    function downloadReport() {
+      try { var blob = new Blob([output.textContent], { type: 'text/plain;charset=utf-8' }), url = URL.createObjectURL(blob), a = document.createElement('a'); a.href = url; a.download = 'drive-link-audit.txt'; document.body.appendChild(a); a.click(); a.remove(); setTimeout(function () { URL.revokeObjectURL(url); }, 1000); status.textContent = 'Report download started'; } catch (error) { status.textContent = 'Download is unavailable; copy the report instead.'; }
+    }
+    $('analyze').addEventListener('click', analyze);
+    $('sample').addEventListener('click', function () { input.value = SAMPLE; analyze(); });
+    $('clear').addEventListener('click', function () { input.value = ''; output.textContent = 'Your link and export report will appear here.'; metrics.textContent = ''; status.textContent = 'Cleared. Paste links to begin.'; input.focus(); });
+    $('copy').addEventListener('click', copyReport);
+    $('download').addEventListener('click', downloadReport);
+    input.addEventListener('input', analyze);
+    input.value = SAMPLE; analyze();
+  }
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', init, { once: true });
+  } else {
+    init();
+  }
+})();
+</script>
+</section>

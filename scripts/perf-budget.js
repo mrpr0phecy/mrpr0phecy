@@ -87,9 +87,9 @@ const FIRST_SCREEN = [
 ];
 // +8 KB on 2026-12-23 for the same merged main homepage/toolbox payload;
 // the combined measured first screen is 156.9 KB. The lazy catalogue remains
-// outside this list. +1 KB on 2026-12-23 for the Answer desk preview;
-// the measured combined first screen is about 158.8 KB.
-const FIRST_SCREEN_BUDGET = 159 * 1024;
+// outside this list. The answer desk and combined search/popover fixes measure
+// 161.1 KB in this tree; allow 164 KB while keeping the catalogue lazy.
+const FIRST_SCREEN_BUDGET = 164 * 1024;
 
 // Per-file ceilings. Each is the measured size plus a little room: enough that
 // a comment or a small fix never fails the gate, little enough that a feature
@@ -116,10 +116,14 @@ const FILE_BUDGETS = {
     // controller is wheel, drag, edge buttons and arrow keys. It is deferred
     // (never render-blocking), so it delays no paint; the first screen still
     // sits under its 150 KB budget.
-    'explore.js': 25 * 1024,
+    // The combined list engine retains the branch's overflow cues and quiet
+    // filtering alongside main's intent support; measured 25.5 KB gzip.
+    'explore.js': 26 * 1024,
     // +1 KB on 2026-12-23 for the merged main toolbox controls; measured
     // 12.6 KB gzip. This remains deferred and outside first paint.
-    'toolbox.js': 13 * 1024,
+    // Saved-tool search plus the branch's opener/focus restoration measured
+    // 13.4 KB gzip in the combined tree.
+    'toolbox.js': 14 * 1024,
     'fonts/inter-latin.woff2': 50 * 1024,
     // Ten additional comparison planners add roughly 1.2 KB compressed; keep the
     // catalogue lazy-loaded beyond the first screen and outside critical budgets.
@@ -141,14 +145,18 @@ const FILE_BUDGETS = {
     // Merging the latest main's expanded catalogue on 2026-12-23 brings the
     // combined measured payload to 287.8 KB gzip; the public fields and full
     // descriptions are retained, and the catalogue remains lazy-loaded.
-    'tools-index.json': 290 * 1024,
+    // The 2,486-card union measures 298.6 KB gzip; the full catalogue remains
+    // lazy-loaded and outside first-paint and first-screen budgets.
+    'tools-index.json': 300 * 1024,
     // The lite catalogue stays lazy-loaded; this ceiling does not change
     // first-paint or first-screen budgets. +4 KB on 2026-12-23 for the ten
     // accessibility voice tools: about 0.1 KB of it is new catalogue text and
     // the rest is headroom, so the next shelf does not have to ask.
     // +7 KB on 2026-12-23 for the merged main's expanded catalogue; measured
     // 60.2 KB gzip. The lite catalogue remains lazy-loaded.
-    'cards/cards-lite.json': 61 * 1024,
+    // The combined positional lite catalogue measures 62.5 KB gzip and stays
+    // lazy-loaded; this ceiling does not affect first paint.
+    'cards/cards-lite.json': 63 * 1024,
 };
 
 // ---------------------------------------------------------------------------

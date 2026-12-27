@@ -1,0 +1,93 @@
+<section id="rbx-stair-rail-root">
+<style>
+#rbx-stair-rail-root{color:var(--text,#d6d6d6);font-family:var(--font-sans,system-ui,sans-serif);line-height:1.55}
+#rbx-stair-rail-root *{box-sizing:border-box}
+#rbx-stair-rail-root h2{margin:0 0 8px;color:var(--text,#f8fafc);font-size:clamp(1.35rem,3vw,1.8rem)}
+#rbx-stair-rail-root .panel{padding:18px;border:1px solid rgba(212,175,55,.28);border-radius:16px;background:linear-gradient(145deg,rgba(255,255,255,.045),rgba(255,255,255,.015))}
+#rbx-stair-rail-root .controls{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px}
+#rbx-stair-rail-root label{display:block;color:var(--text-secondary,#a3a3a3);font-size:.76rem}
+#rbx-stair-rail-root input{width:100%;min-width:0;margin-top:4px;padding:9px;border:1px solid rgba(255,255,255,.18);border-radius:9px;background:rgba(0,0,0,.32);color:var(--text,#f8fafc);font:inherit}
+#rbx-stair-rail-root button{margin-top:12px;padding:9px 13px;border:1px solid rgba(255,215,0,.45);border-radius:9px;background:rgba(255,215,0,.1);color:var(--accent,#ffd700);font:700 .78rem inherit;cursor:pointer}
+#rbx-stair-rail-root input:focus-visible,#rbx-stair-rail-root button:focus-visible{outline:3px solid var(--accent,#ffd700);outline-offset:2px}
+#rbx-stair-rail-root pre{max-height:430px;margin:14px 0 0;padding:14px;overflow:auto;border:1px solid rgba(255,255,255,.1);border-radius:10px;background:rgba(0,0,0,.3);color:var(--accent,#ffd700);white-space:pre-wrap;overflow-wrap:anywhere;font:.76rem/1.55 ui-monospace,monospace}
+#rbx-stair-rail-root .status{margin:10px 0 0;color:var(--text-secondary,#a3a3a3);font-size:.8rem}
+#rbx-stair-rail-root .note{margin:10px 0 0;color:var(--text-secondary,#a3a3a3);font-size:.78rem}
+@media(max-width:400px){#rbx-stair-rail-root .panel{padding:14px}#rbx-stair-rail-root .controls{grid-template-columns:repeat(2,minmax(0,1fr))}}
+</style>
+<h2 id="roblox-stair-rail-generator-title">Roblox Studio Stair Rail Generator</h2>
+<p id="roblox-stair-rail-generator-desc" class="desc">Generate stair railings, posts and Lua for Roblox Studio levels.</p>
+<div class="panel">
+  <div class="controls">
+    <div><label for="rbx-stair-rail-steps">Steps</label><input id="rbx-stair-rail-steps" type="number" value="6" min="1" max="100" step="1"></div>
+    <div><label for="rbx-stair-rail-rise">Rise per step (studs)</label><input id="rbx-stair-rail-rise" type="number" value="1" min="0.1" step="any"></div>
+    <div><label for="rbx-stair-rail-run">Run per step (studs)</label><input id="rbx-stair-rail-run" type="number" value="1.5" min="0.1" step="any"></div>
+    <div><label for="rbx-stair-rail-width">Stair width (studs)</label><input id="rbx-stair-rail-width" type="number" value="4" min="0.1" step="any"></div>
+    <div><label for="rbx-stair-rail-height">Rail height (studs)</label><input id="rbx-stair-rail-height" type="number" value="3" min="0.1" step="any"></div>
+    <div><label for="rbx-stair-rail-name">Name prefix</label><input id="rbx-stair-rail-name" type="text" value="StairRail" maxlength="60"></div>
+  </div>
+  <button type="button" id="rbx-stair-rail-generate">Generate Stair Rails</button>
+  <p class="status" id="rbx-stair-rail-status" role="status">Posts and sloped rail segments will be created.</p>
+  <pre id="rbx-stair-rail-output" aria-live="polite">-- Generate stair rails to see the Studio Lua.</pre>
+  <p class="note">Starting geometry only: check collision, attachment points and player clearance in Studio before publishing.</p>
+</div>
+<script>
+(function () {
+  'use strict';
+  function init() {
+    var root = document.getElementById('rbx-stair-rail-root');
+    if (!root || root.getAttribute('data-ready')) return;
+    root.setAttribute('data-ready', 'true');
+    var $ = function (id) { return root.querySelector('#' + id); };
+    function quote(value) {
+      return '"' + String(value).replace(/\\/g, '\\\\').replace(/"/g, '\\"').replace(/\r/g, '\\r').replace(/\n/g, '\\n') + '"';
+    }
+    function number(id) {
+      var raw = $(id).value.trim(), value = Number(raw);
+      if (!raw || !isFinite(value)) throw new Error('Enter a finite number for every stair rail dimension.');
+      return value;
+    }
+    function generate() {
+      try {
+        var steps = number('rbx-stair-rail-steps'), rise = number('rbx-stair-rail-rise'), run = number('rbx-stair-rail-run');
+        var width = number('rbx-stair-rail-width'), railHeight = number('rbx-stair-rail-height');
+        if (Math.round(steps) !== steps || steps < 1 || steps > 100) throw new Error('Use a whole number of steps from 1 to 100.');
+        if (rise <= 0 || run <= 0 || width <= 0 || railHeight <= 0) throw new Error('Rise, run, width and rail height must be positive.');
+        var name = $('rbx-stair-rail-name').value.trim() || 'StairRail';
+        var code = 'local folder = Instance.new("Folder")\n' +
+          'folder.Name = ' + quote(name) + '\nfolder.Parent = workspace\n\n' +
+          'local steps = ' + steps + '\nlocal rise = ' + rise + '\nlocal run = ' + run + '\n' +
+          'local width = ' + width + '\nlocal railHeight = ' + railHeight + '\n\n' +
+          'for index = 0, steps - 1 do\n' +
+          '  local height = (index + 1) * rise\n' +
+          '  for _, side in ipairs({-1, 1}) do\n' +
+          '    local post = Instance.new("Part")\n' +
+          '    post.Name = ' + quote(name) + ' .. "Post_" .. index .. "_" .. side\n' +
+          '    post.Size = Vector3.new(0.25, railHeight, 0.25)\n' +
+          '    post.Position = Vector3.new(side * (width / 2), height + railHeight / 2, index * run + run / 2)\n' +
+          '    post.Anchored = true\n  post.Parent = folder\n  end\nend\n\n' +
+          'for index = 0, steps - 2 do\n' +
+          '  for _, side in ipairs({-1, 1}) do\n' +
+          '    local rail = Instance.new("Part")\n' +
+          '    rail.Name = ' + quote(name) + ' .. "Rail_" .. index .. "_" .. side\n' +
+          '    rail.Size = Vector3.new(0.2, 0.2, math.sqrt(run * run + rise * rise))\n' +
+          '    rail.Position = Vector3.new(side * (width / 2), (index + 1.5) * rise + railHeight, index * run + run)\n' +
+          '    rail.CFrame = CFrame.lookAt(rail.Position, rail.Position + Vector3.new(0, rise, run))\n' +
+          '    rail.Anchored = true\n  rail.Parent = folder\n  end\nend';
+        $('rbx-stair-rail-output').textContent = code;
+        $('rbx-stair-rail-status').textContent = steps + ' steps · ' + (steps * rise) + ' studs total rise · two sides of railings.';
+      } catch (error) {
+        $('rbx-stair-rail-status').textContent = error.message;
+        $('rbx-stair-rail-output').textContent = '-- Fix the stair rail inputs, then generate again.';
+      }
+    }
+    $('rbx-stair-rail-generate').addEventListener('click', generate);
+    generate();
+  }
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', init, { once: true });
+  } else {
+    init();
+  }
+})();
+</script>
+</section>

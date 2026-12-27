@@ -1,0 +1,108 @@
+<section id="http-cache-header-analyzer-root" aria-labelledby="http-cache-header-analyzer-title">
+<style>
+#http-cache-header-analyzer-root{color:var(--text,#e6faff);font-family:var(--font-sans,system-ui,-apple-system,"Segoe UI",sans-serif);line-height:1.55;color-scheme:dark}
+#http-cache-header-analyzer-root *{box-sizing:border-box}
+#http-cache-header-analyzer-root h2{margin:0 0 8px;color:var(--accent,#ffd700);font-size:clamp(1.35rem,3vw,1.8rem)}
+#http-cache-header-analyzer-root .u-muted{color:var(--text-secondary,rgba(230,250,255,.7));font-size:.86rem}
+#http-cache-header-analyzer-root .u-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin:12px 0}
+#http-cache-header-analyzer-root .u-field{min-width:0;max-width:100%}
+#http-cache-header-analyzer-root label{display:block;margin-bottom:5px;color:var(--text-secondary,rgba(230,250,255,.7));font-size:.8rem;font-weight:650}
+#http-cache-header-analyzer-root input,#http-cache-header-analyzer-root textarea,#http-cache-header-analyzer-root select{width:100%;min-width:0;max-width:100%;min-height:44px;padding:10px 12px;border:1px solid var(--border-light,rgba(255,255,255,.14));border-radius:8px;background:#070f18;color:var(--text,#e6faff);font:inherit;font-size:.84rem}
+#http-cache-header-analyzer-root textarea{min-height:120px;resize:vertical;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:.8rem;line-height:1.5}
+#http-cache-header-analyzer-root input:focus-visible,#http-cache-header-analyzer-root textarea:focus-visible,#http-cache-header-analyzer-root select:focus-visible,#http-cache-header-analyzer-root button:focus-visible{outline:2px solid var(--accent,#ffd700);outline-offset:3px}
+#http-cache-header-analyzer-root .u-actions{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}
+#http-cache-header-analyzer-root button{min-height:44px;padding:9px 14px;border:1px solid var(--accent,#ffd700);border-radius:8px;background:rgba(255,255,255,.05);color:var(--accent,#ffd700);font:inherit;font-size:.82rem;font-weight:750;cursor:pointer}
+#http-cache-header-analyzer-root button.u-secondary{border-color:var(--border-light,rgba(255,255,255,.18));background:rgba(255,255,255,.04);color:var(--text,#e6faff)}
+#http-cache-header-analyzer-root .u-status{min-height:1.5em;margin:8px 0;color:var(--text-secondary,rgba(230,250,255,.7));font-size:.82rem}
+#http-cache-header-analyzer-root .u-output{max-height:440px;margin:10px 0 0;padding:13px;overflow:auto;border:1px solid var(--border-light,rgba(255,255,255,.14));border-radius:9px;background:#070f18;color:var(--text,#e6faff);white-space:pre-wrap;overflow-wrap:anywhere;font:.78rem/1.55 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
+#http-cache-header-analyzer-root .u-note{padding:10px 12px;margin:12px 0;border-left:3px solid var(--accent,#ffd700);border-radius:0 8px 8px 0;background:rgba(255,255,255,.035);color:var(--text-secondary,rgba(230,250,255,.7));font-size:.82rem}
+@media(max-width:640px){#http-cache-header-analyzer-root .u-grid{grid-template-columns:1fr}}
+@media(prefers-reduced-motion:reduce){#http-cache-header-analyzer-root *{scroll-behavior:auto!important;transition:none!important;animation:none!important}}
+</style>
+<h2 id="http-cache-header-analyzer-title">🗄️ HTTP Cache Header Analyzer</h2>
+<p id="http-cache-header-analyzer-desc" class="u-muted desc">Parse pasted HTTP response headers and summarize caching directives, validators, dates, and malformed lines. No request is sent.</p>
+<div class="u-field"><label for="http-cache-header-analyzer-input">Raw HTTP response headers</label><textarea id="http-cache-header-analyzer-input" data-clear maxlength="100000" spellcheck="false" placeholder="HTTP/1.1 200 OK&#10;Cache-Control: public, max-age=3600&#10;ETag: &quot;example&quot;"></textarea></div>
+<p class="u-note">This is a syntax and freshness summary, not a cache-behavior test. Header values can be altered, and a missing header does not prove that a cache is unsafe.</p>
+<div class="u-actions">
+  <button type="button" id="http-cache-header-analyzer-run">Analyze cache headers</button>
+  <button type="button" class="u-secondary" id="http-cache-header-analyzer-sample">Load sample</button>
+  <button type="button" class="u-secondary" id="http-cache-header-analyzer-clear">Clear</button>
+</div>
+<p id="http-cache-header-analyzer-status" class="u-status" role="status" aria-live="polite">Paste response headers, then choose Analyze cache headers.</p>
+<pre id="http-cache-header-analyzer-output" class="u-output" tabindex="0" aria-label="Result">Run the analyzer to see caching directives.</pre>
+<script>
+(function () {
+  'use strict';
+  function init() {
+    var root = document.getElementById('http-cache-header-analyzer-root');
+    if (!root || root.getAttribute('data-http-cache-header-analyzer-ready') === 'true') return;
+    root.setAttribute('data-http-cache-header-analyzer-ready', 'true');
+    var $ = function (name) { return root.querySelector('#http-cache-header-analyzer-' + name); };
+    var output = $('output'), status = $('status');
+    var emptyText = "Run the analyzer to see caching directives.";
+    var emptyStatus = "Paste response headers, then choose Analyze cache headers.";
+    function show(text, message) { output.textContent = text; status.textContent = message; }
+    function clearFields() {
+      var fields = root.querySelectorAll('[data-clear]');
+      for (var i = 0; i < fields.length; i++) {
+        var field = fields[i], fallback = field.getAttribute('data-default');
+        if (field.tagName === 'SELECT') {
+          if (fallback !== null) field.value = fallback;
+          else field.selectedIndex = 0;
+        } else field.value = fallback === null ? '' : fallback;
+      }
+    }
+
+    function run() {
+      var raw = $('input').value;
+      if (!raw.trim()) { show('Paste HTTP response headers.', 'Header input is required.'); return; }
+      var headers = Object.create(null), issues = [], status = '';
+      raw.split(/\r?\n/).forEach(function (line, index) {
+        if (!line.trim()) return;
+        if (/^HTTP\/\d(?:\.\d)?\s+\d{3}/i.test(line)) { status = line; return; }
+        var colon = line.indexOf(':');
+        if (colon < 0) { issues.push('line ' + (index + 1) + ': expected Name: value'); return; }
+        var name = line.slice(0, colon).trim().toLowerCase(), value = line.slice(colon + 1).trim();
+        if (!/^[a-z0-9-]+$/i.test(name)) { issues.push('line ' + (index + 1) + ': invalid header name'); return; }
+        headers[name] = headers[name] ? headers[name] + ', ' + value : value;
+      });
+      var cache = headers['cache-control'] || '', directives = cache ? cache.split(',').map(function (item) { return item.trim(); }).filter(Boolean) : [];
+      var maxAge = null, maxAgeInvalid = false;
+      directives.forEach(function (directive) {
+        var match = /^max-age\s*=\s*"?(\d+)"?$/i.exec(directive);
+        if (match) maxAge = Number(match[1]);
+        else if (/^max-age\s*=/i.test(directive)) maxAgeInvalid = true;
+      });
+      if (maxAgeInvalid) issues.push('Cache-Control max-age must be a non-negative integer.');
+      var lines = ['HTTP CACHE HEADER AUDIT', 'Status line: ' + (status || 'not supplied'),
+        'Cache-Control: ' + (cache || 'not supplied'), 'Max-age: ' + (maxAge === null ? 'not supplied' : maxAge + ' seconds'),
+        'Expires: ' + (headers.expires || 'not supplied'), 'Date: ' + (headers.date || 'not supplied'),
+        'Age: ' + (headers.age || 'not supplied'), 'ETag: ' + (headers.etag || 'not supplied'),
+        'Last-Modified: ' + (headers['last-modified'] || 'not supplied'), 'Vary: ' + (headers.vary || 'not supplied'), ''];
+      lines.push('DIRECTIVES: ' + (directives.length ? directives.join(' · ') : 'none'));
+      if (/\bno-store\b/i.test(cache)) lines.push('no-store is present: do not reuse this response from cache.');
+      if (/\bno-cache\b/i.test(cache)) lines.push('no-cache is present: reuse requires revalidation.');
+      if (/\bimmutable\b/i.test(cache)) lines.push('immutable is present: the client may reuse without revalidation for its freshness lifetime.');
+      if (issues.length) { lines.push('', 'SYNTAX ISSUES'); issues.forEach(function (item) { lines.push('- ' + item); }); }
+      show(lines.join('\n'), issues.length ? 'Review the header syntax issues.' : 'Header analysis complete; no request was sent.');
+    }
+    function sample() {
+      $('input').value = 'HTTP/1.1 200 OK\r\nCache-Control: public, max-age=3600, immutable\r\nDate: Wed, 01 Jan 2026 00:00:00 GMT\r\nETag: "example-v1"\r\nLast-Modified: Tue, 31 Dec 2025 00:00:00 GMT\r\nVary: Accept-Encoding';
+      run();
+    }
+
+    function clear() { clearFields(); if (typeof reset === 'function') reset(); show(emptyText, emptyStatus); }
+    $('run').addEventListener('click', run);
+    $('sample').addEventListener('click', sample);
+    $('clear').addEventListener('click', clear);
+    clear();
+  }
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', function () {
+      if (!document.getElementById('http-cache-header-analyzer-root')) return;
+      init();
+    }, { once: true });
+  } else { init(); }
+})();
+</script>
+</section>
