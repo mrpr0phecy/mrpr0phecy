@@ -12,7 +12,7 @@ One GitHub Pages site serving **two unrelated products** from one domain:
 
 | | Product | Entry point |
 |---|---|---|
-| **A** | **The Most Useful Site In The World** — 2129 self-contained browser tools | `index.html` |
+| **A** | **The Most Useful Site In The World** — 2372 self-contained browser tools | `index.html` |
 | **B** | **MrProphecy** — the owner's music project | `listen.html` |
 
 **They are kept separate deliberately** (owner instruction): no music players,
@@ -47,7 +47,7 @@ scripts/train-voice/    the fine-tune/export recipe, the artefact checker, the
                         making the voice genuinely ours
 cards/
   cards-lite.json       generated critical-path tier: [name, title, category]
-  cards.json            generated full index of all 2129 tools (descriptions feed search)
+  cards.json            generated full index of all 2372 tools (descriptions feed search)
   <tool>.html           1312 fragments — NOT full documents
 generate-cards-json.js  rebuilds cards.json + cards-lite.json from cards/
 ai.html                 Lantern: standalone on-device AI (own name, mark, palette; no
@@ -101,7 +101,7 @@ tool (half-drawn cards, clicks landing before listeners exist, phones out of
 memory), and each way lost a visitor. What is left is a page that links:
 
 - first paint waits for nothing but its own chrome;
-- `tool.html` fails the same way for all 2,129 tools, and
+- `tool.html` fails the same way for all 2,372 tools, and
   `scripts/check-tool-graph.py` proves every link into it lands on a real tool;
 - filtering, sorting, keyboard nav, density and the toolbox are properties of a
   *list*, and were impossible while the catalogue's first job was executing;
@@ -309,7 +309,7 @@ drift. Everything below the fold is `[data-explore="json"]`, an empty container.
 | `explore.css` | about 23.5 KB | the list layer, shared with four other page types, plus the home shelves' arrow buttons |
 | `toolbox.css` | about 11 KB | the toolbox panel and its ＋ buttons — split out of explore.css so the tool pages can load the panel without the list layer |
 | `explore.js` | about 76 KB | list engine: fetch, filter, sort, reveal, keyboard, URL state; the shelves' wheel/drag/arrow controller |
-| `toolbox.js` | about 33 KB | saved list, ＋ buttons, panel; lite-tier fetch on intent |
+| `toolbox.js` | about 41 KB | saved list, ＋ buttons, panel; lite-tier fetch on intent |
 | `home-core.js` | about 44 KB | theme, panels, search bridge, deep links, service worker |
 | `voice-boot.js` | about 6 KB (2.4 KB gzip) | deferred on every page; the Listen button and the shim that loads the engine on first use — never on the first-paint budget |
 
@@ -360,7 +360,7 @@ A card is an **HTML fragment** — no `<!doctype>`, `<html>`, `<head>` or `<body
 ```
 
 1. **Fragment only.** A nested full document breaks the shell's layout.
-2. **IDs must be globally unique across all 2129 cards** (one shared DOM). Use a
+2. **IDs must be globally unique across all 2372 cards** (one shared DOM). Use a
    short per-tool prefix (`b3js-`, `cwf-`, `mytl-`) on every element — a
    collision silently makes another tool misbehave.
 3. **Inline styles** plus the CSS variables in §5; there is no per-card stylesheet.
@@ -405,37 +405,37 @@ reads `tools-index.json` for the category hub links it writes into `index.html`.
 `title` and `description` are scraped from `#<prefix>-title` and
 `#<prefix>-desc`; a card missing them shows up blank in the catalogue.
 
-### Categories (2129 tools)
+### Categories (2372 tools)
 
 Derived from `cards/cards.json` — regenerate rather than hand-edit.
 
 | Count | Category | | Count | Category |
 |---|---|---|---|---|
+| 242 | Productivity & Lifestyle | | 21 | Accessibility & Assistive Tools |
 | 222 | Science & Engineering | | 21 | Aquatics & Fishkeeping |
-| 219 | Productivity & Lifestyle | | 21 | Education & Teaching |
+| 146 | Wellbeing & Community | | 21 | Education & Teaching |
 | 127 | Mathematics | | 20 | Birdwatching & Ornithology |
-| 122 | Finance & Money | | 20 | Intelligence & Security |
-| 112 | Wellbeing & Community | | 20 | Trucking & Freight |
-| 111 | Algorithms & Computer Science | | 19 | Legal & Professional |
+| 125 | Finance & Money | | 20 | Intelligence & Security |
+| 111 | Algorithms & Computer Science | | 20 | Trucking & Freight |
 | 111 | Writing & Language | | 17 | Mind-Blowing Demos |
-| 85 | SaaS & Business Killers | | 15 | Anime & Otaku Culture |
-| 84 | Interactive Art & Living Worlds | | 15 | Cats & Feline Care |
-| 72 | AI & Autonomous Agents | | 15 | Natural Remedies & Herbs |
-| 65 | Home & DIY | | 14 | Reading & Learning |
-| 65 | Music & Audio | | 13 | Lucid Dreaming & Sleep |
-| 57 | Sports | | 11 | Dogs & Canine Care |
-| 54 | Health & Fitness | | 11 | RF Evidence Lab |
-| 50 | Astronomy & Space | | 10 | Christmas Kitchen |
-| 46 | Culinary & Food Science | | 10 | Fire & Rescue Service |
-| 41 | Survival & Emergency Readiness | | 10 | Hairdressing & Barbering |
-| 41 | Virtual Worlds & Gaming | | 10 | Horror & Paranormal |
-| 37 | Arcade | | 10 | Mobile Wireless Lab |
-| 31 | Museum & Collection | | 10 | Plumbing & Drainage |
-| 22 | Field Investigation & Evidence | | 10 | Rocketry & Propulsion |
-| 22 | Halloween | | 10 | Veterinary Practice |
-| 21 | Accessibility & Assistive Tools | | | |
+| 102 | Museum & Collection | | 16 | Reading & Learning |
+| 94 | AI & Autonomous Agents | | 15 | Anime & Otaku Culture |
+| 94 | Interactive Art & Living Worlds | | 15 | Cats & Feline Care |
+| 85 | SaaS & Business Killers | | 15 | Natural Remedies & Herbs |
+| 78 | Health & Fitness | | 13 | Lucid Dreaming & Sleep |
+| 71 | Survival & Emergency Readiness | | 11 | Dogs & Canine Care |
+| 69 | Home & DIY | | 11 | RF Evidence Lab |
+| 65 | Music & Audio | | 10 | Christmas Kitchen |
+| 57 | Sports | | 10 | Fire & Rescue Service |
+| 50 | Astronomy & Space | | 10 | Hairdressing & Barbering |
+| 46 | Culinary & Food Science | | 10 | Horror & Paranormal |
+| 41 | Virtual Worlds & Gaming | | 10 | Mobile Wireless Lab |
+| 39 | Legal & Professional | | 10 | Plumbing & Drainage |
+| 37 | Arcade | | 10 | Rocketry & Propulsion |
+| 22 | Field Investigation & Evidence | | 10 | Veterinary Practice |
+| 22 | Halloween | | | |
 
-Total: 2129 tools in 45 categories.
+Total: 2372 tools in 45 categories.
 
 ## 4. Product B — MrProphecy music
 
@@ -656,7 +656,7 @@ The 12 language pages are an **hreflang cluster**: each lists all twelve
 siblings plus `en` and `x-default` → `listen.html`. Add a language in all
 thirteen pages or Google treats them as duplicates competing with each other.
 
-`sitemap.xml` lists all indexable pages (2,129 cards included) and is built by
+`sitemap.xml` lists all indexable pages (2,372 cards included) and is built by
 `python3 scripts/build-sitemap.py` **from git, not the working tree**, so a
 sparse checkout cannot silently drop the card pages. URLs are percent-encoded —
 some `images/` filenames contain spaces. `scan-seo.py` scans every root `*.html`;
@@ -765,7 +765,7 @@ bridge, never a fresh `getElementById`** (the old page looked for
 nothing and `/` threw). The list is the only result surface; a query also steps
 the browse sections aside.
 
-**`tools-index.json` is about 1.1 MB and every list's data.** It is compact
+**`tools-index.json` is about 1.2 MB and every list's data.** It is compact
 JSON, with the full public schema preserved; indentation belongs in source,
 not in a downloaded browser payload. The home page fetches it when the visitor
 reaches the list; the static pages already contain its output and never fetch
@@ -839,7 +839,7 @@ for about a minute) and every six hours; failure modes are pinned by
 
 ## 9. Current state
 
-2129 tools in `cards/` across 45 categories, one shared DOM, every derived
+2372 tools in `cards/` across 45 categories, one shared DOM, every derived
 surface regenerated by `npm run build`. Gate: `npm run verify`; `verify:deep`
 for shared infrastructure. CI runs the fast gate on PRs and pushes, and the deep
 gate on `main` (the deploy) and nightly. Local validation: AGENTS.md §1.
@@ -864,7 +864,7 @@ launcher, and a launcher that takes three seconds has failed before anyone taps
 it. Three things make the page fast, and all three are enforced rather than
 remembered.
 
-**The catalogue is not on the first screen.** `tools-index.json` is about 266 KB
+**The catalogue is not on the first screen.** `tools-index.json` is about 259 KB
 gzipped — the largest single thing the page can load — and it fills a section
 four screens down. The home
 page loads it when the visitor is within 1500 px of that section, searches,
@@ -909,7 +909,7 @@ are missing. Run it before and after anything that touches the first screen.
 
 The home page's first section is one button: *Pick a random tool*. It replaced a
 fidget-spinner dial on 2026-10-23 at the owner's request. The dial's angle was
-the catalogue index (one turn walked all 2,129 tools), and that idea was the
+the catalogue index (one turn walked all 2,372 tools), and that idea was the
 reason it cost what it did: a 19 KB canvas instrument fetched on intent, 4.5 KB
 of CSS and a resting SVG, all to answer "give me something I did not come for".
 

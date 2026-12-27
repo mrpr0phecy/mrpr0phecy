@@ -11,7 +11,7 @@ ordering, `tools-index.json`) and all delimited by marker comments:
 
 1. `HOME-FEATURED`  (in `#featured`) — the twelve "start here" rows.
 2. `HOME-TRENDING`  (in `#trending`) — the eight most-used rows.
-3. `HOME-LATEST`    (in `#latest`) — the 20 newest explicitly dated cards; the full archive stays on `new.html`.
+3. `HOME-LATEST`    (in `#latest`) — every explicitly dated new card, newest first.
 4. `HOME-CATEGORIES` (in `#categories`) — every category hub as a real link.
 
 What it used to generate, and why that stopped (2026-09-21)
@@ -59,9 +59,6 @@ TOOLS_INDEX_JSON = os.path.join(ROOT, "tools-index.json")
 
 FEATURED_N = 12
 TRENDING_N = 8
-# Keep the render-blocking homepage shelf bounded as the dated archive grows.
-# new.html remains the complete, crawlable archive of every dated card.
-LATEST_N = 20
 
 FEATURED = ("<!--HOME-FEATURED:BEGIN", "<!--HOME-FEATURED:END-->")
 TRENDING = ("<!--HOME-TRENDING:BEGIN", "<!--HOME-TRENDING:END-->")
@@ -98,6 +95,11 @@ def category_counts(catalogue: dict[str, dict]) -> dict[str, int]:
     return counts
 
 
+def display_title(title: str) -> str:
+    """Avoid tofu boxes from leading pictograms in compact homepage rows."""
+    return re.sub(r"^[^\w\s]+\s+", "", title, count=1, flags=re.UNICODE)
+
+
 def row(name: str, title: str, category: str, description: str = "", url: str = "", compact: bool = False) -> str:
     """One list row, in the same markup explore.js renders at runtime.
 
@@ -108,37 +110,40 @@ def row(name: str, title: str, category: str, description: str = "", url: str = 
     """
     safe_name = html.escape(name, quote=True)
     safe_title = html.escape(title, quote=True)
+    visible_title = html.escape(display_title(title))
     safe_cat = html.escape(category or "Tools", quote=True)
     safe_url = html.escape(url or f"tool/{name}.html", quote=True)
     if compact:
         # Static shelves and Latest are link lists, not explore catalogues.
         # Keep the toolbox hook and visible title/category, but omit duplicate
         # metadata and redundant tooltips from the render-blocking HTML.
-        # A bare marker keeps the same toolbox hook without repeating the slug;
-        # toolbox.js derives it from the link when the marker has no value.
-        return (f'<li class="xp-row" data-toolbox-row>'
+        return (f'<li class="xp-row" data-toolbox-row="{safe_name}">'
                 f'<a class="xp-open" href="{safe_url}">'
-                f'<span class="xp-title">{html.escape(title)}</span>'
+                f'<span class="xp-title">{visible_title}</span>'
                 f'<span class="xp-cat">{safe_cat}</span></a></li>')
     return (
         f'                    <li class="xp-row" data-slug="{safe_name}" data-toolbox-row="{safe_name}" data-cat-name="{safe_cat}">\n'
         f'                        <a class="xp-open" href="{safe_url}" title="{safe_title}">\n'
-        f'                            <span class="xp-title">{html.escape(title)}</span>\n'
+        f'                            <span class="xp-title">{visible_title}</span>\n'
         f'                            <span class="xp-cat">{safe_cat}</span>\n'
         f'                        </a>\n'
         f'                    </li>'
     )
 
 
-def featured_rows(catalogue: dict[str, dict], index: dict) -> str:
+def featured_selection(index: dict) -> list[dict]:
     tools = index.get("tools") or []
     picked = [t for t in tools if t.get("featured")]
     if len(picked) < FEATURED_N:
-        # Fall back to the most-used, so the block is never short or empty.
+        # Keep the starting shelf full, but only use popularity as a fallback.
         extra = [t for t in sorted(tools, key=lambda t: -(t.get("popularity") or 0))
                  if t not in picked]
         picked = (picked + extra)[:FEATURED_N]
-    picked = picked[:FEATURED_N]
+    return picked[:FEATURED_N]
+
+
+def featured_rows(catalogue: dict[str, dict], index: dict) -> str:
+    picked = featured_selection(index)
     if not picked:
         sys.exit("build-home-prerender.py: tools-index.json has no tools — run: node scripts/build-tools-index.js")
     rows = [row(t["slug"], t["title"], t.get("categoryName") or "", t.get("description") or "", t.get("url") or "", compact=True) for t in picked]
@@ -147,7 +152,9 @@ def featured_rows(catalogue: dict[str, dict], index: dict) -> str:
 
 
 def trending_rows(catalogue: dict[str, dict], index: dict) -> str:
-    tools = sorted(index.get("tools") or [], key=lambda t: -(t.get("popularity") or 0))
+    featured_slugs = {t["slug"] for t in featured_selection(index)}
+    tools = sorted((t for t in (index.get("tools") or []) if t["slug"] not in featured_slugs),
+                   key=lambda t: -(t.get("popularity") or 0))
     picked = tools[:TRENDING_N]
     rows = [row(t["slug"], t["title"], t.get("categoryName") or "", "", t.get("url") or "", compact=True) for t in picked]
     header = f"{TRENDING[0]} — generated; do not hand-edit. Static popularity links. -->"
@@ -155,7 +162,7 @@ def trending_rows(catalogue: dict[str, dict], index: dict) -> str:
 
 
 def latest_rows(catalogue: dict[str, dict], index: dict) -> str:
-    """The newest cards with an explicit ``added`` date, bounded for first paint.
+    """All cards with an explicit ``added`` date, newest first.
 
     File mtimes and git history are not publication metadata. A card opts in
     with an HTML comment such as ``<!-- added: 2026-12-19 -->``; the catalogue
@@ -172,10 +179,9 @@ def latest_rows(catalogue: dict[str, dict], index: dict) -> str:
             sys.exit(f"build-home-prerender.py: dated card {name} is missing from tools-index.json")
         dated.append((str(card["added"]), name, tool))
     dated.sort(key=lambda item: (item[0], item[1]), reverse=True)
-    dated = dated[:LATEST_N]
     rows = [row(tool["slug"], tool["title"], tool.get("categoryName") or "", "", tool.get("url") or "", compact=True)
             for _, _, tool in dated]
-    header = f"{LATEST[0]} — generated; do not hand-edit. The {LATEST_N} newest dated cards; full archive: new.html. -->"
+    header = f"{LATEST[0]} — generated; do not hand-edit. Every dated card, newest first. -->"
     if not rows:
         sys.exit("build-home-prerender.py: no dated cards found for HOME-LATEST")
     return header + "\n" + "\n".join(rows) + f"\n                    {LATEST[1]}"
@@ -258,7 +264,7 @@ def compact_formatting(source: str) -> str:
     Pretty-printed HTML often has newlines and indentation between tags. Keep
     one space (rather than deleting it) so inline elements retain their normal
     separation, and leave raw-text and SVG blocks byte-for-byte untouched.
-    Comment indentation is collapsed without removing any documentation.
+    This is a lossless transfer-size optimization for the render-blocking page.
     """
     protected = re.compile(r"<(script|style|pre|textarea|code|svg)\b[\s\S]*?</\1\s*>", re.I)
     output = []
@@ -266,9 +272,6 @@ def compact_formatting(source: str) -> str:
 
     def compact(segment: str) -> str:
         segment = re.sub(r">\s+<", "> <", segment)
-        # Comments are documentation, not rendered content. Collapse their
-        # indentation without removing any text or HOME build markers.
-        segment = re.sub(r"<!--[\s\S]*?-->", lambda m: re.sub(r"\s+", " ", m.group(0)), segment)
         # Do not leave indentation behind at the end of a joined line.
         return re.sub(r"[ \t]+(?=\n)", "", segment)
 
@@ -304,7 +307,7 @@ def main() -> int:
 
     if current == expected:
         counts = category_counts(load_catalogue())
-        latest_count = min(LATEST_N, sum(1 for card in load_catalogue().values() if card.get("added")))
+        latest_count = sum(1 for card in load_catalogue().values() if card.get("added"))
         print(f"HOME LISTS OK — {FEATURED_N} featured rows, {TRENDING_N} trending rows, "
               f"{latest_count} latest rows and {len(counts)} category hubs match the catalogue")
         return 0

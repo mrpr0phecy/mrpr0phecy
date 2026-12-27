@@ -785,7 +785,7 @@ const body = (res) => res.text();
       .matchAll(/'([^']+)'/g)].map((m) => m[1]);
     // The home assets plus the shared tool-page frame: warm its stylesheet
     // at install/idle, and prove that offline tool visits use the same store.
-    assert.strictEqual(paths.length, 9, `expected 9 page assets, found ${paths.length}`);
+    assert.strictEqual(paths.length, 17, `expected 17 page assets, found ${paths.length}`);
     assert.ok(SRC.includes("const PAGE_VERSION = CACHE_VERSION.split('-')[0]"),
       'PAGE_VERSION must be derived from CACHE_VERSION, or a deploy serves the old version');
     for (const name of paths) {

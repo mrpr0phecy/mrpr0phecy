@@ -58,7 +58,7 @@
     --space-xl: 20px;
     --space-2xl: 28px;
     --space-3xl: 40px;
-    --card-radius: 6px;
+    --card-radius: 12px;
 
     --font-sans: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
     /* The instrument voice: labels, counts and key hints, no request needed.
@@ -338,6 +338,7 @@ html.xp-bar-shown .xp-bar {
     text-decoration: none;
     transition: transform 0.15s ease, border-color 0.15s ease, background 0.15s ease;
 }
+.sticky-action-btn > svg { width: 18px; height: 18px; display: block; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
 .sticky-action-btn:hover {
     transform: translateY(-1px);
     border-color: var(--accent);
@@ -377,6 +378,10 @@ html.xp-bar-shown .xp-bar {
 .panel {
     color: var(--text);
     position: fixed;
+    /* Popover UA styles set inset:0 and margin:auto. Reset those defaults so
+       each panel's explicit top/right placement works in every browser. */
+    inset: auto;
+    margin: 0;
     top: calc(var(--xp-sticky-h, 56px) + 8px);
     right: max(var(--space-md), env(safe-area-inset-right));
     z-index: 9999;
@@ -481,10 +486,8 @@ html.xp-bar-shown .xp-bar {
     overflow: hidden;
     /* Accent washes over the dot field; the browse grid carries the texture on. */
     background:
-        repeating-linear-gradient(90deg, rgba(255, 255, 255, 0.026) 0 1px, transparent 1px 96px),
-        repeating-linear-gradient(0deg, rgba(255, 255, 255, 0.02) 0 1px, transparent 1px 96px),
-        radial-gradient(ellipse 56% 46% at 50% -8%, color-mix(in srgb, var(--accent) 11%, transparent), transparent 68%),
-        radial-gradient(circle at center, rgba(255, 255, 255, 0.07) 1px, transparent 1.5px) 0 0 / 24px 24px;
+        radial-gradient(ellipse 70% 70% at 50% -18%, color-mix(in srgb, var(--accent) 10%, transparent), transparent 68%),
+        linear-gradient(180deg, rgba(14, 22, 30, 0.56), transparent 88%);
 }
 /* A soft light-line crown at the top. */
 .hero-discovery::before {
@@ -767,6 +770,10 @@ html.xp-bar-shown .xp-bar {
     letter-spacing: 0.02em;
     color: var(--text-muted);
 }
+.hero-shortcuts { margin-top: 9px; font-size: .75rem; color: var(--text-muted); }
+.hero-shortcuts summary { width: fit-content; cursor: pointer; text-underline-offset: 3px; }
+.hero-shortcuts[open] summary { margin-bottom: 4px; color: var(--text-secondary); }
+.hero-shortcuts .hero-keys { margin: 4px 0 0; }
 .hero-keys kbd {
     padding: 2px 6px;
     font-family: var(--font-mono);
@@ -878,7 +885,7 @@ html.xp-bar-shown .xp-bar {
    The dial used to live here; this is the whole replacement. One band, one
    button, no canvas, and nothing that animates — so there is no reduced-motion
    branch to keep. index.html carries the markup and home-core.js owns the pick
-   (the same one behind the hero chip and the R key). */
+   (the same one behind the sticky control and the R key). */
 .random-band {
     position: relative;
     display: grid;
@@ -890,7 +897,9 @@ html.xp-bar-shown .xp-bar {
     border-radius: var(--card-radius);
     background: var(--bg-secondary);
 }
-.random-band-copy { display: grid; gap: 9px; min-width: 0; }
+.random-band-copy,
+.discovery-entry-copy { display: grid; gap: 9px; min-width: 0; }
+.discovery-entry .intent-choices { margin: 8px 0 0; flex-wrap: wrap; overflow: visible; }
 .random-band .section-kicker { margin-bottom: 0; }
 .random-band .discovery-section-sub { max-width: 54ch; margin: 0; }
 .random-band-action { display: grid; justify-items: start; gap: 8px; }
@@ -905,7 +914,7 @@ html.xp-bar-shown .xp-bar {
     color: var(--accent);
     background: color-mix(in srgb, var(--accent) 9%, transparent);
     border: 1px solid color-mix(in srgb, var(--accent) 42%, transparent);
-    border-radius: 3px;
+    border-radius: 999px;
     cursor: pointer;
     transition: background 0.16s ease, border-color 0.16s ease, color 0.16s ease;
 }
@@ -989,9 +998,9 @@ html.xp-bar-shown .xp-bar {
         linear-gradient(180deg, rgba(255, 255, 255, 0.05), rgba(255, 255, 255, 0) 42%),
         linear-gradient(180deg, #0c141c, #060a0f);
     border: 1px solid var(--border-light);
-    border-radius: 6px;
+    border-radius: 12px;
     text-decoration: none;
-    box-shadow: inset 0 -1px 0 rgba(0, 0, 0, 0.55);
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.12), inset 0 1px 0 rgba(255,255,255,.025);
     transition: border-color 0.22s ease, box-shadow 0.22s ease, background-size 0.34s var(--ease-out);
 }
 /* The lines move, the box does not: the grid stays dead steady under a
@@ -1002,31 +1011,6 @@ html.xp-bar-shown .xp-bar {
     box-shadow: inset 0 -1px 0 rgba(0, 0, 0, 0.55),
                 inset 0 0 0 1px color-mix(in srgb, var(--accent) 9%, transparent),
                 0 8px 20px -12px rgba(0, 0, 0, 0.9);
-}
-/* Four corner ticks as eight hairlines on one pseudo-element; hover changes
-   a single variable, so the corners light up in one repaint. */
-.cat-card::before {
-    content: '';
-    position: absolute;
-    inset: 5px;
-    --tick: rgba(255, 255, 255, 0.26);
-    background:
-        linear-gradient(var(--tick), var(--tick)) 0 0 / 7px 1px no-repeat,
-        linear-gradient(var(--tick), var(--tick)) 0 0 / 1px 7px no-repeat,
-        linear-gradient(var(--tick), var(--tick)) 100% 0 / 7px 1px no-repeat,
-        linear-gradient(var(--tick), var(--tick)) 100% 0 / 1px 7px no-repeat,
-        linear-gradient(var(--tick), var(--tick)) 0 100% / 7px 1px no-repeat,
-        linear-gradient(var(--tick), var(--tick)) 0 100% / 1px 7px no-repeat,
-        linear-gradient(var(--tick), var(--tick)) 100% 100% / 7px 1px no-repeat,
-        linear-gradient(var(--tick), var(--tick)) 100% 100% / 1px 7px no-repeat;
-    opacity: 0.6;
-    transition: opacity 0.18s ease;
-    pointer-events: none;
-}
-.cat-card:hover::before,
-.cat-card:focus-visible::before {
-    --tick: var(--accent);
-    opacity: 1;
 }
 .cat-card-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
 .cat-icon {
@@ -1171,21 +1155,13 @@ html.xp-bar-shown .xp-bar {
 }
 
 @media (max-width: 560px) {
-    /* Static fallbacks; explore.js switches these rows to live edge states. */
-    html:not(.xp-overflow-cues-ready) .popular-chips {
-        -webkit-mask-image: linear-gradient(90deg, #000 calc(100% - 28px), transparent);
-        mask-image: linear-gradient(90deg, #000 calc(100% - 28px), transparent);
-    }
+    /* Popular search shortcuts wrap on small screens; none are hidden off-canvas. */
     .popular-chips {
-        flex-wrap: nowrap;
+        flex-wrap: wrap;
         justify-content: flex-start;
-        overflow-x: auto;
-        overscroll-behavior-x: contain;
+        overflow: visible;
         padding: 2px 2px 6px;
-        -webkit-overflow-scrolling: touch;
-        scrollbar-width: none;
     }
-    .popular-chips::-webkit-scrollbar { display: none; }
     .popular-label { flex: none; padding-right: 6px; }
     .cat-card { min-height: 84px; }
     .site-footer-inner { grid-template-columns: repeat(2, 1fr); }
@@ -1198,11 +1174,12 @@ html.xp-bar-shown .xp-bar {
     }
 }
 @media (max-width: 759px) {
-    html:not(.xp-overflow-cues-ready) #featured,
-    html:not(.xp-overflow-cues-ready) .hero-jumps {
+    .intent-choices { flex-wrap: wrap; }
+    html:not(.xp-overflow-cues-ready) #featured {
         -webkit-mask-image: linear-gradient(90deg, #000 calc(100% - 28px), transparent);
         mask-image: linear-gradient(90deg, #000 calc(100% - 28px), transparent);
     }
+    .hero-discovery .hero-jumps { flex-wrap: wrap; justify-content: center; overflow: visible; }
 }
 
 @media (max-width: 400px) {
@@ -1270,14 +1247,15 @@ button,
     position: relative;
     padding: clamp(14px, 2.2vw, 18px);
     text-align: left;
-    background: linear-gradient(180deg, rgba(10, 17, 24, 0.95), rgba(4, 8, 12, 0.92));
-    border: 1px solid color-mix(in srgb, var(--accent) 30%, var(--border-light));
-    border-radius: 9px;
-    box-shadow: var(--shadow-lg), inset 0 1px 0 rgba(85, 85, 85, 0.72);
+    background: linear-gradient(145deg, rgba(16, 25, 34, 0.96), rgba(8, 13, 19, 0.98));
+    border: 1px solid var(--border-light);
+    border-radius: 16px;
+    box-shadow: 0 20px 60px rgba(0, 0, 0, 0.32), inset 0 1px 0 rgba(255,255,255,.045);
 }
 .hero-command::before,
 .hero-command::after {
     content: '';
+    display: none;
     position: absolute;
     width: 18px;
     height: 18px;
@@ -1331,7 +1309,10 @@ button,
     text-decoration: none;
     background: rgba(255, 255, 255, 0.03);
     border: 1px solid var(--border-light);
-    border-radius: 3px;
+    border-radius: 999px;
+    font-family: var(--font-sans);
+    letter-spacing: 0.04em;
+    text-transform: none;
     transition: border-color 0.15s ease, background 0.15s ease, color 0.15s ease;
 }
 .hero-jumps a:hover,
