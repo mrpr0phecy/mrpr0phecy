@@ -2343,7 +2343,29 @@ const importedSalvageMap = {
   'community-report-anonymization-preflight': 'Legal & Professional',
   'code-snippet-license-attribution-check': 'Algorithms & Computer Science',
   'accessible-presentation-delivery-preflight': 'Accessibility & Assistive Tools',
-  'public-instruction-version-and-retirement-log': 'Productivity & Lifestyle'
+  'public-instruction-version-and-retirement-log': 'Productivity & Lifestyle',
+  // 2026-12-18 — first twenty from the practical-gap follow-up: home systems,
+  // community operations, team handoffs and household cost planning.
+  'home-document-renewal-register': 'Productivity & Lifestyle',
+  'small-space-storage-fit-planner': 'Home & DIY',
+  'household-stock-reorder-planner': 'Productivity & Lifestyle',
+  'variable-income-cash-flow-week-map': 'Finance & Money',
+  'recurring-bill-change-review': 'Finance & Money',
+  'secondhand-total-cost-comparator': 'Finance & Money',
+  'household-bill-responsibility-agreement': 'Finance & Money',
+  'room-clearout-action-planner': 'Home & DIY',
+  'home-handover-essentials-pack': 'Home & DIY',
+  'community-equipment-lending-ledger': 'Wellbeing & Community',
+  'microgrant-application-readiness': 'SaaS & Business Killers',
+  'community-feedback-action-closeout': 'Wellbeing & Community',
+  'workload-capacity-conversation-planner': 'Productivity & Lifestyle',
+  'role-continuity-handover-map': 'Productivity & Lifestyle',
+  'workplace-adjustment-conversation-notes': 'Accessibility & Assistive Tools',
+  'new-starter-first-month-planner': 'Productivity & Lifestyle',
+  'team-decision-roles-charter': 'SaaS & Business Killers',
+  'volunteer-commitment-boundary-planner': 'Wellbeing & Community',
+  'service-referral-handoff-summary': 'Wellbeing & Community',
+  'public-instruction-retirement-log': 'Productivity & Lifestyle'
 };
 
 function getCategory(name) {
@@ -2437,7 +2459,9 @@ const manifest = files.map(file => {
   }
 
   // Extract description
-  const pMatch = html.match(/<p[^>]*class=["'][^"']*(?:desc|description|small)["'][^>]*>([\s\S]*?)<\/p>/i) ||
+  const descriptionId = `${base}-desc`.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  const pMatch = html.match(new RegExp(`<p[^>]*id=["']${descriptionId}["'][^>]*>([\\s\\S]*?)<\\/p>`, 'i')) ||
+                 html.match(/<p[^>]*class=["'][^"']*(?:desc|description|small)["'][^>]*>([\s\S]*?)<\/p>/i) ||
                  html.match(/<p[^>]*>([\s\S]*?)<\/p>/i) ||
                  html.match(/<div[^>]*style=["'][^"']*rgba\(230,\s*250,\s*255[^"']*["'][^>]*>([\s\S]*?)<\/div>/i);
   let description = '';

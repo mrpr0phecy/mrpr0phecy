@@ -4,14 +4,14 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 const root = path.resolve(__dirname, '../..');
-const slugs = [1, 2, 3, 4, 5, 6, 7].flatMap(n => {
+const slugs = [1, 2, 3, 4, 5, 6, 7, 8].flatMap(n => {
   const source = fs.readFileSync(path.join(root, `scripts/build-gap-tool-batch-0${n}.py`), 'utf8');
   return [...source.matchAll(/^\('([a-z0-9-]+)'/gm)].map(match => match[1]);
 });
 
-test('all 140 gap tools follow the catalogue visual, responsive, and accessible card contract', () => {
-  assert.equal(slugs.length, 140);
-  assert.equal(new Set(slugs).size, 140, 'tool slugs are unique');
+test('all 160 gap tools follow the catalogue visual, responsive, and accessible card contract', () => {
+  assert.equal(slugs.length, 160);
+  assert.equal(new Set(slugs).size, 160, 'tool slugs are unique');
   for (const slug of slugs) {
     const card = fs.readFileSync(path.join(root, `cards/${slug}.html`), 'utf8');
     assert.match(card, new RegExp(`<section class="gap-tool" id="${slug}"`), slug);
