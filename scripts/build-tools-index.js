@@ -130,10 +130,10 @@ const FEATURED_SLUGS = new Set([
   'color-contrast-checker'
 ]);
 
-// The mobile wireless and flood-safety batches use two curated tags per tool
-// to keep the lazy catalogue within its measured gzip budget. Titles and
-// descriptions still provide the full search text; existing tools keep the
-// nine-tag default.
+// The mobile wireless, flood-safety and accessibility/education batches use
+// two curated tags per tool to keep the lazy catalogue within its measured
+// gzip budget. Titles and descriptions still provide the full search text;
+// existing tools keep the nine-tag default.
 const CURATED_TAGS = {
   'flood-immediate-risk-check': ['flood', 'emergency'],
   'flood-evacuation-route-check': ['flood', 'evacuation'],
@@ -154,7 +154,27 @@ const CURATED_TAGS = {
   'mobile-wireless-privacy-receipt': ['privacy', 'wireless'],
   'mobile-rf-wave-visualizer': ['radio', 'wave'],
   'mobile-wireless-field-journal': ['journal', 'observations'],
-  'mobile-signal-quality-trend': ['signal', 'trend']
+  'mobile-signal-quality-trend': ['signal', 'trend'],
+  'accessible-error-recovery-map': ['accessibility', 'forms'],
+  'screen-reader-landmark-inspector': ['screen-reader', 'landmarks'],
+  'switch-access-dwell-planner': ['switch-access', 'dwell'],
+  'one-handed-target-layout-checker': ['touch', 'targets'],
+  'accessible-media-player-controls-planner': ['media', 'captions'],
+  'low-vision-reading-distance-planner': ['low-vision', 'reading'],
+  'screen-magnification-reflow-checker': ['magnification', 'reflow'],
+  'reduced-motion-preference-auditor': ['motion', 'accessibility'],
+  'keyboard-shortcut-conflict-checker': ['keyboard', 'shortcuts'],
+  'accessible-table-header-checker': ['tables', 'headers'],
+  'concept-prerequisite-graph': ['prerequisites', 'planning'],
+  'assessment-blueprint-matrix': ['assessment', 'blueprint'],
+  'misconception-distractor-workshop': ['misconceptions', 'worksheet'],
+  'revision-mistake-pattern-analyser': ['revision', 'errors'],
+  'lesson-reflection-evidence-log': ['reflection', 'evidence'],
+  'small-group-rotation-scheduler': ['rotations', 'groups'],
+  'assessment-moderation-consistency-checker': ['moderation', 'marking'],
+  'formative-item-quality-reviewer': ['formative', 'items'],
+  'teacher-feedback-turnaround-planner': ['feedback', 'turnaround'],
+  'teacher-parent-conference-evidence-pack': ['conferences', 'evidence']
 };
 
 const STOP_WORDS = new Set([

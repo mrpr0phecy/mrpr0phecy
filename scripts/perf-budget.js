@@ -118,7 +118,11 @@ const FILE_BUDGETS = {
     // The measured lazy-catalogue increase is about 2.3 KB compressed; full
     // descriptions and search tags are retained. First-paint and first-screen
     // budgets are unchanged, and the catalogue remains off the critical path.
-    'tools-index.json': 267 * 1024,
+    // +3 KB on 2026-12-23 for twenty accessibility and classroom planning
+    // cards. The measured increase is about 1.8 KB compressed after curated
+    // tags; full titles and descriptions are retained. The catalogue remains
+    // lazy-loaded beyond the first screen and outside critical budgets.
+    'tools-index.json': 270 * 1024,
     // The lite catalogue stays lazy-loaded; this ceiling does not change
     // first-paint or first-screen budgets. +4 KB on 2026-12-23 for the ten
     // accessibility voice tools: about 0.1 KB of it is new catalogue text and
