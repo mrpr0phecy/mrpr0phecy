@@ -330,9 +330,12 @@ def _is_exempt(text: str, start: int, end: int) -> bool:
     line = text[line_start:line_end]
     if EXEMPT in line:
         return True
-    # Don't touch lines that look like dated narrative ("…on 2026-09-07…").
-    # These are the kind of sentence the docstring warns about rewriting.
+    # Don't touch dated narrative: ISO dates or historical changelog rows with
+    # a semantic <time> element. A dated release count is historical, not a
+    # current site-total claim.
     if re.search(r"\b20\d{2}-\d{2}-\d{2}\b", line):
+        return True
+    if re.search(r"<time\b[^>]*>.*?</time>", line, re.IGNORECASE):
         return True
     return False
 
@@ -342,8 +345,9 @@ _CATEGORY_BADGE = re.compile(r'class="(?:cat-)?count"[^>]*>\s*$')
 
 
 def _plausible(n: int) -> bool:
-    # Keep the upper guard ahead of the catalogue as new cards are added.
-    return 200 <= n <= 2000
+    # Keep a broad upper guard for unrelated figures, but leave room for the
+    # catalogue to grow beyond its former 2,000-tool ceiling.
+    return 200 <= n <= 9999
 
 
 def fix_text(text: str, n: int, cats: int) -> tuple[str, list[str]]:  # noqa: C901
