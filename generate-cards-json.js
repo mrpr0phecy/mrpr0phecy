@@ -243,6 +243,8 @@ const categoryMap = {
   'workspace-slides-auditor': 'Productivity & Lifestyle',
   'workspace-sheets-lab': 'Algorithms & Computer Science',
   'workspace-drive-link-audit': 'Productivity & Lifestyle',
+  // 2026-12-19 — independent, offline email safety helper.
+  'email-reply-all-risk-checker': 'Productivity & Lifestyle',
   // 2026-12-19 — ten offline developer essentials for faster, consistent coding.
   'dev-json-formatter': 'Algorithms & Computer Science',
   'dev-js-syntax-checker': 'Algorithms & Computer Science',
