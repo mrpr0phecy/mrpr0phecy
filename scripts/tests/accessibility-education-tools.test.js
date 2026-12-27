@@ -76,6 +76,23 @@ function run(slug, values = {}) {
 
 const browserTest = (name, fn) => test(name, { skip: !JSDOM && 'jsdom is not installed (see AGENTS.md §2)' }, fn);
 
+test('all twenty cards follow the repository instrument design contract', () => {
+  for (const slug of SLUGS) {
+    const html = fs.readFileSync(path.join(CARDS, slug + '.html'), 'utf8');
+    const css = (html.match(/<style>([\s\S]*?)<\/style>/) || [])[1] || '';
+    assert.ok(css, slug + ' has scoped card CSS');
+    assert.doesNotMatch(css, /#(?:67e8f9|fbbf24)|linear-gradient|min-height:40px|border-radius:(?:8|11|13)px/i, slug + ' retained a non-repository style');
+    assert.match(css, /--ae-action:var\(--accent,#ffd700\)/, slug + ' action token');
+    assert.match(css, /--ae-readout:var\(--readout,#d4af37\)/, slug + ' readout token');
+    assert.match(css, /--ae-line:var\(--grey-soft,rgba\(85,85,85,\.82\)\)/, slug + ' structural grey token');
+    assert.match(css, new RegExp(`#${slug}-root button\\{[^}]*min-height:44px`), slug + ' button target');
+    assert.match(css, /font-family:var\(--ae-mono\)/, slug + ' instrument readout font');
+    assert.match(css, /@media \(prefers-reduced-motion:reduce\)/, slug + ' reduced motion');
+    assert.match(css, /@media \(forced-colors:active\)/, slug + ' forced colours');
+    assert.ok(html.includes(`id="${slug}-BUILD" aria-controls="${slug}-OUT"`), slug + ' build/output relationship');
+  }
+});
+
 test('all twenty new cards are registered in their existing categories', () => {
   const cards = JSON.parse(fs.readFileSync(path.join(CARDS, 'cards.json'), 'utf8'));
   const found = cards.filter(card => SLUGS.includes(card.name));
