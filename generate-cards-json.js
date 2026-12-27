@@ -2386,7 +2386,28 @@ const importedSalvageMap = {
   'clothing-care-option-guide': 'Productivity & Lifestyle',
   'household-low-waste-experiment-log': 'Home & DIY',
   'travel-disruption-contingency-card': 'Productivity & Lifestyle',
-  'garden-irrigation-observation-log': 'Home & DIY'
+  'garden-irrigation-observation-log': 'Home & DIY',
+  // 2026-12-18 — third practical follow-up: consent, learning, documentation and reuse.
+  'reusable-asset-rotation-planner': 'Wellbeing & Community',
+  'food-storage-label-drafter': 'Culinary & Food Science',
+  'translation-request-organizer': 'Writing & Language',
+  'itinerary-sharing-minimizer': 'Productivity & Lifestyle',
+  'temporary-absence-home-checklist': 'Home & DIY',
+  'support-network-check-in-planner': 'Wellbeing & Community',
+  'health-source-comparison-card': 'Health & Fitness',
+  'routine-change-experiment-log': 'Productivity & Lifestyle',
+  'podcast-research-citation-ledger': 'Music & Audio',
+  'oral-history-consent-planner': 'Museum & Collection',
+  'translation-review-checklist': 'Writing & Language',
+  'workshop-run-of-show-planner': 'Education & Teaching',
+  'creative-version-decision-log': 'Interactive Art & Living Worlds',
+  'photo-archive-metadata-cleanup-plan': 'Algorithms & Computer Science',
+  'exhibition-interpretation-planner': 'Museum & Collection',
+  'neighborhood-skill-swap-organizer': 'Wellbeing & Community',
+  'public-space-observation-log': 'Field Investigation & Evidence',
+  'professional-development-evidence-diary': 'Productivity & Lifestyle',
+  'work-interruption-recovery-card': 'Productivity & Lifestyle',
+  'portfolio-project-story-builder': 'Writing & Language'
 };
 
 function getCategory(name) {
