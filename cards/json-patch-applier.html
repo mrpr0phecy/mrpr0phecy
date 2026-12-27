@@ -1,0 +1,194 @@
+<section id="json-patch-applier-root" aria-labelledby="json-patch-applier-title">
+<style>
+#json-patch-applier-root{color:var(--text,#e6faff);font-family:var(--font-sans,system-ui,-apple-system,"Segoe UI",sans-serif);line-height:1.55;color-scheme:dark}
+#json-patch-applier-root *{box-sizing:border-box}
+#json-patch-applier-root h2{margin:0 0 8px;color:var(--accent,#ffd700);font-size:clamp(1.35rem,3vw,1.8rem)}
+#json-patch-applier-root .u-muted{color:var(--text-secondary,rgba(230,250,255,.7));font-size:.86rem}
+#json-patch-applier-root .u-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin:12px 0}
+#json-patch-applier-root .u-field{min-width:0;max-width:100%}
+#json-patch-applier-root label{display:block;margin-bottom:5px;color:var(--text-secondary,rgba(230,250,255,.7));font-size:.8rem;font-weight:650}
+#json-patch-applier-root input,#json-patch-applier-root textarea,#json-patch-applier-root select{width:100%;min-width:0;max-width:100%;min-height:44px;padding:10px 12px;border:1px solid var(--border-light,rgba(255,255,255,.14));border-radius:8px;background:#070f18;color:var(--text,#e6faff);font:inherit;font-size:.84rem}
+#json-patch-applier-root textarea{min-height:120px;resize:vertical;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:.8rem;line-height:1.5}
+#json-patch-applier-root input[type="file"]{padding:8px}
+#json-patch-applier-root input:focus-visible,#json-patch-applier-root textarea:focus-visible,#json-patch-applier-root select:focus-visible,#json-patch-applier-root button:focus-visible{outline:2px solid var(--accent,#ffd700);outline-offset:3px}
+#json-patch-applier-root .u-actions{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}
+#json-patch-applier-root button{min-height:44px;padding:9px 14px;border:1px solid var(--accent,#ffd700);border-radius:8px;background:rgba(255,255,255,.05);color:var(--accent,#ffd700);font:inherit;font-size:.82rem;font-weight:750;cursor:pointer}
+#json-patch-applier-root button.u-secondary{border-color:var(--border-light,rgba(255,255,255,.18));background:rgba(255,255,255,.04);color:var(--text,#e6faff)}
+#json-patch-applier-root .u-status{min-height:1.5em;margin:8px 0;color:var(--text-secondary,rgba(230,250,255,.7));font-size:.82rem}
+#json-patch-applier-root .u-output{max-height:440px;margin:10px 0 0;padding:13px;overflow:auto;border:1px solid var(--border-light,rgba(255,255,255,.14));border-radius:9px;background:#070f18;color:var(--text,#e6faff);white-space:pre-wrap;overflow-wrap:anywhere;font:.78rem/1.55 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
+#json-patch-applier-root .u-note{padding:10px 12px;margin:12px 0;border-left:3px solid var(--accent,#ffd700);border-radius:0 8px 8px 0;background:rgba(255,255,255,.035);color:var(--text-secondary,rgba(230,250,255,.7));font-size:.82rem}
+@media(max-width:640px){#json-patch-applier-root .u-grid{grid-template-columns:1fr}}
+@media(prefers-reduced-motion:reduce){#json-patch-applier-root *{scroll-behavior:auto!important;transition:none!important;animation:none!important}}
+</style>
+<h2 id="json-patch-applier-title">🧩 JSON Patch Applier</h2>
+<p id="json-patch-applier-desc" class="u-muted desc">Apply RFC 6902 add, remove, replace, move, copy and test operations to a local JSON document. Pointer errors and failed tests are reported before a result is shown.</p>
+<div class="u-grid"><div class="u-field"><label for="json-patch-applier-input">JSON document</label><textarea id="json-patch-applier-input" data-clear spellcheck="false" placeholder="" ></textarea></div><div class="u-field"><label for="json-patch-applier-patch">JSON Patch array</label><textarea id="json-patch-applier-patch" data-clear spellcheck="false" placeholder="" ></textarea></div></div>
+<p class="u-note">The patch is applied to an in-memory copy only. Dangerous prototype-path segments are rejected; this is not a remote API client or a general JSON query tool.</p>
+<div class="u-actions">
+  <button type="button" id="json-patch-applier-run">Apply patch</button>
+  <button type="button" class="u-secondary" id="json-patch-applier-sample">Load sample</button>
+  <button type="button" class="u-secondary" id="json-patch-applier-clear">Clear</button>
+</div>
+<p id="json-patch-applier-status" class="u-status" role="status" aria-live="polite">Paste a document and patch, then choose Apply patch.</p>
+<pre id="json-patch-applier-output" class="u-output" tabindex="0" aria-label="Result">Run the patch to see the resulting JSON and operation summary.</pre>
+<script>
+(function () {
+  'use strict';
+  function init() {
+    var root = document.getElementById('json-patch-applier-root');
+    if (!root || root.getAttribute('data-json-patch-applier-ready') === 'true') return;
+    root.setAttribute('data-json-patch-applier-ready', 'true');
+    var $ = function (name) { return root.querySelector('#json-patch-applier-' + name); };
+    var output = $('output'), status = $('status');
+    var emptyText = "Run the patch to see the resulting JSON and operation summary.";
+    var emptyStatus = "Paste a document and patch, then choose Apply patch.";
+    function show(text, message) { output.textContent = text; status.textContent = message; }
+    function clearFields() {
+      var fields = root.querySelectorAll('[data-clear]');
+      for (var i = 0; i < fields.length; i++) {
+        var field = fields[i], fallback = field.getAttribute('data-default');
+        if (field.type === 'checkbox' || field.type === 'radio') field.checked = fallback === 'true';
+        else if (field.tagName === 'SELECT') {
+          if (fallback !== null) field.value = fallback;
+          else field.selectedIndex = 0;
+        } else field.value = fallback === null ? '' : fallback;
+      }
+    }
+
+    function clone(value) { return JSON.parse(JSON.stringify(value)); }
+    function tokens(path) {
+      if (path === '') return [];
+      if (path.charAt(0) !== '/') throw new Error('JSON Pointer must be empty or start with /');
+      return path.slice(1).split('/').map(function (part) {
+        if (/~(?:[^01]|$)/.test(part)) throw new Error('invalid ~ escape in pointer');
+        part = part.replace(/~1/g, '/').replace(/~0/g, '~');
+        if (part === '__proto__' || part === 'prototype' || part === 'constructor') throw new Error('dangerous pointer segment rejected');
+        return part;
+      });
+    }
+    function arrayIndex(token, length, allowEnd) {
+      if (!/^(?:0|[1-9][0-9]*)$/.test(token)) throw new Error('invalid array index: ' + token);
+      var index = Number(token);
+      if (index > length || (!allowEnd && index >= length)) throw new Error('array index is out of range');
+      return index;
+    }
+    function parentAt(doc, parts) {
+      var current = doc;
+      for (var i = 0; i < parts.length - 1; i++) {
+        var part = parts[i];
+        if (current === null || typeof current !== 'object') throw new Error('pointer crosses a non-container value');
+        if (Array.isArray(current)) current = current[arrayIndex(part, current.length, false)];
+        else {
+          if (!Object.prototype.hasOwnProperty.call(current, part)) throw new Error('object member does not exist: ' + part);
+          current = current[part];
+        }
+      }
+      return current;
+    }
+    function getAt(doc, parts) {
+      if (!parts.length) return doc;
+      var parent = parentAt(doc, parts), key = parts[parts.length - 1];
+      if (Array.isArray(parent)) return parent[arrayIndex(key, parent.length, false)];
+      if (parent === null || typeof parent !== 'object' || !Object.prototype.hasOwnProperty.call(parent, key)) throw new Error('object member does not exist: ' + key);
+      return parent[key];
+    }
+    function addAt(doc, parts, value, replace) {
+      if (!parts.length) return clone(value);
+      var parent = parentAt(doc, parts), key = parts[parts.length - 1];
+      if (Array.isArray(parent)) {
+        var index = key === '-' && !replace ? parent.length : arrayIndex(key, parent.length, !replace);
+        if (replace) parent[index] = clone(value);
+        else parent.splice(index, 0, clone(value));
+      } else {
+        if (parent === null || typeof parent !== 'object') throw new Error('pointer parent is not a container');
+        if (replace && !Object.prototype.hasOwnProperty.call(parent, key)) throw new Error('replace target does not exist');
+        parent[key] = clone(value);
+      }
+      return doc;
+    }
+    function removeAt(doc, parts) {
+      if (!parts.length) return { doc: null, value: doc };
+      var parent = parentAt(doc, parts), key = parts[parts.length - 1], value;
+      if (Array.isArray(parent)) {
+        var index = arrayIndex(key, parent.length, false);
+        value = parent[index]; parent.splice(index, 1);
+      } else {
+        if (parent === null || typeof parent !== 'object' || !Object.prototype.hasOwnProperty.call(parent, key)) throw new Error('remove target does not exist');
+        value = parent[key]; delete parent[key];
+      }
+      return { doc: doc, value: value };
+    }
+    function equal(a, b) {
+      if (a === b) return true;
+      if (a === null || b === null || typeof a !== 'object' || typeof b !== 'object') return false;
+      if (Array.isArray(a) !== Array.isArray(b)) return false;
+      var ak = Object.keys(a), bk = Object.keys(b);
+      if (ak.length !== bk.length) return false;
+      for (var i = 0; i < ak.length; i++) {
+        if (!Object.prototype.hasOwnProperty.call(b, ak[i]) || !equal(a[ak[i]], b[ak[i]])) return false;
+      }
+      return true;
+    }
+    function applyPatch(original, patch) {
+      var doc = clone(original), tests = 0;
+      for (var i = 0; i < patch.length; i++) {
+        var operation = patch[i];
+        if (!operation || typeof operation !== 'object' || Array.isArray(operation)) throw new Error('operation ' + (i + 1) + ' is not an object');
+        var op = operation.op, path = operation.path;
+        if (typeof path !== 'string') throw new Error('operation ' + (i + 1) + ' has no string path');
+        var parts = tokens(path);
+        if (op === 'add' || op === 'replace' || op === 'test') {
+          if (!Object.prototype.hasOwnProperty.call(operation, 'value')) throw new Error('operation ' + (i + 1) + ' requires value');
+        }
+        if (op === 'add') doc = addAt(doc, parts, operation.value, false);
+        else if (op === 'replace') doc = addAt(doc, parts, operation.value, true);
+        else if (op === 'remove') doc = removeAt(doc, parts).doc;
+        else if (op === 'copy' || op === 'move') {
+          if (typeof operation.from !== 'string') throw new Error('operation ' + (i + 1) + ' requires from');
+          var from = tokens(operation.from), value = clone(getAt(doc, from));
+          if (op === 'move') {
+            if (path === operation.from) continue;
+            if (path.indexOf(operation.from + '/') === 0) throw new Error('cannot move a value into its own child');
+            doc = removeAt(doc, from).doc;
+          }
+          doc = addAt(doc, parts, value, false);
+        } else if (op === 'test') {
+          if (!equal(getAt(doc, parts), operation.value)) throw new Error('test operation failed');
+          tests++;
+        } else throw new Error('unsupported operation: ' + op);
+      }
+      return { doc: doc, tests: tests };
+    }
+    function run() {
+      var original, patch;
+      try { original = JSON.parse($('input').value); }
+      catch (error) { show('The JSON document could not be parsed: ' + error.message, 'Fix the document JSON first.'); return; }
+      try { patch = JSON.parse($('patch').value); }
+      catch (error) { show('The patch could not be parsed: ' + error.message, 'Fix the patch JSON first.'); return; }
+      if (!Array.isArray(patch)) { show('The patch must be a JSON array.', 'Use an array of operation objects.'); return; }
+      try {
+        var result = applyPatch(original, patch);
+        show('Operations applied: ' + patch.length + '\nTest operations passed: ' + result.tests + '\n\nRESULT\n' + JSON.stringify(result.doc, null, 2), 'Patch applied locally.');
+      } catch (error) { show('Patch failed: ' + error.message, 'No result was produced; check the operation and pointer.'); }
+    }
+    function sample() {
+      $('input').value = '{"users":[{"name":"Ada","role":"user"}],"active":true}';
+      $('patch').value = '[{"op":"replace","path":"/users/0/role","value":"admin"},{"op":"add","path":"/users/0/tags","value":["local"]},{"op":"test","path":"/active","value":true}]';
+      run();
+    }
+
+    function clear() { clearFields(); if (typeof reset === 'function') reset(); show(emptyText, emptyStatus); }
+    $('run').addEventListener('click', run);
+    $('sample').addEventListener('click', sample);
+    $('clear').addEventListener('click', clear);
+    clear();
+  }
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', function () {
+      if (!document.getElementById('json-patch-applier-root')) return;
+      init();
+    }, { once: true });
+  } else { init(); }
+})();
+</script>
+</section>

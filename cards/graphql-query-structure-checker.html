@@ -1,0 +1,121 @@
+<section id="graphql-query-structure-checker-root" aria-labelledby="graphql-query-structure-checker-title">
+<style>
+#graphql-query-structure-checker-root{color:var(--text,#e6faff);font-family:var(--font-sans,system-ui,-apple-system,"Segoe UI",sans-serif);line-height:1.55;color-scheme:dark}
+#graphql-query-structure-checker-root *{box-sizing:border-box}
+#graphql-query-structure-checker-root h2{margin:0 0 8px;color:var(--accent,#ffd700);font-size:clamp(1.35rem,3vw,1.8rem)}
+#graphql-query-structure-checker-root .u-muted{color:var(--text-secondary,rgba(230,250,255,.7));font-size:.86rem}
+#graphql-query-structure-checker-root .u-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin:12px 0}
+#graphql-query-structure-checker-root .u-field{min-width:0;max-width:100%}
+#graphql-query-structure-checker-root label{display:block;margin-bottom:5px;color:var(--text-secondary,rgba(230,250,255,.7));font-size:.8rem;font-weight:650}
+#graphql-query-structure-checker-root input,#graphql-query-structure-checker-root textarea,#graphql-query-structure-checker-root select{width:100%;min-width:0;max-width:100%;min-height:44px;padding:10px 12px;border:1px solid var(--border-light,rgba(255,255,255,.14));border-radius:8px;background:#070f18;color:var(--text,#e6faff);font:inherit;font-size:.84rem}
+#graphql-query-structure-checker-root textarea{min-height:120px;resize:vertical;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:.8rem;line-height:1.5}
+#graphql-query-structure-checker-root input[type="file"]{padding:8px}
+#graphql-query-structure-checker-root input:focus-visible,#graphql-query-structure-checker-root textarea:focus-visible,#graphql-query-structure-checker-root select:focus-visible,#graphql-query-structure-checker-root button:focus-visible{outline:2px solid var(--accent,#ffd700);outline-offset:3px}
+#graphql-query-structure-checker-root .u-actions{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}
+#graphql-query-structure-checker-root button{min-height:44px;padding:9px 14px;border:1px solid var(--accent,#ffd700);border-radius:8px;background:rgba(255,255,255,.05);color:var(--accent,#ffd700);font:inherit;font-size:.82rem;font-weight:750;cursor:pointer}
+#graphql-query-structure-checker-root button.u-secondary{border-color:var(--border-light,rgba(255,255,255,.18));background:rgba(255,255,255,.04);color:var(--text,#e6faff)}
+#graphql-query-structure-checker-root .u-status{min-height:1.5em;margin:8px 0;color:var(--text-secondary,rgba(230,250,255,.7));font-size:.82rem}
+#graphql-query-structure-checker-root .u-output{max-height:440px;margin:10px 0 0;padding:13px;overflow:auto;border:1px solid var(--border-light,rgba(255,255,255,.14));border-radius:9px;background:#070f18;color:var(--text,#e6faff);white-space:pre-wrap;overflow-wrap:anywhere;font:.78rem/1.55 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
+#graphql-query-structure-checker-root .u-note{padding:10px 12px;margin:12px 0;border-left:3px solid var(--accent,#ffd700);border-radius:0 8px 8px 0;background:rgba(255,255,255,.035);color:var(--text-secondary,rgba(230,250,255,.7));font-size:.82rem}
+@media(max-width:640px){#graphql-query-structure-checker-root .u-grid{grid-template-columns:1fr}}
+@media(prefers-reduced-motion:reduce){#graphql-query-structure-checker-root *{scroll-behavior:auto!important;transition:none!important;animation:none!important}}
+</style>
+<h2 id="graphql-query-structure-checker-title">🔍 GraphQL Query Structure Checker</h2>
+<p id="graphql-query-structure-checker-desc" class="u-muted desc">Check GraphQL text for balanced delimiters, duplicate operation names and missing fragment references. It parses structure only and never executes a query.</p>
+<div class="u-grid"><div class="u-field"><label for="graphql-query-structure-checker-input">GraphQL document</label><textarea id="graphql-query-structure-checker-input" data-clear spellcheck="false" placeholder="Paste queries, mutations, subscriptions or fragments." ></textarea></div></div>
+<p class="u-note">This is a lightweight structural checker, not a GraphQL parser, schema validator, or query execution environment.</p>
+<div class="u-actions">
+  <button type="button" id="graphql-query-structure-checker-run">Check structure</button>
+  <button type="button" class="u-secondary" id="graphql-query-structure-checker-sample">Load sample</button>
+  <button type="button" class="u-secondary" id="graphql-query-structure-checker-clear">Clear</button>
+</div>
+<p id="graphql-query-structure-checker-status" class="u-status" role="status" aria-live="polite">Paste GraphQL, then choose Check structure.</p>
+<pre id="graphql-query-structure-checker-output" class="u-output" tabindex="0" aria-label="Result">Run the checker to see GraphQL structure findings.</pre>
+<script>
+(function () {
+  'use strict';
+  function init() {
+    var root = document.getElementById('graphql-query-structure-checker-root');
+    if (!root || root.getAttribute('data-graphql-query-structure-checker-ready') === 'true') return;
+    root.setAttribute('data-graphql-query-structure-checker-ready', 'true');
+    var $ = function (name) { return root.querySelector('#graphql-query-structure-checker-' + name); };
+    var output = $('output'), status = $('status');
+    var emptyText = "Run the checker to see GraphQL structure findings.";
+    var emptyStatus = "Paste GraphQL, then choose Check structure.";
+    function show(text, message) { output.textContent = text; status.textContent = message; }
+    function clearFields() {
+      var fields = root.querySelectorAll('[data-clear]');
+      for (var i = 0; i < fields.length; i++) {
+        var field = fields[i], fallback = field.getAttribute('data-default');
+        if (field.type === 'checkbox' || field.type === 'radio') field.checked = fallback === 'true';
+        else if (field.tagName === 'SELECT') {
+          if (fallback !== null) field.value = fallback;
+          else field.selectedIndex = 0;
+        } else field.value = fallback === null ? '' : fallback;
+      }
+    }
+
+    function maskSource(raw) {
+      var chars = raw.split(''), quote = false, block = false, lineComment = false, escaped = false;
+      for (var i = 0; i < chars.length; i++) {
+        var c = raw.charAt(i), next = raw.charAt(i + 1), next2 = raw.charAt(i + 2);
+        if (lineComment) { if (c === '\n') lineComment = false; else chars[i] = ' '; continue; }
+        if (block) { if (c === '"' && next === '"' && next2 === '"') { chars[i] = chars[i + 1] = chars[i + 2] = ' '; i += 2; block = false; } else if (c !== '\n') chars[i] = ' '; continue; }
+        if (quote) { if (escaped) escaped = false; else if (c === '\\') escaped = true; else if (c === '"') { quote = false; chars[i] = ' '; } else if (c !== '\n') chars[i] = ' '; continue; }
+        if (c === '#') { lineComment = true; chars[i] = ' '; continue; }
+        if (c === '"' && next === '"' && next2 === '"') { chars[i] = chars[i + 1] = chars[i + 2] = ' '; i += 2; block = true; continue; }
+        if (c === '"') { quote = true; chars[i] = ' '; }
+      }
+      return chars.join('');
+    }
+    function balanced(masked) {
+      var stack = [], pairs = { ')':'(', ']':'[', '}':'{' };
+      for (var i = 0; i < masked.length; i++) {
+        var c = masked.charAt(i);
+        if (c === '(' || c === '[' || c === '{') stack.push(c);
+        else if (pairs[c]) { if (stack.pop() !== pairs[c]) return 'unmatched ' + c + ' at character ' + (i + 1); }
+      }
+      return stack.length ? 'unclosed ' + stack[stack.length - 1] : '';
+    }
+    function run() {
+      var raw = $('input').value;
+      if (!raw.trim()) { show('Paste a GraphQL document to check.', 'GraphQL source is required.'); return; }
+      var masked = maskSource(raw), issues = [], balance = balanced(masked); if (balance) issues.push(balance);
+      var operations = [], names = {}, re = /\b(query|mutation|subscription)\s+([A-Za-z_][A-Za-z0-9_]*)?/g, match;
+      while ((match = re.exec(masked))) {
+        operations.push(match[1]); if (match[2]) {
+          if (names[match[2]]) issues.push('duplicate operation: ' + match[2]); names[match[2]] = true;
+        }
+      }
+      var fragments = {}, fragmentCount = 0, fragmentRe = /\bfragment\s+([A-Za-z_][A-Za-z0-9_]*)\s+on\s+[A-Za-z_][A-Za-z0-9_]*/g;
+      while ((match = fragmentRe.exec(masked))) { fragments[match[1]] = true; fragmentCount++; }
+      var references = 0, spreadRe = /\.\.\.([A-Za-z_][A-Za-z0-9_]*)/g;
+      while ((match = spreadRe.exec(masked))) {
+        if (match[1] === 'on') continue;
+        references++; if (!fragments[match[1]]) issues.push('missing fragment: ' + match[1]);
+      }
+      var out = ['GRAPHQL STRUCTURE', 'Operations: ' + operations.length, 'Fragments: ' + fragmentCount, 'Fragment references: ' + references, 'Issues: ' + issues.length, ''];
+      if (issues.length) out = out.concat(issues.map(function (x) { return '- ' + x; }));
+      else out.push('No common GraphQL structure issues found.');
+      show(out.join('\n'), issues.length ? 'Review the GraphQL findings.' : 'GraphQL structure checked locally.');
+    }
+    function sample() {
+      $('input').value = 'query GetUser { user { id } }\nquery GetUser { user { name } }\nquery Other { ...Missing }';
+      run();
+    }
+
+    function clear() { clearFields(); if (typeof reset === 'function') reset(); show(emptyText, emptyStatus); }
+    $('run').addEventListener('click', run);
+    $('sample').addEventListener('click', sample);
+    $('clear').addEventListener('click', clear);
+    clear();
+  }
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', function () {
+      if (!document.getElementById('graphql-query-structure-checker-root')) return;
+      init();
+    }, { once: true });
+  } else { init(); }
+})();
+</script>
+</section>

@@ -1,0 +1,157 @@
+<section id="json-duplicate-key-detector-root" aria-labelledby="json-duplicate-key-detector-title">
+<style>
+#json-duplicate-key-detector-root{color:var(--text,#e6faff);font-family:var(--font-sans,system-ui,-apple-system,"Segoe UI",sans-serif);line-height:1.55;color-scheme:dark}
+#json-duplicate-key-detector-root *{box-sizing:border-box}
+#json-duplicate-key-detector-root h2{margin:0 0 8px;color:var(--accent,#ffd700);font-size:clamp(1.35rem,3vw,1.8rem)}
+#json-duplicate-key-detector-root .u-muted{color:var(--text-secondary,rgba(230,250,255,.7));font-size:.86rem}
+#json-duplicate-key-detector-root .u-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin:12px 0}
+#json-duplicate-key-detector-root .u-field{min-width:0;max-width:100%}
+#json-duplicate-key-detector-root label{display:block;margin-bottom:5px;color:var(--text-secondary,rgba(230,250,255,.7));font-size:.8rem;font-weight:650}
+#json-duplicate-key-detector-root input,#json-duplicate-key-detector-root textarea,#json-duplicate-key-detector-root select{width:100%;min-width:0;max-width:100%;min-height:44px;padding:10px 12px;border:1px solid var(--border-light,rgba(255,255,255,.14));border-radius:8px;background:#070f18;color:var(--text,#e6faff);font:inherit;font-size:.84rem}
+#json-duplicate-key-detector-root textarea{min-height:120px;resize:vertical;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:.8rem;line-height:1.5}
+#json-duplicate-key-detector-root input:focus-visible,#json-duplicate-key-detector-root textarea:focus-visible,#json-duplicate-key-detector-root select:focus-visible,#json-duplicate-key-detector-root button:focus-visible{outline:2px solid var(--accent,#ffd700);outline-offset:3px}
+#json-duplicate-key-detector-root .u-actions{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}
+#json-duplicate-key-detector-root button{min-height:44px;padding:9px 14px;border:1px solid var(--accent,#ffd700);border-radius:8px;background:rgba(255,255,255,.05);color:var(--accent,#ffd700);font:inherit;font-size:.82rem;font-weight:750;cursor:pointer}
+#json-duplicate-key-detector-root button.u-secondary{border-color:var(--border-light,rgba(255,255,255,.18));background:rgba(255,255,255,.04);color:var(--text,#e6faff)}
+#json-duplicate-key-detector-root .u-status{min-height:1.5em;margin:8px 0;color:var(--text-secondary,rgba(230,250,255,.7));font-size:.82rem}
+#json-duplicate-key-detector-root .u-output{max-height:440px;margin:10px 0 0;padding:13px;overflow:auto;border:1px solid var(--border-light,rgba(255,255,255,.14));border-radius:9px;background:#070f18;color:var(--text,#e6faff);white-space:pre-wrap;overflow-wrap:anywhere;font:.78rem/1.55 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
+#json-duplicate-key-detector-root .u-note{padding:10px 12px;margin:12px 0;border-left:3px solid var(--accent,#ffd700);border-radius:0 8px 8px 0;background:rgba(255,255,255,.035);color:var(--text-secondary,rgba(230,250,255,.7));font-size:.82rem}
+@media(max-width:640px){#json-duplicate-key-detector-root .u-grid{grid-template-columns:1fr}}
+@media(prefers-reduced-motion:reduce){#json-duplicate-key-detector-root *{scroll-behavior:auto!important;transition:none!important;animation:none!important}}
+</style>
+<h2 id="json-duplicate-key-detector-title">🧾 JSON Duplicate Key Detector</h2>
+<p id="json-duplicate-key-detector-desc" class="u-muted desc">Parse JSON with a small recursive parser to find duplicate object keys that ordinary JSON.parse silently overwrites. Reports key paths, not the JSON values.</p>
+<div class="u-field"><label for="json-duplicate-key-detector-input">JSON text</label><textarea id="json-duplicate-key-detector-input" data-clear maxlength="200000" spellcheck="false" placeholder='{"name":"Ada","name":"Grace"}'></textarea></div>
+<p class="u-note">The parser checks syntax and duplicate keys locally. It does not execute JSON, evaluate expressions, or send the document anywhere.</p>
+<div class="u-actions">
+  <button type="button" id="json-duplicate-key-detector-run">Detect duplicate keys</button>
+  <button type="button" class="u-secondary" id="json-duplicate-key-detector-sample">Load sample</button>
+  <button type="button" class="u-secondary" id="json-duplicate-key-detector-clear">Clear</button>
+</div>
+<p id="json-duplicate-key-detector-status" class="u-status" role="status" aria-live="polite">Paste JSON, then choose Detect duplicate keys.</p>
+<pre id="json-duplicate-key-detector-output" class="u-output" tabindex="0" aria-label="Result">Run the detector to see duplicate-key paths.</pre>
+<script>
+(function () {
+  'use strict';
+  function init() {
+    var root = document.getElementById('json-duplicate-key-detector-root');
+    if (!root || root.getAttribute('data-json-duplicate-key-detector-ready') === 'true') return;
+    root.setAttribute('data-json-duplicate-key-detector-ready', 'true');
+    var $ = function (name) { return root.querySelector('#json-duplicate-key-detector-' + name); };
+    var output = $('output'), status = $('status');
+    var emptyText = "Run the detector to see duplicate-key paths.";
+    var emptyStatus = "Paste JSON, then choose Detect duplicate keys.";
+    function show(text, message) { output.textContent = text; status.textContent = message; }
+    function clearFields() {
+      var fields = root.querySelectorAll('[data-clear]');
+      for (var i = 0; i < fields.length; i++) {
+        var field = fields[i], fallback = field.getAttribute('data-default');
+        if (field.tagName === 'SELECT') {
+          if (fallback !== null) field.value = fallback;
+          else field.selectedIndex = 0;
+        } else field.value = fallback === null ? '' : fallback;
+      }
+    }
+
+    function run() {
+      var raw = $('input').value;
+      if (!raw.trim()) { show('Paste JSON text.', 'JSON input is required.'); return; }
+      var pos = 0, duplicates = [], failure = '';
+      function skip() { while (pos < raw.length && /\s/.test(raw.charAt(pos))) pos++; }
+      function fail(message) { if (!failure) failure = 'character ' + pos + ': ' + message; }
+      function stringValue() {
+        var start = pos;
+        if (raw.charAt(pos) !== '"') { fail('expected a string'); return ''; }
+        pos++;
+        while (pos < raw.length) {
+          var ch = raw.charAt(pos);
+          if (ch === '"') {
+            pos++;
+            try { return JSON.parse(raw.slice(start, pos)); }
+            catch (error) { fail('invalid string escape'); return ''; }
+          }
+          if (ch === '\\') { pos += 2; continue; }
+          if (ch.charCodeAt(0) < 32) { fail('control character in string'); return ''; }
+          pos++;
+        }
+        fail('unterminated string'); return '';
+      }
+      function literal(text) {
+        if (raw.slice(pos, pos + text.length) !== text) { fail('invalid literal'); return; }
+        pos += text.length;
+      }
+      function numberValue() {
+        var match = /^-?(?:0|[1-9]\d*)(?:\.\d+)?(?:[eE][+-]?\d+)?/.exec(raw.slice(pos));
+        if (!match) { fail('invalid number'); return; }
+        pos += match[0].length;
+      }
+      function value(path, depth) {
+        if (depth > 100) { fail('nesting exceeds 100 levels'); return; }
+        skip(); if (pos >= raw.length) { fail('expected a value'); return; }
+        var ch = raw.charAt(pos);
+        if (ch === '{') { objectValue(path, depth); return; }
+        if (ch === '[') { arrayValue(path, depth); return; }
+        if (ch === '"') { stringValue(); return; }
+        if (ch === 't') { literal('true'); return; }
+        if (ch === 'f') { literal('false'); return; }
+        if (ch === 'n') { literal('null'); return; }
+        if (ch === '-' || /\d/.test(ch)) { numberValue(); return; }
+        fail('unexpected token');
+      }
+      function objectValue(path, depth) {
+        pos++; skip(); var seen = Object.create(null);
+        if (raw.charAt(pos) === '}') { pos++; return; }
+        while (pos < raw.length) {
+          skip(); var key = stringValue(); if (failure) return;
+          skip(); if (raw.charAt(pos) !== ':') { fail('expected a colon'); return; } pos++;
+          var child = path + '[' + JSON.stringify(key) + ']';
+          if (Object.prototype.hasOwnProperty.call(seen, key)) duplicates.push(child); else seen[key] = true;
+          value(child, depth + 1); if (failure) return;
+          skip();
+          if (raw.charAt(pos) === '}') { pos++; return; }
+          if (raw.charAt(pos) !== ',') { fail('expected a comma or closing brace'); return; }
+          pos++;
+        }
+        fail('unterminated object');
+      }
+      function arrayValue(path, depth) {
+        pos++; skip();
+        if (raw.charAt(pos) === ']') { pos++; return; }
+        var index = 0;
+        while (pos < raw.length) {
+          value(path + '[' + index + ']', depth + 1); if (failure) return;
+          skip(); index++;
+          if (raw.charAt(pos) === ']') { pos++; return; }
+          if (raw.charAt(pos) !== ',') { fail('expected a comma or closing bracket'); return; }
+          pos++; skip();
+        }
+        fail('unterminated array');
+      }
+      value('$', 0); skip();
+      if (!failure && pos < raw.length) fail('trailing content');
+      if (failure) { show('Invalid JSON\n' + failure, 'Fix the JSON syntax and try again.'); return; }
+      if (!duplicates.length) { show('Valid JSON\nNo duplicate object keys found.', 'Syntax and duplicate-key checks passed.'); return; }
+      var lines = ['DUPLICATE OBJECT KEYS: ' + duplicates.length, ''];
+      duplicates.forEach(function (path) { lines.push('- ' + path); });
+      lines.push('', 'Later values would overwrite earlier values in a typical JSON parser.');
+      show(lines.join('\n'), 'Duplicate keys found; review the reported paths.');
+    }
+    function sample() {
+      $('input').value = '{"name":"Ada","name":"Grace","nested":{"id":1,"id":2}}'; run();
+    }
+
+    function clear() { clearFields(); if (typeof reset === 'function') reset(); show(emptyText, emptyStatus); }
+    $('run').addEventListener('click', run);
+    $('sample').addEventListener('click', sample);
+    $('clear').addEventListener('click', clear);
+    clear();
+  }
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', function () {
+      if (!document.getElementById('json-duplicate-key-detector-root')) return;
+      init();
+    }, { once: true });
+  } else { init(); }
+})();
+</script>
+</section>

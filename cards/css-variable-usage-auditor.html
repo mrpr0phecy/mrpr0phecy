@@ -1,0 +1,99 @@
+<section id="css-variable-usage-auditor-root" aria-labelledby="css-variable-usage-auditor-title">
+<style>
+#css-variable-usage-auditor-root{color:var(--text,#e6faff);font-family:var(--font-sans,system-ui,-apple-system,"Segoe UI",sans-serif);line-height:1.55;color-scheme:dark}
+#css-variable-usage-auditor-root *{box-sizing:border-box}
+#css-variable-usage-auditor-root h2{margin:0 0 8px;color:var(--accent,#ffd700);font-size:clamp(1.35rem,3vw,1.8rem)}
+#css-variable-usage-auditor-root .u-muted{color:var(--text-secondary,rgba(230,250,255,.7));font-size:.86rem}
+#css-variable-usage-auditor-root .u-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin:12px 0}
+#css-variable-usage-auditor-root .u-field{min-width:0;max-width:100%}
+#css-variable-usage-auditor-root label{display:block;margin-bottom:5px;color:var(--text-secondary,rgba(230,250,255,.7));font-size:.8rem;font-weight:650}
+#css-variable-usage-auditor-root input,#css-variable-usage-auditor-root textarea,#css-variable-usage-auditor-root select{width:100%;min-width:0;max-width:100%;min-height:44px;padding:10px 12px;border:1px solid var(--border-light,rgba(255,255,255,.14));border-radius:8px;background:#070f18;color:var(--text,#e6faff);font:inherit;font-size:.84rem}
+#css-variable-usage-auditor-root textarea{min-height:120px;resize:vertical;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:.8rem;line-height:1.5}
+#css-variable-usage-auditor-root input:focus-visible,#css-variable-usage-auditor-root textarea:focus-visible,#css-variable-usage-auditor-root select:focus-visible,#css-variable-usage-auditor-root button:focus-visible{outline:2px solid var(--accent,#ffd700);outline-offset:3px}
+#css-variable-usage-auditor-root .u-actions{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}
+#css-variable-usage-auditor-root button{min-height:44px;padding:9px 14px;border:1px solid var(--accent,#ffd700);border-radius:8px;background:rgba(255,255,255,.05);color:var(--accent,#ffd700);font:inherit;font-size:.82rem;font-weight:750;cursor:pointer}
+#css-variable-usage-auditor-root button.u-secondary{border-color:var(--border-light,rgba(255,255,255,.18));background:rgba(255,255,255,.04);color:var(--text,#e6faff)}
+#css-variable-usage-auditor-root .u-status{min-height:1.5em;margin:8px 0;color:var(--text-secondary,rgba(230,250,255,.7));font-size:.82rem}
+#css-variable-usage-auditor-root .u-output{max-height:440px;margin:10px 0 0;padding:13px;overflow:auto;border:1px solid var(--border-light,rgba(255,255,255,.14));border-radius:9px;background:#070f18;color:var(--text,#e6faff);white-space:pre-wrap;overflow-wrap:anywhere;font:.78rem/1.55 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
+#css-variable-usage-auditor-root .u-note{padding:10px 12px;margin:12px 0;border-left:3px solid var(--accent,#ffd700);border-radius:0 8px 8px 0;background:rgba(255,255,255,.035);color:var(--text-secondary,rgba(230,250,255,.7));font-size:.82rem}
+@media(max-width:640px){#css-variable-usage-auditor-root .u-grid{grid-template-columns:1fr}}
+@media(prefers-reduced-motion:reduce){#css-variable-usage-auditor-root *{scroll-behavior:auto!important;transition:none!important;animation:none!important}}
+</style>
+<h2 id="css-variable-usage-auditor-title">🎨 CSS Variable Usage Auditor</h2>
+<p id="css-variable-usage-auditor-desc" class="u-muted desc">Find undefined var() references, unused custom properties, and repeated definitions in pasted CSS. Comments and strings are ignored for this heuristic scan.</p>
+<div class="u-field"><label for="css-variable-usage-auditor-input">CSS source</label><textarea id="css-variable-usage-auditor-input" data-clear maxlength="200000" spellcheck="false" placeholder=":root { --brand: #fff; }&#10;.example { color: var(--brand); }"></textarea></div>
+<p class="u-note">This is a lightweight source scan, not a full CSS parser or cascade resolver. Repeated definitions may be intentional; review the context before changing them.</p>
+<div class="u-actions">
+  <button type="button" id="css-variable-usage-auditor-run">Audit CSS variables</button>
+  <button type="button" class="u-secondary" id="css-variable-usage-auditor-sample">Load sample</button>
+  <button type="button" class="u-secondary" id="css-variable-usage-auditor-clear">Clear</button>
+</div>
+<p id="css-variable-usage-auditor-status" class="u-status" role="status" aria-live="polite">Paste CSS, then choose Audit CSS variables.</p>
+<pre id="css-variable-usage-auditor-output" class="u-output" tabindex="0" aria-label="Result">Run the auditor to see variable findings.</pre>
+<script>
+(function () {
+  'use strict';
+  function init() {
+    var root = document.getElementById('css-variable-usage-auditor-root');
+    if (!root || root.getAttribute('data-css-variable-usage-auditor-ready') === 'true') return;
+    root.setAttribute('data-css-variable-usage-auditor-ready', 'true');
+    var $ = function (name) { return root.querySelector('#css-variable-usage-auditor-' + name); };
+    var output = $('output'), status = $('status');
+    var emptyText = "Run the auditor to see variable findings.";
+    var emptyStatus = "Paste CSS, then choose Audit CSS variables.";
+    function show(text, message) { output.textContent = text; status.textContent = message; }
+    function clearFields() {
+      var fields = root.querySelectorAll('[data-clear]');
+      for (var i = 0; i < fields.length; i++) {
+        var field = fields[i], fallback = field.getAttribute('data-default');
+        if (field.tagName === 'SELECT') {
+          if (fallback !== null) field.value = fallback;
+          else field.selectedIndex = 0;
+        } else field.value = fallback === null ? '' : fallback;
+      }
+    }
+
+    function run() {
+      var raw = $('input').value;
+      if (!raw.trim()) { show('Paste CSS source.', 'CSS input is required.'); return; }
+      function mask(text) { return text.replace(/[^\n]/g, ' '); }
+      var cleaned = raw.replace(/\/\*[\s\S]*?\*\//g, mask).replace(/"(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*'/g, mask);
+      function lineAt(index) { return cleaned.slice(0, index).split('\n').length; }
+      var definitions = Object.create(null), duplicates = [], references = [];
+      var definition = /--([a-z0-9_-]+)\s*:/gi, match;
+      while ((match = definition.exec(cleaned)) !== null) {
+        var name = '--' + match[1], line = lineAt(match.index);
+        if (definitions[name]) duplicates.push(name + ' (lines ' + definitions[name] + ', ' + line + ')');
+        else definitions[name] = String(line);
+      }
+      var reference = /var\(\s*(--[a-z0-9_-]+)/gi;
+      while ((match = reference.exec(cleaned)) !== null) references.push({ name: match[1], line: lineAt(match.index) });
+      var undefinedRefs = references.filter(function (item) { return !definitions[item.name]; });
+      var unused = Object.keys(definitions).filter(function (name) { return !references.some(function (item) { return item.name === name; }); });
+      var lines = ['CSS VARIABLE AUDIT', 'Definitions: ' + Object.keys(definitions).length, 'References: ' + references.length,
+        'Undefined references: ' + undefinedRefs.length, 'Unused definitions: ' + unused.length, 'Repeated definitions: ' + duplicates.length, ''];
+      if (undefinedRefs.length) { lines.push('UNDEFINED REFERENCES'); undefinedRefs.forEach(function (item) { lines.push('- ' + item.name + ' (line ' + item.line + ')'); }); lines.push(''); }
+      if (unused.length) { lines.push('UNUSED DEFINITIONS'); unused.forEach(function (name) { lines.push('- ' + name + ' (line ' + definitions[name] + ')'); }); lines.push(''); }
+      if (duplicates.length) { lines.push('REPEATED DEFINITIONS'); duplicates.forEach(function (item) { lines.push('- ' + item); }); lines.push(''); }
+      if (!undefinedRefs.length && !unused.length && !duplicates.length) lines.push('No issues found in the recognized custom-property forms.');
+      show(lines.join('\n'), undefinedRefs.length || unused.length || duplicates.length ? 'Review the CSS variable findings.' : 'CSS variable scan complete.');
+    }
+    function sample() {
+      $('input').value = ':root{--brand:#fff;--space:4px;--unused:1px;}.x{color:var(--brand);padding:var(--space);margin:var(--missing);}'; run();
+    }
+
+    function clear() { clearFields(); if (typeof reset === 'function') reset(); show(emptyText, emptyStatus); }
+    $('run').addEventListener('click', run);
+    $('sample').addEventListener('click', sample);
+    $('clear').addEventListener('click', clear);
+    clear();
+  }
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', function () {
+      if (!document.getElementById('css-variable-usage-auditor-root')) return;
+      init();
+    }, { once: true });
+  } else { init(); }
+})();
+</script>
+</section>

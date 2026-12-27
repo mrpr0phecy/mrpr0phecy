@@ -1,0 +1,136 @@
+<section id="ics-event-conflict-checker-root" aria-labelledby="ics-event-conflict-checker-title">
+<style>
+#ics-event-conflict-checker-root{color:var(--text,#e6faff);font-family:var(--font-sans,system-ui,-apple-system,"Segoe UI",sans-serif);line-height:1.55;color-scheme:dark}
+#ics-event-conflict-checker-root *{box-sizing:border-box}
+#ics-event-conflict-checker-root h2{margin:0 0 8px;color:var(--accent,#ffd700);font-size:clamp(1.35rem,3vw,1.8rem)}
+#ics-event-conflict-checker-root .u-muted{color:var(--text-secondary,rgba(230,250,255,.7));font-size:.86rem}
+#ics-event-conflict-checker-root .u-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin:12px 0}
+#ics-event-conflict-checker-root .u-field{min-width:0;max-width:100%}
+#ics-event-conflict-checker-root label{display:block;margin-bottom:5px;color:var(--text-secondary,rgba(230,250,255,.7));font-size:.8rem;font-weight:650}
+#ics-event-conflict-checker-root input,#ics-event-conflict-checker-root textarea,#ics-event-conflict-checker-root select{width:100%;min-width:0;max-width:100%;min-height:44px;padding:10px 12px;border:1px solid var(--border-light,rgba(255,255,255,.14));border-radius:8px;background:#070f18;color:var(--text,#e6faff);font:inherit;font-size:.84rem}
+#ics-event-conflict-checker-root textarea{min-height:120px;resize:vertical;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:.8rem;line-height:1.5}
+#ics-event-conflict-checker-root input:focus-visible,#ics-event-conflict-checker-root textarea:focus-visible,#ics-event-conflict-checker-root select:focus-visible,#ics-event-conflict-checker-root button:focus-visible{outline:2px solid var(--accent,#ffd700);outline-offset:3px}
+#ics-event-conflict-checker-root .u-actions{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}
+#ics-event-conflict-checker-root button{min-height:44px;padding:9px 14px;border:1px solid var(--accent,#ffd700);border-radius:8px;background:rgba(255,255,255,.05);color:var(--accent,#ffd700);font:inherit;font-size:.82rem;font-weight:750;cursor:pointer}
+#ics-event-conflict-checker-root button.u-secondary{border-color:var(--border-light,rgba(255,255,255,.18));background:rgba(255,255,255,.04);color:var(--text,#e6faff)}
+#ics-event-conflict-checker-root .u-status{min-height:1.5em;margin:8px 0;color:var(--text-secondary,rgba(230,250,255,.7));font-size:.82rem}
+#ics-event-conflict-checker-root .u-output{max-height:440px;margin:10px 0 0;padding:13px;overflow:auto;border:1px solid var(--border-light,rgba(255,255,255,.14));border-radius:9px;background:#070f18;color:var(--text,#e6faff);white-space:pre-wrap;overflow-wrap:anywhere;font:.78rem/1.55 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
+#ics-event-conflict-checker-root .u-note{padding:10px 12px;margin:12px 0;border-left:3px solid var(--accent,#ffd700);border-radius:0 8px 8px 0;background:rgba(255,255,255,.035);color:var(--text-secondary,rgba(230,250,255,.7));font-size:.82rem}
+@media(max-width:640px){#ics-event-conflict-checker-root .u-grid{grid-template-columns:1fr}}
+@media(prefers-reduced-motion:reduce){#ics-event-conflict-checker-root *{scroll-behavior:auto!important;transition:none!important;animation:none!important}}
+</style>
+<h2 id="ics-event-conflict-checker-title">📅 ICS Event Conflict Checker</h2>
+<p id="ics-event-conflict-checker-desc" class="u-muted desc">Parse pasted iCalendar VEVENT data, report invalid or duplicate events, and detect overlapping UTC, floating, or all-day events. No calendar file is uploaded.</p>
+<div class="u-field"><label for="ics-event-conflict-checker-input">iCalendar (.ics) content</label><textarea id="ics-event-conflict-checker-input" data-clear maxlength="200000" spellcheck="false" placeholder="Paste VEVENT data with DTSTART, DTEND, UID, and SUMMARY."></textarea></div>
+<p class="u-note">UTC and floating times are compared as supplied; floating times have no timezone conversion. TZID-aware events are reported but excluded from overlap calculations rather than guessed.</p>
+<div class="u-actions">
+  <button type="button" id="ics-event-conflict-checker-run">Check calendar conflicts</button>
+  <button type="button" class="u-secondary" id="ics-event-conflict-checker-sample">Load sample</button>
+  <button type="button" class="u-secondary" id="ics-event-conflict-checker-clear">Clear</button>
+</div>
+<p id="ics-event-conflict-checker-status" class="u-status" role="status" aria-live="polite">Paste ICS content, then choose Check calendar conflicts.</p>
+<pre id="ics-event-conflict-checker-output" class="u-output" tabindex="0" aria-label="Result">Run the checker to see event conflicts.</pre>
+<script>
+(function () {
+  'use strict';
+  function init() {
+    var root = document.getElementById('ics-event-conflict-checker-root');
+    if (!root || root.getAttribute('data-ics-event-conflict-checker-ready') === 'true') return;
+    root.setAttribute('data-ics-event-conflict-checker-ready', 'true');
+    var $ = function (name) { return root.querySelector('#ics-event-conflict-checker-' + name); };
+    var output = $('output'), status = $('status');
+    var emptyText = "Run the checker to see event conflicts.";
+    var emptyStatus = "Paste ICS content, then choose Check calendar conflicts.";
+    function show(text, message) { output.textContent = text; status.textContent = message; }
+    function clearFields() {
+      var fields = root.querySelectorAll('[data-clear]');
+      for (var i = 0; i < fields.length; i++) {
+        var field = fields[i], fallback = field.getAttribute('data-default');
+        if (field.tagName === 'SELECT') {
+          if (fallback !== null) field.value = fallback;
+          else field.selectedIndex = 0;
+        } else field.value = fallback === null ? '' : fallback;
+      }
+    }
+
+    function run() {
+      var raw = $('input').value;
+      if (!raw.trim()) { show('Paste iCalendar content.', 'ICS input is required.'); return; }
+      var normalized = raw.replace(/\r\n?/g, '\n').replace(/\n[ \t]/g, ''), lines = normalized.split('\n');
+      var events = [], issues = [], current = null;
+      function property(line) {
+        var colon = line.indexOf(':'); if (colon < 0) return null;
+        var left = line.slice(0, colon).split(';'), value = line.slice(colon + 1);
+        return { name: left[0].toUpperCase(), params: left.slice(1), value: value };
+      }
+      function param(prop, name) {
+        for (var i = 0; i < prop.params.length; i++) if (prop.params[i].toUpperCase().indexOf(name + '=') === 0) return prop.params[i].slice(name.length + 1);
+        return '';
+      }
+      function icsText(value) { return value.replace(/\\n/gi, '\n').replace(/\\([\\,;])/g, '$1'); }
+      function dateValue(prop) {
+        if (!prop) return null;
+        var match = /^(\d{4})(\d{2})(\d{2})(?:T(\d{2})(\d{2})(\d{2})(Z)?)?$/.exec(prop.value.trim());
+        if (!match) return null;
+        var y = Number(match[1]), month = Number(match[2]), day = Number(match[3]);
+        var hour = match[4] ? Number(match[4]) : 0, minute = match[5] ? Number(match[5]) : 0, second = match[6] ? Number(match[6]) : 0;
+        var date = new Date(Date.UTC(y, month - 1, day, hour, minute, second));
+        if (date.getUTCFullYear() !== y || date.getUTCMonth() !== month - 1 || date.getUTCDate() !== day || date.getUTCHours() !== hour || date.getUTCMinutes() !== minute || date.getUTCSeconds() !== second) return null;
+        return { time: date.getTime(), allDay: !match[4], floating: !!match[4] && !match[7], tzid: param(prop, 'TZID') };
+      }
+      for (var i = 0; i < lines.length; i++) {
+        var line = lines[i].trim();
+        if (line === 'BEGIN:VEVENT') { current = []; continue; }
+        if (line === 'END:VEVENT') { if (current) events.push(current); current = null; continue; }
+        if (current) { var prop = property(line); if (prop) current.push(prop); }
+      }
+      if (current) issues.push('A VEVENT block has no END:VEVENT.');
+      var usable = [], ids = Object.create(null);
+      events.forEach(function (props, index) {
+        function find(name) { for (var j = 0; j < props.length; j++) if (props[j].name === name) return props[j]; return null; }
+        var uidProp = find('UID'), summaryProp = find('SUMMARY'), startProp = find('DTSTART'), endProp = find('DTEND');
+        var uid = uidProp ? uidProp.value : '', summary = summaryProp ? icsText(summaryProp.value) : 'Untitled event';
+        if (!uid) issues.push('Event ' + (index + 1) + ': UID is required.');
+        else if (ids[uid]) issues.push('Event ' + (index + 1) + ': duplicate UID "' + uid + '"');
+        else ids[uid] = true;
+        var start = dateValue(startProp), end = dateValue(endProp);
+        if (!start || !end) { issues.push('Event ' + (index + 1) + ' (' + summary + '): valid DTSTART and DTEND are required.'); return; }
+        if (start.tzid || end.tzid) { issues.push('Event ' + (index + 1) + ' (' + summary + '): TZID event excluded from overlap comparison.'); return; }
+        if (start.allDay !== end.allDay) { issues.push('Event ' + (index + 1) + ' (' + summary + '): DTSTART and DTEND must use the same value type.'); return; }
+        if (end.time <= start.time) { issues.push('Event ' + (index + 1) + ' (' + summary + '): DTEND must be after DTSTART.'); return; }
+        usable.push({ summary: summary, start: start.time, end: end.time, allDay: start.allDay || end.allDay, floating: start.floating || end.floating });
+      });
+      usable.sort(function (a, b) { return a.start - b.start; });
+      var conflicts = [];
+      for (var a = 0; a < usable.length; a++) for (var b = a + 1; b < usable.length; b++) {
+        if (usable[a].start < usable[b].end && usable[b].start < usable[a].end) conflicts.push([usable[a], usable[b]]);
+      }
+      var output = ['ICS CONFLICT CHECK', 'VEVENT blocks: ' + events.length, 'Comparable events: ' + usable.length,
+        'Issues: ' + issues.length, 'Overlaps: ' + conflicts.length, ''];
+      if (issues.length) { output.push('ISSUES'); issues.forEach(function (item) { output.push('- ' + item); }); output.push(''); }
+      if (conflicts.length) {
+        output.push('OVERLAPPING EVENTS');
+        conflicts.forEach(function (pair) { output.push('- ' + pair[0].summary + ' ↔ ' + pair[1].summary + ' · ' + new Date(pair[0].start).toISOString() + ' / ' + new Date(pair[1].start).toISOString()); });
+      } else output.push('No overlaps found among comparable events.');
+      show(output.join('\n'), conflicts.length || issues.length ? 'Review the reported calendar issues.' : 'No conflicts found in the supplied events.');
+    }
+    function sample() {
+      $('input').value = 'BEGIN:VCALENDAR\r\nBEGIN:VEVENT\r\nUID:one\r\nSUMMARY:Planning\r\nDTSTART:20261220T100000Z\r\nDTEND:20261220T110000Z\r\nEND:VEVENT\r\nBEGIN:VEVENT\r\nUID:two\r\nSUMMARY:Review\r\nDTSTART:20261220T103000Z\r\nDTEND:20261220T113000Z\r\nEND:VEVENT\r\nEND:VCALENDAR';
+      run();
+    }
+
+    function clear() { clearFields(); if (typeof reset === 'function') reset(); show(emptyText, emptyStatus); }
+    $('run').addEventListener('click', run);
+    $('sample').addEventListener('click', sample);
+    $('clear').addEventListener('click', clear);
+    clear();
+  }
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', function () {
+      if (!document.getElementById('ics-event-conflict-checker-root')) return;
+      init();
+    }, { once: true });
+  } else { init(); }
+})();
+</script>
+</section>

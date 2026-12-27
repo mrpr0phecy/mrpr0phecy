@@ -1,0 +1,138 @@
+<section id="content-disposition-filename-parser-root" aria-labelledby="content-disposition-filename-parser-title">
+<style>
+#content-disposition-filename-parser-root{color:var(--text,#e6faff);font-family:var(--font-sans,system-ui,-apple-system,"Segoe UI",sans-serif);line-height:1.55;color-scheme:dark}
+#content-disposition-filename-parser-root *{box-sizing:border-box}
+#content-disposition-filename-parser-root h2{margin:0 0 8px;color:var(--accent,#ffd700);font-size:clamp(1.35rem,3vw,1.8rem)}
+#content-disposition-filename-parser-root .u-muted{color:var(--text-secondary,rgba(230,250,255,.7));font-size:.86rem}
+#content-disposition-filename-parser-root .u-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin:12px 0}
+#content-disposition-filename-parser-root .u-field{min-width:0;max-width:100%}
+#content-disposition-filename-parser-root label{display:block;margin-bottom:5px;color:var(--text-secondary,rgba(230,250,255,.7));font-size:.8rem;font-weight:650}
+#content-disposition-filename-parser-root input,#content-disposition-filename-parser-root textarea,#content-disposition-filename-parser-root select{width:100%;min-width:0;max-width:100%;min-height:44px;padding:10px 12px;border:1px solid var(--border-light,rgba(255,255,255,.14));border-radius:8px;background:#070f18;color:var(--text,#e6faff);font:inherit;font-size:.84rem}
+#content-disposition-filename-parser-root textarea{min-height:120px;resize:vertical;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:.8rem;line-height:1.5}
+#content-disposition-filename-parser-root input[type="file"]{padding:8px}
+#content-disposition-filename-parser-root input:focus-visible,#content-disposition-filename-parser-root textarea:focus-visible,#content-disposition-filename-parser-root select:focus-visible,#content-disposition-filename-parser-root button:focus-visible{outline:2px solid var(--accent,#ffd700);outline-offset:3px}
+#content-disposition-filename-parser-root .u-actions{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}
+#content-disposition-filename-parser-root button{min-height:44px;padding:9px 14px;border:1px solid var(--accent,#ffd700);border-radius:8px;background:rgba(255,255,255,.05);color:var(--accent,#ffd700);font:inherit;font-size:.82rem;font-weight:750;cursor:pointer}
+#content-disposition-filename-parser-root button.u-secondary{border-color:var(--border-light,rgba(255,255,255,.18));background:rgba(255,255,255,.04);color:var(--text,#e6faff)}
+#content-disposition-filename-parser-root .u-status{min-height:1.5em;margin:8px 0;color:var(--text-secondary,rgba(230,250,255,.7));font-size:.82rem}
+#content-disposition-filename-parser-root .u-output{max-height:440px;margin:10px 0 0;padding:13px;overflow:auto;border:1px solid var(--border-light,rgba(255,255,255,.14));border-radius:9px;background:#070f18;color:var(--text,#e6faff);white-space:pre-wrap;overflow-wrap:anywhere;font:.78rem/1.55 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
+#content-disposition-filename-parser-root .u-note{padding:10px 12px;margin:12px 0;border-left:3px solid var(--accent,#ffd700);border-radius:0 8px 8px 0;background:rgba(255,255,255,.035);color:var(--text-secondary,rgba(230,250,255,.7));font-size:.82rem}
+@media(max-width:640px){#content-disposition-filename-parser-root .u-grid{grid-template-columns:1fr}}
+@media(prefers-reduced-motion:reduce){#content-disposition-filename-parser-root *{scroll-behavior:auto!important;transition:none!important;animation:none!important}}
+</style>
+<h2 id="content-disposition-filename-parser-title">📎 Content-Disposition Filename Parser</h2>
+<p id="content-disposition-filename-parser-desc" class="u-muted desc">Parse inline or attachment Content-Disposition headers, including quoted parameters and RFC 5987 filename* encoding. Reports unsafe filenames without downloading anything.</p>
+<div class="u-grid"><div class="u-field"><label for="content-disposition-filename-parser-input">Content-Disposition header</label><textarea id="content-disposition-filename-parser-input" data-clear spellcheck="false" placeholder="Paste a Content-Disposition header value." ></textarea></div></div>
+<p class="u-note">Filename decoding is local and does not open or save a file. This is a header review, not a check of the actual response or file contents.</p>
+<div class="u-actions">
+  <button type="button" id="content-disposition-filename-parser-run">Parse header</button>
+  <button type="button" class="u-secondary" id="content-disposition-filename-parser-sample">Load sample</button>
+  <button type="button" class="u-secondary" id="content-disposition-filename-parser-clear">Clear</button>
+</div>
+<p id="content-disposition-filename-parser-status" class="u-status" role="status" aria-live="polite">Paste a header, then choose Parse header.</p>
+<pre id="content-disposition-filename-parser-output" class="u-output" tabindex="0" aria-label="Result">Run the parser to see the disposition and filename findings.</pre>
+<script>
+(function () {
+  'use strict';
+  function init() {
+    var root = document.getElementById('content-disposition-filename-parser-root');
+    if (!root || root.getAttribute('data-content-disposition-filename-parser-ready') === 'true') return;
+    root.setAttribute('data-content-disposition-filename-parser-ready', 'true');
+    var $ = function (name) { return root.querySelector('#content-disposition-filename-parser-' + name); };
+    var output = $('output'), status = $('status');
+    var emptyText = "Run the parser to see the disposition and filename findings.";
+    var emptyStatus = "Paste a header, then choose Parse header.";
+    function show(text, message) { output.textContent = text; status.textContent = message; }
+    function clearFields() {
+      var fields = root.querySelectorAll('[data-clear]');
+      for (var i = 0; i < fields.length; i++) {
+        var field = fields[i], fallback = field.getAttribute('data-default');
+        if (field.type === 'checkbox' || field.type === 'radio') field.checked = fallback === 'true';
+        else if (field.tagName === 'SELECT') {
+          if (fallback !== null) field.value = fallback;
+          else field.selectedIndex = 0;
+        } else field.value = fallback === null ? '' : fallback;
+      }
+    }
+
+    function splitParameters(value) {
+      var parts = [], start = 0, quote = false, escaped = false;
+      for (var i = 0; i < value.length; i++) {
+        var c = value.charAt(i);
+        if (quote) {
+          if (escaped) escaped = false;
+          else if (c === '\\') escaped = true;
+          else if (c === '"') quote = false;
+        } else if (c === '"') quote = true;
+        else if (c === ';') { parts.push(value.slice(start, i)); start = i + 1; }
+      }
+      if (quote) throw new Error('unterminated quoted parameter');
+      parts.push(value.slice(start));
+      return parts;
+    }
+    function unquote(value) {
+      value = value.trim();
+      if (value.charAt(0) !== '"') return value;
+      if (value.charAt(value.length - 1) !== '"') throw new Error('unterminated quoted parameter');
+      return value.slice(1, -1).replace(/\\(.)/g, '$1');
+    }
+    function decodeExtended(value) {
+      var pieces = value.split("'");
+      if (pieces.length < 3) throw new Error('filename* must use charset\'language\'value form');
+      var charset = pieces.shift().toLowerCase(), encoded = pieces.slice(1).join("'");
+      if (charset !== 'utf-8' && charset !== 'utf8') throw new Error('only UTF-8 filename* is supported');
+      try { return decodeURIComponent(encoded); }
+      catch (error) { throw new Error('invalid percent-encoding in filename*'); }
+    }
+    function run() {
+      var raw = $('input').value.trim();
+      if (!raw) { show('Paste a Content-Disposition header to parse.', 'Header value is required.'); return; }
+      var pieces, disposition, params = {}, issues = [], filename, filenameSource = '';
+      try { pieces = splitParameters(raw); }
+      catch (error) { show(error.message, 'The header could not be parsed.'); return; }
+      disposition = pieces.shift().trim().toLowerCase();
+      if (disposition !== 'inline' && disposition !== 'attachment') issues.push('disposition must be inline or attachment');
+      for (var i = 0; i < pieces.length; i++) {
+        var piece = pieces[i].trim(); if (!piece) continue;
+        var eq = piece.indexOf('=');
+        if (eq < 1) { issues.push('parameter without a value: ' + piece); continue; }
+        var key = piece.slice(0, eq).trim().toLowerCase(), value = piece.slice(eq + 1).trim();
+        try { value = unquote(value); }
+        catch (error) { issues.push(error.message); continue; }
+        params[key] = value;
+      }
+      if (params['filename*']) {
+        try { filename = decodeExtended(params['filename*']); filenameSource = 'filename*'; }
+        catch (error) { issues.push(error.message); filename = params.filename || ''; filenameSource = 'filename'; }
+      } else { filename = params.filename || ''; filenameSource = filename ? 'filename' : ''; }
+      if (!filename) issues.push('no filename or filename* parameter');
+      else {
+        if (/[\/\\]/.test(filename)) issues.push('filename contains a path separator');
+        if (/[\u0000-\u001f\u007f]/.test(filename)) issues.push('filename contains control characters');
+        if (filename === '.' || filename === '..') issues.push('filename is not a safe basename');
+      }
+      var out = ['CONTENT-DISPOSITION', 'Disposition: ' + (disposition || '(missing)'), 'Filename: ' + (filename || '(not provided)'), 'Filename source: ' + (filenameSource || 'none'), 'Issues: ' + issues.length, ''];
+      if (issues.length) out = out.concat(issues.map(function (x) { return '- ' + x; }));
+      else out.push('No common filename safety issues found.');
+      show(out.join('\n'), issues.length ? 'Review the header findings.' : 'Header parsed locally.');
+    }
+    function sample() {
+      $('input').value = 'attachment; filename="report.pdf"; filename*=UTF-8\'\'report%20final.pdf';
+      run();
+    }
+
+    function clear() { clearFields(); if (typeof reset === 'function') reset(); show(emptyText, emptyStatus); }
+    $('run').addEventListener('click', run);
+    $('sample').addEventListener('click', sample);
+    $('clear').addEventListener('click', clear);
+    clear();
+  }
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', function () {
+      if (!document.getElementById('content-disposition-filename-parser-root')) return;
+      init();
+    }, { once: true });
+  } else { init(); }
+})();
+</script>
+</section>

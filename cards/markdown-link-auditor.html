@@ -1,0 +1,130 @@
+<section id="markdown-link-auditor-root" aria-labelledby="markdown-link-auditor-title">
+<style>
+#markdown-link-auditor-root{color:var(--text,#e6faff);font-family:var(--font-sans,system-ui,-apple-system,"Segoe UI",sans-serif);line-height:1.55;color-scheme:dark}
+#markdown-link-auditor-root *{box-sizing:border-box}
+#markdown-link-auditor-root h2{margin:0 0 8px;color:var(--accent,#ffd700);font-size:clamp(1.35rem,3vw,1.8rem)}
+#markdown-link-auditor-root .u-muted{color:var(--text-secondary,rgba(230,250,255,.7));font-size:.86rem}
+#markdown-link-auditor-root .u-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin:12px 0}
+#markdown-link-auditor-root .u-field{min-width:0;max-width:100%}
+#markdown-link-auditor-root label{display:block;margin-bottom:5px;color:var(--text-secondary,rgba(230,250,255,.7));font-size:.8rem;font-weight:650}
+#markdown-link-auditor-root input,#markdown-link-auditor-root textarea,#markdown-link-auditor-root select{width:100%;min-width:0;max-width:100%;min-height:44px;padding:10px 12px;border:1px solid var(--border-light,rgba(255,255,255,.14));border-radius:8px;background:#070f18;color:var(--text,#e6faff);font:inherit;font-size:.84rem}
+#markdown-link-auditor-root textarea{min-height:120px;resize:vertical;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:.8rem;line-height:1.5}
+#markdown-link-auditor-root input:focus-visible,#markdown-link-auditor-root textarea:focus-visible,#markdown-link-auditor-root select:focus-visible,#markdown-link-auditor-root button:focus-visible{outline:2px solid var(--accent,#ffd700);outline-offset:3px}
+#markdown-link-auditor-root .u-actions{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}
+#markdown-link-auditor-root button{min-height:44px;padding:9px 14px;border:1px solid var(--accent,#ffd700);border-radius:8px;background:rgba(255,255,255,.05);color:var(--accent,#ffd700);font:inherit;font-size:.82rem;font-weight:750;cursor:pointer}
+#markdown-link-auditor-root button.u-secondary{border-color:var(--border-light,rgba(255,255,255,.18));background:rgba(255,255,255,.04);color:var(--text,#e6faff)}
+#markdown-link-auditor-root .u-status{min-height:1.5em;margin:8px 0;color:var(--text-secondary,rgba(230,250,255,.7));font-size:.82rem}
+#markdown-link-auditor-root .u-output{max-height:440px;margin:10px 0 0;padding:13px;overflow:auto;border:1px solid var(--border-light,rgba(255,255,255,.14));border-radius:9px;background:#070f18;color:var(--text,#e6faff);white-space:pre-wrap;overflow-wrap:anywhere;font:.78rem/1.55 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
+#markdown-link-auditor-root .u-note{padding:10px 12px;margin:12px 0;border-left:3px solid var(--accent,#ffd700);border-radius:0 8px 8px 0;background:rgba(255,255,255,.035);color:var(--text-secondary,rgba(230,250,255,.7));font-size:.82rem}
+@media(max-width:640px){#markdown-link-auditor-root .u-grid{grid-template-columns:1fr}}
+@media(prefers-reduced-motion:reduce){#markdown-link-auditor-root *{scroll-behavior:auto!important;transition:none!important;animation:none!important}}
+</style>
+<h2 id="markdown-link-auditor-title">🔗 Markdown Link Auditor</h2>
+<p id="markdown-link-auditor-desc" class="u-muted desc">Find malformed, unsafe, duplicate, and unresolved links in pasted Markdown. Links are checked as text only; nothing is opened or requested.</p>
+<div class="u-field"><label for="markdown-link-auditor-input">Markdown document</label><textarea id="markdown-link-auditor-input" data-clear maxlength="200000" spellcheck="false" placeholder="Paste Markdown with inline links, images, and reference links."></textarea></div>
+<p class="u-note">The auditor recognizes common inline and reference-link forms. It does not render Markdown, follow redirects, or prove that a destination exists.</p>
+<div class="u-actions">
+  <button type="button" id="markdown-link-auditor-run">Audit Markdown links</button>
+  <button type="button" class="u-secondary" id="markdown-link-auditor-sample">Load sample</button>
+  <button type="button" class="u-secondary" id="markdown-link-auditor-clear">Clear</button>
+</div>
+<p id="markdown-link-auditor-status" class="u-status" role="status" aria-live="polite">Paste Markdown, then choose Audit Markdown links.</p>
+<pre id="markdown-link-auditor-output" class="u-output" tabindex="0" aria-label="Result">Run the auditor to see link findings.</pre>
+<script>
+(function () {
+  'use strict';
+  function init() {
+    var root = document.getElementById('markdown-link-auditor-root');
+    if (!root || root.getAttribute('data-markdown-link-auditor-ready') === 'true') return;
+    root.setAttribute('data-markdown-link-auditor-ready', 'true');
+    var $ = function (name) { return root.querySelector('#markdown-link-auditor-' + name); };
+    var output = $('output'), status = $('status');
+    var emptyText = "Run the auditor to see link findings.";
+    var emptyStatus = "Paste Markdown, then choose Audit Markdown links.";
+    function show(text, message) { output.textContent = text; status.textContent = message; }
+    function clearFields() {
+      var fields = root.querySelectorAll('[data-clear]');
+      for (var i = 0; i < fields.length; i++) {
+        var field = fields[i], fallback = field.getAttribute('data-default');
+        if (field.tagName === 'SELECT') {
+          if (fallback !== null) field.value = fallback;
+          else field.selectedIndex = 0;
+        } else field.value = fallback === null ? '' : fallback;
+      }
+    }
+
+    function run() {
+      var raw = $('input').value;
+      if (!raw.trim()) { show('Paste a Markdown document.', 'Markdown input is required.'); return; }
+      var issues = [], destinations = {}, references = Object.create(null), inlineCount = 0, imageCount = 0;
+      function lineAt(index) { return raw.slice(0, index).split('\n').length; }
+      function destinationIssue(destination) {
+        if (/^javascript:/i.test(destination)) return 'unsafe javascript: destination';
+        if (/^data:/i.test(destination)) return 'data: destination needs manual review';
+        if (/^[a-z][a-z0-9+.-]*:/i.test(destination)) {
+          try { new URL(destination); } catch (error) { return 'invalid absolute URL'; }
+        }
+        return '';
+      }
+      var inline = /(!?)\[([^\]]*)\]\(([^)]+)\)/g, match;
+      while ((match = inline.exec(raw)) !== null) {
+        inlineCount++; if (match[1]) imageCount++;
+        var inside = match[3].trim(), destination = inside, problem = '';
+        if (inside.charAt(0) === '<') {
+          var close = inside.indexOf('>');
+          if (close < 0) problem = 'unclosed angle-bracket destination';
+          else destination = inside.slice(1, close);
+        } else {
+          var parts = inside.match(/^(\S+)(?:\s+["'][\s\S]*["'])?$/);
+          if (!parts) problem = 'destination contains unquoted whitespace';
+          else destination = parts[1];
+        }
+        if (!problem) problem = destinationIssue(destination);
+        if (!match[1] && !match[2].trim()) problem = problem || 'link text is empty';
+        if (problem) issues.push('line ' + lineAt(match.index) + ': ' + problem);
+        if (!destinations[destination]) destinations[destination] = [];
+        destinations[destination].push(lineAt(match.index));
+      }
+      var definition = /^[ \t]{0,3}\[([^\]]+)\]:[ \t]*(\S+)(?:[ \t]+.*)?$/gm;
+      while ((match = definition.exec(raw)) !== null) {
+        var label = match[1].trim().toLowerCase();
+        if (references[label]) issues.push('line ' + lineAt(match.index) + ': duplicate reference label "' + match[1] + '"');
+        else references[label] = match[2];
+      }
+      var referenceUse = /(!?)\[([^\]]+)\]\[([^\]]*)\]/g;
+      while ((match = referenceUse.exec(raw)) !== null) {
+        var used = (match[3] || match[2]).trim().toLowerCase();
+        if (!references[used]) issues.push('line ' + lineAt(match.index) + ': unresolved reference "' + (match[3] || match[2]) + '"');
+      }
+      var duplicateLines = [];
+      Object.keys(destinations).forEach(function (destination) {
+        if (destinations[destination].length > 1) duplicateLines.push(destination + ' (lines ' + destinations[destination].join(', ') + ')');
+      });
+      var lines = ['MARKDOWN LINK AUDIT', 'Inline links/images: ' + inlineCount, 'Images: ' + imageCount,
+        'Reference definitions: ' + Object.keys(references).length, 'Issues: ' + issues.length,
+        'Repeated destinations: ' + duplicateLines.length, ''];
+      if (issues.length) { lines.push('FINDINGS'); issues.forEach(function (item) { lines.push('- ' + item); }); lines.push(''); }
+      if (duplicateLines.length) { lines.push('REPEATED DESTINATIONS'); duplicateLines.forEach(function (item) { lines.push('- ' + item); }); lines.push(''); }
+      if (!issues.length && !duplicateLines.length) lines.push('No issues found in the recognized link forms. Manual review is still recommended.');
+      show(lines.join('\n'), issues.length ? 'Review the reported link issues.' : 'Link audit complete.');
+    }
+    function sample() {
+      $('input').value = '[Home](https://example.com)\n[Missing][missing]\n[Duplicate](https://example.com)\n[Bad](javascript:alert)\n[ref]: https://example.com/docs\n[ref]: https://example.com/other';
+      run();
+    }
+
+    function clear() { clearFields(); if (typeof reset === 'function') reset(); show(emptyText, emptyStatus); }
+    $('run').addEventListener('click', run);
+    $('sample').addEventListener('click', sample);
+    $('clear').addEventListener('click', clear);
+    clear();
+  }
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', function () {
+      if (!document.getElementById('markdown-link-auditor-root')) return;
+      init();
+    }, { once: true });
+  } else { init(); }
+})();
+</script>
+</section>

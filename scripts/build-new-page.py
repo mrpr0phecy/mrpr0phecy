@@ -51,7 +51,7 @@ def build(source: str, cards: list[dict]) -> str:
 
     hero = f'''<header class="hero">
   <div class="wrap">
-    <div class="eyebrow">✦ Just landed · {len(dated)} new tools</div>
+    <div class="eyebrow">✦ Just landed · {len(dated)} new tools</div><!-- historical-count: dated archive, not sitewide total -->
     <h1>Newly added tools</h1>
     <p>Explore the newest additions, from local browser utilities and visual studios to research-led Sumerian history tools. Each listing links to its own standalone tool page.</p>
   </div>
@@ -62,7 +62,7 @@ def build(source: str, cards: list[dict]) -> str:
 
     changelog = f'''<div class="changelog">
     <h3>✦ What was added (December 2026)</h3>
-    <p>{len(dated)} tools are dated in the catalogue, including a ten-tool Sumerian-history collection covering chronology, city contexts, cuneiform, mathematics, Ur III records, textual tradition and source evaluation.</p>
+    <p>{len(dated)} tools are dated in the catalogue, including a ten-tool Sumerian-history collection covering chronology, city contexts, cuneiform, mathematics, Ur III records, textual tradition and source evaluation.</p><!-- historical-count: dated archive, not sitewide total -->
     <p>Historical dates and interpretations are approximate and source-linked; the interactive calculations use visitor-entered assumptions where historical measures are uncertain.</p>
   </div>'''
     start = source.index('<div class="changelog">')

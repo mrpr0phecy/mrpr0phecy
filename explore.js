@@ -1,7 +1,33 @@
-/* explore.js: shared catalogue list engine. Home JSON mode lazy-loads rows;
-   static directory/category pages enhance their served links in place. The
-   list navigates to full tool pages and never mounts a running tool.
-   Public API: window.mpExplore.filter/setCategory/focusInput/clear/rows/state. */
+/* explore.js — the list-view engine.
+   ---------------------------------------------------------------------------
+   Every list of tools on this site is now this component, so a visitor who
+   learns it once has learned it on all 30+ pages that show tools.
+
+   Two modes, one row component:
+
+   1. `data-explore="json"`   — the home page. Renders the rows from
+      `tools-index.json`: filter box, category facets, sort, density, "show
+      more", keyboard navigation. The catalogue is only in the DOM as far as
+      the visitor has asked for it, which is why the homepage now opens in one
+      paint instead of mounting 2,486 tools.
+
+   2. `data-explore="static"` — tools.html and the category pages. The rows
+      are already real links in the served HTML (crawlers and no-JS visitors
+      get everything); this adds the toolbar, the ＋ buttons and the expandable
+      description on top. Nothing is fetched and nothing is re-rendered, so the
+      enhancement costs nothing on pages that already have their rows. Category
+      hubs mark themselves `data-explore-reveal="all"` because a page dedicated
+      to one category must not hide part of that category after enhancement; the
+      two large directories retain their 60-row progressive reveal.
+
+   What it deliberately does NOT do: run a tool. A list row opens a tool on its
+   own page, where it has the whole viewport and a fresh document. That is the
+   single change that removed "the tool looks broken / the card is half-drawn /
+   nothing happened when I clicked" from the home page for good.
+
+   Public API: window.mpExplore.filter(q) / setCategory(name) / focusInput() /
+   clear() / rows() / state
+*/
 (function () {
   'use strict';
 
@@ -190,7 +216,18 @@
     document.documentElement.style.setProperty('--xp-sticky-h', next);
   }
 
-  /* Publish each horizontal row's scroll edge so CSS can cue more content. */
+  /* ---------------------------------------------------- scroll affordance --
+     The facet row is the one control on the site that is wider than the screen
+     at every size — 2,486 tools over 45 categories, in a strip that scrolls
+     sideways. A row that just ends at the right edge reads as "that is all of
+     them". So the row publishes where it is in its own scroll (data-overflow =
+     start | middle | end) and the stylesheet fades whichever edge still has
+     something behind it. Measured, not guessed: at the far right the fade
+     disappears instead of hiding the last chip forever.
+
+     The home page's popular-search chips are the same component in spirit
+     (a shortcut row that scrolls on a phone), so they are picked up here too
+     rather than duplicating the listener in a second file. */
   function markOverflow(el) {
     var max = el.scrollWidth - el.clientWidth;
     if (max <= 2) { el.removeAttribute('data-overflow'); return; }
@@ -797,7 +834,7 @@
       '<p class="xp-desc">' + esc(row.desc) +
       '<span class="xp-preview-context">Browser-based. Check how it handles data before sensitive use.</span>' +
       '<span class="xp-meta">' + (row.updated ? '<span>updated ' + esc(row.updated) + '</span>' : '') + tags +
-      ' <a href="' + esc(row.url) + '" style="color:var(--xp-accent,#2dd4ff);">Open ' + esc(row.title) + ' →</a>' +
+      ' <a href="' + esc(row.url) + '" style="color:var(--xp-accent,#ffd700);">Open ' + esc(row.title) + ' →</a>' +
       '</span></p>' +
       '</li>';
   }
@@ -824,7 +861,7 @@
         '<button type="button" class="xp-btn" data-xp-suggest="calculator">calculator</button> ' +
         '<button type="button" class="xp-btn" data-xp-suggest="converter">converter</button> ' +
         '<button type="button" class="xp-btn" data-xp-suggest="timer">timer</button> ' +
-        'or <a href="tools-index.html" style="color:var(--xp-accent,#2dd4ff);">browse the directory</a>.' +
+        'or <a href="tools-index.html" style="color:var(--xp-accent,#ffd700);">browse the directory</a>.' +
         '</div></li>';
       resetCurrent();
       if (!list.length && state.q) loadSearchAssist(state.q);
@@ -1075,7 +1112,7 @@
     // The featured list, trending list and category grid stay on the page
     // while you filter. Hiding them made search feel like the whole site had
     // collapsed to one box — the shelves are how people discover the other
-    // 2,522 tools they did not type.
+    // 2,486 tools they did not type.
   }
 
   function focusInput() {
@@ -1105,12 +1142,21 @@
     var rows = navigableRows();
     if (!rows.length) return;
     var next = Math.max(0, Math.min(rows.length - 1, state.current + delta));
-    if (currentElement === rows[next]) return;
-    if (currentElement) currentElement.classList.remove('xp-current');
+    var row = rows[next];
     state.current = next;
-    var row = rows[state.current];
-    currentElement = row;
-    row.classList.add('xp-current');
+    if (currentElement !== row) {
+      if (currentElement) currentElement.classList.remove('xp-current');
+      currentElement = row;
+      row.classList.add('xp-current');
+    }
+    // The gold row is a visual cue, but a screen reader needs to hear the
+    // actual link too. Move focus on keyboard navigation instead of leaving
+    // it on the filter or on the page body while j/k changes the selection.
+    var link = row.querySelector('[data-xp-open], a[href]');
+    if (link && typeof link.focus === 'function') {
+      try { link.focus({ preventScroll: true }); }
+      catch (e) { link.focus(); }
+    }
     // Instant. Smooth scrolling on every j/k press queues animations and
     // makes a launcher feel late.
     try { row.scrollIntoView({ block: 'nearest', behavior: 'auto' }); }
@@ -1337,7 +1383,7 @@
       empty.className = 'xp-empty';
       empty.hidden = true;
       empty.innerHTML = '<strong>No exact matches.</strong><br>Try a shorter or different phrase, or ' +
-        '<a href="index.html" style="color:var(--xp-accent,#2dd4ff);">search the whole catalogue</a>.';
+        '<a href="index.html" style="color:var(--xp-accent,#ffd700);">search the whole catalogue</a>.';
       container.parentNode.insertBefore(empty, container.nextSibling);
       els.empty = empty;
     }
@@ -1432,12 +1478,12 @@
         paintKey = '';
         paintCount = -1;
         bar.innerHTML = '<span class="xp-count">The full list could not load here. ' +
-          '<a href="tools-index.html" style="color:var(--xp-accent,#2dd4ff);">Open the plain directory →</a></span>';
+          '<a href="tools-index.html" style="color:var(--xp-accent,#ffd700);">Open the plain directory →</a></span>';
         if (els.list) {
           els.list.innerHTML = '<li class="xp-row"><div class="xp-empty">' +
             '<strong>The list could not load.</strong><br>Check your connection, then ' +
             '<button type="button" class="xp-btn" data-xp-retry>try again</button> or ' +
-            '<a href="tools-index.html" style="color:var(--xp-accent,#2dd4ff);">browse the plain directory</a>.' +
+            '<a href="tools-index.html" style="color:var(--xp-accent,#ffd700);">browse the plain directory</a>.' +
             '</div></li>';
         }
       }
@@ -1718,11 +1764,15 @@
     if (clear) clear.style.display = q ? 'block' : 'none';
     if (window.mpExplore) {
       e.preventDefault();
-      window.mpExplore.filter(q);
-      var section = document.getElementById('all-tools-section');
-      if (section && typeof section.scrollIntoView === 'function') {
-        smoothScroll(section, 'start');
-      }
+      // Match home-core's chip path: filter quietly, then perform one scroll
+      // after the catalogue is ready instead of starting two animations.
+      var pending = window.mpExplore.filter(q, { quiet: true });
+      var scrollToResults = function () {
+        var section = document.getElementById('all-tools-section');
+        if (section && typeof section.scrollIntoView === 'function') smoothScroll(section, 'start');
+      };
+      if (pending && typeof pending.then === 'function') pending.then(scrollToResults);
+      else scrollToResults();
     }
   });
 

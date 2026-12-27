@@ -1,0 +1,104 @@
+<section id="dev-html-tag-root">
+<style>
+#dev-html-tag-root{color:var(--text,#d6d6d6);font-family:var(--font-sans,system-ui,sans-serif);line-height:1.55}
+#dev-html-tag-root *{box-sizing:border-box}
+#dev-html-tag-root h2{margin:0 0 8px;color:var(--text,#f8fafc);font-size:clamp(1.35rem,3vw,1.8rem)}
+#dev-html-tag-root .panel{padding:18px;border:1px solid rgba(212,175,55,.28);border-radius:16px;background:linear-gradient(145deg,rgba(255,255,255,.045),rgba(255,255,255,.015))}
+#dev-html-tag-root label{display:block;margin-bottom:5px;color:var(--text-secondary,#a3a3a3);font-size:.78rem}
+#dev-html-tag-root textarea{width:100%;min-width:0;min-height:190px;padding:10px;border:1px solid rgba(255,255,255,.18);border-radius:9px;background:rgba(0,0,0,.32);color:var(--text,#f8fafc);font:.82rem/1.55 ui-monospace,SFMono-Regular,Menlo,monospace;resize:vertical}
+#dev-html-tag-root button{margin-top:12px;padding:9px 13px;border:1px solid rgba(255,215,0,.45);border-radius:9px;background:rgba(255,215,0,.1);color:var(--accent,#ffd700);font:700 .78rem inherit;cursor:pointer}
+#dev-html-tag-root textarea:focus-visible,#dev-html-tag-root button:focus-visible{outline:3px solid var(--accent,#ffd700);outline-offset:2px}
+#dev-html-tag-root pre{max-height:360px;margin:14px 0 0;padding:14px;overflow:auto;border:1px solid rgba(255,255,255,.1);border-radius:10px;background:rgba(0,0,0,.3);color:var(--accent,#ffd700);white-space:pre-wrap;overflow-wrap:anywhere;font:.78rem/1.55 ui-monospace,monospace}
+#dev-html-tag-root .status{margin:10px 0 0;color:var(--text-secondary,#a3a3a3);font-size:.8rem}
+#dev-html-tag-root .note{margin:10px 0 0;color:var(--text-secondary,#a3a3a3);font-size:.78rem}
+</style>
+<h2 id="dev-html-tag-checker-title">HTML Tag Balance Checker</h2>
+<p id="dev-html-tag-checker-desc" class="desc">Find unclosed and mismatched HTML tags before they break a page.</p>
+<div class="panel">
+  <label for="dev-html-tag-input">HTML input</label>
+  <textarea id="dev-html-tag-input" rows="10" spellcheck="false"><div><h1>Hello</h1><p>World</p></div></textarea>
+  <button type="button" id="dev-html-tag-check">Check tags</button>
+  <p class="status" id="dev-html-tag-status" role="status">Checks tag order without executing the HTML.</p>
+  <pre id="dev-html-tag-output" aria-live="polite">-- Tag check result will appear here.</pre>
+  <button type="button" data-copy-target="dev-html-tag-output">Copy result</button>
+  <p class="note">A lightweight structural check, not a complete HTML validator. Raw text in scripts and styles may need manual review.</p>
+</div>
+<script>
+(function () {
+  'use strict';
+  function init() {
+    var root = document.getElementById('dev-html-tag-root');
+    if (!root || root.getAttribute('data-ready')) return;
+    root.setAttribute('data-ready', 'true');
+    var $ = function (id) { return root.querySelector('#' + id); };
+    var voidTags = { area: true, base: true, br: true, col: true, embed: true, hr: true, img: true, input: true, link: true, meta: true, param: true, source: true, track: true, wbr: true };
+    function check() {
+      var source = $('dev-html-tag-input').value;
+      if (!source.trim()) {
+        $('dev-html-tag-output').textContent = 'Paste some HTML first.';
+        $('dev-html-tag-status').textContent = 'The input is empty.';
+        return;
+      }
+      var stack = [], issues = [], pattern = /<!--[\s\S]*?-->|<![^>]*>|<\/?([a-zA-Z][\w:-]*)\b[^>]*>/g, match;
+      while ((match = pattern.exec(source))) {
+        var token = match[0];
+        if (token.indexOf('<!--') === 0 || token.indexOf('<!') === 0) continue;
+        var name = match[1].toLowerCase();
+        if (token.charAt(1) === '/') {
+          if (!stack.length) { issues.push('Unexpected closing tag </' + name + '>.'); continue; }
+          var open = stack.pop();
+          if (open !== name) issues.push('Expected </' + open + '> but found </' + name + '>.');
+        } else if (!/\/\s*>$/.test(token) && !voidTags[name]) {
+          stack.push(name);
+        }
+      }
+      stack.forEach(function (name) { issues.push('Unclosed <' + name + '> tag.'); });
+      if (issues.length) {
+        $('dev-html-tag-output').textContent = issues.join('\n');
+        $('dev-html-tag-status').textContent = issues.length + ' structural issue(s) found.';
+      } else {
+        $('dev-html-tag-output').textContent = 'No mismatched tags found.';
+        $('dev-html-tag-status').textContent = 'The tag structure is balanced.';
+      }
+    }
+    $('dev-html-tag-check').addEventListener('click', check);
+    check();
+    setupCopy(root);
+  }
+
+  function setupCopy(root) {
+    var button = root.querySelector('[data-copy-target]');
+    if (!button) return;
+    button.addEventListener('click', function () {
+      var output = document.getElementById(button.getAttribute('data-copy-target'));
+      var text = output.textContent;
+      function done(ok) {
+        button.textContent = ok ? 'Copied ✓' : 'Select and copy';
+        setTimeout(function () { button.textContent = 'Copy result'; }, 1600);
+      }
+      function fallback() {
+        var area = document.createElement('textarea');
+        area.value = text;
+        area.setAttribute('readonly', '');
+        area.style.position = 'fixed';
+        area.style.opacity = '0';
+        document.body.appendChild(area);
+        area.focus();
+        area.select();
+        var ok = document.execCommand && document.execCommand('copy');
+        document.body.removeChild(area);
+        done(!!ok);
+      }
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(text).then(function () { done(true); }, fallback);
+      } else fallback();
+    });
+  }
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', init, { once: true });
+  } else {
+    init();
+  }
+})();
+</script>
+</section>

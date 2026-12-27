@@ -1,0 +1,107 @@
+<section id="mac-address-normalizer-root" aria-labelledby="mac-address-normalizer-title">
+<style>
+#mac-address-normalizer-root{color:var(--text,#e6faff);font-family:var(--font-sans,system-ui,-apple-system,"Segoe UI",sans-serif);line-height:1.55;color-scheme:dark}
+#mac-address-normalizer-root *{box-sizing:border-box}
+#mac-address-normalizer-root h2{margin:0 0 8px;color:var(--accent,#ffd700);font-size:clamp(1.35rem,3vw,1.8rem)}
+#mac-address-normalizer-root .u-muted{color:var(--text-secondary,rgba(230,250,255,.7));font-size:.86rem}
+#mac-address-normalizer-root .u-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin:12px 0}
+#mac-address-normalizer-root .u-field{min-width:0;max-width:100%}
+#mac-address-normalizer-root label{display:block;margin-bottom:5px;color:var(--text-secondary,rgba(230,250,255,.7));font-size:.8rem;font-weight:650}
+#mac-address-normalizer-root input,#mac-address-normalizer-root textarea,#mac-address-normalizer-root select{width:100%;min-width:0;max-width:100%;min-height:44px;padding:10px 12px;border:1px solid var(--border-light,rgba(255,255,255,.14));border-radius:8px;background:#070f18;color:var(--text,#e6faff);font:inherit;font-size:.84rem}
+#mac-address-normalizer-root textarea{min-height:120px;resize:vertical;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:.8rem;line-height:1.5}
+#mac-address-normalizer-root input:focus-visible,#mac-address-normalizer-root textarea:focus-visible,#mac-address-normalizer-root select:focus-visible,#mac-address-normalizer-root button:focus-visible{outline:2px solid var(--accent,#ffd700);outline-offset:3px}
+#mac-address-normalizer-root .u-actions{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}
+#mac-address-normalizer-root button{min-height:44px;padding:9px 14px;border:1px solid var(--accent,#ffd700);border-radius:8px;background:rgba(255,255,255,.05);color:var(--accent,#ffd700);font:inherit;font-size:.82rem;font-weight:750;cursor:pointer}
+#mac-address-normalizer-root button.u-secondary{border-color:var(--border-light,rgba(255,255,255,.18));background:rgba(255,255,255,.04);color:var(--text,#e6faff)}
+#mac-address-normalizer-root .u-status{min-height:1.5em;margin:8px 0;color:var(--text-secondary,rgba(230,250,255,.7));font-size:.82rem}
+#mac-address-normalizer-root .u-output{max-height:440px;margin:10px 0 0;padding:13px;overflow:auto;border:1px solid var(--border-light,rgba(255,255,255,.14));border-radius:9px;background:#070f18;color:var(--text,#e6faff);white-space:pre-wrap;overflow-wrap:anywhere;font:.78rem/1.55 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
+#mac-address-normalizer-root .u-note{padding:10px 12px;margin:12px 0;border-left:3px solid var(--accent,#ffd700);border-radius:0 8px 8px 0;background:rgba(255,255,255,.035);color:var(--text-secondary,rgba(230,250,255,.7));font-size:.82rem}
+@media(max-width:640px){#mac-address-normalizer-root .u-grid{grid-template-columns:1fr}}
+@media(prefers-reduced-motion:reduce){#mac-address-normalizer-root *{scroll-behavior:auto!important;transition:none!important;animation:none!important}}
+</style>
+<h2 id="mac-address-normalizer-title">🌐 MAC Address Normalizer</h2>
+<p id="mac-address-normalizer-desc" class="u-muted desc">Validate and normalize MAC addresses entered one per line into colon, hyphen, and Cisco formats, with local bit and OUI details. No vendor lookup is performed.</p>
+<div class="u-field"><label for="mac-address-normalizer-input">MAC addresses — one per line</label><textarea id="mac-address-normalizer-input" data-clear maxlength="10000" spellcheck="false" placeholder="00:1A:2B:3C:4D:5E"></textarea></div>
+<div class="u-field"><label for="mac-address-normalizer-format">Primary output format</label><select id="mac-address-normalizer-format" data-clear data-default="colon"><option value="colon">Colon (00:1A:2B:3C:4D:5E)</option><option value="hyphen">Hyphen (00-1A-2B-3C-4D-5E)</option><option value="cisco">Cisco (001A.2B3C.4D5E)</option></select></div>
+<p class="u-note">Accepts 12 hexadecimal digits with optional common separators. OUI and bit flags are derived locally; they do not identify a verified vendor or device.</p>
+<div class="u-actions">
+  <button type="button" id="mac-address-normalizer-run">Normalize addresses</button>
+  <button type="button" class="u-secondary" id="mac-address-normalizer-sample">Load sample</button>
+  <button type="button" class="u-secondary" id="mac-address-normalizer-clear">Clear</button>
+</div>
+<p id="mac-address-normalizer-status" class="u-status" role="status" aria-live="polite">Enter MAC addresses, then choose Normalize addresses.</p>
+<pre id="mac-address-normalizer-output" class="u-output" tabindex="0" aria-label="Result">Run the normalizer to see formatted addresses.</pre>
+<script>
+(function () {
+  'use strict';
+  function init() {
+    var root = document.getElementById('mac-address-normalizer-root');
+    if (!root || root.getAttribute('data-mac-address-normalizer-ready') === 'true') return;
+    root.setAttribute('data-mac-address-normalizer-ready', 'true');
+    var $ = function (name) { return root.querySelector('#mac-address-normalizer-' + name); };
+    var output = $('output'), status = $('status');
+    var emptyText = "Run the normalizer to see formatted addresses.";
+    var emptyStatus = "Enter MAC addresses, then choose Normalize addresses.";
+    function show(text, message) { output.textContent = text; status.textContent = message; }
+    function clearFields() {
+      var fields = root.querySelectorAll('[data-clear]');
+      for (var i = 0; i < fields.length; i++) {
+        var field = fields[i], fallback = field.getAttribute('data-default');
+        if (field.tagName === 'SELECT') {
+          if (fallback !== null) field.value = fallback;
+          else field.selectedIndex = 0;
+        } else field.value = fallback === null ? '' : fallback;
+      }
+    }
+
+    function parseMac(raw) {
+      var value = raw.trim(), compact;
+      if (/^[0-9a-f]{12}$/i.test(value) ||
+          /^[0-9a-f]{2}(?::[0-9a-f]{2}){5}$/i.test(value) ||
+          /^[0-9a-f]{2}(?:-[0-9a-f]{2}){5}$/i.test(value) ||
+          /^[0-9a-f]{4}(?:\.[0-9a-f]{4}){2}$/i.test(value)) compact = value.replace(/[:.-]/g, '').toUpperCase();
+      else return null;
+      var pairs = compact.match(/.{2}/g), colon = pairs.join(':'), hyphen = pairs.join('-');
+      var first = parseInt(compact.slice(0, 2), 16);
+      return { colon: colon, hyphen: hyphen, cisco: compact.slice(0, 4) + '.' + compact.slice(4, 8) + '.' + compact.slice(8, 12),
+        oui: compact.slice(0, 6), local: (first & 2) ? 'yes' : 'no', multicast: (first & 1) ? 'yes' : 'no' };
+    }
+    function run() {
+      var raw = $('input').value;
+      if (!raw.trim()) { show('Enter at least one MAC address.', 'MAC address input is required.'); return; }
+      var entries = raw.split(/[\n,;]+/), valid = [], invalid = [];
+      entries.forEach(function (entry, index) {
+        var value = entry.trim(); if (!value) return;
+        var parsed = parseMac(value);
+        if (!parsed) invalid.push('entry ' + (index + 1) + ': ' + value);
+        else valid.push({ input: value, parsed: parsed });
+      });
+      var format = $('format').value, lines = ['MAC ADDRESS NORMALIZATION', 'Valid: ' + valid.length, 'Invalid: ' + invalid.length, ''];
+      valid.forEach(function (item) {
+        var p = item.parsed;
+        lines.push(item.input + ' → ' + p[format], '  OUI: ' + p.oui + ' · locally administered: ' + p.local + ' · multicast: ' + p.multicast);
+      });
+      if (invalid.length) { lines.push('', 'INVALID ENTRIES'); invalid.forEach(function (item) { lines.push('- ' + item); }); }
+      if (!valid.length) lines.push('No valid addresses were found. Use 12 hexadecimal digits.');
+      show(lines.join('\n'), invalid.length ? 'Some entries need attention.' : 'Normalization complete; no vendor lookup was performed.');
+    }
+    function sample() {
+      $('input').value = '00:1A:2B:3C:4D:5E\n02-00-00-00-00-01\nnot-a-mac';
+      $('format').value = 'colon'; run();
+    }
+
+    function clear() { clearFields(); if (typeof reset === 'function') reset(); show(emptyText, emptyStatus); }
+    $('run').addEventListener('click', run);
+    $('sample').addEventListener('click', sample);
+    $('clear').addEventListener('click', clear);
+    clear();
+  }
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', function () {
+      if (!document.getElementById('mac-address-normalizer-root')) return;
+      init();
+    }, { once: true });
+  } else { init(); }
+})();
+</script>
+</section>
