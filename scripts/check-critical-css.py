@@ -110,10 +110,11 @@ INLINE_BUDGET = 4_000
 HOME_CSS_GZIP_BUDGET = 20_400
 DEFERRED_GZIP_BUDGET = 5_000
 # Raised on 2026-12-23 when integrating the latest main's expanded discovery
-# UI and generated homepage rows: the measured document is 25,076 B gzip.
-# The separate performance budget in perf-budget.js still guards the first
-# screen; this checker only prevents the document growing without review.
-INDEX_GZIP_BUDGET = 26_000
+# UI and generated homepage rows. The native Answer desk preview adds about
+# 0.5 KB gzip; the measured document is now about 26.2 KB. The separate
+# performance budget in perf-budget.js still guards the first screen; this
+# checker only prevents the document growing without review.
+INDEX_GZIP_BUDGET = 26_500
 
 # Containers that are hidden at first paint. Every selector in the deferred
 # file must mention one of these tokens; the ones with a selector+declaration

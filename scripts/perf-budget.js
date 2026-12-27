@@ -66,7 +66,10 @@ const FIRST_PAINT = ['index.html', 'home.css', 'explore.css'];
 // main's expanded discovery UI; the combined measured payload is 50.9 KB.
 // +1 KB on 2026-12-23 for twenty dated legal/security cards in HOME-LATEST;
 // the measured combined first paint is 52,758 B (51.5 KB). The catalogue stays lazy.
-const FIRST_PAINT_BUDGET = 52 * 1024;
+// +1 KB on 2026-12-23 for the native Answer desk worked-example preview;
+// the measured combined first paint is about 53.9 KB. This is a deliberate
+// feature cost, not permission for further unreviewed homepage growth.
+const FIRST_PAINT_BUDGET = 53 * 1024;
 
 // Everything a first-time visitor downloads for the first screen: the above,
 // plus the deferred stylesheet, the three scripts that make the page work, and
@@ -83,10 +86,10 @@ const FIRST_SCREEN = [
     'fonts/inter-latin.woff2',
 ];
 // +8 KB on 2026-12-23 for the same merged main homepage/toolbox payload;
-// the combined measured first screen is 156.9 KB. The branch/main union keeps
-// the quiet search and popover fixes; measured again at 159.8 KB, so allow
-// 162 KB while keeping the lazy catalogue outside this list.
-const FIRST_SCREEN_BUDGET = 162 * 1024;
+// the combined measured first screen is 156.9 KB. The lazy catalogue remains
+// outside this list. The answer desk and combined search/popover fixes measure
+// 161.1 KB in this tree; allow 164 KB while keeping the catalogue lazy.
+const FIRST_SCREEN_BUDGET = 164 * 1024;
 
 // Per-file ceilings. Each is the measured size plus a little room: enough that
 // a comment or a small fix never fails the gate, little enough that a feature
@@ -95,7 +98,8 @@ const FILE_BUDGETS = {
     // +8 KB on 2026-12-23 for the merged main discovery UI; measured 24.4 KB
     // gzip in the combined tree. +0.1 KB for the twenty dated legal/security
     // cards: measured 25,658 B gzip. The catalogue is still fetched lazily.
-    'index.html': 26000,
+    // +0.5 KB on 2026-12-23 for the native Answer desk example links and preview.
+    'index.html': 26500,
     // The random-tool band (00 / Random) replaced a canvas instrument that cost
     // 4.5 KB of CSS and a lazily fetched 19 KB script for the same job. This
     // ceiling did not move: the band it pays for is smaller than the dial it

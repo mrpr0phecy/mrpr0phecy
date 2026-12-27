@@ -69,6 +69,7 @@ import os
 import re
 import sys
 import unicodedata
+from urllib.parse import parse_qsl, urlencode, urlsplit
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SITE = "https://www.themostusefulsiteintheworld.com"
@@ -132,6 +133,58 @@ def truncate(text: str, limit: int) -> str:
         return text
     cut = text[:limit].rsplit(" ", 1)[0].rstrip(",;:. ")
     return cut + "…"
+
+
+def learning_example(spec: dict, slug: str) -> str:
+    """Return a relative filled-shell URL only for this tool's own example.
+
+    Specs are build inputs, but their URLs are still untrusted markup data.
+    Never turn an arbitrary scheme/host into a link on a canonical page.
+    """
+    prefill = spec.get("prefill")
+    if not isinstance(prefill, dict):
+        return ""
+    example = prefill.get("example")
+    if not isinstance(example, str):
+        return ""
+    parsed = urlsplit(example)
+    if (parsed.scheme != "https" or parsed.netloc != urlsplit(SITE).netloc
+            or parsed.path != "/tool.html"):
+        return ""
+    original_query = parse_qsl(parsed.query, keep_blank_values=True)
+    identifiers = [value for key, value in original_query if key in {"card", "t"}]
+    if identifiers != [slug]:
+        return ""
+    query = [(key, value) for key, value in original_query if key not in {"card", "t"}]
+    return "../tool.html?" + urlencode([("card", slug)] + query)
+
+
+def learning_panel(spec: dict, slug: str) -> str:
+    """A native details panel: useful without JS and without another request."""
+    # Keep deliberate line breaks; tp-formula renders them with pre-wrap.
+    raw_formula = spec.get("formula")
+    formula = raw_formula.strip() if isinstance(raw_formula, str) else ""
+    # "Interactive …" is a description of the card, not a formula or lesson.
+    if formula.startswith("Interactive"):
+        formula = ""
+    example = learning_example(spec, slug)
+    if not formula and not example:
+        return ""
+    hint = "Formula or method and a worked example" if formula and example else (
+        "Formula or method" if formula else "Ready-made example")
+    parts = ['<details class="tool-learning tp-learn">',
+             f'<summary><span>Learn the idea</span><span class="tp-learn-hint">{esc(hint)}</span></summary>',
+             '<div class="tp-learn-body">']
+    if formula:
+        parts += ['<div class="tp-learn-section"><h2>Formula or method</h2>',
+                  f'<p class="tp-formula">{esc(formula)}</p></div>']
+    if example:
+        parts += ['<p class="tp-example"><a href="' + esc(example) +
+                  '">Try a worked example <span aria-hidden="true">→</span></a>'
+                  '<span class="tp-example-note">Opens with your values already filled in</span></p>']
+    parts += ['</div></details>']
+    return "\n".join(parts)
+
 
 # --------------------------------------------------------------------------
 # Card fragment handling
@@ -373,6 +426,11 @@ def render_page(tool: dict, fragment: str, ctx: dict) -> str:
     pn_prev = pn((prev + ".html") if prev else None, f"← Previous in {cat}", ctx["by_name"].get(prev), False)
     pn_next = pn((nxt + ".html") if nxt else None, f"Next in {cat} →", ctx["by_name"].get(nxt), True)
 
+    spec = (ctx.get("specs") or {}).get(slug, {})
+    learn = learning_panel(spec, slug)
+    save_slot = (f'<div class="tool-learning tp-current-actions" data-toolbox-row="{esc(slug)}">'
+                 f'<span class="xp-title tp-sr">{esc(title)}</span></div>')
+
     grid = ""
     for r in related:
         rt = ctx["by_name"].get(r)
@@ -420,6 +478,7 @@ def render_page(tool: dict, fragment: str, ctx: dict) -> str:
      print/onload swap index.html uses for home-deferred.css. -->
 <link rel="stylesheet" href="../toolbox.css?v={v}" media="print" onload="this.media='all';this.onload=null">
 <link rel="stylesheet" href="../tool-page.css?v={v}">
+<link rel="stylesheet" href="../tool-learning.css?v={v}">
 </head>
 <body>
 {MARKER}
@@ -448,6 +507,8 @@ def render_page(tool: dict, fragment: str, ctx: dict) -> str:
   <div class="card tp-tool" id="tool-root">
 {inline_fragment(fragment)}
   </div>
+  {save_slot}
+{learn}
   <nav class="tp-pn" aria-label="More tools in {esc(cat)}">
     {pn_prev}
     {pn_next}
@@ -590,6 +651,14 @@ def main() -> int:
 
     tools = load_inputs()
     ctx = load_context(tools)
+    specs = {}
+    for tool in tools:
+        slug = tool["name"]
+        spec_path = os.path.join(ROOT, "api", "tools", slug + ".json")
+        if os.path.exists(spec_path):
+            with open(spec_path, encoding="utf-8") as fh:
+                specs[slug] = json.load(fh)
+    ctx["specs"] = specs
     os.makedirs(OUT_DIR, exist_ok=True)
 
     drifted, written, missing = [], 0, []
