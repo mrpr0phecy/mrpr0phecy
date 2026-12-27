@@ -183,6 +183,28 @@ const aquariumList = [
 // Explicit slug → category map for tools added after 2026-09-05.
 // Checked before every substring list so nothing can steal these.
 const categoryMap = {
+  // 2026-12-23 — twenty defensive intelligence-analyst workspace aids. A
+  // separate category avoids overloading the field/paranormal evidence collection.
+  'analyst-case-brief': 'Intelligence & Security',
+  'intelligence-notebook': 'Intelligence & Security',
+  'chronology-conflict-reviewer': 'Intelligence & Security',
+  'source-provenance-register': 'Intelligence & Security',
+  'source-reliability-worksheet': 'Intelligence & Security',
+  'entity-alias-cross-reference': 'Intelligence & Security',
+  'requirements-coverage-matrix': 'Intelligence & Security',
+  'corroboration-independence-grid': 'Intelligence & Security',
+  'confidence-calibration-log': 'Intelligence & Security',
+  'red-team-review-checklist': 'Intelligence & Security',
+  'indicator-warning-log': 'Intelligence & Security',
+  'risk-assessment-matrix': 'Intelligence & Security',
+  'threat-model-worksheet': 'Intelligence & Security',
+  'cyber-risk-readiness-checklist': 'Intelligence & Security',
+  'data-minimisation-planner': 'Intelligence & Security',
+  'information-handling-review': 'Intelligence & Security',
+  'disclosure-release-review': 'Intelligence & Security',
+  'analysis-quality-gate': 'Intelligence & Security',
+  'collection-requirements-brief': 'Intelligence & Security',
+  'analyst-handover-brief': 'Intelligence & Security',
   // 2026-12-23 — ten practical tools for learning difficulties (dyslexia,
   // dyscalculia, working memory, executive function, autism and study access).
   'dyslexia-reading-window': 'Reading & Learning',

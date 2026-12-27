@@ -82,6 +82,7 @@ const CATEGORY_ORDER = [
   ['Hairdressing & Barbering', '💇'],
   ['Mobile Wireless Lab', '📡'],
   ['RF Evidence Lab', '🧪'],
+  ['Intelligence & Security', '🛡️'],
 ];
 
 // One-line hub descriptions for tools-index.html sections. Plain, honest,
@@ -127,6 +128,7 @@ const CAT_BLURB = {
   'Hairdressing & Barbering': 'Offline colour-mix calculations, client consultations, chemical service history, haircut measurements, service costing, stock reorder planning, sanitisation logs, aftercare summaries, training records and salon checklists.',
   'Mobile Wireless Lab': 'Offline mobile wireless awareness: browser connection hints, consent-based Bluetooth selection, Wi-Fi channel simulation, cellular-generation comparison, radio spectrum and wave visualisations, local connection history, privacy receipts, field journals and signal trends.',
   'RF Evidence Lab': 'Offline public-disclosure comparison, RF unit and far-field estimators, measurement-quality checks, local evidence records and an identifier-free ADS-B snapshot viewer. Educational only; no covert scanning, person tracking or unsupported claims.',
+  'Intelligence & Security': 'Offline defensive analyst workspace aids for authorised notes, source provenance, chronology, requirements coverage, confidence, risk and information-handling review. Synthetic or authorised material only; no surveillance, targeting or automatic verification.',
 };
 
 const esc = s => String(s == null ? '' : s)

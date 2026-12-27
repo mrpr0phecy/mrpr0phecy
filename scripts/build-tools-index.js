@@ -61,6 +61,7 @@ const CATEGORY_ORDER = [
   ['Hairdressing & Barbering', '💇'],
   ['Mobile Wireless Lab', '📡'],
   ['RF Evidence Lab', '🧪'],
+  ['Intelligence & Security', '🛡️'],
 ];
 
 const CAT_ICON_MAP = Object.fromEntries(CATEGORY_ORDER);
