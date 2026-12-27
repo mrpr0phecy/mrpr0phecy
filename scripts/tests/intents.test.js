@@ -160,3 +160,59 @@ test('the data and the matcher agree about the contract they publish', () => {
     assert.ok(intent.title && intent.pattern && intent.example, `${intent.id} is missing a field`);
   }
 });
+
+test('solar results show the selected safety margin without floating-point noise', () => {
+  const source = fs.readFileSync(path.join(CARDS, 'solar-panel-calculator.html'), 'utf8');
+  const start = source.indexOf('function spCalculate(');
+  const end = source.indexOf('\nfunction spSetPreset(', start);
+  assert.ok(start !== -1 && end > start, 'the solar calculation function must remain identifiable');
+  const calculate = new Function(source.slice(start, end) + '\nreturn spCalculate;')();
+  const values = {
+    '#sp-daily-load': '2500', '#sp-sun-hours': '5', '#sp-panel-wattage': '300',
+    '#sp-efficiency': '80', '#sp-safety-margin': '20'
+  };
+  const elements = {};
+  const card = {
+    querySelector(selector) {
+      if (!elements[selector]) elements[selector] = { value: values[selector] || '', textContent: '', style: {} };
+      return elements[selector];
+    }
+  };
+  for (const selector of Object.keys(values)) card.querySelector(selector);
+  for (const margin of [10, 20, 30, 40]) {
+    elements['#sp-safety-margin'].value = String(margin);
+    calculate({ closest: () => card });
+    assert.match(elements['#sp-breakdown'].textContent, new RegExp(`Safety Margin: \\+${margin}%`));
+    assert.doesNotMatch(elements['#sp-breakdown'].textContent, /999999/);
+  }
+  assert.equal(String(elements['#sp-panels-count'].textContent), '3');
+});
+
+test('everyday task routes carry their source values and run contract', () => {
+  const solveFor = matcher();
+  const cases = [
+    ['20% off £80', 'discount', { 'dc-price': '80', 'dc-discount': '20', 'dc-currency': 'GBP' }, true],
+    ['convert 20 celsius to fahrenheit', 'celsius-fahrenheit-kelvin-converter', { 'tmpk-c': '20' }, false],
+    ['convert 68 fahrenheit to celsius', 'celsius-fahrenheit-kelvin-converter', { 'tmpk-f': '68' }, false],
+    ['convert 70 kg to stones', 'stone-pounds-kg-weight-converter', { 'stkg-kg': '70' }, false],
+    ['height 180 cm to feet', 'feet-inches-cm-height-converter', { 'ftic-cm': '180' }, false],
+    ['plant bed 4 m by 1.2 m at 30 cm spacing', 'garden-plant-spacing-calculator', { 'plsp-l': '4', 'plsp-w': '1.2', 'plsp-s': '30' }, false],
+    ['solar 2500 Wh/day with 5 hours of sun and 300 W panels', 'solar-panel-calculator', { 'sp-daily-load': '2500', 'sp-sun-hours': '5', 'sp-panel-wattage': '300' }, true],
+    ['energy 2000 watt appliance for 3 hours a day at £0.30 per kWh', 'energy', { 'eu-power-rating': '2000', 'eu-daily-hours': '3', 'eu-electricity-price': '0.30' }, true],
+    ['hourly £20 for 37.5 hours a week', 'hourly-to-annual-salary-converter', { 'hsal-hourly': '20', 'hsal-hpw': '37.5', 'hsal-wpy': '52' }, false],
+    ['countdown to 2027-01-01 at 09:00', 'countdown-date-timer', { 'gct-date': '2027-01-01', 'gct-time': '09:00' }, false],
+    ['password 16 characters with numbers and symbols', 'password', { 'pw-length': '16', 'pw-numbers': '1', 'pw-symbols': '1' }, false],
+    ['contrast #ffffff on #000000', 'color-contrast-checker', { 'wcag-fg-hex': '#ffffff', 'wcag-bg-hex': '#000000' }, false]
+  ];
+  for (const [query, card, fields, run] of cases) {
+    const hit = solveFor(query);
+    assert.ok(hit, `${query} did not solve`);
+    const url = new URL(hit.url, 'https://www.themostusefulsiteintheworld.com/');
+    assert.equal(url.searchParams.get('card'), card, query);
+    for (const [id, value] of Object.entries(fields)) assert.equal(url.searchParams.get(id), value, `${query}: ${id}`);
+    assert.equal(url.searchParams.get('run'), run ? '1' : null, `${query}: run contract`);
+  }
+  for (const query of ['contrast', 'solar', 'energy', 'plant', 'hourly', 'countdown']) {
+    assert.equal(solveFor(query), null, `${query} is a topic, not a complete calculation`);
+  }
+});

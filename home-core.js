@@ -34,7 +34,7 @@
   // index.html's ?v= and sw.js's CACHE_VERSION: a page must never run against
   // another deploy's script, and the service worker's precache list carries the
   // same number.
-  const APP_VERSION = 63;
+  const APP_VERSION = 66;
 
   // Three blacks, no hue: the page is black, gold and #555555, and a background
   // theme only decides how far toward grey the canvas is allowed to drift.
@@ -532,6 +532,9 @@
     var intentLoader = null;
     intents.forEach(function (link) {
       link.addEventListener('click', function (event) {
+        // Keep native new-tab, download and modified-click behaviour. The
+        // enhancement is only for an ordinary, unmodified primary click.
+        if (event.defaultPrevented || event.button > 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
         var intent = '';
         try { intent = new URL(link.href, location.href).searchParams.get('q') || ''; } catch (e) {}
         if (!intent) return;

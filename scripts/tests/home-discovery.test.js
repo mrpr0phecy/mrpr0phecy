@@ -24,6 +24,7 @@ test('first-screen discovery is concise, task-led, mobile-readable and honest', 
   assert.match(hero, /Search by name, task or category/);
   assert.doesNotMatch(hero, /all in your browser/i);
   assert.match(hero, /<details class="hero-shortcuts">/);
+  assert.match(hero, /<a href="jobs.html">Guided jobs<\/a>/, 'multi-step workflows are reachable without JavaScript');
   assert.doesNotMatch(hero, /heroSurpriseBtn/);
   const stickyStart = html.indexOf('<div class="sticky-actions">');
   const stickyEnd = html.indexOf('</div>', stickyStart);
@@ -32,11 +33,12 @@ test('first-screen discovery is concise, task-led, mobile-readable and honest', 
     'sticky shortcuts use stable vector icons instead of missing emoji glyphs');
   const popularSearches = [...hero.matchAll(/class="popular-chip" data-query=/g)];
   assert.equal(popularSearches.length, 3, 'keep homepage query shortcuts to a short, fully visible set');
-  const start = html.indexOf('<section class="random-band discovery-entry"');
+  const start = html.indexOf('<section class="random-band discovery-entry answer-desk"');
   const featured = html.indexOf('id="start-here"');
   assert(start >= 0 && start < featured, 'task-led discovery should come before the shelves');
   const entry = html.slice(start, featured);
   assert.match(entry, /id="randomToolBtn"/);
+  assert.match(entry, /worked example/i, 'task discovery advertises the worked examples in the lazy panel');
   assert.equal([...entry.matchAll(/href="tools\.html\?q=/g)].length, 6,
     'task links must retain direct no-JavaScript destinations');
 });
