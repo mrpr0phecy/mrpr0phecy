@@ -1,0 +1,169 @@
+<!-- added: 2026-12-19 -->
+<h2 id="plumber-water-heater-recovery-title">♨️ Plumber Water Heater Recovery</h2>
+<div id="plumber-water-heater-recovery-root">
+<p id="plumber-water-heater-recovery-desc" class="desc">Estimate water-heating energy and recovery time from tank volume, temperatures, heater power, efficiency and heat loss.</p>
+<div class="rgrid"><div class="rfield"><label for="plumber-water-heater-recovery-tankVolume">Tank volume (litres)</label><input id="plumber-water-heater-recovery-tankVolume" type="number" value="180" min="1" max="100000" step="1"></div><div class="rfield"><label for="plumber-water-heater-recovery-startTemp">Starting water temperature (°C)</label><input id="plumber-water-heater-recovery-startTemp" type="number" value="20" min="-50" max="100" step="1"></div><div class="rfield"><label for="plumber-water-heater-recovery-targetTemp">Target water temperature (°C)</label><input id="plumber-water-heater-recovery-targetTemp" type="number" value="60" min="-50" max="100" step="1"></div><div class="rfield"><label for="plumber-water-heater-recovery-power">Heater input power (kW)</label><input id="plumber-water-heater-recovery-power" type="number" value="3" min="0.01" max="10000" step="0.1"></div><div class="rfield"><label for="plumber-water-heater-recovery-efficiencyPercent">Heater efficiency (%)</label><input id="plumber-water-heater-recovery-efficiencyPercent" type="number" value="90" min="1" max="100" step="1"></div><div class="rfield"><label for="plumber-water-heater-recovery-heatLoss">Heat loss during recovery (kW, optional)</label><input id="plumber-water-heater-recovery-heatLoss" type="number" value="0" min="0" max="10000" step="0.1"></div></div><p class="rnote rno-print">Simplified water-only estimate using 4.186 kJ/kg°C and 1 kg per litre. Tank geometry, controls, heat loss and manufacturer limits matter; never exceed safe temperature or pressure settings.</p><div class="ractions rno-print"><button type="button" id="plumber-water-heater-recovery-calculate" class="rbutton">Calculate recovery</button><button type="button" id="plumber-water-heater-recovery-download" class="rbutton secondary">Download estimate</button><button type="button" id="plumber-water-heater-recovery-print" class="rbutton secondary">Print estimate</button></div><p id="plumber-water-heater-recovery-status" class="rstatus" role="status" aria-live="polite"></p><div id="plumber-water-heater-recovery-output" class="routput" aria-live="polite"></div>
+<style>
+#plumber-water-heater-recovery-root .rgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin:12px 0;min-width:0}
+#plumber-water-heater-recovery-root .rfield{min-width:0;overflow-wrap:anywhere}
+#plumber-water-heater-recovery-root label{display:block;margin-bottom:5px;color:var(--accent);font-size:.78rem;font-weight:700}
+#plumber-water-heater-recovery-root input,#plumber-water-heater-recovery-root select,#plumber-water-heater-recovery-root textarea{box-sizing:border-box;width:100%;padding:9px 10px;border:1px solid rgba(255,255,255,.2);border-radius:7px;background:rgba(0,0,0,.22);color:inherit;font:inherit;font-size:.9rem}
+#plumber-water-heater-recovery-root textarea{min-height:90px;resize:vertical}
+#plumber-water-heater-recovery-root input:focus,#plumber-water-heater-recovery-root select:focus,#plumber-water-heater-recovery-root textarea:focus,#plumber-water-heater-recovery-root button:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+#plumber-water-heater-recovery-root button{padding:9px 13px;border:1px solid rgba(255,255,255,.28);border-radius:7px;background:rgba(255,255,255,.08);color:inherit;font:inherit;font-size:.82rem;font-weight:700;cursor:pointer}
+#plumber-water-heater-recovery-root button:hover{background:rgba(255,255,255,.15)}
+#plumber-water-heater-recovery-root button.secondary{background:transparent;border-color:rgba(255,255,255,.18)}
+#plumber-water-heater-recovery-root button.danger{color:#ff9b9b;border-color:rgba(255,120,120,.35)}
+#plumber-water-heater-recovery-root button:disabled{opacity:.5;cursor:not-allowed}
+#plumber-water-heater-recovery-root .ractions{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}
+#plumber-water-heater-recovery-root .rstatus{min-height:1.4em;margin:8px 0;color:var(--accent);font-size:.82rem;line-height:1.45}
+#plumber-water-heater-recovery-root .rnote{margin:9px 0;color:rgba(230,250,255,.65);font-size:.78rem;line-height:1.5}
+#plumber-water-heater-recovery-root .routput{margin-top:14px;padding:13px;border:1px solid rgba(255,255,255,.14);border-radius:9px;background:rgba(0,0,0,.12);line-height:1.5;overflow-wrap:anywhere;min-width:0}
+#plumber-water-heater-recovery-root .routput h3,#plumber-water-heater-recovery-root .routput h4{margin:.35em 0 .5em;color:var(--accent)}
+#plumber-water-heater-recovery-root .routput p{margin:.45em 0}
+#plumber-water-heater-recovery-root .routput ol,#plumber-water-heater-recovery-root .routput ul{margin:.4em 0 .4em 1.4em;padding:0}
+#plumber-water-heater-recovery-root .rtablewrap{max-width:100%;overflow-x:auto;margin:10px 0}
+#plumber-water-heater-recovery-root .rtable{width:100%;border-collapse:collapse;font-size:.82rem}
+#plumber-water-heater-recovery-root .rtable th,#plumber-water-heater-recovery-root .rtable td{padding:7px;border:1px solid rgba(255,255,255,.18);text-align:left;vertical-align:top}
+#plumber-water-heater-recovery-root .rtable th{background:rgba(255,255,255,.07);color:var(--accent)}
+#plumber-water-heater-recovery-root .rrow{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:8px 0;border-bottom:1px solid rgba(255,255,255,.1)}
+#plumber-water-heater-recovery-root .rrow:last-child{border-bottom:0}
+#plumber-water-heater-recovery-root .rrow select,#plumber-water-heater-recovery-root .rrow input{width:auto;min-width:110px}
+#plumber-water-heater-recovery-root .rbadge{display:inline-block;padding:2px 7px;border:1px solid rgba(255,255,255,.2);border-radius:999px;font-size:.72rem;white-space:nowrap}
+#plumber-water-heater-recovery-root .rcheck{display:flex;align-items:flex-start;gap:7px;margin:6px 0;color:inherit;font-size:.82rem;line-height:1.4}
+#plumber-water-heater-recovery-root .rcheck input{width:auto;min-width:0;margin-top:3px}
+#plumber-water-heater-recovery-root .rcheck label{display:inline;margin:0;color:inherit;font-size:inherit;font-weight:400}
+@media(max-width:520px){#plumber-water-heater-recovery-root .rgrid{grid-template-columns:minmax(0,1fr)}#plumber-water-heater-recovery-root .rtable{font-size:.74rem}#plumber-water-heater-recovery-root .rtable th,#plumber-water-heater-recovery-root .rtable td{padding:4px}}
+@media print{#plumber-water-heater-recovery-root .rno-print,#plumber-water-heater-recovery-root .rstatus,#plumber-water-heater-recovery-root > .rgrid{display:none!important}#plumber-water-heater-recovery-root .routput{border:0;padding:0;background:transparent;color:#000}#plumber-water-heater-recovery-root .routput h3,#plumber-water-heater-recovery-root .routput h4,#plumber-water-heater-recovery-root .rtable th{color:#000}#plumber-water-heater-recovery-root .rtable th,#plumber-water-heater-recovery-root .rtable td{border-color:#777}}
+</style>
+<script>
+(function () {
+  'use strict';
+  function init() {
+    var root = document.getElementById('plumber-water-heater-recovery-root');
+    if (!root || root.getAttribute('data-ready') === 'true') return;
+    root.setAttribute('data-ready', 'true');
+
+    var $ = function (id) { return root.querySelector('#plumber-water-heater-recovery-' + id); };
+    function make(tag, className, text) {
+      var node = document.createElement(tag);
+      if (className) node.className = className;
+      if (text !== undefined && text !== null) node.textContent = String(text);
+      return node;
+    }
+    function clear(node) { if (node) node.textContent = ''; }
+    function setStatus(message) { var node = $('status'); if (node) node.textContent = message; }
+    function lines(value) {
+      return String(value || '').split(/\r?\n/).map(function (line) { return line.trim(); }).filter(Boolean);
+    }
+    function csvCell(value) { return '"' + String(value === undefined || value === null ? '' : value).replace(/"/g, '""') + '"'; }
+    function download(filename, text, type) {
+      if (!window.Blob || !window.URL || !window.URL.createObjectURL) {
+        setStatus('Download is unavailable in this browser. You can still print the result.'); return;
+      }
+      var blob = new window.Blob([text], { type: type || 'text/plain;charset=utf-8' });
+      var url = window.URL.createObjectURL(blob), link = document.createElement('a');
+      link.href = url; link.download = filename; link.style.display = 'none';
+      root.appendChild(link); link.click(); link.remove();
+      window.setTimeout(function () { window.URL.revokeObjectURL(url); }, 1000);
+    }
+    function printOutput() {
+      if (typeof window.print === 'function') window.print();
+      else setStatus('Printing is unavailable in this browser. You can download the result instead.');
+    }
+    function localDate() {
+      var now = new Date();
+      return now.getFullYear() + '-' + String(now.getMonth() + 1).padStart(2, '0') + '-' + String(now.getDate()).padStart(2, '0');
+    }
+    function validDate(value) {
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
+      var parts = value.split('-').map(Number), date = new Date(Date.UTC(parts[0], parts[1] - 1, parts[2]));
+      return date.getUTCFullYear() === parts[0] && date.getUTCMonth() === parts[1] - 1 && date.getUTCDate() === parts[2];
+    }
+    function addDays(value, days) {
+      var date = new Date(value + 'T00:00:00Z'); date.setUTCDate(date.getUTCDate() + days);
+      return date.toISOString().slice(0, 10);
+    }
+    function daysBetween(from, to) {
+      return Math.round((new Date(to + 'T00:00:00Z') - new Date(from + 'T00:00:00Z')) / 86400000);
+    }
+    function storageGet(key, fallback) {
+      try { var raw = window.localStorage.getItem(key); return raw ? JSON.parse(raw) : fallback; }
+      catch (error) { return fallback; }
+    }
+    function storageSet(key, value) {
+      try { window.localStorage.setItem(key, JSON.stringify(value)); return true; }
+      catch (error) { return false; }
+    }
+    function storageRemove(key) { try { window.localStorage.removeItem(key); } catch (error) {} }
+    function normaliseText(value) {
+      return String(value || '').toLowerCase().normalize('NFKD').replace(/[\u0300-\u036f]/g, '')
+        .replace(/&/g, ' and ').replace(/[^a-z0-9]+/g, ' ').replace(/\s+/g, ' ').trim();
+    }
+    function table(headers, rows) {
+      var wrap = make('div', 'rtablewrap'), grid = make('table', 'rtable');
+      var head = make('thead'), headRow = make('tr');
+      headers.forEach(function (label) { headRow.appendChild(make('th', '', label)); });
+      head.appendChild(headRow); grid.appendChild(head);
+      var body = make('tbody');
+      rows.forEach(function (row) {
+        var tr = make('tr');
+        row.forEach(function (cell) {
+          var td = make('td');
+          if (cell && cell.nodeType) td.appendChild(cell); else td.textContent = cell === undefined || cell === null ? '' : String(cell);
+          tr.appendChild(td);
+        });
+        body.appendChild(tr);
+      });
+      grid.appendChild(body); wrap.appendChild(grid); return wrap;
+    }
+    function actionButton(label, handler, className) {
+      var button = make('button', className || 'secondary', label); button.type = 'button';
+      button.addEventListener('click', handler); return button;
+    }
+    function storedArray(key) {
+      var value = storageGet(key, []);
+      return Array.isArray(value) ? value.filter(function (item) { return item && typeof item === 'object'; }) : [];
+    }
+
+
+    var currentRecovery = '';
+    function recoveryNumber(id, allowNegative) {
+      var raw = $(id).value.trim(); if (raw === '') return null;
+      var n = Number(raw); return Number.isFinite(n) && (allowNegative || n >= 0) ? n : undefined;
+    }
+    function calculateRecovery() {
+      var volume = recoveryNumber('tankVolume', false), start = recoveryNumber('startTemp', true), target = recoveryNumber('targetTemp', true), power = recoveryNumber('power', false), efficiency = recoveryNumber('efficiencyPercent', false), loss = recoveryNumber('heatLoss', true);
+      if ([volume,start,target,power,efficiency,loss].some(function (n) { return n === undefined; }) || volume === null || start === null || target === null || power === null || efficiency === null || volume <= 0 || volume > 100000 || power <= 0 || power > 10000 || efficiency <= 0 || efficiency > 100 || (loss !== null && loss > 10000)) { setStatus('Check the tank, temperatures, power, efficiency and heat-loss values.'); return; }
+      if (target <= start) { setStatus('Target temperature must be higher than the starting temperature for a recovery estimate.'); return; }
+      loss = loss === null ? 0 : loss;
+      var energy = volume * 4.186 * (target - start) / 3600, usefulPower = power * efficiency / 100, netPower = usefulPower - loss;
+      var panel = $('output'); clear(panel); panel.appendChild(make('h3', '', 'Water-heater recovery estimate'));
+      if (netPower <= 0) {
+        panel.appendChild(make('p', '', 'The stated heat loss is greater than or equal to the useful heating power, so this model cannot estimate a recovery time. Review the inputs.'));
+      } else {
+        var hours = energy / netPower, minutes = hours * 60, inputEnergy = power * hours;
+        var rows = [
+          ['Water energy required', energy.toFixed(2) + ' kWh'], ['Heater input energy during recovery', inputEnergy.toFixed(2) + ' kWh'],
+          ['Useful heater power', usefulPower.toFixed(2) + ' kW'], ['Net heating power after loss', netPower.toFixed(2) + ' kW'],
+          ['Recovery time', hours.toFixed(2) + ' h (' + minutes.toFixed(0) + ' min)']
+        ];
+        panel.appendChild(table(['Measurement', 'Result'], rows));
+        currentRecovery = rows.map(function (row) { return row[0] + ': ' + row[1]; }).join('\n');
+      }
+      panel.appendChild(make('p', 'rnote', 'No standby heat loss, mixing, draw-off or control-cycle model is included. Use manufacturer data for operation.'));
+      setStatus('Recovery estimate complete.');
+    }
+    $('calculate').addEventListener('click', calculateRecovery);
+    $('download').addEventListener('click', function () { if (!currentRecovery) { setStatus('Calculate a valid recovery estimate first.'); return; } download('plumber-water-heater-recovery.txt', currentRecovery); setStatus('Recovery estimate downloaded.'); });
+    $('print').addEventListener('click', function () { if (!currentRecovery) { setStatus('Calculate a valid recovery estimate first.'); return; } printOutput(); });
+
+  }
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', init);
+  } else {
+    init();
+  }
+})();
+</script>
+</div>

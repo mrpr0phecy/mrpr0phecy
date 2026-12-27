@@ -1,0 +1,81 @@
+<!-- added: 2026-12-19 -->
+<section id="quest-branch-planner-root" aria-labelledby="quest-branch-planner-title">
+<style>
+#quest-branch-planner-root{color:var(--text,#e6faff);font-family:var(--font-sans,system-ui,sans-serif);line-height:1.55}
+#quest-branch-planner-root *{box-sizing:border-box}
+#quest-branch-planner-root h2{color:var(--accent,#ffd700);margin-top:0}
+#quest-branch-planner-root .quest-branch-planner-muted{color:var(--text-secondary,rgba(230,250,255,.72));font-size:.88rem}
+#quest-branch-planner-root .quest-branch-planner-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px;margin:12px 0}
+#quest-branch-planner-root label{display:block;font-size:.86rem;font-weight:650;margin-bottom:5px}
+#quest-branch-planner-root input,#quest-branch-planner-root textarea{width:100%;padding:10px;border:1px solid rgba(148,180,199,.4);border-radius:8px;background:var(--surface,#0b1219);color:inherit;font:inherit}
+#quest-branch-planner-root textarea{min-height:190px;resize:vertical;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:.78rem}
+#quest-branch-planner-root button{min-height:42px;padding:9px 14px;border:1px solid rgba(255,215,0,.45);border-radius:8px;background:rgba(255,215,0,.12);color:var(--accent,#ffd700);font:inherit;font-weight:700;cursor:pointer;margin:5px 6px 5px 0}
+#quest-branch-planner-root button.secondary{border-color:rgba(148,180,199,.35);background:rgba(255,255,255,.04);color:inherit}
+#quest-branch-planner-root button:focus-visible,#quest-branch-planner-root input:focus-visible,#quest-branch-planner-root textarea:focus-visible{outline:3px solid var(--accent,#ffd700);outline-offset:2px}
+#quest-branch-planner-root .quest-branch-planner-status{min-height:1.5em;color:var(--text-secondary,rgba(230,250,255,.72));font-size:.84rem}
+#quest-branch-planner-root ol{color:var(--text-secondary,rgba(230,250,255,.82));font-size:.88rem}
+</style>
+<h2 id="quest-branch-planner-title">🧭 Quest Branch Planner</h2>
+<p id="quest-branch-planner-desc" class="quest-branch-planner-muted">Outline a quest with three player choices and their outcomes, then download a JSON starting point for your dialogue or quest system.</p>
+<div class="quest-branch-planner-grid">
+  <div><label for="quest-branch-planner-title-input">Quest title</label><input id="quest-branch-planner-title-input" type="text" value="The Sunken Bell"></div>
+  <div><label for="quest-branch-planner-npc">NPC</label><input id="quest-branch-planner-npc" type="text" value="Mira the tide-keeper"></div>
+</div>
+<div class="quest-branch-planner-grid">
+  <div><label for="quest-branch-planner-choice-1">Choice 1</label><input id="quest-branch-planner-choice-1" type="text" value="Ring the bell"></div>
+  <div><label for="quest-branch-planner-outcome-1">Outcome 1</label><input id="quest-branch-planner-outcome-1" type="text" value="The tide reveals a hidden path"></div>
+  <div><label for="quest-branch-planner-choice-2">Choice 2</label><input id="quest-branch-planner-choice-2" type="text" value="Listen to the echo"></div>
+  <div><label for="quest-branch-planner-outcome-2">Outcome 2</label><input id="quest-branch-planner-outcome-2" type="text" value="Mira asks for a favor"></div>
+  <div><label for="quest-branch-planner-choice-3">Choice 3</label><input id="quest-branch-planner-choice-3" type="text" value="Leave the bell silent"></div>
+  <div><label for="quest-branch-planner-outcome-3">Outcome 3</label><input id="quest-branch-planner-outcome-3" type="text" value="The village remembers your restraint"></div>
+</div>
+<div><button id="quest-branch-planner-build" type="button">Build quest JSON</button><button id="quest-branch-planner-download" class="secondary" type="button">Download JSON</button></div>
+<p id="quest-branch-planner-status" class="quest-branch-planner-status" role="status" aria-live="polite">Fill in the choices and outcomes to begin.</p>
+<ol id="quest-branch-planner-preview" aria-live="polite"></ol>
+<label for="quest-branch-planner-output">JSON preview</label>
+<textarea id="quest-branch-planner-output" readonly placeholder="Build the quest to preview its JSON."></textarea>
+<script>
+(function () {
+  'use strict';
+  function init() {
+    var root = document.getElementById('quest-branch-planner-root');
+    if (!root || root.dataset.ready) return;
+    root.dataset.ready = '1';
+    var $ = function (id) { return root.querySelector('#quest-branch-planner-' + id); };
+    var questText = '';
+    function say(message) { $('status').textContent = message; }
+    function build() {
+      var title = $('title-input').value.trim(), npc = $('npc').value.trim();
+      if (!title || !npc) { say('Give the quest a title and an NPC.'); return false; }
+      var choices = [];
+      for (var i = 1; i <= 3; i++) {
+        var label = $('choice-' + i).value.trim(), outcome = $('outcome-' + i).value.trim();
+        if (!label || !outcome) { say('Choice ' + i + ' needs both a label and an outcome.'); return false; }
+        choices.push({ id: 'choice-' + i, label: label, outcome: outcome });
+      }
+      var quest = { format: 'quest-branch-v1', title: title, npc: npc, start: { text: 'What does the player do?', choices: choices } };
+      questText = JSON.stringify(quest, null, 2); $('output').value = questText;
+      $('preview').textContent = '';
+      choices.forEach(function (choice) { var li = document.createElement('li'); li.textContent = choice.label + ' → ' + choice.outcome; $('preview').appendChild(li); });
+      say('Quest branch ready with ' + choices.length + ' choices.');
+      return true;
+    }
+    $('build').addEventListener('click', build);
+    $('download').addEventListener('click', function () {
+      if (!questText) { say('Build the quest before downloading.'); return; }
+      if (!window.URL || !URL.createObjectURL) { say('Downloads are unavailable in this browser context.'); return; }
+      var blob = new Blob([questText], { type: 'application/json;charset=utf-8' }), url = URL.createObjectURL(blob), a = document.createElement('a');
+      a.href = url; a.download = 'quest-branch.json'; root.appendChild(a); a.click(); a.remove();
+      setTimeout(function () { URL.revokeObjectURL(url); }, 0);
+      say('Quest JSON downloaded locally.');
+    });
+    build();
+  }
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', init, { once: true });
+  } else {
+    init();
+  }
+})();
+</script>
+</section>

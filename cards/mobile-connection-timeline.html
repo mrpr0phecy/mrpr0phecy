@@ -1,0 +1,90 @@
+<section id="mwl-time-root" aria-labelledby="mwl-time-title">
+<style>
+#mwl-time-root{color:var(--text,#e6faff);font-family:var(--font-sans,Inter,system-ui,sans-serif);line-height:1.5}
+#mwl-time-root *{box-sizing:border-box}
+#mwl-time-root h2{margin:0 0 8px;color:var(--accent,#2dd4ff);font-size:clamp(1.3rem,3vw,1.8rem)}
+#mwl-time-root p{margin:0 0 12px}
+#mwl-time-root .panel{padding:14px;border:1px solid rgba(45,212,255,.22);border-radius:12px;background:rgba(0,0,0,.18);margin:12px 0}
+#mwl-time-root button{min-height:40px;padding:9px 12px;border:1px solid rgba(45,212,255,.4);border-radius:8px;background:rgba(45,212,255,.12);color:var(--accent,#2dd4ff);font-family:inherit;font-size:.8rem;font-weight:700;cursor:pointer}
+#mwl-time-root button.secondary{background:rgba(255,255,255,.05);border-color:rgba(255,255,255,.16);color:var(--text-secondary,#b8c7d9)}
+#mwl-time-root button:focus-visible{outline:3px solid var(--accent,#2dd4ff);outline-offset:2px}
+#mwl-time-root .status{min-height:1.5em;color:var(--text-secondary,#b8c7d9);font-size:.8rem}
+#mwl-time-root .note{padding:9px 11px;border-left:3px solid var(--accent,#2dd4ff);border-radius:0 8px 8px 0;background:rgba(45,212,255,.06);color:var(--text-secondary,#b8c7d9);font-size:.78rem}
+#mwl-time-root ol{list-style:none;margin:12px 0 0;padding:0;display:grid;gap:8px}
+#mwl-time-root li{padding:10px;border:1px solid rgba(255,255,255,.09);border-radius:9px;background:rgba(255,255,255,.025)}
+#mwl-time-root time{display:block;color:var(--accent,#2dd4ff);font:700 .75rem ui-monospace,SFMono-Regular,Menlo,monospace;overflow-wrap:anywhere}
+#mwl-time-root .entry{display:block;margin-top:5px;color:var(--text-secondary,#b8c7d9);font-size:.78rem;overflow-wrap:anywhere}
+#mwl-time-root .empty{color:var(--text-secondary,#b8c7d9);font-size:.82rem}
+</style>
+<h2 id="mwl-time-title">🕒 Connection Change Timeline</h2>
+<p id="mwl-time-desc" class="small desc">Record local connection-change hints.</p>
+<p class="note">Events are recorded only while this card is open. Entries are stored in this browser’s local storage and can be cleared at any time.</p>
+<div class="panel">
+  <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center"><button type="button" id="mwl-time-snapshot">Record a snapshot</button><button type="button" class="secondary" id="mwl-time-clear">Clear timeline</button><span class="status" id="mwl-time-count"></span></div>
+  <p class="status" id="mwl-time-status" role="status" aria-live="polite"></p>
+  <ol id="mwl-time-entries" aria-label="Local connection snapshots"></ol>
+  <p class="empty" id="mwl-time-empty">No snapshots yet. Press the button or change your connection while this card remains open.</p>
+</div>
+<details class="panel"><summary>What the timeline does not know</summary><p>It does not know an SSID, Wi-Fi password, cellular generation with certainty, signal strength, carrier, location or other people’s devices. A connection event can also produce more than one browser hint; each entry is a snapshot, not a continuous measurement.</p></details>
+<script>
+(function () {
+  'use strict';
+  function init() {
+    var root = document.getElementById('mwl-time-root');
+    if (!root || root.getAttribute('data-ready')) return;
+    root.setAttribute('data-ready', 'true');
+    var $ = function (id) { return root.querySelector('#' + id); };
+    var key = 'mwl-connection-timeline-v1', entries = [], connection = navigator.connection || navigator.mozConnection || navigator.webkitConnection, listening = false;
+    function alive() { return document.getElementById('mwl-time-root') === root; }
+    function text(id, value) { var el = $(id); if (el) el.textContent = value; }
+    function load() {
+      try { var raw = window.localStorage.getItem(key), parsed = raw ? JSON.parse(raw) : []; return Array.isArray(parsed) ? parsed.slice(0, 30) : []; } catch (e) { return []; }
+    }
+    function persist() {
+      try { window.localStorage.setItem(key, JSON.stringify(entries)); return true; } catch (e) { return false; }
+    }
+    function render() {
+      var list = $('mwl-time-entries'); list.replaceChildren();
+      entries.forEach(function (entry) {
+        var item = document.createElement('li'), time = document.createElement('time'), detail = document.createElement('span');
+        time.dateTime = typeof entry.at === 'string' ? entry.at : ''; time.textContent = typeof entry.at === 'string' ? entry.at : 'Unknown time';
+        var bits = [entry.reason || 'snapshot', 'online: ' + (entry.online === true ? 'yes' : entry.online === false ? 'no' : 'unknown')];
+        if (entry.type) bits.push('effective type: ' + entry.type);
+        if (typeof entry.downlink === 'number') bits.push('downlink hint: ' + entry.downlink + ' Mb/s');
+        if (typeof entry.rtt === 'number') bits.push('RTT hint: ' + entry.rtt + ' ms');
+        detail.className = 'entry'; detail.textContent = bits.join(' · '); item.appendChild(time); item.appendChild(detail); list.appendChild(item);
+      });
+      text('mwl-time-count', entries.length + ' local snapshot' + (entries.length === 1 ? '' : 's'));
+      $('mwl-time-empty').hidden = entries.length > 0;
+    }
+    function snapshot(reason) {
+      if (!alive()) return;
+      var c = connection, entry = { at: new Date().toISOString(), reason: reason, online: typeof navigator.onLine === 'boolean' ? navigator.onLine : null, type: c && c.effectiveType ? c.effectiveType : '', downlink: c && typeof c.downlink === 'number' ? c.downlink : null, rtt: c && typeof c.rtt === 'number' ? c.rtt : null };
+      entries.unshift(entry); entries = entries.slice(0, 30); var saved = persist(); render();
+      text('mwl-time-status', saved ? 'Snapshot recorded locally. No network name or location was captured.' : 'Browser storage is blocked; this snapshot is visible for this session only.');
+    }
+    function cleanup() {
+      if (!listening) return;
+      window.removeEventListener('online', onChange); window.removeEventListener('offline', onChange); window.removeEventListener('pagehide', cleanup);
+      if (connection && typeof connection.removeEventListener === 'function') connection.removeEventListener('change', onChange);
+      listening = false;
+    }
+    function onChange() {
+      if (!alive()) { cleanup(); return; }
+      snapshot('connection event');
+    }
+    $('mwl-time-snapshot').addEventListener('click', function () { if (alive()) snapshot('manual snapshot'); });
+    $('mwl-time-clear').addEventListener('click', function () { if (!alive()) return; entries = []; persist(); render(); text('mwl-time-status', 'Timeline cleared from this browser.'); });
+    entries = load(); render();
+    window.addEventListener('online', onChange); window.addEventListener('offline', onChange); window.addEventListener('pagehide', cleanup);
+    if (connection && typeof connection.addEventListener === 'function') connection.addEventListener('change', onChange);
+    listening = true;
+  }
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', init, { once: true });
+  } else {
+    init();
+  }
+})();
+</script>
+</section>

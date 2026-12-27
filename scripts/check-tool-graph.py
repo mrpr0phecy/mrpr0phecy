@@ -315,7 +315,21 @@ def main() -> int:
     # home page *can* reach the catalogue at all — a home page whose list
     # engine has lost its source is a page with an empty list.
     home = read("index.html")
-    if "tools-index.json" not in home and "cards/cards.json" not in home:
+    # The home page may name the JSON directly, or load the shared list engine
+    # which owns that fetch. The latter is the current lazy-loading design;
+    # requiring a literal URL in the HTML would put the catalogue back on the
+    # critical path just to satisfy this graph check.
+    explore = read("explore.js")
+    home_has_catalogue_source = (
+        "tools-index.json" in home
+        or "cards/cards.json" in home
+        or (
+            'data-explore="json"' in home
+            and re.search(r'<script[^>]+src=["\'][^"\']*explore\.js', home)
+            and "tools-index.json" in explore
+        )
+    )
+    if not home_has_catalogue_source:
         fails.append("index.html no longer references any catalogue source")
     if 'data-explore' not in home:
         fails.append("index.html has no [data-explore] container for its list")

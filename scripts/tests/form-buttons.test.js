@@ -76,7 +76,7 @@ test('the catalogue is clean, and the check is fast enough for the gate', () => 
   const r = run('--all');
   const seconds = (Date.now() - started) / 1000;
   assert.strictEqual(r.code, 0, `cards/ must be clean — ${r.out}`);
-  assert.match(r.out, /1250 card\(s\)|1\d{3} card\(s\)/,
+  assert.match(r.out, /\d{4,} card\(s\)/,
     'the run says what it covered, so an empty sweep cannot look clean');
   assert.ok(seconds < 30, `the full sweep is under a second, not ${seconds.toFixed(1)}s`);
 });

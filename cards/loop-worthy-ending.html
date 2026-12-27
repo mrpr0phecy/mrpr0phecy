@@ -1,0 +1,56 @@
+<section id="loop-worthy-ending-root" aria-labelledby="loop-worthy-ending-title">
+<style>
+#loop-worthy-ending-root{color:var(--text,#e6faff);font-family:var(--font-sans,system-ui,sans-serif);line-height:1.55}
+#loop-worthy-ending-root *{box-sizing:border-box}#loop-worthy-ending-root h2{margin:0 0 6px;color:var(--accent,#2dd4ff)}
+#loop-worthy-ending-root .loop-worthy-muted{color:var(--text-secondary,rgba(230,250,255,.72));font-size:.88rem}
+#loop-worthy-ending-root .loop-worthy-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr));gap:12px}
+#loop-worthy-ending-root label{display:block;font-size:.86rem;font-weight:650}#loop-worthy-ending-root input,#loop-worthy-ending-root textarea,#loop-worthy-ending-root select{display:block;width:100%;margin-top:5px;padding:10px;border:1px solid #8a9aa5;border-radius:8px;background:var(--surface,#101c25);color:inherit;font:inherit}
+#loop-worthy-ending-root textarea{resize:vertical}#loop-worthy-ending-root button{min-height:44px;padding:9px 14px;border:1px solid var(--accent,#2dd4ff);border-radius:8px;background:rgba(45,212,255,.12);color:var(--accent,#2dd4ff);font:inherit;font-weight:750;cursor:pointer}
+#loop-worthy-ending-root button.secondary{border-color:#8a9aa5;background:rgba(255,255,255,.04);color:inherit}#loop-worthy-ending-root :focus-visible{outline:3px solid #ffd700;outline-offset:2px}
+#loop-worthy-ending-root .loop-worthy-actions{display:flex;flex-wrap:wrap;gap:8px;margin:14px 0}#loop-worthy-ending-root pre{white-space:pre-wrap;overflow-wrap:anywhere;padding:14px;border:1px solid #8a9aa5;border-radius:10px;background:var(--surface,#101c25);font:inherit}
+#loop-worthy-ending-root .loop-worthy-status{min-height:1.5em;color:var(--accent,#2dd4ff);font-size:.85rem}
+</style>
+<h2 id="loop-worthy-ending-title">🔁 Loop Worthy Ending — Connect The Last Frame To The First</h2>
+<p id="loop-worthy-ending-desc" class="small">Describe the opening and ending to build a practical loop edit. It compares your notes; it does not analyse or modify a video file.</p>
+<form id="loop-worthy-ending-form">
+<div class="loop-worthy-grid">
+<label for="loop-worthy-ending-first-scene">Opening scene / action<textarea id="loop-worthy-ending-first-scene" rows="3">Hand enters from the left and picks up the mug</textarea></label>
+<label for="loop-worthy-ending-last-scene">Final scene / action<textarea id="loop-worthy-ending-last-scene" rows="3">Hand enters from the left again, holding the finished drink</textarea></label>
+<label for="loop-worthy-ending-first-text">Opening on-screen text<input id="loop-worthy-ending-first-text" value="The mug is empty"></label>
+<label for="loop-worthy-ending-last-text">Final on-screen text<input id="loop-worthy-ending-last-text" value="Now the mug is full"></label>
+<label for="loop-worthy-ending-style">Loop approach<select id="loop-worthy-ending-style"><option value="match">Match the action</option><option value="question">Ask a replay question</option><option value="hard">Hard cut on the beat</option><option value="payoff">Land the payoff, then cut</option></select></label>
+</div>
+<div class="loop-worthy-actions"><button type="submit">Build loop edit plan</button><button type="button" class="secondary" id="loop-worthy-ending-copy">Copy plan</button></div>
+</form>
+<p id="loop-worthy-ending-status" class="loop-worthy-status" role="status" aria-live="polite"></p>
+<pre id="loop-worthy-ending-output" aria-label="Loop edit plan"></pre>
+<p class="loop-worthy-muted">A loop is an editorial choice, not a guaranteed retention boost. Keep meaningful sound and captions accurate; do not add a fade or outro just to make the file longer.</p>
+<script>
+(function(){
+'use strict';
+function init(){
+ const root=document.getElementById('loop-worthy-ending-root');if(!root||root.dataset.ready)return;root.dataset.ready='true';
+ const get=k=>root.querySelector('#loop-worthy-ending-'+k),output=get('output'),status=get('status');
+ const clean=s=>String(s||'').trim().replace(/\s+/g,' ');
+ function words(s){return clean(s).toLowerCase().split(/[^a-z0-9]+/).filter(w=>w.length>2);}
+ function overlap(a,b){const A=new Set(words(a)),B=new Set(words(b));let n=0;A.forEach(w=>{if(B.has(w))n++;});return n;}
+ function make(){
+  const first=clean(get('first-scene').value),last=clean(get('last-scene').value),ft=clean(get('first-text').value),lt=clean(get('last-text').value),style=get('style').value;
+  if(!first||!last||!ft||!lt){status.textContent='Describe both scenes and both text cards.';output.textContent='';return;}
+  const recipes={match:'Carry the same gesture, framing or object position into the final frame so the cut back to the opening feels continuous.',question:'End on the question or unresolved result that the opening answers, giving a reason to watch again.',hard:'Cut directly on the beat. Keep the last useful moment; do not add a logo, fade or “thanks for watching”.',payoff:'Show the finished result, hold it just long enough to read, then cut before an outro.'};
+  const shared=overlap(first,last),textShared=overlap(ft,lt);
+  const lines=['LOOP EDIT PLAN','Approach: '+get('style').selectedOptions[0].textContent,'','Opening: '+first+' / “'+ft+'”','Ending: '+last+' / “'+lt+'”','','Visual/text signal: '+shared+' shared scene word(s), '+textShared+' shared text word(s).','Edit: '+recipes[style],'','CHECK BEFORE EXPORT','• Watch the join with sound on and off.','• Keep the first useful image and line in frame zero.','• If the ending repeats the opening without a payoff, change the final shot rather than adding length.','• A matching loop is optional; a clear ending can be better for a tutorial.'];
+  output.textContent=lines.join('\n');status.textContent='Loop plan created locally.';
+ }
+ root.querySelector('form').addEventListener('submit',e=>{e.preventDefault();make();});
+ get('copy').addEventListener('click',async()=>{if(!output.textContent){status.textContent='Build the loop plan first.';return;}try{await navigator.clipboard.writeText(output.textContent);status.textContent='Plan copied.';}catch(e){status.textContent='Clipboard unavailable; select the plan and copy it manually.';}});
+ make();
+}
+if (document.readyState === 'loading') {
+ document.addEventListener('DOMContentLoaded', init, { once: true });
+} else {
+ init();
+}
+})();
+</script>
+</section>

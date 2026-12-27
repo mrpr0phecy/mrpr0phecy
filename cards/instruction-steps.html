@@ -1,0 +1,152 @@
+<!-- added: 2026-12-23 -->
+<h2 id="instruction-steps-title">🪜 Instruction Steps</h2>
+<div id="instruction-steps-root">
+<p id="instruction-steps-desc" class="desc">Paste a list of instructions and this breaks them into one step at a time, reading the current step out loud. Made for anyone who finds a whole page of steps overwhelming, or who needs their hands free while they follow them.</p>
+
+<div class="acc-grid">
+  <div class="acc-field acc-field-wide"><label for="instruction-steps-SRC">Instructions</label><textarea id="instruction-steps-SRC" maxlength="6000" placeholder="Paste the instructions here — one per line, or as a list"></textarea></div>
+</div>
+<div class="acc-actions">
+  <button type="button" id="instruction-steps-SPLIT">Split into steps</button>
+  <button type="button" id="instruction-steps-PREV" class="secondary">◀ Previous</button>
+  <button type="button" id="instruction-steps-NEXT" class="secondary">Next ▶</button>
+</div>
+<div class="acc-actions">
+  <button type="button" id="instruction-steps-SAY">🔊 Read this step</button>
+  <button type="button" id="instruction-steps-ALL" class="secondary">Read all the steps</button>
+  <button type="button" id="instruction-steps-STOP" class="secondary danger">■ Stop</button>
+</div>
+<p id="instruction-steps-STATUS" class="acc-status" role="status" aria-live="polite"></p>
+<div id="instruction-steps-STAGE" class="acc-out" aria-live="polite">The steps will appear here, one at a time.</div>
+<p class="acc-note">Steps are split on line breaks, on numbered lines such as "1." or "1)", and on sentences that begin a new instruction. Always check the split before you follow it.</p>
+
+<style>
+#instruction-steps-root .acc-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:10px;margin:12px 0;min-width:0}
+#instruction-steps-root .acc-field{min-width:0;overflow-wrap:anywhere}
+#instruction-steps-root .acc-field-wide{grid-column:1/-1;min-width:0}
+#instruction-steps-root label{display:block;margin-bottom:5px;color:var(--accent);font-size:.78rem;font-weight:700}
+#instruction-steps-root input,#instruction-steps-root select,#instruction-steps-root textarea{box-sizing:border-box;width:100%;padding:9px 10px;border:1px solid rgba(255,255,255,.2);border-radius:7px;background:rgba(0,0,0,.22);color:inherit;font:inherit;font-size:.9rem}
+#instruction-steps-root textarea{min-height:96px;resize:vertical}
+#instruction-steps-root input:focus,#instruction-steps-root select:focus,#instruction-steps-root textarea:focus,#instruction-steps-root button:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+#instruction-steps-root .acc-actions{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}
+#instruction-steps-root button{padding:9px 13px;border:1px solid rgba(255,255,255,.28);border-radius:7px;background:rgba(255,255,255,.08);color:inherit;font:inherit;font-size:.82rem;font-weight:700;cursor:pointer}
+#instruction-steps-root button:hover{background:rgba(255,255,255,.15)}
+#instruction-steps-root button.secondary{background:transparent;border-color:rgba(255,255,255,.18)}
+#instruction-steps-root button.danger{color:#ff9b8a;border-color:rgba(255,120,90,.4)}
+#instruction-steps-root .acc-status{min-height:1.4em;margin:8px 0;color:var(--accent);font-size:.82rem;line-height:1.45}
+#instruction-steps-root .acc-note{margin:14px 0 0;color:rgba(230,250,255,.55);font-size:.74rem;line-height:1.55}
+#instruction-steps-root .acc-check{display:flex;align-items:center;gap:7px;margin:0 0 10px}
+#instruction-steps-root .acc-check input{width:auto}
+#instruction-steps-root .acc-check label{margin:0;color:inherit;font-size:.82rem;font-weight:400}
+#instruction-steps-root .acc-out{margin-top:12px;padding:14px 16px;border:1px solid rgba(255,255,255,.12);border-radius:10px;background:rgba(0,0,0,.24);font-size:.95rem;line-height:1.7;white-space:pre-wrap;overflow-wrap:anywhere;min-height:2.4em}
+#instruction-steps-root .acc-mark{background:#d4af37;color:#04070a;border-radius:3px;padding:0 2px}
+
+#__SLUG__-root .acc-step{display:flex;flex-direction:column;gap:6px}
+#__SLUG__-root .acc-stepnum{font-size:.74rem;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:var(--accent)}
+#__SLUG__-root .acc-steptext{font-size:1.05rem;line-height:1.65}
+</style>
+<script>
+(function () {
+  'use strict';
+  var root = document.getElementById('instruction-steps-root');
+  if (!root || root.getAttribute('data-ready') === 'true') return;
+  root.setAttribute('data-ready', 'true');
+  var $ = function (id) { return root.querySelector('#instruction-steps-' + id); };
+  var STATUS = $('STATUS');
+  function status(msg) { if (STATUS) STATUS.textContent = msg || ''; }
+
+  /* One voice path. voice-boot.js always puts `window.VoiceSystem` on a tool
+     page, and its own fallback covers a failed engine load, so a card never
+     needs a second synthesis route of its own: that second route is how the
+     same utterance ends up labelled differently in two tools, and how a
+     fallback nobody audits quietly bypasses the one the visitor chose. */
+  function speak(text, opts) {
+    opts = opts || {};
+    if (!window.VoiceSystem || !window.VoiceSystem.speak) return;
+    window.VoiceSystem.speak(text, { lang: opts.lang || 'en-GB', rate: opts.rate, pitch: opts.pitch, volume: opts.volume });
+  }
+  function stopVoice() {
+    if (window.VoiceSystem && window.VoiceSystem.stop) window.VoiceSystem.stop();
+  }
+  function spokenForm(text) {
+    if (window.VoiceSystem && window.VoiceSystem.util && window.VoiceSystem.util.normalise) {
+      try { return window.VoiceSystem.util.normalise(text); } catch (e) {}
+    }
+    return text;
+  }
+  function showOut(text) {
+    var out = $('OUT');
+    if (out) out.textContent = text;
+  }
+
+
+  var srcEl = $('SRC'), stage = $('STAGE');
+  var steps = [], at = -1;
+  function split(text) {
+    var lines = String(text).split(/\n+/).map(function (l) { return l.trim(); }).filter(Boolean);
+    var out = [];
+    lines.forEach(function (line) {
+      line = line.replace(/^(?:step\s*)?\d+[.)]\s*/i, '').replace(/^[-•*]\s*/, '').trim();
+      if (!line) return;
+      if (line.length <= 140) { out.push(line); return; }
+      var bits = line.split(/(?<=[.!?])\s+(?=[A-Z0-9])/);
+      bits.forEach(function (b) { if (b.trim()) out.push(b.trim()); });
+    });
+    return out;
+  }
+  function render() {
+    if (!steps.length) { stage.textContent = 'The steps will appear here, one at a time.'; return; }
+    var s = document.createElement('div');
+    s.className = 'acc-step';
+    var n = document.createElement('div');
+    n.className = 'acc-stepnum';
+    n.textContent = 'Step ' + (at + 1) + ' of ' + steps.length;
+    var t = document.createElement('div');
+    t.className = 'acc-steptext';
+    t.textContent = steps[at];
+    s.appendChild(n); s.appendChild(t);
+    stage.innerHTML = '';
+    stage.appendChild(s);
+  }
+  function go(i) {
+    if (!steps.length) { status('Split the instructions first.'); return; }
+    at = Math.min(steps.length - 1, Math.max(0, i));
+    render();
+    status('Step ' + (at + 1) + ' of ' + steps.length + '.');
+  }
+  function doSplit() {
+    var t = srcEl.value.trim();
+    if (!t) { status('Paste some instructions first.'); srcEl.focus(); return; }
+    steps = split(t);
+    if (!steps.length) { status('No steps could be found in that text.'); return; }
+    at = 0;
+    render();
+    status(steps.length + ' step' + (steps.length === 1 ? '' : 's') + ' found.');
+  }
+  function sayThis() {
+    if (at < 0 || !steps.length) { status('Split the instructions first.'); return; }
+    speak('Step ' + (at + 1) + '. ' + steps[at]);
+    status('Reading step ' + (at + 1) + '.');
+  }
+  function sayAll() {
+    if (!steps.length) { status('Split the instructions first.'); return; }
+    speak(steps.map(function (s, i) { return 'Step ' + (i + 1) + '. ' + s; }).join(' '));
+    status('Reading all ' + steps.length + ' steps.');
+  }
+  function init() {
+    $('SPLIT').addEventListener('click', doSplit);
+    $('PREV').addEventListener('click', function () { go(at - 1); });
+    $('NEXT').addEventListener('click', function () { go(at + 1); });
+    $('SAY').addEventListener('click', sayThis);
+    $('ALL').addEventListener('click', sayAll);
+    $('STOP').addEventListener('click', function () { stopVoice(); status('Stopped.'); });
+  }
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', init);
+  } else {
+    init();
+  }
+})();
+</script>
+</div>

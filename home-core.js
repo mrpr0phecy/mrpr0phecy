@@ -34,7 +34,7 @@
   // index.html's ?v= and sw.js's CACHE_VERSION: a page must never run against
   // another deploy's script, and the service worker's precache list carries the
   // same number.
-  const APP_VERSION = 53;
+  const APP_VERSION = 64;
 
   // Three blacks, no hue: the page is black, gold and #555555, and a background
   // theme only decides how far toward grey the canvas is allowed to drift.
@@ -228,23 +228,13 @@
     // First measurement in the next frame, not mid-script: reading the
     // search box's rect during the deferred-script pass forced a full layout
     // of the page before first paint (~160 ms on a throttled phone profile).
-    // Coalesce resize/load/font notifications into one frame.
-    var relayoutQueued = false;
-    function queueRelayout() {
-      if (relayoutQueued) return;
-      relayoutQueued = true;
-      requestAnimationFrame(function () {
-        relayoutQueued = false;
-        relayout();
-      });
-    }
     // limit starts at 220, so a visitor who scrolls in that frame still gets
     // sensible behaviour; load and fonts.ready re-measure below.
-    queueRelayout();
+    requestAnimationFrame(relayout);
     window.addEventListener('scroll', onScroll, { passive: true });
-    window.addEventListener('resize', queueRelayout, { passive: true });
-    window.addEventListener('load', queueRelayout);
-    if (document.fonts && document.fonts.ready) document.fonts.ready.then(queueRelayout);
+    window.addEventListener('resize', relayout, { passive: true });
+    window.addEventListener('load', relayout);
+    if (document.fonts && document.fonts.ready) document.fonts.ready.then(relayout);
     // The first onScroll() rides inside relayout()'s frame. Calling it here,
     // synchronously in the deferred-script pass, made the first class toggle
     // land before the browser had styled anything: the recalc it forced then
@@ -537,43 +527,68 @@
   // that already exist on the page.
   function setupPopularChips() {
     var chips = document.querySelectorAll('.popular-chip');
-    if (!chips.length) return;
-    var boxes = ['tool-search', 'stickySearchInput'].map(function (id) { return document.getElementById(id); }).filter(Boolean);
+    var intents = document.querySelectorAll('.intent-choices a');
+    if (!chips.length && !intents.length) return;
+    var boxes = ['tool-search', 'stickySearchInput'].map(function (id) {
+      return document.getElementById(id);
+    }).filter(Boolean);
     var clearBtn = document.getElementById('mainSearchClear');
+    function search(q) {
+      if (!q) return;
+      boxes.forEach(function (b) {
+        clearTimeout(b._mpTimer);
+        b._mpTimer = null;
+        b.value = q;
+      });
+      if (clearBtn) clearBtn.style.display = 'block';
+      updateChipStates(q);
+      if (window.mpExplore) {
+        // Filter quietly, then scroll once after the catalogue is ready.
+        var scrollToResults = function () {
+          if (boxes.some(function (b) { return b.value.trim() !== q; })) return;
+          var section = document.getElementById('all-tools-section');
+          if (section && typeof section.scrollIntoView === 'function') {
+            var reduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+            try { section.scrollIntoView({ behavior: reduced ? 'auto' : 'smooth', block: 'start' }); } catch (e) { try { section.scrollIntoView(); } catch (e2) {} }
+          }
+        };
+        var pending = window.mpExplore.filter(q, { quiet: true });
+        if (pending && typeof pending.then === 'function') pending.then(scrollToResults);
+        else scrollToResults();
+        if (typeof window.gtag === 'function') window.gtag('event', 'popular_chip', { query: q });
+      } else {
+        location.href = 'tools.html?q=' + encodeURIComponent(q);
+      }
+    }
     chips.forEach(function (chip) {
       if (chip.id === 'heroSurpriseBtn') return;
-      chip.addEventListener('click', function (e) {
+      chip.addEventListener('click', function (event) {
         var q = chip.getAttribute('data-query') || chip.textContent.trim();
         if (!q) return;
-        e.preventDefault();
-        boxes.forEach(function (b) {
-          clearTimeout(b._mpTimer);
-          b._mpTimer = null;
-          b.value = q;
+        event.preventDefault();
+        search(q);
+      });
+    });
+    // Intent links open the task-specific finder; if it is unavailable, keep
+    // the ordinary catalogue search as the honest fallback.
+    var intentLoader = null;
+    intents.forEach(function (link) {
+      link.addEventListener('click', function (event) {
+        var intent = '';
+        try { intent = new URL(link.href, location.href).searchParams.get('q') || ''; } catch (e) {}
+        if (!intent) return;
+        event.preventDefault();
+        if (window.mpIntentFinder) { window.mpIntentFinder.open(intent, link); return; }
+        if (!intentLoader) intentLoader = new Promise(function (resolve, reject) {
+          var script = document.createElement('script');
+          script.src = 'intent-finder.js?v=' + APP_VERSION;
+          script.onload = function () { resolve(window.mpIntentFinder || null); };
+          script.onerror = reject;
+          document.head.appendChild(script);
         });
-        if (clearBtn) clearBtn.style.display = q ? 'block' : 'none';
-        updateChipStates(q);
-        if (window.mpExplore) {
-          // Quiet-filter, then scroll once after the catalogue is ready.
-          var scrollToResults = function () {
-            // Ignore a slower result if the query has changed.
-            if (boxes.some(function (b) { return b.value.trim() !== q; })) return;
-            var section = document.getElementById('all-tools-section');
-            if (section && typeof section.scrollIntoView === 'function') {
-              var reduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-              try { section.scrollIntoView({ behavior: reduced ? 'auto' : 'smooth', block: 'start' }); } catch (e) { try { section.scrollIntoView(); } catch (e2) {} }
-            }
-          };
-          var pending = window.mpExplore.filter(q, { quiet: true });
-          if (pending && typeof pending.then === 'function') pending.then(scrollToResults);
-          else scrollToResults();
-          if (typeof window.gtag === 'function') window.gtag('event', 'popular_chip', { query: q });
-        } else {
-          // No engine (script blocked or still loading): the honest answer is
-          // the full index, pre-filtered by the query, rather than a filter
-          // that silently does nothing.
-          location.href = 'tools.html?q=' + encodeURIComponent(q);
-        }
+        intentLoader.then(function (api) {
+          if (api) api.open(intent, link); else location.href = link.href;
+        }).catch(function () { location.href = link.href; });
       });
     });
   }
@@ -645,9 +660,9 @@
   }
 
   function setupSurpriseButtons() {
-    /* The home page's own band (00 / Random) joins the hero chip and the
-       sticky bar: one picker, three buttons, so they cannot disagree. */
-    ['heroSurpriseBtn', 'stickySurpriseBtn', 'randomToolBtn'].forEach(function (id) {
+    /* The discovery band, sticky bar and optional legacy hero control share
+       one picker, so any surviving entry point behaves consistently. */
+    ['stickySurpriseBtn', 'randomToolBtn'].forEach(function (id) {
       var btn = document.getElementById(id);
       if (btn) btn.addEventListener('click', function (e) {
         e.preventDefault();
@@ -670,36 +685,13 @@
   // A native popover never touches aria-hidden itself: without this listener,
   // a screen reader is told every panel is hidden even while it is open.
   function syncPopoverA11y() {
-    var ids = ['toolbox', 'palettePanel', 'contributionsPanel'];
-    function isOpen(panel) {
-      try { return panel.matches(':popover-open') || panel.classList.contains('open'); }
-      catch (e) { return panel.classList.contains('open'); }
-    }
-    function closePanel(panel) {
-      // Do not restore focus to the previous panel's opener.
-      if (panel.id === 'toolbox' && window.mpToolbox && typeof window.mpToolbox.close === 'function') {
-        window.mpToolbox.close(false);
-      } else if (typeof panel.hidePopover === 'function' && panel.hasAttribute('popover')) {
-        try { panel.hidePopover(); } catch (e) {}
-      } else {
-        panel.classList.remove('open');
-        panel.setAttribute('aria-hidden', 'true');
-      }
-    }
-    ids.forEach(function (id) {
+    ['toolbox', 'palettePanel', 'contributionsPanel'].forEach(function (id) {
       var panel = document.getElementById(id);
       if (!panel || typeof panel.showPopover !== 'function' || !panel.hasAttribute('popover')) return;
       panel.addEventListener('toggle', function () {
         var open = false;
         try { open = panel.matches(':popover-open'); } catch (e) { open = false; }
         panel.setAttribute('aria-hidden', String(!open));
-        if (!open) return;
-        // Native popovers do not close sibling panels.
-        ids.forEach(function (otherId) {
-          if (otherId === id) return;
-          var other = document.getElementById(otherId);
-          if (other && isOpen(other)) closePanel(other);
-        });
       });
     });
   }

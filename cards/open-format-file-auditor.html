@@ -1,0 +1,76 @@
+<!-- added: 2026-12-19 -->
+<section id="open-format-file-auditor-root" aria-labelledby="open-format-file-auditor-title">
+<style>
+#open-format-file-auditor-root{color:var(--text,#e6faff);font-family:var(--font-sans,system-ui,sans-serif);line-height:1.55}
+#open-format-file-auditor-root *{box-sizing:border-box}
+#open-format-file-auditor-root h2{color:var(--accent,#ffd700);margin-top:0}
+#open-format-file-auditor-root .open-format-file-auditor-muted{color:var(--text-secondary,rgba(230,250,255,.72));font-size:.88rem}
+#open-format-file-auditor-root label{display:block;font-size:.86rem;font-weight:650;margin:10px 0 5px}
+#open-format-file-auditor-root input[type=file],#open-format-file-auditor-root textarea{width:100%;padding:10px;border:1px solid rgba(148,180,199,.4);border-radius:8px;background:var(--surface,#0b1219);color:inherit;font:inherit}
+#open-format-file-auditor-root textarea{resize:vertical;min-height:280px;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:.82rem}
+#open-format-file-auditor-root button{min-height:42px;padding:9px 14px;border:1px solid rgba(255,215,0,.45);border-radius:8px;background:rgba(255,215,0,.12);color:var(--accent,#ffd700);font:inherit;font-weight:700;cursor:pointer;margin:5px 6px 5px 0}
+#open-format-file-auditor-root button.secondary{border-color:rgba(148,180,199,.35);background:rgba(255,255,255,.04);color:inherit}
+#open-format-file-auditor-root button:focus-visible,#open-format-file-auditor-root input:focus-visible,#open-format-file-auditor-root textarea:focus-visible{outline:3px solid var(--accent,#ffd700);outline-offset:2px}
+#open-format-file-auditor-root .open-format-file-auditor-status{min-height:1.5em;color:var(--text-secondary,rgba(230,250,255,.72));font-size:.84rem}
+</style>
+<h2 id="open-format-file-auditor-title">📂 Open-Format File Auditor</h2>
+<p id="open-format-file-auditor-desc" class="open-format-file-auditor-muted">Review file extensions and possible open-format destinations without changing originals.</p>
+<label for="open-format-file-auditor-files">Choose files to audit</label>
+<input id="open-format-file-auditor-files" type="file" multiple>
+<p class="open-format-file-auditor-muted">Only file names and extensions are inspected; file contents are not read or uploaded. Suggestions require a separate, tested conversion.</p>
+<div><button id="open-format-file-auditor-audit" type="button">Audit file types</button><button id="open-format-file-auditor-download" class="secondary" type="button">Download audit</button></div>
+<p id="open-format-file-auditor-status" class="open-format-file-auditor-status" role="status" aria-live="polite">Choose one or more files.</p>
+<label for="open-format-file-auditor-output">Audit report</label>
+<textarea id="open-format-file-auditor-output" readonly placeholder="Your file audit will appear here."></textarea>
+<p class="open-format-file-auditor-muted">Extension-based suggestions are not guarantees of compatibility. Keep originals and check formatting, metadata, permissions, and accessibility after converting.</p>
+<script>
+(function () {
+  'use strict';
+  function init() {
+    var root = document.getElementById('open-format-file-auditor-root');
+    if (!root || root.dataset.ready) return;
+    root.dataset.ready = '1';
+    var $ = function (id) { return root.querySelector('#open-format-file-auditor-' + id); };
+    var suggestions = [
+      { pattern: /\.(doc|docx)$/i, format: 'ODT or Markdown', note: 'Review tables, styles, and embedded objects after export.' },
+      { pattern: /\.(xls|xlsx|csv)$/i, format: 'ODS or CSV', note: 'CSV is useful for plain data but does not preserve formatting or formulas.' },
+      { pattern: /\.(ppt|pptx)$/i, format: 'ODP or PDF', note: 'Check animation, fonts, and slide layout.' },
+      { pattern: /\.pdf$/i, format: 'ODT, Markdown, or tagged PDF', note: 'PDF may need OCR and structural repair before editing.' },
+      { pattern: /\.(jpe?g|tiff|bmp)$/i, format: 'PNG, WebP, or TIFF', note: 'Review metadata and visual quality; conversion may re-compress pixels.' },
+      { pattern: /\.mp4$/i, format: 'WebM or Matroska', note: 'Check codecs and subtitles; container conversion alone may not help.' },
+      { pattern: /\.mp3$/i, format: 'OGG or FLAC', note: 'Lossy audio cannot be restored to its original quality.' },
+      { pattern: /\.zip$/i, format: 'TAR or TAR.GZ', note: 'Preserve the folder structure and check for unsafe archive paths.' },
+      { pattern: /\.(exe|msi|dmg)$/i, format: 'Use a native open-source alternative', note: 'There is no safe universal format conversion for executables or installers.' }
+    ];
+    var report = '';
+    function live() { return document.getElementById('open-format-file-auditor-root') === root; }
+    function say(message) { if (live()) $('status').textContent = message; }
+    $('audit').addEventListener('click', function () {
+      var files = Array.from($('files').files || []);
+      if (!files.length) { say('Choose one or more files first.'); return; }
+      var lines = ['Open-format file audit', '', 'Originals are unchanged. Review each suggestion before converting.'];
+      files.forEach(function (file) {
+        var extension = /\.[^.]+$/.exec(file.name), match = null;
+        suggestions.forEach(function (item) { if (!match && item.pattern.test(file.name)) match = item; });
+        lines.push('', file.name, '  Extension: ' + (extension ? extension[0] : 'none'), '  Suggestion: ' + (match ? match.format : 'Keep the original and choose a format based on the content'), '  Note: ' + (match ? match.note : 'No automatic suggestion; inspect the file with a trusted local tool.'));
+      });
+      report = lines.join('\n'); $('output').value = report;
+      say(files.length + ' file' + (files.length === 1 ? '' : 's') + ' audited by extension only.');
+    });
+    $('download').addEventListener('click', function () {
+      if (!report) { say('Audit some files first.'); return; }
+      if (!window.URL || !URL.createObjectURL) { say('Downloads are unavailable in this browser context.'); return; }
+      var blob = new Blob([report], { type: 'text/plain;charset=utf-8' }), url = URL.createObjectURL(blob), a = document.createElement('a');
+      a.href = url; a.download = 'open-format-file-audit.txt'; root.appendChild(a); a.click(); a.remove();
+      setTimeout(function () { URL.revokeObjectURL(url); }, 1000);
+      say('Audit downloaded.');
+    });
+  }
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', init, { once: true });
+  } else {
+    init();
+  }
+})();
+</script>
+</section>

@@ -1,0 +1,62 @@
+<section id="one-idea-content-map-root" aria-labelledby="one-idea-content-map-title">
+<style>
+#one-idea-content-map-root{color:var(--text,#e6faff);font-family:var(--font-sans,system-ui,sans-serif);line-height:1.55}
+#one-idea-content-map-root *{box-sizing:border-box}#one-idea-content-map-root h2{margin:0 0 6px;color:var(--accent,#2dd4ff)}
+#one-idea-content-map-root .one-idea-muted{color:var(--text-secondary,rgba(230,250,255,.72));font-size:.88rem}
+#one-idea-content-map-root .one-idea-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,190px),1fr));gap:12px}
+#one-idea-content-map-root label{display:block;font-size:.86rem;font-weight:650}#one-idea-content-map-root input,#one-idea-content-map-root textarea,#one-idea-content-map-root select{display:block;width:100%;margin-top:5px;padding:10px;border:1px solid #8a9aa5;border-radius:8px;background:var(--surface,#101c25);color:inherit;font:inherit}
+#one-idea-content-map-root textarea{resize:vertical}#one-idea-content-map-root button{min-height:44px;padding:9px 14px;border:1px solid var(--accent,#2dd4ff);border-radius:8px;background:rgba(45,212,255,.12);color:var(--accent,#2dd4ff);font:inherit;font-weight:750;cursor:pointer}
+#one-idea-content-map-root button.secondary{border-color:#8a9aa5;background:rgba(255,255,255,.04);color:inherit}#one-idea-content-map-root :focus-visible{outline:3px solid #ffd700;outline-offset:2px}
+#one-idea-content-map-root .one-idea-actions{display:flex;flex-wrap:wrap;gap:8px;margin:14px 0}#one-idea-content-map-root pre{white-space:pre-wrap;overflow-wrap:anywhere;padding:14px;border:1px solid #8a9aa5;border-radius:10px;background:var(--surface,#101c25);font:inherit}
+#one-idea-content-map-root .one-idea-status{min-height:1.5em;color:var(--accent,#2dd4ff);font-size:.85rem}
+</style>
+<h2 id="one-idea-content-map-title">🎯 One-Idea Content Map — Repurpose Without The Detour</h2>
+<p id="one-idea-content-map-desc" class="small">Turn a long-form outline into a single-idea clip brief and shot plan. The extractor suggests a starting point; you decide what is accurate.</p>
+<form id="one-idea-content-map-form">
+<label for="one-idea-content-map-source">Source outline or transcript<textarea id="one-idea-content-map-source" rows="8">Most people begin with a long introduction. Start with the finished result instead. This gives viewers a reason to stay. Then show the one step that made the difference. Finish on the result, not a long sign-off.</textarea></label>
+<div class="one-idea-grid" style="margin-top:12px">
+<label for="one-idea-content-map-platform">Destination<select id="one-idea-content-map-platform"><option value="shorts">YouTube Shorts</option><option value="reels">Instagram Reels</option><option value="tiktok">TikTok</option><option value="generic">Generic vertical video</option></select></label>
+<label for="one-idea-content-map-length">Target length (seconds)<input id="one-idea-content-map-length" type="number" min="5" max="180" value="30"></label>
+<label for="one-idea-content-map-audience">Audience<input id="one-idea-content-map-audience" value="new creators"></label>
+</div>
+<div class="one-idea-actions"><button type="submit">Map one idea</button><button type="button" class="secondary" id="one-idea-content-map-copy">Copy brief</button><button type="button" class="secondary" id="one-idea-content-map-download">Download brief</button></div>
+</form>
+<p id="one-idea-content-map-status" class="one-idea-status" role="status" aria-live="polite"></p>
+<pre id="one-idea-content-map-output" aria-label="Content brief"></pre>
+<p class="one-idea-muted">This is an extractive editing aid, not an AI summary or a guarantee of reach. Check that the selected sentence represents the source and remove any claim your footage cannot support.</p>
+<script>
+(function(){
+'use strict';
+function init(){
+ const root=document.getElementById('one-idea-content-map-root');if(!root||root.dataset.ready)return;root.dataset.ready='true';
+ const get=k=>root.querySelector('#one-idea-content-map-'+k),output=get('output'),status=get('status');let lastBrief='';
+ const stop=new Set('a an and are as at be been but by for from in is it its of on or that the their there these they this to was were what when where which while with would your yours about after again against because before between during each more most other over under than through'.split(' '));
+ function sentences(text){return text.replace(/\s+/g,' ').match(/[^.!?]+[.!?]+|[^.!?]+$/g)||[];}
+ function keyWords(s){const counts={};s.toLowerCase().match(/[a-z0-9]{4,}/g||[]).forEach(w=>{if(!stop.has(w))counts[w]=(counts[w]||0)+1;});return counts;}
+ function short(s,n){return s.length>n?s.slice(0,n-1).trim()+'…':s;}
+ function make(){
+  try{
+   const source=clean(get('source').value),platform=get('platform').value,length=Number(get('length').value),audience=clean(get('audience').value);
+   if(!source)throw new Error('Paste a source outline or transcript.');if(!Number.isFinite(length)||length<5||length>180)throw new Error('Target length must be 5–180 seconds.');if(!audience)throw new Error('Name the intended audience.');
+   const ss=sentences(source).map(x=>x.trim()).filter(Boolean);if(!ss.length)throw new Error('Add at least one complete sentence.');
+   const global=keyWords(source),generic=/(intro|welcome|hey guys|long introduction|sign.?off|thanks for watching)/i,scores=ss.map((s,i)=>{const words=keyWords(s);let score=Object.keys(words).reduce((n,w)=>n+Math.min(3,words[w])*(global[w]||1),0)-Math.abs(s.length-90)/300;if(generic.test(s))score-=12;return {s,score,i};}).sort((a,b)=>b.score-a.score||a.i-b.i),chosen=scores[0],index=ss.indexOf(chosen.s),setup=ss[index+1]||ss[Math.max(0,index-1)]||chosen.s;
+   const cta={shorts:'Follow for the next practical tip.',reels:'Save this for your next project.',tiktok:'Try it and tell me what changed.',generic:'Keep the result in mind.'}[platform];
+   const cuts=[0,Math.round(length*.2),Math.round(length*.7),length],shot=(a,b,title,action)=>(a)+'–'+b+'s  '+title+': '+action;
+   const lines=['ONE-IDEA CONTENT BRIEF','Destination: '+get('platform').selectedOptions[0].textContent+' · target: '+length+'s','Audience: '+audience,'','Suggested core idea (edit for accuracy):',chosen.s,'','Opening / hook:',short(chosen.s,95),'','Setup:',short(setup,140),'','Payoff:',chosen.s,'','Call to action:',cta,'','SHOT PLAN','• '+shot(cuts[0],cuts[1],'Result first','Show the finished outcome or the strongest visual; put the hook on screen immediately.'),'• '+shot(cuts[1],cuts[2],'One step only','Explain the single step that supports the idea; remove tangents and extra examples.'),'• '+shot(cuts[2],cuts[3],'Land the payoff',short(cta,80)+' End on the useful result.'),'','SOURCE CHECK','Source words: '+source.split(/\s+/).filter(Boolean).length+' · candidate sentences: '+ss.length+' · selected sentence '+ (index+1)+' of '+ss.length+'.','If another sentence is more important, choose it deliberately. Do not let the heuristic decide your editorial judgment.'];
+   lastBrief=lines.join('\n');output.textContent=lastBrief;status.textContent='One-idea brief created from '+ss.length+' source sentence(s).';
+  }catch(e){output.textContent='';lastBrief='';status.textContent=e.message;}
+ }
+ function clean(s){return String(s||'').trim();}
+ root.querySelector('form').addEventListener('submit',e=>{e.preventDefault();make();});
+ get('copy').addEventListener('click',async()=>{if(!lastBrief){status.textContent='Build the brief first.';return;}try{await navigator.clipboard.writeText(lastBrief);status.textContent='Brief copied.';}catch(e){status.textContent='Clipboard unavailable; select the brief and copy it manually.';}});
+ get('download').addEventListener('click',()=>{if(!lastBrief){status.textContent='Build the brief first.';return;}const blob=new Blob([lastBrief],{type:'text/plain;charset=utf-8'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='one-idea-brief.txt';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);status.textContent='Brief prepared for download.';});
+ make();
+}
+if (document.readyState === 'loading') {
+ document.addEventListener('DOMContentLoaded', init, { once: true });
+} else {
+ init();
+}
+})();
+</script>
+</section>

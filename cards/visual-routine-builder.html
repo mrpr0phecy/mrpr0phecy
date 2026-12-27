@@ -1,0 +1,300 @@
+<!-- added: 2026-12-23 -->
+<h2 id="visual-routine-builder-title">🗓️ Visual Routine Builder</h2>
+<div id="visual-routine-builder-root">
+<p id="visual-routine-builder-desc" class="desc">Build a picture schedule for mornings, homework or bedtime: pick steps from a library, add your own, set times, and print a card strip the day can follow.</p>
+<div class="vr-grid">
+  <div class="vr-field"><label for="visual-routine-builder-name">Routine name</label><input id="visual-routine-builder-name" type="text" maxlength="80" value="Morning before school"></div>
+  <div class="vr-field"><label for="visual-routine-builder-pick">Saved routines</label><select id="visual-routine-builder-pick"></select></div>
+  <div class="vr-field vr-field-actions">
+    <button type="button" id="visual-routine-builder-new">New routine</button>
+    <button type="button" id="visual-routine-builder-delete" class="secondary">Delete this one</button>
+  </div>
+</div>
+<div class="vr-lib">
+  <h3>Step library — tap to add</h3>
+  <div id="visual-routine-builder-library" class="vr-chips" aria-label="Step library"></div>
+</div>
+<div class="vr-add">
+  <h3>Add your own step</h3>
+  <div class="vr-addrow">
+    <input id="visual-routine-builder-custom" type="text" maxlength="80" placeholder="e.g. Feed the fish" aria-label="Your own step">
+    <select id="visual-routine-builder-icon" aria-label="Picture for the step"></select>
+    <input id="visual-routine-builder-minutes" type="number" min="0" max="120" step="1" value="5" aria-label="Minutes">
+    <button type="button" id="visual-routine-builder-add">Add step</button>
+  </div>
+</div>
+<div class="vr-listwrap">
+  <h3>The routine <span id="visual-routine-builder-total" class="vr-total">0 minutes</span></h3>
+  <div id="visual-routine-builder-list" class="vr-list" aria-live="polite"></div>
+  <div class="vr-actions">
+    <button type="button" id="visual-routine-builder-print">Print the routine</button>
+    <button type="button" id="visual-routine-builder-clear" class="secondary">Clear all steps</button>
+  </div>
+  <p id="visual-routine-builder-status" class="vr-status" role="status" aria-live="polite"></p>
+</div>
+<div id="visual-routine-builder-printarea" class="vr-printarea" aria-hidden="true"></div>
+<style>
+#visual-routine-builder-root .vr-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:10px;margin:12px 0;min-width:0}
+#visual-routine-builder-root .vr-field{min-width:0}
+#visual-routine-builder-root label{display:block;margin-bottom:5px;color:var(--accent);font-size:.78rem;font-weight:700}
+#visual-routine-builder-root input,#visual-routine-builder-root select{box-sizing:border-box;width:100%;padding:10px;border:1px solid rgba(255,255,255,.2);border-radius:8px;background:rgba(0,0,0,.22);color:inherit;font:inherit;font-size:.92rem}
+#visual-routine-builder-root input:focus,#visual-routine-builder-root select:focus,#visual-routine-builder-root button:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+#visual-routine-builder-root .vr-field-actions{display:flex;align-items:flex-end;gap:8px;flex-wrap:wrap}
+#visual-routine-builder-root button{padding:10px 14px;border:1px solid rgba(255,255,255,.28);border-radius:8px;background:rgba(255,255,255,.08);color:inherit;font:inherit;font-size:.82rem;font-weight:700;cursor:pointer}
+#visual-routine-builder-root button:hover{background:rgba(255,255,255,.15)}
+#visual-routine-builder-root button.secondary{background:transparent;border-color:rgba(255,255,255,.18)}
+#visual-routine-builder-root .vr-lib,#visual-routine-builder-root .vr-add,#visual-routine-builder-root .vr-listwrap{margin-top:16px;padding-top:12px;border-top:1px solid rgba(255,255,255,.12)}
+#visual-routine-builder-root h3{margin:0 0 8px;color:var(--accent);font-size:.92rem}
+#visual-routine-builder-root .vr-chips{display:flex;flex-wrap:wrap;gap:7px}
+#visual-routine-builder-root .vr-chip{padding:7px 11px;border:1px solid rgba(255,255,255,.18);border-radius:999px;background:rgba(255,255,255,.05);color:inherit;font:inherit;font-size:.8rem;cursor:pointer}
+#visual-routine-builder-root .vr-chip:hover{background:rgba(255,255,255,.12)}
+#visual-routine-builder-root .vr-addrow{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+#visual-routine-builder-root .vr-addrow input[type="text"]{flex:1;min-width:160px}
+#visual-routine-builder-root .vr-addrow select,#visual-routine-builder-root .vr-addrow input[type="number"]{width:auto;min-width:90px}
+#visual-routine-builder-root .vr-total{margin-left:8px;color:rgba(230,250,255,.7);font-weight:400;font-size:.8rem}
+#visual-routine-builder-root .vr-list{display:grid;gap:6px;margin:10px 0}
+#visual-routine-builder-root .vr-row{display:flex;align-items:center;gap:10px;padding:9px 11px;border:1px solid rgba(255,255,255,.14);border-radius:9px;background:rgba(0,0,0,.12)}
+#visual-routine-builder-root .vr-icon{font-size:1.3rem;flex:0 0 auto}
+#visual-routine-builder-root .vr-label{flex:1;min-width:0;overflow-wrap:anywhere;font-size:.92rem}
+#visual-routine-builder-root .vr-min{width:74px;min-width:74px;padding:6px}
+#visual-routine-builder-root .vr-row button{padding:6px 8px;font-size:.72rem}
+#visual-routine-builder-root .vr-actions{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}
+#visual-routine-builder-root .vr-status{min-height:1.4em;margin:8px 0;color:var(--accent);font-size:.84rem}
+#visual-routine-builder-root .vr-printarea{display:none}
+@media print{
+  #visual-routine-builder-root .vr-grid,#visual-routine-builder-root .vr-lib,#visual-routine-builder-root .vr-add,#visual-routine-builder-root .vr-actions,#visual-routine-builder-root .vr-status{display:none!important}
+  #visual-routine-builder-root .vr-printarea{display:block}
+  #visual-routine-builder-root .vr-printarea h2{font-size:1.4rem;margin:0 0 12px}
+  #visual-routine-builder-root .vr-printstep{display:flex;align-items:center;gap:12px;padding:10px 0;border-bottom:1px solid #999;font-size:1rem}
+  #visual-routine-builder-root .vr-printstep .vr-printicon{font-size:1.8rem}
+  #visual-routine-builder-root .vr-printstep .vr-printcheck{margin-left:auto;width:22px;height:22px;border:2px solid #333;border-radius:4px}
+}
+</style>
+<script>
+(function () {
+  'use strict';
+  function init() {
+    var root = document.getElementById('visual-routine-builder-root');
+    if (!root || root.getAttribute('data-ready') === 'true') return;
+    root.setAttribute('data-ready', 'true');
+
+    var LIBRARY = [
+      { icon: '🌅', label: 'Wake up', min: 5 },
+      { icon: '👕', label: 'Get dressed', min: 10 },
+      { icon: '🪥', label: 'Brush teeth', min: 3 },
+      { icon: '🫧', label: 'Wash face', min: 3 },
+      { icon: '🥣', label: 'Eat breakfast', min: 15 },
+      { icon: '🎒', label: 'Pack my bag', min: 5 },
+      { icon: '👟', label: 'Put on my shoes', min: 3 },
+      { icon: '🚌', label: 'Leave for school', min: 5 },
+      { icon: '🏫', label: 'Arrive at school', min: 0 },
+      { icon: '🍎', label: 'Eat lunch', min: 30 },
+      { icon: '📚', label: 'Do my homework', min: 30 },
+      { icon: '📖', label: 'Read a book', min: 15 },
+      { icon: '📺', label: 'Screen time', min: 20 },
+      { icon: '🧸', label: 'Tidy my room', min: 10 },
+      { icon: '🍽️', label: 'Have dinner', min: 30 },
+      { icon: '🛁', label: 'Bath or shower', min: 15 },
+      { icon: '👚', label: 'Put on pyjamas', min: 5 },
+      { icon: '🛏️', label: 'Get into bed', min: 5 },
+      { icon: '🌙', label: 'Lights out', min: 0 },
+      { icon: '💊', label: 'Take my medicine', min: 2 },
+      { icon: '🐶', label: 'Feed the pet', min: 5 },
+      { icon: '🧹', label: 'Tidy up', min: 10 }
+    ];
+    var ICONS = ['⭐', '✅', '📌', '🎯', '🧠', '💡', '🔧', '🎒', '🍽️', '🛁', '📚', '🎵', '🏃', '🧹', '💬', '📞'];
+    var STORE = 'vrb-routines';
+    var $ = function (id) { return root.querySelector('#visual-routine-builder-' + id); };
+    var nameEl = $('name'), pick = $('pick'), list = $('list'), total = $('total'), status = $('status');
+    var libraryEl = $('library'), customEl = $('custom'), iconEl = $('icon'), minutesEl = $('minutes');
+    var printArea = $('printarea');
+    var routines = [], current = -1;
+
+    function setStatus(message) { status.textContent = message || ''; }
+    function save() {
+      try { window.localStorage.setItem(STORE, JSON.stringify({ routines: routines, current: current })); } catch (e) {}
+    }
+    function load() {
+      try {
+        var raw = window.localStorage.getItem(STORE);
+        if (!raw) return;
+        var data = JSON.parse(raw);
+        if (data && Array.isArray(data.routines)) routines = data.routines;
+        current = Number(data.current);
+      } catch (e) {}
+    }
+    function currentRoutine() { return routines[current] || null; }
+    function totalMinutes() {
+      var r = currentRoutine();
+      return r ? r.steps.reduce(function (sum, s) { return sum + (Number(s.min) || 0); }, 0) : 0;
+    }
+    function renderPick() {
+      pick.textContent = '';
+      routines.forEach(function (r, index) {
+        var opt = document.createElement('option');
+        opt.value = String(index);
+        opt.textContent = r.name || 'Routine ' + (index + 1);
+        pick.appendChild(opt);
+      });
+      pick.value = String(current);
+    }
+    function renderList() {
+      list.textContent = '';
+      var r = currentRoutine();
+      total.textContent = totalMinutes() + ' minutes';
+      if (!r || !r.steps.length) {
+        list.appendChild(document.createTextNode('No steps yet — tap the pictures above to add some.'));
+        return;
+      }
+      r.steps.forEach(function (step, index) {
+        var row = document.createElement('div');
+        row.className = 'vr-row';
+        var icon = document.createElement('span');
+        icon.className = 'vr-icon';
+        icon.textContent = step.icon;
+        icon.setAttribute('aria-hidden', 'true');
+        var label = document.createElement('span');
+        label.className = 'vr-label';
+        label.textContent = step.label;
+        var min = document.createElement('input');
+        min.className = 'vr-min';
+        min.type = 'number';
+        min.min = '0'; min.max = '120'; min.step = '1';
+        min.value = String(step.min);
+        min.setAttribute('aria-label', 'Minutes for ' + step.label);
+        min.addEventListener('input', function () {
+          r.steps[index].min = Math.max(0, Math.min(120, Number(min.value) || 0));
+          save(); total.textContent = totalMinutes() + ' minutes';
+        });
+        var up = document.createElement('button');
+        up.type = 'button'; up.className = 'secondary'; up.textContent = '↑';
+        up.setAttribute('aria-label', 'Move ' + step.label + ' up');
+        up.addEventListener('click', function () { if (index > 0) { var t = r.steps.splice(index, 1)[0]; r.steps.splice(index - 1, 0, t); save(); renderList(); } });
+        var down = document.createElement('button');
+        down.type = 'button'; down.className = 'secondary'; down.textContent = '↓';
+        down.setAttribute('aria-label', 'Move ' + step.label + ' down');
+        down.addEventListener('click', function () { if (index < r.steps.length - 1) { var t = r.steps.splice(index, 1)[0]; r.steps.splice(index + 1, 0, t); save(); renderList(); } });
+        var del = document.createElement('button');
+        del.type = 'button'; del.className = 'secondary'; del.textContent = '✕';
+        del.setAttribute('aria-label', 'Delete ' + step.label);
+        del.addEventListener('click', function () { r.steps.splice(index, 1); save(); renderList(); });
+        row.appendChild(icon); row.appendChild(label); row.appendChild(min); row.appendChild(up); row.appendChild(down); row.appendChild(del);
+        list.appendChild(row);
+      });
+    }
+    function renderLibrary() {
+      libraryEl.textContent = '';
+      LIBRARY.forEach(function (item) {
+        var chip = document.createElement('button');
+        chip.type = 'button';
+        chip.className = 'vr-chip';
+        chip.textContent = item.icon + ' ' + item.label;
+        chip.addEventListener('click', function () {
+          var r = currentRoutine();
+          if (!r) { setStatus('Start a new routine first.'); return; }
+          r.steps.push({ icon: item.icon, label: item.label, min: item.min });
+          save(); renderList();
+          setStatus(item.label + ' added.');
+        });
+        libraryEl.appendChild(chip);
+      });
+    }
+    function addCustom() {
+      var r = currentRoutine();
+      if (!r) { setStatus('Start a new routine first.'); return; }
+      var label = customEl.value.trim();
+      if (!label) { setStatus('Write the step first.'); customEl.focus(); return; }
+      r.steps.push({ icon: iconEl.value || '⭐', label: label, min: Math.max(0, Math.min(120, Number(minutesEl.value) || 0)) });
+      customEl.value = '';
+      save(); renderList();
+      setStatus('“' + label + '” added.');
+    }
+    function renderPrint() {
+      var r = currentRoutine();
+      printArea.textContent = '';
+      if (!r) return;
+      var h = document.createElement('h2');
+      h.textContent = r.name || 'My routine';
+      printArea.appendChild(h);
+      r.steps.forEach(function (step) {
+        var row = document.createElement('div');
+        row.className = 'vr-printstep';
+        var icon = document.createElement('span');
+        icon.className = 'vr-printicon';
+        icon.textContent = step.icon;
+        var label = document.createElement('span');
+        label.textContent = step.label + (step.min ? '  (' + step.min + ' min)' : '');
+        var box = document.createElement('span');
+        box.className = 'vr-printcheck';
+        row.appendChild(icon); row.appendChild(label); row.appendChild(box);
+        printArea.appendChild(row);
+      });
+    }
+    function newRoutine() {
+      routines.push({ name: 'New routine', steps: [] });
+      current = routines.length - 1;
+      nameEl.value = 'New routine';
+      save(); renderPick(); renderList();
+      setStatus('A new routine is ready. Add steps from the library.');
+    }
+    function deleteRoutine() {
+      if (!routines.length) { setStatus('There are no saved routines.'); return; }
+      routines.splice(current, 1);
+      current = Math.max(0, current - 1);
+      save(); renderPick(); renderList();
+      setStatus('Routine deleted.');
+    }
+
+    nameEl.addEventListener('input', function () {
+      var r = currentRoutine();
+      if (!r) return;
+      r.name = nameEl.value;
+      save(); renderPick();
+    });
+    pick.addEventListener('change', function () {
+      current = Number(pick.value);
+      var r = currentRoutine();
+      nameEl.value = r ? r.name : '';
+      save(); renderList();
+    });
+    $('new').addEventListener('click', newRoutine);
+    $('delete').addEventListener('click', deleteRoutine);
+    $('add').addEventListener('click', addCustom);
+    $('clear').addEventListener('click', function () {
+      var r = currentRoutine();
+      if (!r) return;
+      r.steps = []; save(); renderList(); setStatus('All steps cleared.');
+    });
+    $('print').addEventListener('click', function () {
+      var r = currentRoutine();
+      if (!r || !r.steps.length) { setStatus('Add some steps first.'); return; }
+      renderPrint();
+      if (typeof window.print === 'function') window.print();
+      else setStatus('Printing is unavailable in this browser.');
+    });
+    ICONS.forEach(function (icon) {
+      var opt = document.createElement('option');
+      opt.value = icon;
+      opt.textContent = icon;
+      iconEl.appendChild(opt);
+    });
+    customEl.addEventListener('keydown', function (event) {
+      if (event.key === 'Enter') { event.preventDefault(); addCustom(); }
+    });
+
+    load();
+    if (!routines.length) routines.push({ name: 'Morning before school', steps: [] });
+    if (current < 0 || current >= routines.length) current = 0;
+    nameEl.value = currentRoutine().name;
+    renderPick();
+    renderLibrary();
+    renderList();
+  }
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', init);
+  } else {
+    init();
+  }
+})();
+</script>
+</div>

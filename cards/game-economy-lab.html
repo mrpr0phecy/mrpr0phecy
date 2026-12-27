@@ -1,0 +1,97 @@
+<!-- added: 2026-12-19 -->
+<section id="game-economy-lab-root" aria-labelledby="game-economy-lab-title">
+<style>
+#game-economy-lab-root{color:var(--text,#e6faff);font-family:var(--font-sans,system-ui,sans-serif);line-height:1.5;background:linear-gradient(145deg,rgba(255,215,0,.06),transparent 45%);border:1px solid rgba(148,180,199,.2);border-radius:14px;padding:18px}
+#game-economy-lab-root *{box-sizing:border-box}
+#game-economy-lab-root h2{color:var(--accent,#ffd700);margin:0 0 6px;font-size:1.45rem}
+#game-economy-lab-root .game-economy-lab-muted{color:var(--text-secondary,rgba(230,250,255,.72));font-size:.88rem}
+#game-economy-lab-root .game-economy-lab-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(125px,1fr));gap:10px;margin:16px 0}
+#game-economy-lab-root label{display:block;font-size:.82rem;font-weight:700;margin-bottom:5px;color:#b9d7e5}
+#game-economy-lab-root input,#game-economy-lab-root textarea{width:100%;padding:10px;border:1px solid rgba(148,180,199,.35);border-radius:8px;background:#09131f;color:inherit;font:inherit}
+#game-economy-lab-root textarea{min-height:170px;resize:vertical;font:.75rem ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
+#game-economy-lab-root button{min-height:42px;padding:9px 14px;border:1px solid rgba(255,215,0,.5);border-radius:8px;background:rgba(255,215,0,.12);color:#ffd700;font:inherit;font-weight:800;cursor:pointer;margin:4px 6px 4px 0}
+#game-economy-lab-root button.secondary{border-color:rgba(148,180,199,.35);background:rgba(255,255,255,.04);color:inherit}
+#game-economy-lab-root button:focus-visible,#game-economy-lab-root input:focus-visible,#game-economy-lab-root textarea:focus-visible{outline:3px solid #ffd700;outline-offset:2px}
+#game-economy-lab-root .game-economy-lab-status{min-height:1.5em;color:#ffd700;font-size:.84rem}
+#game-economy-lab-root .game-economy-lab-chart{display:block;width:100%;height:auto;border:1px solid rgba(148,180,199,.25);border-radius:10px;background:#07111d;margin:12px 0}
+#game-economy-lab-root .game-economy-lab-metrics{display:grid;grid-template-columns:repeat(auto-fit,minmax(110px,1fr));gap:8px;margin:12px 0}
+#game-economy-lab-root .game-economy-lab-metrics div{padding:10px;border:1px solid rgba(148,180,199,.2);border-radius:8px;background:rgba(255,255,255,.035)}
+#game-economy-lab-root output{display:block;color:#ffd700;font-size:1.15rem;font-weight:800;margin-top:3px}
+#game-economy-lab-root .game-economy-lab-table{max-height:220px;overflow:auto;border:1px solid rgba(148,180,199,.2);border-radius:8px}
+#game-economy-lab-root table{width:100%;border-collapse:collapse;font-size:.8rem}
+#game-economy-lab-root th,#game-economy-lab-root td{text-align:left;padding:7px 9px;border-bottom:1px solid rgba(148,180,199,.12)}
+#game-economy-lab-root th{color:#ffd700;position:sticky;top:0;background:#09131f}
+</style>
+<h2 id="game-economy-lab-title">🪙 Game Economy Lab</h2>
+<p id="game-economy-lab-desc" class="game-economy-lab-muted">Project shop prices, revenue, and currency sinks across a game's first months, then export the monthly model.</p>
+<div class="game-economy-lab-grid">
+  <div><label for="game-economy-lab-base-price">Base price</label><input id="game-economy-lab-base-price" type="number" min="1" max="1000000" step="1" value="20"></div>
+  <div><label for="game-economy-lab-markup">Markup (%)</label><input id="game-economy-lab-markup" type="number" min="0" max="500" step="1" value="25"></div>
+  <div><label for="game-economy-lab-sales">Sales per day</label><input id="game-economy-lab-sales" type="number" min="0" max="100000" step="1" value="12"></div>
+  <div><label for="game-economy-lab-inflation">Inflation / month (%)</label><input id="game-economy-lab-inflation" type="number" min="-50" max="100" step="1" value="3"></div>
+  <div><label for="game-economy-lab-months">Months</label><input id="game-economy-lab-months" type="number" min="1" max="36" step="1" value="12"></div>
+  <div><label for="game-economy-lab-sink">Currency sink (%)</label><input id="game-economy-lab-sink" type="number" min="0" max="100" step="1" value="15"></div>
+</div>
+<div><button id="game-economy-lab-simulate" type="button">Simulate economy</button><button id="game-economy-lab-download" class="secondary" type="button">Download JSON</button></div>
+<p id="game-economy-lab-status" class="game-economy-lab-status" role="status" aria-live="polite">Set the economy rules to begin.</p>
+<svg id="game-economy-lab-chart" class="game-economy-lab-chart" viewBox="0 0 640 250" role="img" aria-label="Monthly revenue projection"></svg>
+<div class="game-economy-lab-metrics" aria-live="polite">
+  <div>Total revenue<output id="game-economy-lab-revenue">—</output></div>
+  <div>Currency sink<output id="game-economy-lab-sink-total">—</output></div>
+  <div>Final price<output id="game-economy-lab-final-price">—</output></div>
+  <div>Avg / month<output id="game-economy-lab-average">—</output></div>
+</div>
+<div class="game-economy-lab-table"><table><thead><tr><th>Month</th><th>Price</th><th>Revenue</th><th>Sink</th></tr></thead><tbody id="game-economy-lab-months-body"></tbody></table></div>
+<label for="game-economy-lab-output" style="margin-top:12px">JSON preview</label>
+<textarea id="game-economy-lab-output" readonly placeholder="Simulate the economy to preview its JSON."></textarea>
+<script>
+(function () {
+  'use strict';
+  function init() {
+    var root = document.getElementById('game-economy-lab-root');
+    if (!root || root.dataset.ready) return;
+    root.dataset.ready = '1';
+    var $ = function (id) { return root.querySelector('#game-economy-lab-' + id); };
+    var svgNS = 'http://www.w3.org/2000/svg', modelText = '';
+    function say(message) { $('status').textContent = message; }
+    function number(id, min, max, label, integer) {
+      var value = Number($(id).value);
+      if (!isFinite(value) || value < min || value > max || (integer && Math.floor(value) !== value)) throw new Error(label + ' must be ' + (integer ? 'a whole number ' : '') + 'from ' + min + ' to ' + max + '.');
+      return value;
+    }
+    function clear(node) { while (node.firstChild) node.removeChild(node.firstChild); }
+    function svg(name, attributes, text) { var element = document.createElementNS(svgNS, name); Object.keys(attributes || {}).forEach(function (key) { element.setAttribute(key, attributes[key]); }); if (text !== undefined) element.textContent = text; return element; }
+    function money(value) { return value.toLocaleString(undefined, { maximumFractionDigits: 2 }); }
+    function simulate() {
+      try {
+        var base = number('base-price', 1, 1000000, 'Base price', true), markup = number('markup', 0, 500, 'Markup', false), sales = number('sales', 0, 100000, 'Sales per day', true), inflation = number('inflation', -50, 100, 'Inflation', false), months = number('months', 1, 36, 'Months', true), sink = number('sink', 0, 100, 'Currency sink', false);
+        var rows = [], totalRevenue = 0, totalSink = 0, finalPrice = base * (1 + markup / 100);
+        for (var month = 1; month <= months; month++) {
+          var price = base * (1 + markup / 100) * Math.pow(1 + inflation / 100, month - 1), revenue = price * sales * 30, removed = revenue * sink / 100;
+          totalRevenue += revenue; totalSink += removed; finalPrice = price; rows.push({ month: month, price: Math.round(price * 100) / 100, revenue: Math.round(revenue * 100) / 100, currencySink: Math.round(removed * 100) / 100 });
+        }
+        var preview = $('chart'); clear(preview); var maxRevenue = Math.max.apply(null, rows.map(function (row) { return row.revenue; }).concat([1])), left = 44, right = 620, top = 18, bottom = 205;
+        [0, .5, 1].forEach(function (fraction) { var y = bottom - fraction * (bottom - top); preview.appendChild(svg('line', { x1: left, y1: y, x2: right, y2: y, stroke: 'rgba(148,180,199,.18)' })); preview.appendChild(svg('text', { x: 3, y: y + 4, fill: '#8aa5b5', 'font-size': 10 }, money(maxRevenue * fraction))); });
+        var points = rows.map(function (row, index) { return { x: left + (rows.length === 1 ? 0 : index / (rows.length - 1)) * (right - left), y: bottom - row.revenue / maxRevenue * (bottom - top) }; });
+        preview.appendChild(svg('polyline', { points: points.map(function (point) { return point.x + ',' + point.y; }).join(' '), fill: 'none', stroke: '#ffd700', 'stroke-width': 3, 'stroke-linejoin': 'round' }));
+        points.forEach(function (point) { preview.appendChild(svg('circle', { cx: point.x, cy: point.y, r: 3, fill: '#2dd4ff' })); });
+        preview.appendChild(svg('text', { x: left, y: 232, fill: '#8aa5b5', 'font-size': 11 }, 'Month 1')); preview.appendChild(svg('text', { x: right - 48, y: 232, fill: '#8aa5b5', 'font-size': 11 }, 'Month ' + months));
+        preview.setAttribute('aria-label', 'Monthly revenue from month 1 to ' + months);
+        $('revenue').textContent = money(totalRevenue); $('sink-total').textContent = money(totalSink); $('final-price').textContent = money(finalPrice); $('average').textContent = money(totalRevenue / months);
+        $('months-body').textContent = ''; rows.forEach(function (row) { var tr = document.createElement('tr'); [row.month, money(row.price), money(row.revenue), money(row.currencySink)].forEach(function (value) { var td = document.createElement('td'); td.textContent = String(value); tr.appendChild(td); }); $('months-body').appendChild(tr); });
+        modelText = JSON.stringify({ format: 'game-economy-v1', basePrice: base, markupPercent: markup, salesPerDay: sales, inflationPercentPerMonth: inflation, currencySinkPercent: sink, months: rows }, null, 2); $('output').value = modelText;
+        say(months + ' months simulated · constant unit sales with monthly price inflation.');
+      } catch (error) { say(error.message || 'Check the economy settings.'); }
+    }
+    $('simulate').addEventListener('click', simulate);
+    $('download').addEventListener('click', function () { if (!modelText) { say('Simulate the economy before downloading.'); return; } if (!window.URL || !URL.createObjectURL) { say('Downloads are unavailable in this browser context.'); return; } var blob = new Blob([modelText], { type: 'application/json;charset=utf-8' }), url = URL.createObjectURL(blob), a = document.createElement('a'); a.href = url; a.download = 'game-economy.json'; root.appendChild(a); a.click(); a.remove(); setTimeout(function () { URL.revokeObjectURL(url); }, 0); say('Economy JSON downloaded locally.'); });
+    simulate();
+  }
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', init, { once: true });
+  } else {
+    init();
+  }
+})();
+</script>
+</section>

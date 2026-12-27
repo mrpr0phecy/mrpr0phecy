@@ -80,6 +80,7 @@
   <h3 class="small" style="color:var(--accent);margin-bottom:12px;">Metronome Display</h3>
   
   <div id="metro-display" style="background:rgba(0,0,0,0.2);border-radius:12px;padding:20px;margin-bottom:16px;text-align:center;position:relative;overflow:hidden;border:1px solid rgba(45,212,255,0.1);">
+    <div id="metro-play-state" role="status" aria-live="polite" style="display:inline-block;margin-bottom:10px;padding:5px 10px;border:1px solid rgba(148,180,199,.35);border-radius:999px;color:var(--muted);font-size:12px;font-weight:700;">Sound off</div>
     <div style="font-size:64px;font-weight:bold;color:var(--accent);" id="metro-bpm-display">120</div>
     <div style="font-size:14px;color:var(--muted);margin-top:8px;" id="metro-tempo-name">Allegro</div>
     
@@ -177,11 +178,11 @@
     // Show initial hint
     metroShowHint('🎵 Ready to start metronome', 'info');
     
-    // Auto-start if previously running (optional)
-    const wasRunning = localStorage.getItem('metro-running') === 'true';
-    if (wasRunning) {
-      setTimeout(() => metroStart(), 500);
-    }
+    // Playback is always a fresh visitor action. A saved "running" flag must
+    // never create an AudioContext or schedule beats on page load.
+    localStorage.setItem('metro-running', 'false');
+    const playState = card.querySelector('#metro-play-state');
+    if (playState) playState.textContent = 'Sound off';
   }
   
   // Setup event listeners
@@ -295,7 +296,7 @@
   
   // Initialize audio context
   function metroInitAudioContext() {
-    if (metroAudioContext) return;
+    if (metroAudioContext) return true;
     
     try {
       metroAudioContext = new (window.AudioContext || window.webkitAudioContext)();
@@ -321,6 +322,7 @@
         metroShowHint('🔇 Switched to visual mode', 'warning');
       }
     }
+    if (metroAudioContext && metroAudioContext.state === 'suspended') metroAudioContext.resume();
     
     metroActive = true;
     metroBeatCount = 0;
@@ -348,6 +350,8 @@
     card.querySelector('#metro-start-btn').style.borderColor = 'rgba(255,165,0,0.4)';
     card.querySelector('#metro-start-btn').style.color = '#ffa500';
     card.querySelector('#metro-stop-btn').disabled = false;
+    const playState = card.querySelector('#metro-play-state');
+    if (playState) { playState.textContent = 'Playing'; playState.style.color = '#39ff14'; playState.style.borderColor = '#39ff14'; }
     
     // Start beat loop
     metroNextBeatTime = performance.now();
@@ -506,6 +510,8 @@
     card.querySelector('#metro-start-btn').style.borderColor = 'rgba(57,255,20,0.4)';
     card.querySelector('#metro-start-btn').style.color = '#39ff14';
     card.querySelector('#metro-stop-btn').disabled = true;
+    const playState = card.querySelector('#metro-play-state');
+    if (playState) { playState.textContent = 'Sound off'; playState.style.color = ''; playState.style.borderColor = ''; }
     
     // Reset visualizer
     metroBeatCircles.forEach((circle, index) => {

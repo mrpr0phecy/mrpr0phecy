@@ -31,6 +31,7 @@ const CATEGORY_ORDER = [
   ['Natural Remedies & Herbs', '🌿'],
   ['Lucid Dreaming & Sleep', '🌙'],
   ['Culinary & Food Science', '🍳'],
+  ['Christmas Kitchen', '❄'],
   ['Interactive Art & Living Worlds', '🎨'],
   ['Mind-Blowing Demos', '🤯'],
   ['Algorithms & Computer Science', '🖥️'],
@@ -53,6 +54,14 @@ const CATEGORY_ORDER = [
   ['Museum & Collection', '🏛️'],
   ['Trucking & Freight', '🚚'],
   ['Legal & Professional', '⚖️'],
+  ['Education & Teaching', '🎒'],
+  ['Reading & Learning', '📖'],
+  ['Plumbing & Drainage', '🚰'],
+  ['Veterinary Practice', '🩺'],
+  ['Hairdressing & Barbering', '💇'],
+  ['Mobile Wireless Lab', '📡'],
+  ['RF Evidence Lab', '🧪'],
+  ['Intelligence & Security', '🛡️'],
 ];
 
 const CAT_ICON_MAP = Object.fromEntries(CATEGORY_ORDER);
@@ -121,6 +130,53 @@ const FEATURED_SLUGS = new Set([
   'color-contrast-checker'
 ]);
 
+// The mobile wireless, flood-safety and accessibility/education batches use
+// two curated tags per tool to keep the lazy catalogue within its measured
+// gzip budget. Titles and descriptions still provide the full search text;
+// existing tools keep the nine-tag default.
+const CURATED_TAGS = {
+  'flood-immediate-risk-check': ['flood', 'emergency'],
+  'flood-evacuation-route-check': ['flood', 'evacuation'],
+  'flood-supply-planner': ['flood', 'supplies'],
+  'flood-contact-tree': ['flood', 'contacts'],
+  'flood-water-safety-check': ['flood', 'water'],
+  'flood-utility-hazard-check': ['flood', 'utilities'],
+  'flood-access-needs-planner': ['flood', 'access'],
+  'flood-headcount-planner': ['flood', 'headcount'],
+  'flood-damage-evidence-log': ['flood', 'evidence'],
+  'flood-return-home-check': ['flood', 'return'],
+  'mobile-wireless-xray': ['wireless', 'browser'],
+  'mobile-bluetooth-lens': ['bluetooth', 'chooser'],
+  'mobile-wifi-channel-lab': ['wifi', 'overlap'],
+  'mobile-cellular-generation-lens': ['cellular', '5g'],
+  'mobile-radio-spectrum-atlas': ['radio', 'wavelength'],
+  'mobile-connection-timeline': ['connection', 'timeline'],
+  'mobile-wireless-privacy-receipt': ['privacy', 'wireless'],
+  'mobile-rf-wave-visualizer': ['radio', 'wave'],
+  'mobile-wireless-field-journal': ['journal', 'observations'],
+  'mobile-signal-quality-trend': ['signal', 'trend'],
+  'accessible-error-recovery-map': ['accessibility', 'forms'],
+  'screen-reader-landmark-inspector': ['screen-reader', 'landmarks'],
+  'switch-access-dwell-planner': ['switch-access', 'dwell'],
+  'one-handed-target-layout-checker': ['touch', 'targets'],
+  'accessible-media-player-controls-planner': ['media', 'captions'],
+  'low-vision-reading-distance-planner': ['low-vision', 'reading'],
+  'screen-magnification-reflow-checker': ['magnification', 'reflow'],
+  'reduced-motion-preference-auditor': ['motion', 'accessibility'],
+  'keyboard-shortcut-conflict-checker': ['keyboard', 'shortcuts'],
+  'accessible-table-header-checker': ['tables', 'headers'],
+  'concept-prerequisite-graph': ['prerequisites', 'planning'],
+  'assessment-blueprint-matrix': ['assessment', 'blueprint'],
+  'misconception-distractor-workshop': ['misconceptions', 'worksheet'],
+  'revision-mistake-pattern-analyser': ['revision', 'errors'],
+  'lesson-reflection-evidence-log': ['reflection', 'evidence'],
+  'small-group-rotation-scheduler': ['rotations', 'groups'],
+  'assessment-moderation-consistency-checker': ['moderation', 'marking'],
+  'formative-item-quality-reviewer': ['formative', 'items'],
+  'teacher-feedback-turnaround-planner': ['feedback', 'turnaround'],
+  'teacher-parent-conference-evidence-pack': ['conferences', 'evidence']
+};
+
 const STOP_WORDS = new Set([
   'a', 'an', 'and', 'are', 'as', 'at', 'be', 'by', 'for', 'from',
   'has', 'he', 'in', 'is', 'it', 'its', 'of', 'on', 'that', 'the',
@@ -137,10 +193,9 @@ function extractTags(slug, title, desc, catName) {
   const combined = `${cleanSlug} ${cleanTitle} ${cleanCat} ${cleanDesc}`;
   const tokens = combined.split(/\s+/).filter(w => w.length > 2 && !STOP_WORDS.has(w));
   const unique = Array.from(new Set(tokens));
-  // Nine useful tags are enough for the browser search haystack. The tenth
-  // slot usually contained a noisy description word and cost gzip bytes;
-  // keeping the cap explicit avoids keyword stuffing as the catalogue grows.
-  return unique.slice(0, 9);
+  // Nine keywords retain useful search coverage without making the lazy
+  // catalogue grow past its measured gzip budget as tools are added.
+  return CURATED_TAGS[slug] || unique.slice(0, 9);
 }
 
 function computePopularity(slug, index, total) {
@@ -175,11 +230,11 @@ function build() {
     if (catMap.has(catName)) {
       seenCats.add(catName);
       categories.push({
-        slug: categorySlug(catName),
-        name: catName,
-        count: catMap.get(catName).length,
+        iconId: iconIdFor(catName),
         icon: icon,
-        iconId: iconIdFor(catName)
+        count: catMap.get(catName).length,
+        slug: categorySlug(catName),
+        name: catName
       });
     }
   }
@@ -187,11 +242,11 @@ function build() {
   for (const catName of Array.from(catMap.keys()).sort()) {
     if (!seenCats.has(catName)) {
       categories.push({
-        slug: categorySlug(catName),
-        name: catName,
-        count: catMap.get(catName).length,
+        iconId: iconIdFor(catName),
         icon: CAT_ICON_MAP[catName] || '🛠️',
-        iconId: iconIdFor(catName)
+        count: catMap.get(catName).length,
+        slug: categorySlug(catName),
+        name: catName
       });
     }
   }
@@ -213,27 +268,37 @@ function build() {
     // &embed=1, jobs) that carry values a static page cannot answer.
     const url = `tool/${slug}.html`;
 
-    // URL-first keys compress this compact browser payload without dropping
-    // any public field or search tag.
+    // Key order is a lossless gzip optimization: consumers read fields by
+    // name, while this order keeps repeated values close together.
     return {
+      tags: tags,
       url: url,
-      slug: slug,
-      title: c.title || slug,
       description: (c.description || 'Free browser tool.').replace(/\s+/g, ' ').trim(),
       category: catSlug,
-      categoryName: catName,
-      tags: tags,
-      popularity: popularity,
       featured: featured,
-      updated: '2026-09-19'
+      categoryName: catName,
+      // Keep the catalogue's legacy date for older tools, but publish the
+      // explicit date on newly added cards so machine-readable specs do not
+      // claim that a new tool was updated months ago.
+      updated: c.added || '2026-09-19',
+      slug: slug,
+      popularity: popularity,
+      title: c.title || slug
     };
   });
 
+  // The browser sorts its visible rows itself. Grouping the lookup payload by
+  // category keeps repeated values close together and is a lossless gzip
+  // optimization; no search tags or public fields are removed.
+  tools.sort((a, b) => a.categoryName.localeCompare(b.categoryName) || a.slug.localeCompare(b.slug));
+
+  // Field order is a lossless gzip optimization. Consumers read fields by
+  // name; these orders keep repeated values close together in the payload.
   return {
     version: '2026-09-19',
-    count: tools.length,
+    tools: tools,
     categories: categories,
-    tools: tools
+    count: tools.length
   };
 }
 

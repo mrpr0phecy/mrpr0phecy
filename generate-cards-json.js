@@ -9,17 +9,18 @@ const outputFile = path.join(cardsDir, 'cards.json');
 // Two-tier catalogue: cards.json is the full index (title, description,
 // category, ...); cards-lite.json holds name/title/category only — small
 // enough to be the home page's critical path. The grid builds from the lite
-// file; search fetches the full file in the background. Short keys because
-// it is machine-only (generated here, consumed by index.html). Compact by
+// file; search fetches the full file in the background. Positional [name,
+// title, category] rows avoid repeating object keys in this machine-only
+// payload (generated here, consumed by index.html and the toolbox). Compact by
 // design: no indent, no whitespace.
 const liteOutputFile = path.join(cardsDir, 'cards-lite.json');
 
 const files = fs.readdirSync(cardsDir).filter(f => f.endsWith('.html'));
 
 const musicList = ['audio-tone-frequency-generator', 'binaural-neuro-tuner', 'bpm-counter', 'capo-calculator', 'carol-karaoke', 'chord-finder', 'chord-progression', 'instrument-care', 'interval-trainer', 'metronome', 'music-quiz', 'music-theory', 'recording-basics', 'rhythm-generator', 'scale-trainer', 'sheet-music', 'song-writer', 'tempo-map', 'transposer', 'tuner', 'youtube-dj'];
-const healthList = ['crisis-offline-triage', 'bmi', 'bmr', 'bodyfat', 'calorie', 'childgrowth', 'fitnesscore', 'heartrate', 'hydration', 'idealweight', 'leanbodymass', 'macros', 'metabolicage', 'onerepmax', 'sleep', 'steps', 'vo2max', 'waisthip'];
+const healthList = ['crisis-offline-triage', 'bmi', 'bmr', 'bodyfat', 'calorie', 'childgrowth', 'fitnesscore', 'heartrate', 'hydration', 'idealweight', 'leanbodymass', 'macros', 'metabolicage', 'onerepmax', 'sleep', 'steps', 'vo2max', 'waisthip', 'oral-care-routine-builder', 'toothbrushing-two-minute-timer', 'interdental-cleaning-question-planner', 'toothbrush-and-head-change-reminder', 'fluoride-product-label-question-helper', 'sugar-frequency-awareness-journal', 'tooth-sensitivity-visit-notes', 'gum-observation-and-question-log', 'dental-appointment-question-builder', 'child-tooth-care-routine-support', 'braces-and-aligner-care-question-card', 'denture-care-routine-and-fit-notes', 'dry-mouth-dental-visit-prep', 'night-guard-care-and-fit-log', 'dental-anxiety-communication-card', 'tooth-injury-dental-call-note', 'mouth-sore-and-ulcer-visit-prep', 'smoking-vaping-oral-health-conversation-prep', 'dental-cost-and-coverage-question-list', 'teeth-and-gums-anatomy-explorer'];
 const financeList = ['fire-financial-independence-calc', 'freelance-rate-calculator', 'smart-contract-gas-estimator', 'break-even', 'budget', 'compoundinterest', 'currency', 'datecalc', 'debtpayoff', 'discount', 'fuelcost', 'grocerybudget', 'inflation', 'investment', 'lease', 'loan', 'meal-cost-calculator', 'mortgage', 'networth', 'rent', 'retirement', 'roi', 'salary', 'savings', 'subscription', 'tax'];
-const museumList = ['bayes-chance-hall', 'constant-treasury', 'deep-time-museum', 'energy-watt-exchange', 'statistics-illusion-gallery', 'thermal-wall-simulator', 'structural-beam-stress', 'pipe-flow-simulator', 'room-acoustics-simulator', 'daylight-room-simulator', 'moisture-capillary-simulator'];
+const museumList = ['bayes-chance-hall', 'constant-treasury', 'deep-time-museum', 'energy-watt-exchange', 'statistics-illusion-gallery', 'thermal-wall-simulator', 'structural-beam-stress', 'pipe-flow-simulator', 'room-acoustics-simulator', 'daylight-room-simulator', 'moisture-capillary-simulator', 'sogdian-silk-road-merchant-network-explorer', 'kushan-gandhara-crossroads-explorer', 'urartu-citadels-and-water-engineering', 'moche-ceramics-and-context-lab', 'mimbres-imagery-and-burial-ceramics', 'garamantes-foggara-water-landscape', 'xiongnu-elite-women-and-frontier-networks', 'cahokia-mounds-and-mississippian-city', 'liangzhu-city-rice-and-water-system', 'scythian-animal-art-and-contact-explorer', 'indus-city-and-water-systems-explorer', 'kush-nubia-kingdoms-and-chronology', 'caral-supe-monument-and-community-explorer', 'olmec-monuments-and-interpretation-lab', 'lapita-pacific-voyaging-and-pottery', 'jomon-sedentary-life-and-ceramics', 'nok-terracotta-archaeology-context-lab', 'tiwanaku-andean-landscape-explorer', 'dilmun-trade-and-archaeological-layers', 'aksumite-kingdom-trade-and-monuments', 'pyu-ancient-cities-and-water-management', 'gaya-confederacy-tumuli-and-political-parity', 'paracas-textiles-and-funerary-context', 'dong-son-bronze-drum-context-lab', 'wari-empire-textile-and-image-explorer', 'bmac-oxus-interactions-and-chronology', 'chachapoya-cloud-forest-archaeology-context', 'diquis-stone-spheres-and-chiefdom-settlements', 'poverty-point-earthworks-and-gatherer-societies', 'casarabe-amazonian-low-density-urbanism', 'elam-susa-crossroads-explorer', 'sanxingdui-ancient-shu-ritual-context', 'shang-yinxu-oracle-bone-history-lab', 'saba-marib-water-and-incense-routes', 'etruscan-necropolis-daily-life-evidence', 'chavin-andes-pilgrimage-architecture', 'zapotec-monte-alban-city-sequence', 'byblos-phoenician-port-and-writing', 'petra-nabataean-water-systems-explorer', 'nuragic-sardinia-tower-and-village-explorer', 'hittite-hattusha-capital-and-temples', 'mapungubwe-southern-african-kingdom-explorer', 'nasca-geoglyph-landscape-evidence-lab', 'chimu-chan-chan-urban-planning-explorer', 'great-zimbabwe-shona-architecture-and-trade', 'rapa-nui-moai-and-community-landscape', 'koguryo-tombs-and-mural-evidence-explorer', 'paquime-casas-grandes-desert-city-explorer', 'hopewell-earthworks-and-gathering-places', 'chaco-canyon-ancestral-puebloan-community', 'sogdian-silk-road-merchant-network-explorer', 'kushan-gandhara-crossroads-explorer', 'urartu-citadels-and-water-engineering', 'moche-ceramics-and-context-lab', 'mimbres-imagery-and-burial-ceramics', 'garamantes-foggara-water-landscape', 'xiongnu-elite-women-and-frontier-networks', 'cahokia-mounds-and-mississippian-city', 'liangzhu-city-rice-and-water-system', 'scythian-animal-art-and-contact-explorer', 'ancient-egypt-period-range-explorer', 'egyptian-hieroglyph-reading-principles-lab', 'egyptian-royal-titulary-explorer', 'egyptian-pharaoh-context-card-builder', 'egyptian-royal-women-context-explorer', 'egyptian-magic-and-protection-context-lab', 'egyptian-funerary-texts-through-time', 'rosetta-stone-decipherment-timeline', 'egyptian-afterlife-beliefs-evidence-explorer', 'egyptian-pyramid-sites-comparison', 'egypt-in-the-old-kingdom', 'ancient-worlds-timeline-and-evidence-atlas'];
 const slList = ['second-life-surnames-guide', 'raycast-pocket-dungeon', 'polyhedral-dice-3d-roller', 'sl-buildmate', 'sl-events', 'sl-exchange', 'sl-market', 'sl-region-map', 'sl-texture'];
 const mathList = ['mental-math-sprint-trainer', 'function-terrain-3d-explorer', 'klein-bottle-mobius-lab', 'algebra', 'calculus', 'complex-numbers', 'differential-equations', 'discrete-math', 'equation-solver', 'exam-prep-maths', 'exponents', 'formula-library', 'fractions', 'geometry', 'gpa', 'grade', 'graphing-calculator', 'hex-decimal', 'linear-algebra', 'logarithms', 'math-practice', 'math-universe-explorer', 'maths-flashcards', 'maths', 'number-theory', 'percentages', 'probability', 'sequences-series', 'statistics', 'trigonometry'];
 const scienceList = [
@@ -182,8 +183,298 @@ const aquariumList = [
 // Explicit slug → category map for tools added after 2026-09-05.
 // Checked before every substring list so nothing can steal these.
 const categoryMap = {
-  // 2026-12-19 — ten practical, visual explorers. Each card is self-contained,
-  // offline and pairs an interactive instrument with plain-language context.
+  // 2026-12-23 — twenty defensive intelligence-analyst workspace aids. A
+  // separate category avoids overloading the field/paranormal evidence collection.
+  'analyst-case-brief': 'Intelligence & Security',
+  'intelligence-notebook': 'Intelligence & Security',
+  'chronology-conflict-reviewer': 'Intelligence & Security',
+  'source-provenance-register': 'Intelligence & Security',
+  'source-reliability-worksheet': 'Intelligence & Security',
+  'entity-alias-cross-reference': 'Intelligence & Security',
+  'requirements-coverage-matrix': 'Intelligence & Security',
+  'corroboration-independence-grid': 'Intelligence & Security',
+  'confidence-calibration-log': 'Intelligence & Security',
+  'red-team-review-checklist': 'Intelligence & Security',
+  'indicator-warning-log': 'Intelligence & Security',
+  'risk-assessment-matrix': 'Intelligence & Security',
+  'threat-model-worksheet': 'Intelligence & Security',
+  'cyber-risk-readiness-checklist': 'Intelligence & Security',
+  'data-minimisation-planner': 'Intelligence & Security',
+  'information-handling-review': 'Intelligence & Security',
+  'disclosure-release-review': 'Intelligence & Security',
+  'analysis-quality-gate': 'Intelligence & Security',
+  'collection-requirements-brief': 'Intelligence & Security',
+  'analyst-handover-brief': 'Intelligence & Security',
+  // 2026-12-23 — first twenty accessibility and classroom planning ideas.
+  'accessible-error-recovery-map': 'Accessibility & Assistive Tools',
+  'screen-reader-landmark-inspector': 'Accessibility & Assistive Tools',
+  'switch-access-dwell-planner': 'Accessibility & Assistive Tools',
+  'one-handed-target-layout-checker': 'Accessibility & Assistive Tools',
+  'accessible-media-player-controls-planner': 'Accessibility & Assistive Tools',
+  'low-vision-reading-distance-planner': 'Accessibility & Assistive Tools',
+  'screen-magnification-reflow-checker': 'Accessibility & Assistive Tools',
+  'reduced-motion-preference-auditor': 'Accessibility & Assistive Tools',
+  'keyboard-shortcut-conflict-checker': 'Accessibility & Assistive Tools',
+  'accessible-table-header-checker': 'Accessibility & Assistive Tools',
+  'concept-prerequisite-graph': 'Education & Teaching',
+  'assessment-blueprint-matrix': 'Education & Teaching',
+  'misconception-distractor-workshop': 'Education & Teaching',
+  'revision-mistake-pattern-analyser': 'Education & Teaching',
+  'lesson-reflection-evidence-log': 'Education & Teaching',
+  'small-group-rotation-scheduler': 'Education & Teaching',
+  'assessment-moderation-consistency-checker': 'Education & Teaching',
+  'formative-item-quality-reviewer': 'Education & Teaching',
+  'teacher-feedback-turnaround-planner': 'Education & Teaching',
+  'teacher-parent-conference-evidence-pack': 'Education & Teaching',
+  // 2026-12-23 — twenty legal-operations and defensive-security planning aids.
+  'contract-clause-cross-reference-checker': 'Legal & Professional',
+  'court-bundle-pagination-planner': 'Legal & Professional',
+  'legal-citation-format-checker': 'Legal & Professional',
+  'conflict-of-interest-disclosure-worksheet': 'Legal & Professional',
+  'legal-hold-scope-recorder': 'Legal & Professional',
+  'legal-document-retention-schedule-planner': 'Legal & Professional',
+  'matter-budget-time-entry-reconciliation': 'Legal & Professional',
+  'signature-completeness-checker': 'Legal & Professional',
+  'legal-document-version-supersession-checker': 'Legal & Professional',
+  'legal-privilege-label-consistency-checker': 'Legal & Professional',
+  'security-incident-tabletop-facilitator': 'Intelligence & Security',
+  'security-awareness-lesson-planner': 'Intelligence & Security',
+  'security-asset-ownership-criticality-register': 'Intelligence & Security',
+  'security-patch-exception-register': 'Intelligence & Security',
+  'vulnerability-remediation-rollout-planner': 'Intelligence & Security',
+  'security-incident-stakeholder-update-builder': 'Intelligence & Security',
+  'access-recertification-campaign-planner': 'Intelligence & Security',
+  'security-control-test-evidence-recorder': 'Intelligence & Security',
+  'security-vulnerability-disclosure-coordinator': 'Intelligence & Security',
+  'security-metrics-definition-checker': 'Intelligence & Security',
+  // 2026-12-23 — ten practical tools for learning difficulties (dyslexia,
+  // dyscalculia, working memory, executive function, autism and study access).
+  'dyslexia-reading-window': 'Reading & Learning',
+  'sounds-like-spelling-finder': 'Reading & Learning',
+  'dyscalculia-number-lab': 'Mathematics',
+  'money-counting-lab': 'Mathematics',
+  'one-step-at-a-time': 'Wellbeing & Community',
+  'digit-span-trainer': 'Wellbeing & Community',
+  'exam-question-unpicker': 'Reading & Learning',
+  'brain-dump-mind-map': 'Reading & Learning',
+  'visual-routine-builder': 'Wellbeing & Community',
+  'social-story-builder': 'Wellbeing & Community',
+  // 2026-12-23 — condition-specific support: the gap analysis found almost no
+  // coverage for long-term health conditions, only consumer wellness.
+  'symptom-diary': 'Wellbeing & Community',
+  'migraine-diary': 'Wellbeing & Community',
+  'medication-schedule': 'Wellbeing & Community',
+  // 2026-12-24 — the rest of the condition gap: two neurodevelopmental
+  // conditions, a daily memory aid, and one accessibility viewer. Same rule as
+  // the three above: a record or a practice, never a diagnosis.
+  'dyspraxia-everyday-planner': 'Wellbeing & Community',
+  'stammer-fluency-coach': 'Wellbeing & Community',
+  'dementia-daily-orientation': 'Wellbeing & Community',
+  'colour-blindness-viewer': 'Accessibility & Assistive Tools',
+  // 2026-12-23 — ten accessibility tools, all built on the site's own voice:
+  // hearing the time, numbers, money, spellings, appointments, instructions,
+  // phone numbers and medicine labels read back out loud.
+  'say-the-time': 'Accessibility & Assistive Tools',
+  'number-speaker': 'Accessibility & Assistive Tools',
+  'spell-it-aloud': 'Accessibility & Assistive Tools',
+  'easy-read-aloud': 'Accessibility & Assistive Tools',
+  'word-by-word-reader': 'Accessibility & Assistive Tools',
+  'instruction-steps': 'Accessibility & Assistive Tools',
+  'money-reader': 'Accessibility & Assistive Tools',
+  'appointment-aloud': 'Accessibility & Assistive Tools',
+  'phone-number-reader': 'Accessibility & Assistive Tools',
+  'medication-label-reader': 'Accessibility & Assistive Tools',
+  // 2026-12-23 — ten tools for problems the internet serves badly: caring for
+  // someone when the carer falls ill, a benefit appeal, an emergency plan, a
+  // bereavement checklist, an EHCP submission, and four honest self-tracking
+  // logs. All ten say "not medical or legal advice" and nothing is uploaded.
+  'carer-contingency-plan': 'Wellbeing & Community',
+  'benefit-appeal-letter': 'Legal & Professional',
+  'domestic-abuse-safety-plan': 'Wellbeing & Community',
+  'bereavement-checklist': 'Wellbeing & Community',
+  'ehcp-send-plan': 'Education & Teaching',
+  'bladder-bowel-diary': 'Health & Fitness',
+  'seizure-diary': 'Health & Fitness',
+  'blood-glucose-log': 'Health & Fitness',
+  'peak-flow-asthma-log': 'Health & Fitness',
+  'pacing-energy-planner': 'Health & Fitness',
+  // 2026-12-18 — operational capacity, resilience, and cost planning tools.
+  'board-cut-list-stock-optimizer': 'Home & DIY',
+  'accounts-receivable-aging-summary': 'Finance & Money',
+  'water-outage-reserve-planner': 'Survival & Emergency Readiness',
+  // 2026-12-23 — ten offline flood-decision aids. These supplement, rather
+  // than replace, local emergency services and official flood warnings.
+  'flood-immediate-risk-check': 'Survival & Emergency Readiness',
+  'flood-evacuation-route-check': 'Survival & Emergency Readiness',
+  'flood-supply-planner': 'Survival & Emergency Readiness',
+  'flood-contact-tree': 'Survival & Emergency Readiness',
+  'flood-water-safety-check': 'Survival & Emergency Readiness',
+  'flood-utility-hazard-check': 'Survival & Emergency Readiness',
+  'flood-access-needs-planner': 'Survival & Emergency Readiness',
+  'flood-headcount-planner': 'Survival & Emergency Readiness',
+  'flood-damage-evidence-log': 'Survival & Emergency Readiness',
+  'flood-return-home-check': 'Survival & Emergency Readiness',
+  // 2026-12-23 — twenty guided maths-theory coaching tools. These show the
+  // rule and working steps rather than replacing the existing calculators.
+  'maths-algebra-like-terms': 'Mathematics',
+  'maths-linear-equation-balance': 'Mathematics',
+  'maths-fraction-operations': 'Mathematics',
+  'maths-negative-number-signs': 'Mathematics',
+  'maths-percent-fraction-conversion': 'Mathematics',
+  'maths-linear-graph-slope': 'Mathematics',
+  'maths-angle-relationships': 'Mathematics',
+  'maths-triangle-angle-sum': 'Mathematics',
+  'maths-unit-circle-trig': 'Mathematics',
+  'maths-sequence-pattern': 'Mathematics',
+  'maths-exponent-law-check': 'Mathematics',
+  'maths-logarithm-translation': 'Mathematics',
+  'maths-complex-i-powers': 'Mathematics',
+  'maths-matrix-multiplication': 'Mathematics',
+  'maths-derivative-rule': 'Mathematics',
+  'maths-average-outlier-coach': 'Mathematics',
+  'maths-probability-odds': 'Mathematics',
+  'maths-logic-truth-table': 'Mathematics',
+  'maths-unit-conversion-reasoning': 'Mathematics',
+  'maths-surds-like-terms': 'Mathematics',
+  // 2026-12-23 — twenty more offline mathematics tools with interactive,
+  // dependency-free projected-3D visuals. These are visual explorations, not
+  // duplicates of the guided coaching cards above.
+  'maths-3d-gaussian-surface': 'Mathematics',
+  'maths-3d-lorenz-attractor': 'Mathematics',
+  'maths-3d-mandelbulb': 'Mathematics',
+  'maths-3d-spherical-harmonics': 'Mathematics',
+  'maths-3d-quadratic-forms': 'Mathematics',
+  'maths-3d-convex-optimization': 'Mathematics',
+  'maths-3d-pascal-pyramid': 'Mathematics',
+  'maths-3d-modular-arithmetic': 'Mathematics',
+  'maths-3d-spherical-geometry': 'Mathematics',
+  'maths-3d-fourier-waves': 'Mathematics',
+  'maths-3d-petersen-graph': 'Mathematics',
+  'maths-3d-euler-characteristic': 'Mathematics',
+  'maths-3d-random-walk': 'Mathematics',
+  'maths-3d-log-spiral': 'Mathematics',
+  'maths-3d-probability-simplex': 'Mathematics',
+  'maths-3d-wave-equation': 'Mathematics',
+  'maths-3d-normal-modes': 'Mathematics',
+  'maths-3d-prime-lattice': 'Mathematics',
+  'maths-3d-latin-cube': 'Mathematics',
+  'maths-3d-taylor-surface': 'Mathematics',
+  'api-retry-backoff-schedule-planner': 'Algorithms & Computer Science',
+  'backup-restore-objective-planner': 'Productivity & Lifestyle',
+  'tiny-friction-finder': 'Productivity & Lifestyle',
+  'home-maintenance-history-tracker': 'Home & DIY',
+  'plant-care-observation-tracker': 'Home & DIY',
+  'reading-progress-journal': 'Reading & Learning',
+  'learning-practice-log': 'Reading & Learning',
+  'subscription-renewal-reminder-ledger': 'Finance & Money',
+  'bill-due-date-tracker': 'Finance & Money',
+  'trip-mileage-and-expense-log': 'Finance & Money',
+  'garden-harvest-log': 'Home & DIY',
+  'pet-routine-and-supply-tracker': 'Wellbeing & Community',
+  'movement-session-journal': 'Health & Fitness',
+  'sleep-pattern-notes': 'Health & Fitness',
+  'hydration-observation-log': 'Health & Fitness',
+  'mood-moment-private-journal': 'Wellbeing & Community',
+  'symptom-question-log': 'Health & Fitness',
+  'focus-session-and-interruption-log': 'Productivity & Lifestyle',
+  'home-energy-meter-reading-log': 'Home & DIY',
+  'reuse-and-waste-diversion-log': 'Wellbeing & Community',
+  'volunteer-contribution-hours-log': 'Wellbeing & Community',
+  'project-blocker-and-decision-log': 'Productivity & Lifestyle',
+  'shared-chore-rotation-tracker': 'Productivity & Lifestyle',
+
+  'future-me-handoff-note': 'Productivity & Lifestyle',
+  'waiting-time-pocket-menu': 'Productivity & Lifestyle',
+  'low-stakes-delegation-mapper': 'Productivity & Lifestyle',
+  'assumption-to-small-experiment': 'Productivity & Lifestyle',
+  'personal-preference-pocket-card': 'Productivity & Lifestyle',
+  'repair-or-replace-question-path': 'Productivity & Lifestyle',
+  'digital-clutter-exit-ramp': 'Productivity & Lifestyle',
+  'kindness-without-pressure-planner': 'Productivity & Lifestyle',
+  'meeting-time-zone-fairness-check': 'Productivity & Lifestyle',
+  'borrowed-item-return-nudge': 'Productivity & Lifestyle',
+  'interruption-restart-marker': 'Productivity & Lifestyle',
+  'accessibility-workaround-inventory': 'Productivity & Lifestyle',
+  'personal-data-sharing-pause': 'Productivity & Lifestyle',
+  'social-plan-budget-friendly-remixer': 'Productivity & Lifestyle',
+  'arrival-buffer-backplanner': 'Productivity & Lifestyle',
+  'routine-transition-bridge': 'Productivity & Lifestyle',
+  'small-progress-proof-board': 'Productivity & Lifestyle',
+  'shared-household-stock-signal': 'Productivity & Lifestyle',
+  'good-enough-stop-rule': 'Productivity & Lifestyle',
+
+  'reusable-container-cost-crossover': 'Finance & Money',
+  'cash-conversion-cycle-analyzer': 'Finance & Money',
+  'cost-per-wear-comparator': 'Productivity & Lifestyle',
+  'small-batch-capacity-and-yield-planner': 'SaaS & Business Killers',
+  'event-ticket-break-even-scenario': 'Finance & Money',
+  // 2026-12-18 — user-entered household and microbusiness decision tools.
+  'broadband-contract-total-cost-comparator': 'Finance & Money',
+  'equipment-rent-vs-buy-break-even': 'Finance & Money',
+  'freelance-effective-hourly-rate-auditor': 'Finance & Money',
+  'water-meter-usage-baseline-checker': 'Home & DIY',
+  'backup-power-energy-load-budget': 'Survival & Emergency Readiness',
+  'renovation-contingency-range-planner': 'Home & DIY',
+  'community-fund-allocation-balancer': 'Wellbeing & Community',
+  'batch-cook-cost-per-serving-planner': 'Culinary & Food Science',
+  'commute-scenario-annual-cost-comparator': 'Finance & Money',
+  'microbusiness-break-even-runway-planner': 'Finance & Money',
+  // 2026-12-18 — recent tools reviewed against the current remote catalogue.
+  // 2026-12-18 — user-mediated, voluntary, model-neutral agent collaboration aids.
+  'ai-agent-voluntary-contact-invitation': 'AI & Autonomous Agents',
+  'creative-cross-pollination-engine': 'Writing & Language',
+  'character-contradiction-spark': 'Writing & Language',
+  'six-panel-comic-beatboard': 'Interactive Art & Living Worlds',
+  'tabletop-quest-seed-mixer': 'Virtual Worlds & Gaming',
+  'fictional-artifact-backstory-studio': 'Writing & Language',
+  'visual-composition-brief-weaver': 'Interactive Art & Living Worlds',
+  'sound-cue-texture-recipe': 'Music & Audio',
+  'dialogue-subtext-direction-card': 'Writing & Language',
+  'poetry-image-tension-generator': 'Writing & Language',
+  'five-minute-creative-sprint-deck': 'Productivity & Lifestyle',
+
+  'seed-lot-germination-summary': 'Culinary & Food Science',
+  'podcast-release-deliverable-manifest': 'Music & Audio',
+  'coastal-transect-survey-effort-summary': 'Field Investigation & Evidence',
+  'voice-actor-pronunciation-lexicon': 'Writing & Language',
+  'choir-voice-part-attendance-balance': 'Music & Audio',
+  'telescope-observing-queue-planner': 'Astronomy & Space',
+  'boardgame-playtest-issue-triage': 'Virtual Worlds & Gaming',
+  'farmers-market-stall-stock-reconciliation': 'Finance & Money',
+  'makerspace-booking-turnover-checker': 'Productivity & Lifestyle',
+  'artist-commission-milestone-ledger': 'Finance & Money',
+
+  'conference-language-access-roster': 'Wellbeing & Community',
+  'museum-object-loan-condition-report': 'Museum & Collection',
+  'sumerian-chronology-range-explorer': 'Museum & Collection',
+  'sumerian-city-state-context-explorer': 'Museum & Collection',
+  'sumerian-cuneiform-development-timeline': 'Museum & Collection',
+  'mesopotamian-sexagesimal-place-value-lab': 'Museum & Collection',
+  'ur-iii-sila-capacity-assumption-calculator': 'Museum & Collection',
+  'ur-iii-ration-ledger-sandbox': 'Museum & Collection',
+  'sumerian-claim-evidence-matrix': 'Museum & Collection',
+  'gilgamesh-textual-layer-comparer': 'Museum & Collection',
+  'standard-of-ur-scene-context-explorer': 'Museum & Collection',
+  'sumerian-history-source-citation-builder': 'Museum & Collection',
+  'oral-history-recording-session-log': 'Field Investigation & Evidence',
+  'research-protocol-deviation-log': 'Science & Engineering',
+  'onco-research-literature-triage': 'Science & Engineering',
+  'onco-hypothesis-register': 'Science & Engineering',
+  'onco-reproducibility-review': 'Science & Engineering',
+  'onco-study-design-checklist': 'Science & Engineering',
+  'onco-data-quality-audit': 'Science & Engineering',
+  'onco-analysis-plan-builder': 'Science & Engineering',
+  'onco-evidence-review': 'Science & Engineering',
+  'onco-collaboration-handoff': 'Science & Engineering',
+  'onco-evidence-gap-map': 'Science & Engineering',
+  'onco-research-priority-matrix': 'Science & Engineering',
+  'film-negative-digitization-batch-planner': 'Museum & Collection',
+  'stage-management-cue-sequence-builder': 'Music & Audio',
+  'community-fridge-temperature-excursion-log': 'Culinary & Food Science',
+  'rain-garden-infiltration-observation-log': 'Home & DIY',
+  'bicycle-wheel-build-measurement-log': 'Sports',
+  'maker-space-machine-maintenance-history': 'Productivity & Lifestyle',
+
   'backup-restore-drill-planner': 'Survival & Emergency Readiness',
   'home-water-use-explorer': 'Home & DIY',
   'home-standby-energy-explorer': 'Home & DIY',
@@ -257,6 +548,25 @@ const categoryMap = {
   'dev-fetch-snippet-generator': 'Algorithms & Computer Science',
   'dev-design-token-generator': 'Algorithms & Computer Science',
   // 2026-12-18 — recent tools reviewed against the current remote catalogue.
+  'ai-agent-capability-offer': 'AI & Autonomous Agents',
+  'ai-unison-conductor': 'AI & Autonomous Agents',
+  'ai-unison-beat-clock': 'AI & Autonomous Agents',
+  'ai-unison-wave-planner': 'AI & Autonomous Agents',
+  'ai-unison-context-sync': 'AI & Autonomous Agents',
+  'ai-unison-version-alignment': 'AI & Autonomous Agents',
+  'ai-unison-drift-check': 'AI & Autonomous Agents',
+  'ai-unison-relay': 'AI & Autonomous Agents',
+  'ai-unison-pause-resume': 'AI & Autonomous Agents',
+  'ai-unison-readiness': 'AI & Autonomous Agents',
+  'ai-unison-rehearsal': 'AI & Autonomous Agents',
+  'ai-agent-interoperability-profile': 'AI & Autonomous Agents',
+  'ai-agent-collaboration-proposal': 'AI & Autonomous Agents',
+  'ai-agent-consent-receipt': 'AI & Autonomous Agents',
+  'ai-agent-message-envelope': 'AI & Autonomous Agents',
+  'ai-agent-turn-taking-agreement': 'AI & Autonomous Agents',
+  'ai-agent-shared-glossary-map': 'AI & Autonomous Agents',
+  'ai-agent-disagreement-resolution': 'AI & Autonomous Agents',
+  'ai-agent-collaboration-closeout': 'AI & Autonomous Agents',
   'ai-agent-action-preflight': 'AI & Autonomous Agents',
   'ai-agent-activity-receipt': 'AI & Autonomous Agents',
   'ai-agent-delegation-contract': 'AI & Autonomous Agents',
@@ -393,6 +703,27 @@ const categoryMap = {
   'legal-consultation-question-prep': 'Legal & Professional',
   'legal-document-review-tracker': 'Legal & Professional',
   'legal-user-date-deadline-buffer': 'Legal & Professional',
+  'community-health-visit-planner': 'Legal & Professional',
+  'social-work-case-handoff-brief': 'Legal & Professional',
+  'public-librarian-program-planner': 'Legal & Professional',
+  'archivist-intake-and-provenance-log': 'Legal & Professional',
+  'journalist-source-verification-ledger': 'Legal & Professional',
+  'interpreter-assignment-preflight': 'Legal & Professional',
+  'small-farm-seasonal-workboard': 'Legal & Professional',
+  'urban-planner-consultation-theme-map': 'Legal & Professional',
+  'home-care-shift-continuity-note': 'Legal & Professional',
+  'museum-collection-condition-note': 'Legal & Professional',
+  'building-inspection-punchlist': 'Legal & Professional',
+  'electrical-job-handover-checklist': 'Legal & Professional',
+  'sanitation-route-incident-log': 'Legal & Professional',
+  'fisheries-field-sampling-chain-log': 'Legal & Professional',
+  'laboratory-sample-custody-tracker': 'Legal & Professional',
+  'emergency-dispatch-shift-handoff': 'Legal & Professional',
+  'nonprofit-grant-deliverable-tracker': 'Legal & Professional',
+  'transit-operator-accessibility-issue-log': 'Legal & Professional',
+  'veterinary-clinic-client-handoff-note': 'Legal & Professional',
+  'freelance-project-scope-change-log': 'Legal & Professional',
+
   'legal-contract-issue-log': 'Legal & Professional',
   'legal-witness-interview-question-planner': 'Legal & Professional',
   'legal-time-entry-fee-calculator': 'Legal & Professional',
@@ -999,7 +1330,129 @@ const categoryMap = {
   'pro-flashcard-spaced-repetition-studio': 'SaaS & Business Killers',
   'pro-landing-page-builder-studio': 'SaaS & Business Killers',
   'pro-email-visual-builder-studio': 'SaaS & Business Killers',
-  'pro-database-grid-studio': 'SaaS & Business Killers'
+  'pro-database-grid-studio': 'SaaS & Business Killers',
+  // Preserve exact categories for cards already on main while adding this branch's entries.
+  'game-encounter-planner': 'Virtual Worlds & Gaming',
+  'weighted-loot-table': 'Virtual Worlds & Gaming',
+  'procedural-tilemap-generator': 'Virtual Worlds & Gaming',
+  'dungeon-graph-planner': 'Virtual Worlds & Gaming',
+  'quest-branch-planner': 'Virtual Worlds & Gaming',
+  'combat-math-calculator': 'Virtual Worlds & Gaming',
+  'map-travel-cost-calculator': 'Virtual Worlds & Gaming',
+  'game-asset-manifest': 'Virtual Worlds & Gaming',
+  'xp-curve-designer': 'Virtual Worlds & Gaming',
+  'game-economy-lab': 'Virtual Worlds & Gaming',
+  'crafting-recipe-planner': 'Virtual Worlds & Gaming',
+  'inventory-encumbrance-calculator': 'Virtual Worlds & Gaming',
+  'hex-grid-range-planner': 'Virtual Worlds & Gaming',
+  'isometric-tile-coordinate-studio': 'Virtual Worlds & Gaming',
+  'particle-effects-lab': 'Virtual Worlds & Gaming',
+  'retro-game-sfx-synthesizer': 'Virtual Worlds & Gaming',
+  'sprite-atlas-packer': 'Virtual Worlds & Gaming',
+  'day-night-map-lighting': 'Virtual Worlds & Gaming',
+  'piano-keys-studio': 'Music & Audio',
+  'acoustic-guitar-studio': 'Music & Audio',
+  'drum-machine-studio': 'Music & Audio',
+  'synth-pad-studio': 'Music & Audio',
+  'bass-guitar-studio': 'Music & Audio',
+  'flute-studio': 'Music & Audio',
+  'trumpet-studio': 'Music & Audio',
+  'vibraphone-studio': 'Music & Audio',
+  'music-box-studio': 'Music & Audio',
+  'theremin-studio': 'Music & Audio',
+  'cello-studio': 'Music & Audio',
+  'clarinet-studio': 'Music & Audio',
+  'saxophone-studio': 'Music & Audio',
+  'violin-studio': 'Music & Audio',
+  'double-bass-studio': 'Music & Audio',
+  'oboe-studio': 'Music & Audio',
+  'bassoon-studio': 'Music & Audio',
+  'harp-studio': 'Music & Audio',
+  'accordion-studio': 'Music & Audio',
+  'bagpipes-studio': 'Music & Audio',
+  'offline-totp-authenticator': 'Algorithms & Computer Science',
+  'open-source-alternatives-finder': 'Productivity & Lifestyle',
+  'digital-independence-migration-planner': 'Productivity & Lifestyle',
+  'ics-calendar-exporter': 'Productivity & Lifestyle',
+  'local-backup-manifest-generator': 'Algorithms & Computer Science',
+  'text-hex-encoding-converter': 'Algorithms & Computer Science',
+  'open-source-license-notice-generator': 'Legal & Professional',
+  'accessible-document-checklist': 'Productivity & Lifestyle',
+  'open-format-file-auditor': 'Algorithms & Computer Science',
+  'open-source-readme-generator': 'Writing & Language',
+  'four-dimensional-slice-lab': 'Interactive Art & Living Worlds',
+  'five-dimensional-cube-studio': 'Interactive Art & Living Worlds',
+  'six-dimensional-cube-studio': 'Interactive Art & Living Worlds',
+  'twenty-four-cell-orbit': 'Interactive Art & Living Worlds',
+  'four-dimensional-harmonic-field': 'Interactive Art & Living Worlds',
+  'tesseract-unfolding-studio': 'Interactive Art & Living Worlds',
+  'rgba-extra-dimensional-atlas': 'Interactive Art & Living Worlds',
+  'spacetime-light-cone-lab': 'Interactive Art & Living Worlds',
+  'hyperspace-kaleidoscope': 'Interactive Art & Living Worlds',
+  'extra-dimensional-garden': 'Interactive Art & Living Worlds',
+  'parametric-torus-knot-studio': 'Interactive Art & Living Worlds',
+  'mobius-ribbon-studio': 'Interactive Art & Living Worlds',
+  'helix-tower-studio': 'Interactive Art & Living Worlds',
+  'geodesic-icosphere-studio': 'Interactive Art & Living Worlds',
+  'rose-curve-sculptor': 'Interactive Art & Living Worlds',
+  'ribbed-torus-studio': 'Interactive Art & Living Worlds',
+  'triple-braid-torus-studio': 'Interactive Art & Living Worlds',
+  'faceted-crystal-studio': 'Interactive Art & Living Worlds',
+  'spiral-staircase-studio': 'Interactive Art & Living Worlds',
+  'twisted-hyperboloid-studio': 'Interactive Art & Living Worlds',
+
+  // Exact category registrations retained from latest main.
+  'hook-lab': 'Writing & Language',
+  'retention-timeline': 'Algorithms & Computer Science',
+  'loop-worthy-ending': 'Productivity & Lifestyle',
+  'caption-readability': 'Writing & Language',
+  'one-idea-content-map': 'Writing & Language',
+  'admin-handoff-pack': 'Productivity & Lifestyle',
+  'meeting-decision-log': 'Productivity & Lifestyle',
+  'note-context-builder': 'Productivity & Lifestyle',
+  'extension-permission-receipt': 'Algorithms & Computer Science',
+  'shared-file-privacy-check': 'Algorithms & Computer Science',
+
+  // 2026-12-23 — catalogue tools merged from origin/main.
+  'advent-christmas-christian-tools': 'Productivity & Lifestyle',
+  'bookbinding-signature-planner': 'Interactive Art & Living Worlds',
+  'ceramic-glaze-swatch-atlas': 'Interactive Art & Living Worlds',
+  'christmas-3d-savings-lab': 'Finance & Money',
+  'christmas-corner-tool-suite': 'Productivity & Lifestyle',
+  'christmas-faith-production-studio': 'Productivity & Lifestyle',
+  'christmas-visual-workshop': 'Home & DIY',
+  'embroidery-sampler-grid-studio': 'Interactive Art & Living Worlds',
+  'futurecraft-resilience-lab': 'Productivity & Lifestyle',
+  'letterpress-poster-layout-studio': 'Interactive Art & Living Worlds',
+  'longform-book-reader': 'Writing & Language',
+  'loom-weaving-draft-studio': 'Interactive Art & Living Worlds',
+  'macos-codesign-verification-planner': 'Algorithms & Computer Science',
+  'macos-homebrew-bundle-planner': 'Algorithms & Computer Science',
+  'macos-keyboard-shortcut-notation-converter': 'Algorithms & Computer Science',
+  'macos-launchd-agent-plist-builder': 'Algorithms & Computer Science',
+  'macos-open-command-builder': 'Algorithms & Computer Science',
+  'macos-plist-conversion-command-planner': 'Algorithms & Computer Science',
+  'macos-quarantine-gatekeeper-check-planner': 'Algorithms & Computer Science',
+  'macos-sips-image-command-planner': 'Algorithms & Computer Science',
+  'macos-time-machine-status-guide': 'Algorithms & Computer Science',
+  'macos-unified-log-predicate-builder': 'Algorithms & Computer Science',
+  'paper-marbling-ebru-studio': 'Interactive Art & Living Worlds',
+  'paper-tessellation-crease-studio': 'Interactive Art & Living Worlds',
+  'pressed-flower-composition-board': 'Interactive Art & Living Worlds',
+  'shadow-lantern-cutout-studio': 'Interactive Art & Living Worlds',
+  'stained-glass-rose-window-studio': 'Interactive Art & Living Worlds',
+  'unix-file-descriptor-redirection-visualizer': 'Algorithms & Computer Science',
+  'unix-find-expression-builder': 'Algorithms & Computer Science',
+  'unix-link-type-planner': 'Algorithms & Computer Science',
+  'unix-path-search-auditor': 'Algorithms & Computer Science',
+  'unix-pipeline-exit-status-guide': 'Algorithms & Computer Science',
+  'unix-shebang-selector': 'Algorithms & Computer Science',
+  'unix-shell-argument-quoting-lab': 'Algorithms & Computer Science',
+  'unix-tar-archive-command-planner': 'Algorithms & Computer Science',
+  'unix-text-file-diagnostics': 'Algorithms & Computer Science',
+  'unix-umask-permission-planner': 'Algorithms & Computer Science',
+  'wellbeing-earth-tool-suite': 'Wellbeing & Community',
+  'worldwide-new-years-eve-tools': 'Productivity & Lifestyle',
 };
 
 // Wellbeing & Community — tools for the moments when people are scared, confused or alone
@@ -1075,6 +1528,27 @@ const sportsList = [
 
 const wellbeingList = [
   'difficult-conversation-scripter',
+  'impact-ripple-reflection',
+  'credit-and-contribution-check',
+  'listening-before-fixing-review',
+  'repair-without-defensiveness-planner',
+  'gratitude-with-specificity-note',
+  'generosity-with-boundaries-check',
+  'assumption-and-curiosity-reset',
+  'power-and-voice-reflection',
+  'reciprocity-and-load-balance-map',
+  'community-contribution-menu',
+  'boundary-respect-self-check',
+  'conflict-perspective-taking-canvas',
+  'attention-and-presence-reflection',
+  'access-and-inclusion-self-audit',
+  'values-in-action-gap-check',
+  'shared-meeting-airtime-reflection',
+  'online-tone-and-impact-pause',
+  'follow-through-and-repair-tracker',
+  'receiving-help-with-grace-reflection',
+  'shared-resource-stewardship-check',
+
   'scam-sense-checker',
   'plain-language-decoder',
   'apology-builder',
@@ -1084,7 +1558,17 @@ const wellbeingList = [
   'accessible-text-prep',
   'street-sharing-planner',
   'grounding-breathing-coach',
-  'worry-sorter-3am'
+  'worry-sorter-3am',
+  'conversation-prep-companion',
+  'appointment-question-builder',
+  'personal-decision-tradeoff-map',
+  'energy-aware-week-planner',
+  'fair-household-work-planner',
+  'boundary-and-saying-no-helper',
+  'small-social-connection-planner',
+  'skills-and-experience-translator',
+  'subscription-and-recurring-cost-audit',
+  'accessible-gathering-checklist'
 ];
 
 const saasKillerList = [
@@ -1171,7 +1655,7 @@ const survivalList = [
   'evacuation-go-bag-planner',
   'personal-safety-awareness-planner',
   'cold-water-ice-drowning-rescue'
-];
+, 'heat-health-neighbour-checkin-planner', 'personal-flood-readiness-plan-builder', 'community-flood-action-coordination-map', 'household-water-leak-and-use-audit', 'food-waste-prevention-and-rescue-planner', 'urban-shade-and-cooling-site-audit', 'pollinator-habitat-patch-planner', 'drought-ready-garden-water-budget', 'household-wildfire-smoke-readiness-planner', 'community-climate-risk-dependency-mapper', 'power-outage-priority-planner', 'offline-household-communications-plan', 'medication-and-care-continuity-card', 'important-records-recovery-kit', 'account-security-first-steps-planner', 'suspicious-message-verification-helper', 'income-shock-first-month-planner', 'essential-supplies-rotation-planner', 'water-service-interruption-plan', 'care-network-backup-plan', 'mountain-trip-plan-and-turnaround-card', 'mountain-weather-window-log', 'altitude-ascent-and-rest-planner', 'mountain-kit-and-layer-checklist', 'mountain-group-pace-and-wellbeing-check', 'mountain-navigation-backup-plan', 'mountain-water-and-fuel-estimator', 'mountain-incident-and-rescue-brief', 'mountain-avalanche-information-check', 'mountain-rope-team-communication-plan'];
 
 const interactiveArtList = ['3d-spirograph-nebula', 'heightmap-3d-sculptor', 
   'pixel-collaborative-infinite-mural',
@@ -1183,7 +1667,8 @@ const interactiveArtList = ['3d-spirograph-nebula', 'heightmap-3d-sculptor',
   'quilt-tapestry-geometric-mosaic',
   'voxel-monolith-3d-time-capsule',
   'synapse-thought-constellation-network',
-  'echo-pond-water-cymatics-soundscape'
+  'echo-pond-water-cymatics-soundscape',
+  'stained-glass-dream-window', 'contour-atlas-maker', 'paper-cut-horizon-studio', 'ceramic-glaze-flow-lab', 'architectural-facade-composer', 'pixel-afterglow-city', 'ink-garden-botanical-studio', 'radial-bloom-composer', 'liquid-marble-drift-studio', 'deco-night-poster-maker'
 ];
 
 const culinaryList = [
@@ -1276,7 +1761,28 @@ const aiList = [
   'ai-tool-use-simulator',
   'ai-reasoning-trace-visualizer',
   'ai-thinking-machine-lab'
-];
+,
+  'frontier-research-question-workbench',
+  'frontier-code-review-redteam-workbench',
+  'frontier-socratic-learning-coach',
+  'frontier-decision-red-team-workbench',
+  'frontier-data-analysis-audit-workbench',
+  'frontier-meeting-to-action-verifier',
+  'frontier-product-prototype-architect',
+  'frontier-creative-direction-workbench',
+  'frontier-multi-model-answer-arena',
+  'frontier-long-document-claim-auditor',
+  'ai-human-dignity-impact-review',
+  'ai-human-oversight-and-stop-plan',
+  'ai-power-concentration-and-dependency-audit',
+  'ai-coercion-and-manipulation-risk-review',
+  'ai-failure-and-human-recovery-planner',
+  'ai-future-generations-and-irreversibility-review',
+  'ai-pluralism-and-minority-harms-check',
+  'ai-accountability-and-remedy-map',
+  'ai-safe-delegation-boundary-builder',
+  'ai-successor-system-handoff-charter',
+  'ai-civic-deliberation-assembly', 'ai-tool-sanctuary'];
 
 const astronomyList = [
   // Crew-facing mission planning tools. Keep explicit so regeneration cannot
@@ -1754,6 +2260,28 @@ const importedSalvageMap = {
   'uk-holiday-entitlement-calculator': 'Finance & Money',
   'uk-postcode-formatter': 'Productivity & Lifestyle',
   'user-agent-browser-fingerprint-analyzer': 'Algorithms & Computer Science',
+  // Interactive world-wonder visualizations added 2026-12-19.
+  'earth-day-night-orbiter': 'Astronomy & Space',
+  'cosmic-distance-zoom': 'Astronomy & Space',
+  'deep-sea-pressure-lens': 'Science & Engineering',
+  'urban-heat-island-lab': 'Science & Engineering',
+  'river-oxbow-studio': 'Science & Engineering',
+  'mycelium-network-explorer': 'Interactive Art & Living Worlds',
+  'coral-bleaching-scenario-lab': 'Aquatics & Fishkeeping',
+  'language-family-constellation': 'Writing & Language',
+  'microbiome-petri-lab': 'Science & Engineering',
+  'ocean-current-conveyor': 'Science & Engineering',
+  // Universe study tools added 2026-12-19.
+  'moon-phase-eclipse-lab': 'Astronomy & Space',
+  'exoplanet-transit-lab': 'Astronomy & Space',
+  'stellar-life-cycle-lab': 'Astronomy & Space',
+  'black-hole-horizon-lab': 'Astronomy & Space',
+  'galaxy-rotation-lab': 'Astronomy & Space',
+  'cosmic-expansion-lab': 'Astronomy & Space',
+  'pulsar-timing-lab': 'Astronomy & Space',
+  'light-travel-lab': 'Astronomy & Space',
+  'neutron-star-lab': 'Astronomy & Space',
+  'habitable-zone-lab': 'Astronomy & Space',
   'vat-gst-sales-tax-calculator': 'Finance & Money',
   'vcard-contact-generator': 'Algorithms & Computer Science',
   'venn-diagram-visualiser': 'Mathematics',
@@ -1811,7 +2339,96 @@ const importedSalvageMap = {
   'ssh-known-hosts-parser': 'Algorithms & Computer Science',
   'toml-structure-checker': 'Algorithms & Computer Science',
   'unicode-bidi-control-auditor': 'Algorithms & Computer Science',
-  'webauthn-transport-decoder': 'Algorithms & Computer Science'
+  'webauthn-transport-decoder': 'Algorithms & Computer Science',
+  // 2026-12-19 — ten offline classroom tools for planning, preparation and review.
+  'teacher-lesson-plan-builder': 'Education & Teaching',
+  'teacher-seating-planner': 'Education & Teaching',
+  'teacher-rubric-builder': 'Education & Teaching',
+  'teacher-differentiation-worksheet-generator': 'Education & Teaching',
+  'teacher-exit-ticket-generator': 'Education & Teaching',
+  'teacher-attendance-register': 'Education & Teaching',
+  'teacher-homework-planner': 'Education & Teaching',
+  'teacher-flashcard-studio': 'Education & Teaching',
+  'teacher-math-word-problems': 'Education & Teaching',
+  'teacher-printable-word-search': 'Education & Teaching',
+  // 2026-12-19 — ten offline reading, reference and learning tools.
+  'reading-log-stats': 'Reading & Learning',
+  'library-loan-renewal-planner': 'Reading & Learning',
+  'reading-goal-planner': 'Reading & Learning',
+  'tbr-reading-list-prioritizer': 'Reading & Learning',
+  'book-club-discussion-guide': 'Reading & Learning',
+  'reading-notes-highlights-index': 'Reading & Learning',
+  'personal-library-catalogue': 'Reading & Learning',
+  'reading-recommendation-matcher': 'Reading & Learning',
+  'bibliography-deduplicator': 'Reading & Learning',
+  'accessible-reading-plan-builder': 'Reading & Learning',
+  // 2026-12-19 — ten offline plumbing and drainage tools.
+  'plumber-materials-takeoff': 'Plumbing & Drainage',
+  'plumber-job-quote-calculator': 'Plumbing & Drainage',
+  'plumber-pressure-flow-log': 'Plumbing & Drainage',
+  'plumber-drainage-fall-planner': 'Plumbing & Drainage',
+  'plumber-thermal-expansion-planner': 'Plumbing & Drainage',
+  'plumber-pipe-insulation-estimator': 'Plumbing & Drainage',
+  'plumber-job-safety-planner': 'Plumbing & Drainage',
+  'plumber-water-heater-recovery': 'Plumbing & Drainage',
+  'plumber-job-schedule-planner': 'Plumbing & Drainage',
+  'plumber-job-report-builder': 'Plumbing & Drainage',
+  // 2026-12-19 — ten offline professional veterinary workflow tools.
+  'veterinary-weight-trend': 'Veterinary Practice',
+  'veterinary-lab-result-log': 'Veterinary Practice',
+  'veterinary-medication-inventory': 'Veterinary Practice',
+  'veterinary-vaccination-planner': 'Veterinary Practice',
+  'veterinary-dental-exam-record': 'Veterinary Practice',
+  'veterinary-anesthesia-monitor': 'Veterinary Practice',
+  'veterinary-treatment-plan': 'Veterinary Practice',
+  'veterinary-client-consent-report': 'Veterinary Practice',
+  'veterinary-referral-summary': 'Veterinary Practice',
+  'veterinary-appointment-scheduler': 'Veterinary Practice',
+  // 2026-12-19 — ten offline hairdressing and barbering professional tools.
+  'hairdressing-colour-mix-calculator': 'Hairdressing & Barbering',
+  'hairdressing-client-consultation-record': 'Hairdressing & Barbering',
+  'hairdressing-chemical-service-history': 'Hairdressing & Barbering',
+  'hairdressing-haircut-measurement-log': 'Hairdressing & Barbering',
+  'hairdressing-service-costing-planner': 'Hairdressing & Barbering',
+  'hairdressing-product-reorder-planner': 'Hairdressing & Barbering',
+  'hairdressing-tool-sanitisation-log': 'Hairdressing & Barbering',
+  'hairdressing-client-aftercare-summary': 'Hairdressing & Barbering',
+  'hairdressing-staff-training-log': 'Hairdressing & Barbering',
+  'hairdressing-salon-checklist': 'Hairdressing & Barbering',
+  // Ten offline mobile wireless awareness and transparency tools.
+  'mobile-wireless-xray': 'Mobile Wireless Lab',
+  'mobile-bluetooth-lens': 'Mobile Wireless Lab',
+  'mobile-wifi-channel-lab': 'Mobile Wireless Lab',
+  'mobile-cellular-generation-lens': 'Mobile Wireless Lab',
+  'mobile-radio-spectrum-atlas': 'Mobile Wireless Lab',
+  'mobile-connection-timeline': 'Mobile Wireless Lab',
+  'mobile-wireless-privacy-receipt': 'Mobile Wireless Lab',
+  'mobile-rf-wave-visualizer': 'Mobile Wireless Lab',
+  'mobile-wireless-field-journal': 'Mobile Wireless Lab',
+  'mobile-signal-quality-trend': 'Mobile Wireless Lab',
+  // Ten evidence-focused RF tools and one identifier-free public ADS-B viewer.
+  'rf-disclosure-comparator': 'RF Evidence Lab',
+  'rf-limit-unit-converter': 'RF Evidence Lab',
+  'rf-power-density-estimate': 'RF Evidence Lab',
+  'rf-duty-cycle-averager': 'RF Evidence Lab',
+  'rf-uncertainty-calculator': 'RF Evidence Lab',
+  'rf-evidence-ledger': 'RF Evidence Lab',
+  'rf-scenario-comparer': 'RF Evidence Lab',
+  'rf-measurement-checklist': 'RF Evidence Lab',
+  'rf-source-quality-checker': 'RF Evidence Lab',
+  'rf-claim-terminology': 'RF Evidence Lab',
+  'adsb-public-snapshot-map': 'RF Evidence Lab',
+  // Ten offline Christmas cooking tools with nostalgic kitchen styling.
+  'xmas-mince-pie-batch': 'Christmas Kitchen',
+  'xmas-pudding-steam-planner': 'Christmas Kitchen',
+  'xmas-cake-icing-planner': 'Christmas Kitchen',
+  'xmas-gingerbread-decorate': 'Christmas Kitchen',
+  'xmas-trifle-layer-planner': 'Christmas Kitchen',
+  'xmas-cinnamon-roll-proof': 'Christmas Kitchen',
+  'xmas-gravy-consistency': 'Christmas Kitchen',
+  'xmas-sprout-tray-planner': 'Christmas Kitchen',
+  'xmas-christmas-breakfast': 'Christmas Kitchen',
+  'xmas-pastry-fold-planner': 'Christmas Kitchen'
 };
 
 function getCategory(name) {
@@ -1841,9 +2458,9 @@ function getCategory(name) {
   // when this script is re-run (it overwrites categories every time).
   if (name.startsWith('mrprophecy-')) return 'Arcade';
   if (musicList.some(s => name.includes(s))) return 'Music & Audio';
+  if (museumList.some(s => name.includes(s))) return 'Museum & Collection';
   if (healthList.some(s => name.includes(s))) return 'Health & Fitness';
   if (financeList.some(s => name.includes(s))) return 'Finance & Money';
-  if (museumList.some(s => name.includes(s))) return 'Museum & Collection';
   if (mathList.some(s => name.includes(s))) return 'Mathematics';
   if (scienceList.some(s => name.includes(s))) return 'Science & Engineering';
   if (writingList.some(s => name.includes(s))) return 'Writing & Language';
@@ -1886,6 +2503,8 @@ const manifest = files.map(file => {
   const base = file.replace(/\.html$/, '');
   const filePath = path.join(cardsDir, file);
   const html = fs.readFileSync(filePath, 'utf8');
+  // Optional explicit publication date used by the homepage's Latest tools block.
+  const addedMatch = html.match(/<!--\s*added:\s*(\d{4}-\d{2}-\d{2})\s*-->/i);
 
   // Extract title from first <h2>
   const h2Match = html.match(/<h2[^>]*>([\s\S]*?)<\/h2>/i);
@@ -1915,7 +2534,7 @@ const manifest = files.map(file => {
     description = `Instant, free online ${title.replace(/^[^\w\s]+/, '').trim()} tool. No signup required.`;
   }
 
-  return {
+  const entry = {
     id,
     name: base,
     title,
@@ -1924,19 +2543,19 @@ const manifest = files.map(file => {
     file: file,
     path: `cards/${file}`
   };
+  if (addedMatch) entry.added = addedMatch[1];
+  return entry;
 });
 
 // --check: rebuild the manifest from the card files and verify the checked-in
 // cards/cards.json still matches (drift gate for verify.sh). No writes.
 const CHECK = process.argv.includes('--check');
 const serialized = JSON.stringify(manifest, null, 2);
-// Keep the compact lookup's keys in this deterministic order. It compresses
-// better than the old n/t/c order without changing any title or category.
-// The lite file is a slug lookup, not a browse list: grouping equal categories
-// keeps repeated category strings adjacent and saves gzip bytes. Consumers
-// build their own slug map, so this stable ordering has no navigation effect.
-const liteManifest = manifest.map(m => ({ t: m.title, c: m.category, n: m.name }))
-  .sort((a, b) => a.c.localeCompare(b.c));
+// The lite tier is a slug lookup, not an ordered feed. Grouping rows by
+// category keeps repeated category strings together and materially improves
+// gzip compression without changing any public title, slug or category.
+const liteManifest = manifest.map(m => [m.name, m.title, m.category])
+  .sort((a, b) => a[2].localeCompare(b[2]) || a[0].localeCompare(b[0]));
 const liteSerialized = JSON.stringify(liteManifest);
 
 if (CHECK) {
@@ -1973,4 +2592,4 @@ if (CHECK) {
 fs.writeFileSync(outputFile, serialized);
 fs.writeFileSync(liteOutputFile, liteSerialized);
 console.log(`✅ cards.json updated with ${manifest.length} cards`);
-console.log(`✅ cards-lite.json updated — ${(liteSerialized.length / 1024).toFixed(0)} KB compact (name/title/category only)`);
+console.log(`✅ cards-lite.json updated — ${(liteSerialized.length / 1024).toFixed(0)} KB compact (positional name/title/category rows)`);

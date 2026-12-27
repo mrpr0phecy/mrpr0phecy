@@ -1,0 +1,196 @@
+<!-- added: 2026-12-19 -->
+<h2 id="library-loan-renewal-planner-title">🗂️ Library Loan &amp; Renewal Planner</h2>
+<div id="library-loan-renewal-planner-root">
+<p id="library-loan-renewal-planner-desc" class="desc">Track borrowed books, due dates, overdue status and planned renewals with an explicit renewal policy and CSV export.</p>
+<div class="rgrid"><div class="rfield"><label for="library-loan-renewal-planner-bookTitle">Book title</label><input id="library-loan-renewal-planner-bookTitle" type="text" value="" maxlength="180"></div><div class="rfield"><label for="library-loan-renewal-planner-borrower">Borrower</label><input id="library-loan-renewal-planner-borrower" type="text" value="" maxlength="140"></div><div class="rfield"><label for="library-loan-renewal-planner-checkout">Checkout date</label><input id="library-loan-renewal-planner-checkout" type="date" value="" ></div><div class="rfield"><label for="library-loan-renewal-planner-loanDays">Initial loan days</label><input id="library-loan-renewal-planner-loanDays" type="number" value="14" min="1" max="365" step="1"></div><div class="rfield"><label for="library-loan-renewal-planner-renewalDays">Days per renewal</label><input id="library-loan-renewal-planner-renewalDays" type="number" value="14" min="1" max="365" step="1"></div><div class="rfield"><label for="library-loan-renewal-planner-renewalsAllowed">Renewals allowed</label><input id="library-loan-renewal-planner-renewalsAllowed" type="number" value="2" min="0" max="10" step="1"></div></div><p class="rnote rno-print">Renewal planning is a reminder, not the library’s policy. A renewal extends the current due date, or today if already overdue; check your library’s rules before borrowing.</p><div class="ractions rno-print"><button type="button" id="library-loan-renewal-planner-add" class="rbutton">Add loan</button><button type="button" id="library-loan-renewal-planner-download" class="rbutton secondary">Download CSV</button><button type="button" id="library-loan-renewal-planner-print" class="rbutton secondary">Print loans</button><button type="button" id="library-loan-renewal-planner-clear" class="rbutton danger">Clear loans</button></div><p id="library-loan-renewal-planner-status" class="rstatus" role="status" aria-live="polite"></p><div id="library-loan-renewal-planner-output" class="routput" aria-live="polite"></div>
+<style>
+#library-loan-renewal-planner-root .rgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin:12px 0;min-width:0}
+#library-loan-renewal-planner-root .rfield{min-width:0;overflow-wrap:anywhere}
+#library-loan-renewal-planner-root label{display:block;margin-bottom:5px;color:var(--accent);font-size:.78rem;font-weight:700}
+#library-loan-renewal-planner-root input,#library-loan-renewal-planner-root select,#library-loan-renewal-planner-root textarea{box-sizing:border-box;width:100%;padding:9px 10px;border:1px solid rgba(255,255,255,.2);border-radius:7px;background:rgba(0,0,0,.22);color:inherit;font:inherit;font-size:.9rem}
+#library-loan-renewal-planner-root textarea{min-height:90px;resize:vertical}
+#library-loan-renewal-planner-root input:focus,#library-loan-renewal-planner-root select:focus,#library-loan-renewal-planner-root textarea:focus,#library-loan-renewal-planner-root button:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+#library-loan-renewal-planner-root button{padding:9px 13px;border:1px solid rgba(255,255,255,.28);border-radius:7px;background:rgba(255,255,255,.08);color:inherit;font:inherit;font-size:.82rem;font-weight:700;cursor:pointer}
+#library-loan-renewal-planner-root button:hover{background:rgba(255,255,255,.15)}
+#library-loan-renewal-planner-root button.secondary{background:transparent;border-color:rgba(255,255,255,.18)}
+#library-loan-renewal-planner-root button.danger{color:#ff9b9b;border-color:rgba(255,120,120,.35)}
+#library-loan-renewal-planner-root button:disabled{opacity:.5;cursor:not-allowed}
+#library-loan-renewal-planner-root .ractions{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}
+#library-loan-renewal-planner-root .rstatus{min-height:1.4em;margin:8px 0;color:var(--accent);font-size:.82rem;line-height:1.45}
+#library-loan-renewal-planner-root .rnote{margin:9px 0;color:rgba(230,250,255,.65);font-size:.78rem;line-height:1.5}
+#library-loan-renewal-planner-root .routput{margin-top:14px;padding:13px;border:1px solid rgba(255,255,255,.14);border-radius:9px;background:rgba(0,0,0,.12);line-height:1.5;overflow-wrap:anywhere;min-width:0}
+#library-loan-renewal-planner-root .routput h3,#library-loan-renewal-planner-root .routput h4{margin:.35em 0 .5em;color:var(--accent)}
+#library-loan-renewal-planner-root .routput p{margin:.45em 0}
+#library-loan-renewal-planner-root .routput ol,#library-loan-renewal-planner-root .routput ul{margin:.4em 0 .4em 1.4em;padding:0}
+#library-loan-renewal-planner-root .rtablewrap{max-width:100%;overflow-x:auto;margin:10px 0}
+#library-loan-renewal-planner-root .rtable{width:100%;border-collapse:collapse;font-size:.82rem}
+#library-loan-renewal-planner-root .rtable th,#library-loan-renewal-planner-root .rtable td{padding:7px;border:1px solid rgba(255,255,255,.18);text-align:left;vertical-align:top}
+#library-loan-renewal-planner-root .rtable th{background:rgba(255,255,255,.07);color:var(--accent)}
+#library-loan-renewal-planner-root .rrow{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:8px 0;border-bottom:1px solid rgba(255,255,255,.1)}
+#library-loan-renewal-planner-root .rrow:last-child{border-bottom:0}
+#library-loan-renewal-planner-root .rrow select,#library-loan-renewal-planner-root .rrow input{width:auto;min-width:110px}
+#library-loan-renewal-planner-root .rbadge{display:inline-block;padding:2px 7px;border:1px solid rgba(255,255,255,.2);border-radius:999px;font-size:.72rem;white-space:nowrap}
+#library-loan-renewal-planner-root .rcheck{display:flex;align-items:flex-start;gap:7px;margin:6px 0;color:inherit;font-size:.82rem;line-height:1.4}
+#library-loan-renewal-planner-root .rcheck input{width:auto;min-width:0;margin-top:3px}
+#library-loan-renewal-planner-root .rcheck label{display:inline;margin:0;color:inherit;font-size:inherit;font-weight:400}
+@media(max-width:520px){#library-loan-renewal-planner-root .rgrid{grid-template-columns:minmax(0,1fr)}#library-loan-renewal-planner-root .rtable{font-size:.74rem}#library-loan-renewal-planner-root .rtable th,#library-loan-renewal-planner-root .rtable td{padding:4px}}
+@media print{#library-loan-renewal-planner-root .rno-print,#library-loan-renewal-planner-root .rstatus,#library-loan-renewal-planner-root > .rgrid{display:none!important}#library-loan-renewal-planner-root .routput{border:0;padding:0;background:transparent;color:#000}#library-loan-renewal-planner-root .routput h3,#library-loan-renewal-planner-root .routput h4,#library-loan-renewal-planner-root .rtable th{color:#000}#library-loan-renewal-planner-root .rtable th,#library-loan-renewal-planner-root .rtable td{border-color:#777}}
+</style>
+<script>
+(function () {
+  'use strict';
+  function init() {
+    var root = document.getElementById('library-loan-renewal-planner-root');
+    if (!root || root.getAttribute('data-ready') === 'true') return;
+    root.setAttribute('data-ready', 'true');
+
+    var $ = function (id) { return root.querySelector('#library-loan-renewal-planner-' + id); };
+    function make(tag, className, text) {
+      var node = document.createElement(tag);
+      if (className) node.className = className;
+      if (text !== undefined && text !== null) node.textContent = String(text);
+      return node;
+    }
+    function clear(node) { if (node) node.textContent = ''; }
+    function setStatus(message) { var node = $('status'); if (node) node.textContent = message; }
+    function lines(value) {
+      return String(value || '').split(/\r?\n/).map(function (line) { return line.trim(); }).filter(Boolean);
+    }
+    function csvCell(value) { return '"' + String(value === undefined || value === null ? '' : value).replace(/"/g, '""') + '"'; }
+    function download(filename, text, type) {
+      if (!window.Blob || !window.URL || !window.URL.createObjectURL) {
+        setStatus('Download is unavailable in this browser. You can still print the result.'); return;
+      }
+      var blob = new window.Blob([text], { type: type || 'text/plain;charset=utf-8' });
+      var url = window.URL.createObjectURL(blob), link = document.createElement('a');
+      link.href = url; link.download = filename; link.style.display = 'none';
+      root.appendChild(link); link.click(); link.remove();
+      window.setTimeout(function () { window.URL.revokeObjectURL(url); }, 1000);
+    }
+    function printOutput() {
+      if (typeof window.print === 'function') window.print();
+      else setStatus('Printing is unavailable in this browser. You can download the result instead.');
+    }
+    function localDate() {
+      var now = new Date();
+      return now.getFullYear() + '-' + String(now.getMonth() + 1).padStart(2, '0') + '-' + String(now.getDate()).padStart(2, '0');
+    }
+    function validDate(value) {
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
+      var parts = value.split('-').map(Number), date = new Date(Date.UTC(parts[0], parts[1] - 1, parts[2]));
+      return date.getUTCFullYear() === parts[0] && date.getUTCMonth() === parts[1] - 1 && date.getUTCDate() === parts[2];
+    }
+    function addDays(value, days) {
+      var date = new Date(value + 'T00:00:00Z'); date.setUTCDate(date.getUTCDate() + days);
+      return date.toISOString().slice(0, 10);
+    }
+    function daysBetween(from, to) {
+      return Math.round((new Date(to + 'T00:00:00Z') - new Date(from + 'T00:00:00Z')) / 86400000);
+    }
+    function storageGet(key, fallback) {
+      try { var raw = window.localStorage.getItem(key); return raw ? JSON.parse(raw) : fallback; }
+      catch (error) { return fallback; }
+    }
+    function storageSet(key, value) {
+      try { window.localStorage.setItem(key, JSON.stringify(value)); return true; }
+      catch (error) { return false; }
+    }
+    function storageRemove(key) { try { window.localStorage.removeItem(key); } catch (error) {} }
+    function normaliseText(value) {
+      return String(value || '').toLowerCase().normalize('NFKD').replace(/[\u0300-\u036f]/g, '')
+        .replace(/&/g, ' and ').replace(/[^a-z0-9]+/g, ' ').replace(/\s+/g, ' ').trim();
+    }
+    function table(headers, rows) {
+      var wrap = make('div', 'rtablewrap'), grid = make('table', 'rtable');
+      var head = make('thead'), headRow = make('tr');
+      headers.forEach(function (label) { headRow.appendChild(make('th', '', label)); });
+      head.appendChild(headRow); grid.appendChild(head);
+      var body = make('tbody');
+      rows.forEach(function (row) {
+        var tr = make('tr');
+        row.forEach(function (cell) {
+          var td = make('td');
+          if (cell && cell.nodeType) td.appendChild(cell); else td.textContent = cell === undefined || cell === null ? '' : String(cell);
+          tr.appendChild(td);
+        });
+        body.appendChild(tr);
+      });
+      grid.appendChild(body); wrap.appendChild(grid); return wrap;
+    }
+    function actionButton(label, handler, className) {
+      var button = make('button', className || 'secondary', label); button.type = 'button';
+      button.addEventListener('click', handler); return button;
+    }
+    function storedArray(key) {
+      var value = storageGet(key, []);
+      return Array.isArray(value) ? value.filter(function (item) { return item && typeof item === 'object'; }) : [];
+    }
+
+
+    var KEY = 'library-loan-renewal-planner-v1';
+    var loans = storedArray(KEY);
+    function save() { if (!storageSet(KEY, loans)) setStatus('Browser storage is unavailable; download a CSV to keep these loans.'); }
+    function loanStatus(loan) {
+      if (loan.returned) return 'Returned' + (loan.returnedDate ? ' ' + loan.returnedDate : '');
+      var today = localDate();
+      if (loan.dueDate < today) return 'Overdue by ' + daysBetween(loan.dueDate, today) + ' day(s)';
+      var left = daysBetween(today, loan.dueDate);
+      return left <= 7 ? 'Due in ' + left + ' day(s)' : 'On loan · ' + left + ' days left';
+    }
+    function render() {
+      var panel = $('output'); clear(panel);
+      var active = loans.filter(function (loan) { return !loan.returned; });
+      var overdue = active.filter(function (loan) { return loan.dueDate < localDate(); }).length;
+      var soon = active.filter(function (loan) { var left = daysBetween(localDate(), loan.dueDate); return left >= 0 && left <= 7; }).length;
+      panel.appendChild(make('h3', '', 'Loan overview'));
+      panel.appendChild(make('p', '', active.length + ' active loan(s) · ' + overdue + ' overdue · ' + soon + ' due within 7 days'));
+      if (!loans.length) { panel.appendChild(make('p', 'rnote', 'No loans yet. Add a book and checkout date above.')); return; }
+      var rows = loans.map(function (loan, index) {
+        var controls = make('span');
+        if (!loan.returned) {
+          controls.appendChild(actionButton('Renew', function () {
+            if (Number(loan.renewalsUsed || 0) >= Number(loan.renewalsAllowed || 0)) { setStatus('This loan has used all its planned renewals.'); return; }
+            var base = loan.dueDate < localDate() ? localDate() : loan.dueDate;
+            loan.dueDate = addDays(base, Number(loan.renewalDays || 0)); loan.renewalsUsed = Number(loan.renewalsUsed || 0) + 1;
+            save(); render(); setStatus('Renewal planned for “' + loan.title + '”; new due date ' + loan.dueDate + '.');
+          }));
+          controls.appendChild(actionButton('Mark returned', function () {
+            loan.returned = true; loan.returnedDate = localDate(); save(); render(); setStatus('Marked “' + loan.title + '” returned.');
+          }));
+        }
+        controls.appendChild(actionButton('Remove', function () { loans.splice(index, 1); save(); render(); setStatus('Loan removed.'); }, 'danger'));
+        return [loan.title, loan.borrower || '—', loan.checkout, loan.dueDate, (loan.renewalsUsed || 0) + '/' + loan.renewalsAllowed + ' renewals', loanStatus(loan), controls];
+      });
+      panel.appendChild(table(['Title', 'Borrower', 'Checkout', 'Due', 'Renewals', 'Status', 'Actions'], rows));
+    }
+    $('add').addEventListener('click', function () {
+      var title = $('bookTitle').value.trim(), checkout = $('checkout').value;
+      if (!title) { setStatus('Enter a book title.'); $('bookTitle').focus(); return; }
+      if (!validDate(checkout)) { setStatus('Enter a valid checkout date.'); return; }
+      var loanDays = Number($('loanDays').value), renewalDays = Number($('renewalDays').value), allowed = Number($('renewalsAllowed').value);
+      if (!Number.isInteger(loanDays) || loanDays < 1 || loanDays > 365 || !Number.isInteger(renewalDays) || renewalDays < 1 || renewalDays > 365 || !Number.isInteger(allowed) || allowed < 0 || allowed > 10) {
+        setStatus('Use loan days 1–365, renewal days 1–365, and renewals allowed 0–10.'); return;
+      }
+      loans.push({ title: title, borrower: $('borrower').value.trim(), checkout: checkout, dueDate: addDays(checkout, loanDays), loanDays: loanDays, renewalDays: renewalDays, renewalsAllowed: allowed, renewalsUsed: 0, returned: false, returnedDate: '' });
+      save(); render(); $('bookTitle').value = ''; $('borrower').value = ''; setStatus('Loan added with due date ' + addDays(checkout, loanDays) + '.'); $('bookTitle').focus();
+    });
+    $('download').addEventListener('click', function () {
+      if (!loans.length) { setStatus('Add a loan before downloading the planner.'); return; }
+      var rows = [['Title','Borrower','Checkout','Due date','Initial loan days','Renewal days','Renewals used','Renewals allowed','Status','Returned date']];
+      loans.forEach(function (loan) { rows.push([loan.title,loan.borrower,loan.checkout,loan.dueDate,loan.loanDays,loan.renewalDays,loan.renewalsUsed,loan.renewalsAllowed,loanStatus(loan),loan.returnedDate || '']); });
+      download('library-loans.csv', rows.map(function (row) { return row.map(csvCell).join(','); }).join('\n'), 'text/csv;charset=utf-8'); setStatus('Loan CSV prepared.');
+    });
+    $('print').addEventListener('click', printOutput);
+    $('clear').addEventListener('click', function () { loans = []; storageRemove(KEY); render(); setStatus('Loan planner cleared.'); });
+    if (!$('checkout').value) $('checkout').value = localDate();
+    render();
+
+  }
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', init);
+  } else {
+    init();
+  }
+})();
+</script>
+</div>

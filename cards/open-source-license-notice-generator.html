@@ -1,0 +1,73 @@
+<!-- added: 2026-12-19 -->
+<section id="open-source-license-notice-generator-root" aria-labelledby="open-source-license-notice-generator-title">
+<style>
+#open-source-license-notice-generator-root{color:var(--text,#e6faff);font-family:var(--font-sans,system-ui,sans-serif);line-height:1.55}
+#open-source-license-notice-generator-root *{box-sizing:border-box}
+#open-source-license-notice-generator-root h2{color:var(--accent,#ffd700);margin-top:0}
+#open-source-license-notice-generator-root .open-source-license-notice-generator-muted{color:var(--text-secondary,rgba(230,250,255,.72));font-size:.88rem}
+#open-source-license-notice-generator-root label{display:block;font-size:.86rem;font-weight:650;margin:10px 0 5px}
+#open-source-license-notice-generator-root input,#open-source-license-notice-generator-root select,#open-source-license-notice-generator-root textarea{width:100%;padding:10px;border:1px solid rgba(148,180,199,.4);border-radius:8px;background:var(--surface,#0b1219);color:inherit;font:inherit}
+#open-source-license-notice-generator-root textarea{resize:vertical;min-height:230px;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:.82rem}
+#open-source-license-notice-generator-root button{min-height:42px;padding:9px 14px;border:1px solid rgba(255,215,0,.45);border-radius:8px;background:rgba(255,215,0,.12);color:var(--accent,#ffd700);font:inherit;font-weight:700;cursor:pointer;margin:5px 6px 5px 0}
+#open-source-license-notice-generator-root button.secondary{border-color:rgba(148,180,199,.35);background:rgba(255,255,255,.04);color:inherit}
+#open-source-license-notice-generator-root button:focus-visible,#open-source-license-notice-generator-root input:focus-visible,#open-source-license-notice-generator-root select:focus-visible,#open-source-license-notice-generator-root textarea:focus-visible{outline:3px solid var(--accent,#ffd700);outline-offset:2px}
+#open-source-license-notice-generator-root .open-source-license-notice-generator-status{min-height:1.5em;color:var(--text-secondary,rgba(230,250,255,.72));font-size:.84rem}
+</style>
+<h2 id="open-source-license-notice-generator-title">⚖️ Open-Source License Notice Generator</h2>
+<p id="open-source-license-notice-generator-desc" class="open-source-license-notice-generator-muted">Draft a copyright and license notice for an open-source project.</p>
+<label for="open-source-license-notice-generator-project">Project name</label>
+<input id="open-source-license-notice-generator-project" type="text" placeholder="My open-source project">
+<label for="open-source-license-notice-generator-author">Copyright holder or contributors</label>
+<input id="open-source-license-notice-generator-author" type="text" placeholder="Your name or organisation">
+<div><label for="open-source-license-notice-generator-year">Year</label><input id="open-source-license-notice-generator-year" type="number" min="1900" max="2100"></div>
+<label for="open-source-license-notice-generator-license">License</label>
+<select id="open-source-license-notice-generator-license"><option value="MIT">MIT License</option><option value="Apache-2.0">Apache License 2.0</option><option value="GPL-3.0-only">GNU General Public License v3 only</option><option value="BSD-3-Clause">BSD 3-Clause License</option><option value="CC0-1.0">CC0 1.0 Universal</option></select>
+<div><button id="open-source-license-notice-generator-generate" type="button">Generate notice</button><button id="open-source-license-notice-generator-download" class="secondary" type="button">Download notice</button></div>
+<p id="open-source-license-notice-generator-status" class="open-source-license-notice-generator-status" role="status" aria-live="polite">Enter your project details.</p>
+<label for="open-source-license-notice-generator-output">Notice draft</label>
+<textarea id="open-source-license-notice-generator-output" readonly placeholder="Your notice will appear here."></textarea>
+<p class="open-source-license-notice-generator-muted">This is a drafting aid, not legal advice. Include the full license text supplied with the project and review the obligations that apply to your code and dependencies.</p>
+<script>
+(function () {
+  'use strict';
+  function init() {
+    var root = document.getElementById('open-source-license-notice-generator-root');
+    if (!root || root.dataset.ready) return;
+    root.dataset.ready = '1';
+    var $ = function (id) { return root.querySelector('#open-source-license-notice-generator-' + id); };
+    var licenses = {
+      'MIT': { name: 'MIT License', url: 'https://opensource.org/license/mit/' },
+      'Apache-2.0': { name: 'Apache License 2.0', url: 'https://www.apache.org/licenses/LICENSE-2.0' },
+      'GPL-3.0-only': { name: 'GNU General Public License v3 only', url: 'https://www.gnu.org/licenses/gpl-3.0.html' },
+      'BSD-3-Clause': { name: 'BSD 3-Clause License', url: 'https://opensource.org/license/bsd-3-clause/' },
+      'CC0-1.0': { name: 'CC0 1.0 Universal', url: 'https://creativecommons.org/publicdomain/zero/1.0/' }
+    };
+    var notice = '';
+    function live() { return document.getElementById('open-source-license-notice-generator-root') === root; }
+    function say(message) { if (live()) $('status').textContent = message; }
+    $('year').value = String(new Date().getFullYear());
+    $('generate').addEventListener('click', function () {
+      var project = $('project').value.trim(), author = $('author').value.trim();
+      if (!project || !author) { say('Enter both a project name and a copyright holder.'); return; }
+      var selected = licenses[$('license').value], year = $('year').value || String(new Date().getFullYear());
+      notice = 'Copyright (c) ' + year + ' ' + author + '\n\n' + project + ' is distributed under the ' + selected.name + '.\nFull license text: ' + selected.url + '\n\nReview the license and any applicable notices before redistribution.';
+      $('output').value = notice;
+      say('Notice draft created locally.');
+    });
+    $('download').addEventListener('click', function () {
+      if (!notice) { say('Generate a notice first.'); return; }
+      if (!window.URL || !URL.createObjectURL) { say('Downloads are unavailable in this browser context.'); return; }
+      var blob = new Blob([notice], { type: 'text/plain;charset=utf-8' }), url = URL.createObjectURL(blob), a = document.createElement('a');
+      a.href = url; a.download = 'LICENSE-NOTICE.txt'; root.appendChild(a); a.click(); a.remove();
+      setTimeout(function () { URL.revokeObjectURL(url); }, 1000);
+      say('Notice downloaded.');
+    });
+  }
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', init, { once: true });
+  } else {
+    init();
+  }
+})();
+</script>
+</section>

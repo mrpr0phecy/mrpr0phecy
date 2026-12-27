@@ -1,0 +1,91 @@
+<!-- added: 2026-12-19 -->
+<section id="text-hex-encoding-converter-root" aria-labelledby="text-hex-encoding-converter-title">
+<style>
+#text-hex-encoding-converter-root{color:var(--text,#e6faff);font-family:var(--font-sans,system-ui,sans-serif);line-height:1.55}
+#text-hex-encoding-converter-root *{box-sizing:border-box}
+#text-hex-encoding-converter-root h2{color:var(--accent,#ffd700);margin-top:0}
+#text-hex-encoding-converter-root .text-hex-encoding-converter-muted{color:var(--text-secondary,rgba(230,250,255,.72));font-size:.88rem}
+#text-hex-encoding-converter-root label{display:block;font-size:.86rem;font-weight:650;margin:10px 0 5px}
+#text-hex-encoding-converter-root input,#text-hex-encoding-converter-root select,#text-hex-encoding-converter-root textarea{width:100%;padding:10px;border:1px solid rgba(148,180,199,.4);border-radius:8px;background:var(--surface,#0b1219);color:inherit;font:inherit}
+#text-hex-encoding-converter-root textarea{resize:vertical;min-height:150px;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:.82rem}
+#text-hex-encoding-converter-root button{min-height:42px;padding:9px 14px;border:1px solid rgba(255,215,0,.45);border-radius:8px;background:rgba(255,215,0,.12);color:var(--accent,#ffd700);font:inherit;font-weight:700;cursor:pointer;margin:5px 6px 5px 0}
+#text-hex-encoding-converter-root button.secondary{border-color:rgba(148,180,199,.35);background:rgba(255,255,255,.04);color:inherit}
+#text-hex-encoding-converter-root button:focus-visible,#text-hex-encoding-converter-root select:focus-visible,#text-hex-encoding-converter-root textarea:focus-visible{outline:3px solid var(--accent,#ffd700);outline-offset:2px}
+#text-hex-encoding-converter-root .text-hex-encoding-converter-status{min-height:1.5em;color:var(--text-secondary,rgba(230,250,255,.72));font-size:.84rem}
+</style>
+<h2 id="text-hex-encoding-converter-title">🔄 Text &amp; Hex Encoding Converter</h2>
+<p id="text-hex-encoding-converter-desc" class="text-hex-encoding-converter-muted">Convert text and hexadecimal bytes using UTF-8 or UTF-16LE.</p>
+<div><label for="text-hex-encoding-converter-mode">Conversion direction</label><select id="text-hex-encoding-converter-mode"><option value="text-to-hex">Text → hexadecimal bytes</option><option value="hex-to-text">Hexadecimal bytes → text</option></select></div>
+<label for="text-hex-encoding-converter-encoding">Character encoding</label>
+<select id="text-hex-encoding-converter-encoding"><option value="utf-8">UTF-8</option><option value="utf-16le">UTF-16LE</option></select>
+<label for="text-hex-encoding-converter-input">Text or hexadecimal bytes</label>
+<textarea id="text-hex-encoding-converter-input" spellcheck="false" placeholder="Paste text, or bytes such as 48 65 6c 6c 6f"></textarea>
+<div><button id="text-hex-encoding-converter-convert" type="button">Convert</button><button id="text-hex-encoding-converter-copy" class="secondary" type="button">Copy output</button><button id="text-hex-encoding-converter-download" class="secondary" type="button">Download output</button></div>
+<p id="text-hex-encoding-converter-status" class="text-hex-encoding-converter-status" role="status" aria-live="polite">Choose a direction and enter some content.</p>
+<label for="text-hex-encoding-converter-output">Output</label>
+<textarea id="text-hex-encoding-converter-output" readonly placeholder="Your converted output will appear here."></textarea>
+<p class="text-hex-encoding-converter-muted">Hex is a byte representation, not encryption. For hex input, spaces, commas, and 0x prefixes are accepted; the byte count must be even.</p>
+<script>
+(function () {
+  'use strict';
+  function init() {
+    var root = document.getElementById('text-hex-encoding-converter-root');
+    if (!root || root.dataset.ready) return;
+    root.dataset.ready = '1';
+    var $ = function (id) { return root.querySelector('#text-hex-encoding-converter-' + id); };
+    var output = $('output');
+    function live() { return document.getElementById('text-hex-encoding-converter-root') === root; }
+    function say(message) { if (live()) $('status').textContent = message; }
+    function bytesToHex(bytes) { return Array.from(bytes).map(function (b) { return b.toString(16).toUpperCase().padStart(2, '0'); }).join(' '); }
+    function hexToBytes(value) {
+      var clean = value.replace(/0x/gi, '').replace(/[\s,]/g, '');
+      if (!clean || !/^[0-9a-f]+$/i.test(clean) || clean.length % 2) throw new Error('Enter complete hexadecimal bytes, such as 48 65 6c 6c 6f.');
+      var bytes = [];
+      for (var i = 0; i < clean.length; i += 2) bytes.push(parseInt(clean.slice(i, i + 2), 16));
+      return new Uint8Array(bytes);
+    }
+    function encodeText(text, encoding) {
+      if (encoding === 'utf-8') return new TextEncoder().encode(text);
+      var bytes = [];
+      for (var i = 0; i < text.length; i++) { var code = text.charCodeAt(i); bytes.push(code & 255, code >> 8); }
+      return new Uint8Array(bytes);
+    }
+    function convert() {
+      var input = $('input').value, encoding = $('encoding').value;
+      if (!input) { output.value = ''; say('Enter text or hexadecimal bytes first.'); return; }
+      try {
+        if ($('mode').value === 'text-to-hex') {
+          output.value = bytesToHex(encodeText(input, encoding));
+          say('Text encoded as ' + encoding.toUpperCase() + ' bytes.');
+        } else {
+          output.value = new TextDecoder(encoding).decode(hexToBytes(input));
+          say('Bytes decoded as ' + encoding.toUpperCase() + ' text.');
+        }
+      } catch (error) {
+        output.value = '';
+        say(error.message || 'The conversion could not be completed.');
+      }
+    }
+    $('convert').addEventListener('click', convert);
+    $('copy').addEventListener('click', function () {
+      if (!output.value) { say('Convert some content first.'); return; }
+      if (!navigator.clipboard || !navigator.clipboard.writeText) { say('Clipboard access is unavailable; select the output manually.'); return; }
+      navigator.clipboard.writeText(output.value).then(function () { say('Output copied.'); }, function () { say('Clipboard access was blocked; select the output manually.'); });
+    });
+    $('download').addEventListener('click', function () {
+      if (!output.value) { say('Convert some content first.'); return; }
+      if (!window.URL || !URL.createObjectURL) { say('Downloads are unavailable in this browser context.'); return; }
+      var blob = new Blob([output.value], { type: 'text/plain;charset=utf-8' }), url = URL.createObjectURL(blob), a = document.createElement('a');
+      a.href = url; a.download = 'encoding-conversion.txt'; root.appendChild(a); a.click(); a.remove();
+      setTimeout(function () { URL.revokeObjectURL(url); }, 1000);
+      say('Output downloaded.');
+    });
+  }
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', init, { once: true });
+  } else {
+    init();
+  }
+})();
+</script>
+</section>

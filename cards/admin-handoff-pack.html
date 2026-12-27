@@ -1,0 +1,68 @@
+<section id="admin-handoff-pack-root" aria-labelledby="admin-handoff-pack-title">
+<style>
+#admin-handoff-pack-root{color:var(--text,#e6faff);font-family:var(--font-sans,system-ui,sans-serif);line-height:1.55}
+#admin-handoff-pack-root *{box-sizing:border-box}#admin-handoff-pack-root h2{margin:0 0 6px;color:var(--accent,#2dd4ff)}
+#admin-handoff-pack-root .admin-handoff-muted{color:var(--text-secondary,rgba(230,250,255,.72));font-size:.88rem}
+#admin-handoff-pack-root label{display:block;font-size:.86rem;font-weight:650}#admin-handoff-pack-root input,#admin-handoff-pack-root textarea{display:block;width:100%;margin-top:5px;padding:10px;border:1px solid #8a9aa5;border-radius:8px;background:var(--surface,#101c25);color:inherit;font:inherit}
+#admin-handoff-pack-root textarea{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;resize:vertical}#admin-handoff-pack-root button{min-height:44px;padding:9px 14px;border:1px solid var(--accent,#2dd4ff);border-radius:8px;background:rgba(45,212,255,.12);color:var(--accent,#2dd4ff);font:inherit;font-weight:750;cursor:pointer}
+#admin-handoff-pack-root button.secondary{border-color:#8a9aa5;background:rgba(255,255,255,.04);color:inherit}#admin-handoff-pack-root :focus-visible{outline:3px solid #ffd700;outline-offset:2px}
+#admin-handoff-pack-root .admin-handoff-actions{display:flex;flex-wrap:wrap;gap:8px;margin:14px 0}#admin-handoff-pack-root pre{white-space:pre-wrap;overflow-wrap:anywhere;padding:14px;border:1px solid #8a9aa5;border-radius:10px;background:var(--surface,#101c25);font:inherit}
+#admin-handoff-pack-root .admin-handoff-status{min-height:1.5em;color:var(--accent,#2dd4ff);font-size:.85rem}
+</style>
+<h2 id="admin-handoff-pack-title">🧭 Admin Handoff Pack — Make The Spreadsheet Make Sense To Someone Else</h2>
+<p id="admin-handoff-pack-desc" class="small">Turn recurring tasks into a portable runbook with owners, locations, next dates and time estimates. Fill gaps before handing over the business.</p>
+<form id="admin-handoff-pack-form">
+<label for="admin-handoff-pack-rows">Recurring tasks: Task | owner | where it lives | cadence | next due | minutes/week<textarea id="admin-handoff-pack-rows" rows="9" spellcheck="false">Invoice follow-up | Sam | billing spreadsheet | Weekly | 2026-12-21 | 45
+Renew domain | Priya | password manager + registrar | Yearly | 2027-01-10 | 10
+Send supplier receipts | Sam | shared folder | Monthly | 2026-12-31 | 30</textarea></label>
+<label for="admin-handoff-pack-date" style="max-width:240px;margin-top:12px">Handoff date<input id="admin-handoff-pack-date" type="date" value="2026-12-19"></label>
+<div class="admin-handoff-actions"><button type="submit">Build handoff pack</button><button type="button" class="secondary" id="admin-handoff-pack-copy">Copy runbook</button><button type="button" class="secondary" id="admin-handoff-pack-download">Download runbook</button></div>
+</form>
+<p id="admin-handoff-pack-status" class="admin-handoff-status" role="status" aria-live="polite"></p>
+<pre id="admin-handoff-pack-output" aria-label="Admin handoff runbook"></pre>
+<p class="admin-handoff-muted">Use a real date in YYYY-MM-DD format. Minutes/week is your estimate, not a measured productivity claim. This creates a document only; it does not move files or notify anyone.</p>
+<script>
+(function(){
+'use strict';
+function init(){
+ const root=document.getElementById('admin-handoff-pack-root');if(!root||root.dataset.ready)return;root.dataset.ready='true';
+ const get=k=>root.querySelector('#admin-handoff-pack-'+k),output=get('output'),status=get('status');let lastText='';
+ function realDate(value){if(!/^\d{4}-\d{2}-\d{2}$/.test(value))return false;const d=new Date(value+'T00:00:00Z');return !Number.isNaN(d.getTime())&&d.toISOString().slice(0,10)===value;}
+ function parse(){
+  const rows=get('rows').value.split(/\r?\n/).map(x=>x.trim()).filter(Boolean);if(!rows.length)throw new Error('Add at least one recurring task.');if(rows.length>50)throw new Error('Keep the handoff to 50 tasks or fewer.');
+  return rows.map((row,i)=>{
+   const p=row.split('|').map(x=>x.trim());if(p.length!==6)throw new Error('Row '+(i+1)+': use Task | owner | location | cadence | next due | minutes/week.');
+   const mins=Number(p[5]);if(!Number.isFinite(mins)||mins<0||mins>10080)throw new Error('Row '+(i+1)+': minutes/week must be 0–10080.');
+   if(!realDate(p[4]))throw new Error('Row '+(i+1)+': use a real next due date (YYYY-MM-DD).');
+   return {task:p[0],owner:p[1],location:p[2],cadence:p[3],due:p[4],mins};
+  });
+ }
+ function make(){
+  try{
+   const rows=parse(),date=get('date').value;if(!realDate(date))throw new Error('Choose a real handoff date.');
+   const total=rows.reduce((n,r)=>n+r.mins,0),gaps=[];
+   rows.forEach((r,i)=>{if(!r.task)gaps.push('Row '+(i+1)+': task name is missing.');if(!r.owner)gaps.push(r.task+': assign a named owner.');if(!r.location)gaps.push(r.task+': name the file, folder or system.');if(!r.cadence)gaps.push(r.task+': add a cadence.');});
+   const sorted=rows.slice().sort((a,b)=>a.due.localeCompare(b.due));
+   const lines=['ADMIN HANDOFF PACK','Handoff date: '+date,'Tasks: '+rows.length+' · estimated admin time: '+total+' minutes/week','','START WITH THE NEXT DUE DATES'];
+   sorted.forEach((r,i)=>lines.push((i+1)+'. '+r.due+' — '+r.task+' ('+(r.owner||'UNASSIGNED')+')'));
+   lines.push('','RUNBOOK');
+   rows.forEach((r,i)=>lines.push((i+1)+'. '+r.task,'   Owner: '+(r.owner||'UNASSIGNED')+' · Where: '+(r.location||'NOT RECORDED'),'   Cadence: '+(r.cadence||'NOT RECORDED')+' · Next due: '+r.due+' · Estimate: '+r.mins+' min/week'));
+   lines.push('','HANDOVER GAPS');
+   lines.push(gaps.length?gaps.join('\n'):'No missing owners, locations or cadences in this draft. Still test the handover with the new owner.');
+   lines.push('','HANDOVER SCRIPT','“Here is where each recurring task lives, who owns it, and when it is next due. Please try the first task with me and tell me what is unclear.”');
+   lastText=lines.join('\n');output.textContent=lastText;status.textContent='Runbook created for '+rows.length+' task(s).';
+  }catch(e){output.textContent='';lastText='';status.textContent=e.message;}
+ }
+ root.querySelector('form').addEventListener('submit',e=>{e.preventDefault();make();});
+ get('copy').addEventListener('click',async()=>{if(!lastText){status.textContent='Build the runbook first.';return;}try{await navigator.clipboard.writeText(lastText);status.textContent='Runbook copied.';}catch(e){status.textContent='Clipboard unavailable; select the runbook and copy it manually.';}});
+ get('download').addEventListener('click',()=>{if(!lastText){status.textContent='Build the runbook first.';return;}const blob=new Blob([lastText],{type:'text/plain;charset=utf-8'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='admin-handoff-runbook.txt';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);status.textContent='Runbook prepared for download.';});
+ make();
+}
+if (document.readyState === 'loading') {
+ document.addEventListener('DOMContentLoaded', init, { once: true });
+} else {
+ init();
+}
+})();
+</script>
+</section>

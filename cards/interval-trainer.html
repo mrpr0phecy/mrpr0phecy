@@ -125,6 +125,7 @@
         🔊 Play Sound
       </button>
     </div>
+    <div id="it-play-state" role="status" aria-live="polite" style="margin-top:10px;color:var(--muted);font-size:12px;font-weight:700;">Sound off</div>
     
     <!-- GUESS THE INTERVAL GAME -->
     <div id="game-section" style="margin-top:16px;display:none;">
@@ -261,6 +262,7 @@ let itAttempts = 0;
 let itCorrect = 0;
 let itAudioContext = null;
 let itPracticeActive = false;
+let itPlayTimer = null;
 
 // Interval definitions
 const intervalDefinitions = {
@@ -296,10 +298,7 @@ function itInitialize() {
   // Load saved progress
   loadProgress();
   
-  // Initialize audio context (lazy load)
-  if (typeof AudioContext !== 'undefined' || typeof webkitAudioContext !== 'undefined') {
-    itAudioContext = new (AudioContext || webkitAudioContext)();
-  }
+  // Audio is created lazily by the explicit Play Sound control, never on load.
   
   // Draw initial keyboard
   drawKeyboard();
@@ -546,15 +545,25 @@ function generateRandomInterval() {
   // Update output
   updateOutput();
   
-  // Play the interval
-  setTimeout(playInterval, 500);
+  // Selecting a question is not permission to make sound. The visitor uses
+  // the adjacent Play Sound button when they are ready to hear it.
+  card.querySelector('#game-feedback').textContent = 'New interval ready — press Play Sound when you are ready.';
 }
 
 function playInterval() {
-  if (!itAudioContext) {
+  const AudioCtor = window.AudioContext || window.webkitAudioContext;
+  if (!AudioCtor) {
     alert('Audio not supported in this browser');
     return;
   }
+  if (!itAudioContext) itAudioContext = new AudioCtor();
+  if (itAudioContext.state === 'suspended') itAudioContext.resume();
+  const playState = document.getElementById('it-play-state');
+  if (playState) { playState.textContent = 'Playing interval'; playState.style.color = '#ff2d55'; }
+  clearTimeout(itPlayTimer);
+  itPlayTimer = setTimeout(function () {
+    if (playState && playState.isConnected) { playState.textContent = 'Sound off'; playState.style.color = ''; }
+  }, 1600);
   
   const interval = intervalDefinitions[itCurrentInterval];
   const frequency1 = 440; // A4
@@ -565,6 +574,7 @@ function playInterval() {
 }
 
 function playNote(frequency) {
+  if (!itAudioContext) return;
   const oscillator = itAudioContext.createOscillator();
   const gainNode = itAudioContext.createGain();
   

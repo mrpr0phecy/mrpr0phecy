@@ -1,0 +1,135 @@
+<!-- added: 2026-12-19 -->
+<h2 id="teacher-seating-planner-title">💺 Classroom Seating Planner</h2>
+<div id="teacher-seating-planner-root">
+<p id="teacher-seating-planner-desc" class="desc">Turn a class list into a printable seating chart, shuffle seats, and export the layout as CSV.</p>
+<div class="tch-grid"><div class="tch-field"><label for="teacher-seating-planner-names">Student names — one per line</label><textarea id="teacher-seating-planner-names" >Ava
+Ben
+Chloe
+Daniel
+Ella
+Finn
+Grace
+Henry</textarea></div><div class="tch-field"><label for="teacher-seating-planner-rows">Rows</label><input id="teacher-seating-planner-rows" type="number" value="2" min="1" max="10" step="1" inputmode="numeric"></div><div class="tch-field"><label for="teacher-seating-planner-columns">Columns</label><input id="teacher-seating-planner-columns" type="number" value="4" min="1" max="10" step="1" inputmode="numeric"></div></div><p class="tch-note tch-no-print">Use first names or initials only. The chart is created in this page and is not uploaded.</p><div class="tch-actions tch-no-print"><button type="button" id="teacher-seating-planner-generate" class="tch-button">Create seating chart</button><button type="button" id="teacher-seating-planner-shuffle" class="tch-button secondary">Shuffle seats</button><button type="button" id="teacher-seating-planner-print" class="tch-button secondary">Print chart</button><button type="button" id="teacher-seating-planner-download" class="tch-button secondary">Download CSV</button></div><p id="teacher-seating-planner-status" class="tch-status" role="status" aria-live="polite"></p><div id="teacher-seating-planner-output" class="tch-output" aria-live="polite"></div>
+<style>
+#teacher-seating-planner-root .tch-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin:12px 0;min-width:0}
+#teacher-seating-planner-root .tch-field{min-width:0;overflow-wrap:anywhere}
+#teacher-seating-planner-root label{display:block;margin-bottom:5px;color:var(--accent);font-size:.78rem;font-weight:700}
+#teacher-seating-planner-root input,#teacher-seating-planner-root select,#teacher-seating-planner-root textarea{box-sizing:border-box;width:100%;padding:9px 10px;border:1px solid rgba(255,255,255,.2);border-radius:7px;background:rgba(0,0,0,.22);color:inherit;font:inherit;font-size:.9rem}
+#teacher-seating-planner-root textarea{min-height:82px;resize:vertical}
+#teacher-seating-planner-root input:focus,#teacher-seating-planner-root select:focus,#teacher-seating-planner-root textarea:focus,#teacher-seating-planner-root button:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+#teacher-seating-planner-root .tch-actions{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}
+#teacher-seating-planner-root button{padding:9px 13px;border:1px solid rgba(255,255,255,.28);border-radius:7px;background:rgba(255,255,255,.08);color:inherit;font:inherit;font-size:.82rem;font-weight:700;cursor:pointer}
+#teacher-seating-planner-root button:hover{background:rgba(255,255,255,.15)}
+#teacher-seating-planner-root button.secondary{background:transparent;border-color:rgba(255,255,255,.18)}
+#teacher-seating-planner-root button.danger{color:#ff9b9b;border-color:rgba(255,120,120,.35)}
+#teacher-seating-planner-root .tch-status{min-height:1.4em;margin:8px 0;color:var(--accent);font-size:.82rem;line-height:1.45}
+#teacher-seating-planner-root .tch-note{margin:9px 0;color:rgba(230,250,255,.65);font-size:.78rem;line-height:1.5}
+#teacher-seating-planner-root .tch-output{margin-top:14px;padding:13px;border:1px solid rgba(255,255,255,.14);border-radius:9px;background:rgba(0,0,0,.12);line-height:1.5;overflow-wrap:anywhere}
+#teacher-seating-planner-root .tch-output h3,#teacher-seating-planner-root .tch-output h4{margin:.35em 0 .5em;color:var(--accent)}
+#teacher-seating-planner-root .tch-output p{margin:.45em 0}
+#teacher-seating-planner-root .tch-output ol,#teacher-seating-planner-root .tch-output ul{margin:.4em 0 .4em 1.4em;padding:0}
+#teacher-seating-planner-root .tch-table{width:100%;border-collapse:collapse;margin:10px 0;font-size:.82rem}
+#teacher-seating-planner-root .tch-table th,#teacher-seating-planner-root .tch-table td{padding:7px;border:1px solid rgba(255,255,255,.18);text-align:left;vertical-align:top}
+#teacher-seating-planner-root .tch-table th{background:rgba(255,255,255,.07);color:var(--accent)}
+#teacher-seating-planner-root .tch-row{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:8px 0;border-bottom:1px solid rgba(255,255,255,.1)}
+#teacher-seating-planner-root .tch-row:last-child{border-bottom:0}
+#teacher-seating-planner-root .tch-row select{width:auto;min-width:110px}
+#teacher-seating-planner-root .tch-seat{min-width:70px;text-align:center!important;font-weight:700}
+#teacher-seating-planner-root .tch-word-table{table-layout:fixed;text-align:center}
+#teacher-seating-planner-root .tch-word-table td{width:1.45em;height:1.45em;padding:2px;text-align:center;font-weight:800}
+#teacher-seating-planner-root .tch-word-table caption{caption-side:top;margin-bottom:8px;color:var(--accent);font-weight:700}
+#teacher-seating-planner-root .tch-hidden-answer{color:rgba(230,250,255,.65);font-style:italic}
+@media(max-width:520px){#teacher-seating-planner-root .tch-grid{grid-template-columns:minmax(0,1fr)}#teacher-seating-planner-root .tch-table{font-size:.74rem}#teacher-seating-planner-root .tch-table th,#teacher-seating-planner-root .tch-table td{padding:4px}}
+@media print{#teacher-seating-planner-root .tch-no-print,#teacher-seating-planner-root .tch-status,#teacher-seating-planner-root > .tch-grid{display:none!important}#teacher-seating-planner-root .tch-output{border:0;padding:0;background:transparent;color:#000}#teacher-seating-planner-root .tch-output h3,#teacher-seating-planner-root .tch-output h4,#teacher-seating-planner-root .tch-table th{color:#000}#teacher-seating-planner-root .tch-table th,#teacher-seating-planner-root .tch-table td{border-color:#777}}
+</style>
+<script>
+(function () {
+  'use strict';
+  function init() {
+    var root = document.getElementById('teacher-seating-planner-root');
+    if (!root || root.getAttribute('data-ready') === 'true') return;
+    root.setAttribute('data-ready', 'true');
+
+    var $ = function (id) { return root.querySelector('#teacher-seating-planner-' + id); };
+    function make(tag, className, text) {
+      var node = document.createElement(tag);
+      if (className) node.className = className;
+      if (text !== undefined && text !== null) node.textContent = String(text);
+      return node;
+    }
+    function clear(node) { if (node) node.textContent = ''; }
+    function setStatus(message) { var node = $('status'); if (node) node.textContent = message; }
+    function lines(value) {
+      return String(value || '').split(/\r?\n/).map(function (line) { return line.trim(); }).filter(Boolean);
+    }
+    function shuffle(values) {
+      var result = values.slice();
+      for (var i = result.length - 1; i > 0; i -= 1) {
+        var j = Math.floor(Math.random() * (i + 1));
+        var temp = result[i]; result[i] = result[j]; result[j] = temp;
+      }
+      return result;
+    }
+    function csvCell(value) { return '"' + String(value === undefined || value === null ? '' : value).replace(/"/g, '""') + '"'; }
+    function download(filename, text, type) {
+      if (!window.Blob || !window.URL || !window.URL.createObjectURL) {
+        setStatus('Download is unavailable in this browser. You can still print the result.');
+        return;
+      }
+      var blob = new window.Blob([text], { type: type || 'text/plain;charset=utf-8' });
+      var url = window.URL.createObjectURL(blob);
+      var link = document.createElement('a');
+      link.href = url; link.download = filename; link.style.display = 'none';
+      root.appendChild(link); link.click(); link.remove();
+      window.setTimeout(function () { window.URL.revokeObjectURL(url); }, 1000);
+    }
+    function printOutput() {
+      if (typeof window.print === 'function') window.print();
+      else setStatus('Printing is unavailable in this browser. You can download the result instead.');
+    }
+
+
+    var currentCsv = '';
+    function studentNames() {
+      var seen = {};
+      return lines($('names').value).filter(function (name) { if (seen[name]) return false; seen[name] = true; return true; });
+    }
+    function render(randomize) {
+      var names = studentNames(), rows = Number($('rows').value), columns = Number($('columns').value), out = $('output');
+      clear(out); currentCsv = '';
+      if (!names.length || !(rows >= 1 && rows <= 10) || !(columns >= 1 && columns <= 10) || Math.floor(rows) !== rows || Math.floor(columns) !== columns) {
+        setStatus('Add at least one name and choose whole-number rows and columns from 1 to 10.'); return;
+      }
+      if (names.length > rows * columns) { setStatus('There are more names than seats. Add rows or columns.'); return; }
+      if (randomize) names = shuffle(names);
+      var table = make('table', 'tch-table'), caption = make('caption', '', 'Class seating chart'); table.appendChild(caption);
+      var head = make('tr'), header = make('th', '', 'Row'); head.appendChild(header);
+      for (var c = 0; c < columns; c += 1) { var th = make('th', '', 'Seat ' + (c + 1)); th.scope = 'col'; head.appendChild(th); }
+      table.appendChild(head); var csvRows = [['Row'].concat(Array.from({ length: columns }, function (_, i) { return 'Seat ' + (i + 1); }))];
+      for (var r = 0; r < rows; r += 1) {
+        var tr = make('tr'), rowHeader = make('th', '', 'Row ' + (r + 1)); rowHeader.scope = 'row'; tr.appendChild(rowHeader);
+        var csvRow = ['Row ' + (r + 1)];
+        for (var col = 0; col < columns; col += 1) {
+          var name = names[r * columns + col] || '—', td = make('td', 'tch-seat', name); tr.appendChild(td); csvRow.push(name === '—' ? '' : name);
+        }
+        table.appendChild(tr); csvRows.push(csvRow);
+      }
+      out.appendChild(table); out.appendChild(make('p', 'tch-note', names.length + ' named seat(s), ' + (rows * columns - names.length) + ' empty seat(s).'));
+      currentCsv = csvRows.map(function (row) { return row.map(csvCell).join(','); }).join('\n');
+      setStatus(randomize ? 'Seats shuffled locally.' : 'Seating chart created.');
+    }
+    $('generate').addEventListener('click', function () { render(false); });
+    $('shuffle').addEventListener('click', function () { render(true); });
+    $('print').addEventListener('click', printOutput);
+    $('download').addEventListener('click', function () { if (!currentCsv) { setStatus('Create a chart first.'); return; } download('teacher-seating-chart.csv', currentCsv, 'text/csv;charset=utf-8'); setStatus('Seating CSV download started.'); });
+    render(false);
+
+  }
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', init);
+  } else {
+    init();
+  }
+})();
+</script>
+</div>

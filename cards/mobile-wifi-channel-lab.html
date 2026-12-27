@@ -1,0 +1,130 @@
+<section id="mwl-wifi-root" aria-labelledby="mwl-wifi-title">
+<style>
+#mwl-wifi-root{color:var(--text,#e6faff);font-family:var(--font-sans,Inter,system-ui,sans-serif);line-height:1.5}
+#mwl-wifi-root *{box-sizing:border-box}
+#mwl-wifi-root h2{margin:0 0 8px;color:var(--accent,#2dd4ff);font-size:clamp(1.3rem,3vw,1.8rem)}
+#mwl-wifi-root p{margin:0 0 12px}
+#mwl-wifi-root .panel{padding:14px;border:1px solid rgba(45,212,255,.22);border-radius:12px;background:rgba(0,0,0,.18);margin:12px 0}
+#mwl-wifi-root .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px;align-items:end}
+#mwl-wifi-root label{display:block;color:var(--text-secondary,#b8c7d9);font-size:.75rem}
+#mwl-wifi-root input,#mwl-wifi-root select{width:100%;min-width:0;margin-top:5px;padding:9px;border:1px solid rgba(255,255,255,.18);border-radius:8px;background:rgba(0,0,0,.32);color:var(--text,#e6faff);font:inherit;font-size:.84rem}
+#mwl-wifi-root button{min-height:40px;padding:9px 12px;border:1px solid rgba(45,212,255,.4);border-radius:8px;background:rgba(45,212,255,.12);color:var(--accent,#2dd4ff);font-family:inherit;font-size:.8rem;font-weight:700;cursor:pointer}
+#mwl-wifi-root button:focus-visible,#mwl-wifi-root input:focus-visible,#mwl-wifi-root select:focus-visible{outline:3px solid var(--accent,#2dd4ff);outline-offset:2px}
+#mwl-wifi-root .status{min-height:1.5em;color:var(--text-secondary,#b8c7d9);font-size:.8rem}
+#mwl-wifi-root .note{padding:9px 11px;border-left:3px solid var(--accent,#2dd4ff);border-radius:0 8px 8px 0;background:rgba(45,212,255,.06);color:var(--text-secondary,#b8c7d9);font-size:.78rem}
+#mwl-wifi-root .stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px;margin:12px 0}
+#mwl-wifi-root .stat{padding:9px;border:1px solid rgba(255,255,255,.09);border-radius:8px;background:rgba(255,255,255,.025)}
+#mwl-wifi-root .stat span{display:block;color:var(--text-secondary,#b8c7d9);font-size:.68rem;text-transform:uppercase}
+#mwl-wifi-root .stat strong{display:block;margin-top:4px;color:var(--accent,#2dd4ff);font:700 .86rem ui-monospace,SFMono-Regular,Menlo,monospace}
+#mwl-wifi-root svg{display:block;width:100%;height:auto;min-width:560px;border:1px solid rgba(255,255,255,.1);border-radius:10px;background:rgba(0,0,0,.25)}
+#mwl-wifi-root .scroll{overflow-x:auto}
+#mwl-wifi-root table{width:100%;border-collapse:collapse;font-size:.76rem}
+#mwl-wifi-root th,#mwl-wifi-root td{padding:7px;border-bottom:1px solid rgba(255,255,255,.09);text-align:left}
+#mwl-wifi-root th{color:var(--text-secondary,#b8c7d9);font-size:.68rem;text-transform:uppercase}
+</style>
+<h2 id="mwl-wifi-title">📶 Wi-Fi Channel Interference Lab</h2>
+<p id="mwl-wifi-desc" class="small desc">Simulate Wi-Fi channel overlap, not scanning.</p>
+<p class="note">Simulation only—not a Wi-Fi scan. Real routers use spectral masks and regulatory rules; this rectangular model is an explanation aid.</p>
+<div class="panel">
+  <div class="grid">
+    <div><label for="mwl-wifi-band">Band</label><select id="mwl-wifi-band"><option value="2.4">2.4 GHz</option><option value="5">5 GHz</option><option value="6">6 GHz</option></select></div>
+    <div><label for="mwl-wifi-channel">Your channel</label><input id="mwl-wifi-channel" type="number" min="1" max="233" step="1" value="6"></div>
+    <div><label for="mwl-wifi-neighbor">Neighbour channel</label><input id="mwl-wifi-neighbor" type="number" min="1" max="233" step="1" value="11"></div>
+    <div><label for="mwl-wifi-width">Channel width</label><select id="mwl-wifi-width"><option value="20">20 MHz</option><option value="40">40 MHz</option></select></div>
+  </div>
+  <div style="margin-top:11px"><button type="button" id="mwl-wifi-update">Visualise overlap</button></div>
+  <p class="status" id="mwl-wifi-status" role="status" aria-live="polite"></p>
+  <div class="stats">
+    <div class="stat"><span>Your centre</span><strong id="mwl-wifi-center">—</strong></div>
+    <div class="stat"><span>Neighbour centre</span><strong id="mwl-wifi-neighbor-center">—</strong></div>
+    <div class="stat"><span>Footprint overlap</span><strong id="mwl-wifi-overlap">—</strong></div>
+  </div>
+  <p id="mwl-wifi-verdict" class="note"></p>
+  <div class="scroll"><svg id="mwl-wifi-svg" viewBox="0 0 800 230" role="img" aria-label="Simulated Wi-Fi channel frequency overlap"></svg></div>
+  <table><thead><tr><th scope="col">Channel</th><th scope="col">Centre</th><th scope="col">Simplified span</th></tr></thead><tbody id="mwl-wifi-table"></tbody></table>
+</div>
+<details class="panel"><summary>How the model works</summary><p>For 2.4 GHz, channel centres use 2407 + 5 × channel MHz (channel 14 is 2484 MHz). For 5 GHz and 6 GHz, the common centre formulas are 5000 + 5 × channel and 5950 + 5 × channel MHz respectively. A channel is drawn as a rectangle of the selected width. Real Wi-Fi spectra are not perfect rectangles, and a non-overlapping drawing does not guarantee no interference.</p></details>
+<script>
+(function () {
+  'use strict';
+  function init() {
+    var root = document.getElementById('mwl-wifi-root');
+    if (!root || root.getAttribute('data-ready')) return;
+    root.setAttribute('data-ready', 'true');
+    var $ = function (id) { return root.querySelector('#' + id); };
+    var NS = 'http://www.w3.org/2000/svg';
+    var bands = {
+      '2.4': { min: 1, max: 14, defaults: [1, 11], widths: [20, 40], center: function (c) { return c === 14 ? 2484 : 2407 + 5 * c; } },
+      '5': { min: 32, max: 177, defaults: [36, 44], widths: [20, 40, 80, 160], center: function (c) { return 5000 + 5 * c; } },
+      '6': { min: 1, max: 233, defaults: [1, 37], widths: [20, 40, 80, 160], center: function (c) { return 5950 + 5 * c; } }
+    };
+    function text(id, value) { var el = $(id); if (el) el.textContent = value; }
+    function option(value, label) { var el = document.createElement('option'); el.value = String(value); el.textContent = label; return el; }
+    function svgEl(tag, attrs, parent) { var el = document.createElementNS(NS, tag); Object.keys(attrs || {}).forEach(function (key) { el.setAttribute(key, attrs[key]); }); if (parent) parent.appendChild(el); return el; }
+    function svgText(value, x, y, attrs, parent) { var el = svgEl('text', Object.assign({ x: x, y: y, fill: '#b8c7d9', 'font-family': 'system-ui, sans-serif', 'font-size': '12' }, attrs || {}), parent); el.textContent = value; return el; }
+    function setWidths(config) {
+      var select = $('mwl-wifi-width'); select.replaceChildren();
+      config.widths.forEach(function (width) { select.appendChild(option(width, width + ' MHz')); }); select.value = '20';
+    }
+    function resetBand() {
+      var config = bands[$('mwl-wifi-band').value];
+      $('mwl-wifi-channel').value = String(config.defaults[0]); $('mwl-wifi-neighbor').value = String(config.defaults[1]);
+      $('mwl-wifi-channel').min = String(config.min); $('mwl-wifi-channel').max = String(config.max);
+      $('mwl-wifi-neighbor').min = String(config.min); $('mwl-wifi-neighbor').max = String(config.max);
+      setWidths(config); render();
+    }
+    function drawSvg(low, high, neighborLow, neighborHigh, width, center, neighborCenter) {
+      var svg = $('mwl-wifi-svg'); svg.replaceChildren();
+      var domainMin = Math.min(low, neighborLow) - width, domainMax = Math.max(high, neighborHigh) + width;
+      if (domainMax <= domainMin) domainMax = domainMin + 1;
+      function x(freq) { return 70 + (freq - domainMin) / (domainMax - domainMin) * 660; }
+      function bar(y, label, start, end, centre, colour) {
+        var left = x(start), right = x(end), rect = svgEl('rect', { x: left, y: y, width: Math.max(4, right - left), height: 38, rx: 6, fill: colour, opacity: '.72' }, svg);
+        var title = svgEl('title', {}, rect); title.textContent = label + ': ' + centre.toFixed(0) + ' MHz centre';
+        svgText(label, 10, y + 24, { fill: '#e6faff' }, svg);
+        svgText(centre.toFixed(0) + ' MHz', Math.min(725, left + 5), y + 55, { fill: colour }, svg);
+      }
+      svgText('Frequency →', 70, 18, { fill: '#b8c7d9' }, svg);
+      bar(48, 'Your channel', low, high, center, '#2dd4ff');
+      bar(132, 'Neighbour', neighborLow, neighborHigh, neighborCenter, '#ffd700');
+      svgText(domainMin.toFixed(0), 70, 211, { 'text-anchor': 'middle' }, svg);
+      svgText(((domainMin + domainMax) / 2).toFixed(0), 400, 211, { 'text-anchor': 'middle' }, svg);
+      svgText(domainMax.toFixed(0), 730, 211, { 'text-anchor': 'middle' }, svg);
+      svg.setAttribute('aria-label', 'Simulated channel footprints from ' + domainMin.toFixed(0) + ' to ' + domainMax.toFixed(0) + ' MHz');
+    }
+    function addRow(channel, centre, width) {
+      var row = document.createElement('tr');
+      [String(channel), centre.toFixed(0) + ' MHz', (centre - width / 2).toFixed(0) + '–' + (centre + width / 2).toFixed(0) + ' MHz'].forEach(function (value) { var cell = document.createElement('td'); cell.textContent = value; row.appendChild(cell); });
+      $('mwl-wifi-table').appendChild(row);
+    }
+    function render() {
+      var config = bands[$('mwl-wifi-band').value];
+      var channel = Number($('mwl-wifi-channel').value), neighbor = Number($('mwl-wifi-neighbor').value), width = Number($('mwl-wifi-width').value);
+      if (!Number.isInteger(channel) || !Number.isInteger(neighbor) || channel < config.min || channel > config.max || neighbor < config.min || neighbor > config.max || config.widths.indexOf(width) < 0) {
+        text('mwl-wifi-status', 'Choose a valid channel for this band and an available channel width.'); return;
+      }
+      var center = config.center(channel), neighborCenter = config.center(neighbor);
+      var low = center - width / 2, high = center + width / 2, neighborLow = neighborCenter - width / 2, neighborHigh = neighborCenter + width / 2;
+      var overlap = Math.max(0, Math.min(high, neighborHigh) - Math.max(low, neighborLow));
+      var percent = overlap / width * 100;
+      text('mwl-wifi-center', center.toFixed(0) + ' MHz'); text('mwl-wifi-neighbor-center', neighborCenter.toFixed(0) + ' MHz'); text('mwl-wifi-overlap', overlap.toFixed(0) + ' MHz (' + percent.toFixed(0) + '%)');
+      if (channel === neighbor) text('mwl-wifi-verdict', 'Co-channel: both footprints occupy the same centre. In a real network, contention and interference can become important.');
+      else if (overlap > 0) text('mwl-wifi-verdict', 'These simplified footprints overlap by ' + overlap.toFixed(0) + ' MHz. Adjacent channels can still interact even when their centre frequencies differ.');
+      else text('mwl-wifi-verdict', 'No overlap in this simplified model. Real spectral masks and nearby transmitters can still affect performance.');
+      text('mwl-wifi-status', 'Simulation updated; no nearby networks were accessed.');
+      $('mwl-wifi-table').replaceChildren(); addRow(channel, center, width); addRow(neighbor, neighborCenter, width);
+      drawSvg(low, high, neighborLow, neighborHigh, width, center, neighborCenter);
+    }
+    $('mwl-wifi-band').addEventListener('change', resetBand);
+    ['mwl-wifi-channel', 'mwl-wifi-neighbor', 'mwl-wifi-width'].forEach(function (id) { $(id).addEventListener('input', render); $(id).addEventListener('change', render); });
+    $('mwl-wifi-update').addEventListener('click', render);
+    resetBand();
+  }
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', init, { once: true });
+  } else {
+    init();
+  }
+})();
+</script>
+</section>

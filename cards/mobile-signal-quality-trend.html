@@ -1,0 +1,102 @@
+<section id="mwl-signal-root" aria-labelledby="mwl-signal-title">
+<style>
+#mwl-signal-root{color:var(--text,#e6faff);font-family:var(--font-sans,Inter,system-ui,sans-serif);line-height:1.5}
+#mwl-signal-root *{box-sizing:border-box}
+#mwl-signal-root h2{margin:0 0 8px;color:var(--accent,#2dd4ff);font-size:clamp(1.3rem,3vw,1.8rem)}
+#mwl-signal-root p{margin:0 0 12px}
+#mwl-signal-root .panel{padding:14px;border:1px solid rgba(45,212,255,.22);border-radius:12px;background:rgba(0,0,0,.18);margin:12px 0}
+#mwl-signal-root .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:10px;align-items:end}
+#mwl-signal-root label{display:block;color:var(--text-secondary,#b8c7d9);font-size:.75rem}
+#mwl-signal-root input,#mwl-signal-root select{width:100%;min-width:0;margin-top:5px;padding:9px;border:1px solid rgba(255,255,255,.18);border-radius:8px;background:rgba(0,0,0,.32);color:var(--text,#e6faff);font:inherit;font-size:.84rem}
+#mwl-signal-root input:disabled{opacity:.45}
+#mwl-signal-root button{min-height:40px;padding:9px 12px;border:1px solid rgba(45,212,255,.4);border-radius:8px;background:rgba(45,212,255,.12);color:var(--accent,#2dd4ff);font-family:inherit;font-size:.8rem;font-weight:700;cursor:pointer}
+#mwl-signal-root button.secondary{background:rgba(255,255,255,.05);border-color:rgba(255,255,255,.16);color:var(--text-secondary,#b8c7d9)}
+#mwl-signal-root button:focus-visible,#mwl-signal-root input:focus-visible,#mwl-signal-root select:focus-visible{outline:3px solid var(--accent,#2dd4ff);outline-offset:2px}
+#mwl-signal-root .status{min-height:1.5em;color:var(--text-secondary,#b8c7d9);font-size:.8rem}
+#mwl-signal-root .note{padding:9px 11px;border-left:3px solid var(--accent,#2dd4ff);border-radius:0 8px 8px 0;background:rgba(45,212,255,.06);color:var(--text-secondary,#b8c7d9);font-size:.78rem}
+#mwl-signal-root .stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(125px,1fr));gap:8px;margin:12px 0}
+#mwl-signal-root .stat{padding:9px;border:1px solid rgba(255,255,255,.09);border-radius:8px}
+#mwl-signal-root .stat span{display:block;color:var(--text-secondary,#b8c7d9);font-size:.68rem;text-transform:uppercase}
+#mwl-signal-root .stat strong{display:block;margin-top:4px;color:var(--accent,#2dd4ff);font:700 .84rem ui-monospace,SFMono-Regular,Menlo,monospace}
+#mwl-signal-root .scroll{overflow-x:auto}
+#mwl-signal-root svg{display:block;width:100%;height:auto;min-width:560px;border:1px solid rgba(255,255,255,.1);border-radius:10px;background:rgba(0,0,0,.25)}
+#mwl-signal-root ol{list-style:none;margin:12px 0 0;padding:0;display:grid;gap:7px}
+#mwl-signal-root li{padding:8px 10px;border:1px solid rgba(255,255,255,.09);border-radius:8px;color:var(--text-secondary,#b8c7d9);font-size:.76rem;overflow-wrap:anywhere}
+#mwl-signal-root .empty{color:var(--text-secondary,#b8c7d9);font-size:.82rem}
+</style>
+<h2 id="mwl-signal-title">📶 Signal Quality Trend Lab</h2>
+<p id="mwl-signal-desc" class="small desc">Plot your own signal bars or dBm.</p>
+<p class="note">Manual readings only. Do not enter a network name, carrier identifier or location. The chart is a log of what you chose to record.</p>
+<div class="panel">
+  <div class="grid">
+    <div><label for="mwl-signal-mode">Plot by</label><select id="mwl-signal-mode"><option value="bars">Signal bars (0–5)</option><option value="dbm">Signal strength (dBm)</option></select></div>
+    <div><label for="mwl-signal-bars">Observed bars</label><input id="mwl-signal-bars" type="number" min="0" max="5" step="1" value="3"></div>
+    <div><label for="mwl-signal-dbm">Observed dBm</label><input id="mwl-signal-dbm" type="number" min="-150" max="0" step="1" value="-67" disabled></div>
+  </div>
+  <div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:11px"><button type="button" id="mwl-signal-add">Add reading</button><button type="button" class="secondary" id="mwl-signal-clear">Clear readings</button></div>
+  <p class="status" id="mwl-signal-status" role="status" aria-live="polite"></p>
+  <div class="stats">
+    <div class="stat"><span>Latest</span><strong id="mwl-signal-latest">—</strong></div>
+    <div class="stat"><span>Average</span><strong id="mwl-signal-average">—</strong></div>
+    <div class="stat"><span>Change</span><strong id="mwl-signal-trend">—</strong></div>
+  </div>
+  <div class="scroll"><svg id="mwl-signal-chart" viewBox="0 0 800 240" role="img" aria-label="Manual signal readings trend chart"></svg></div>
+  <ol id="mwl-signal-entries" aria-label="Saved signal readings"></ol>
+  <p class="empty" id="mwl-signal-empty">No readings yet. Add one from your phone’s own status or settings.</p>
+</div>
+<details class="panel"><summary>How to read the trend</summary><p>For bars, higher is stronger. For dBm, a value closer to zero is generally stronger (for example −50 dBm is stronger than −90 dBm). These are relative observations, not calibrated measurements; phone indicators can be approximate and vary by device and network.</p></details>
+<script>
+(function () {
+  'use strict';
+  function init() {
+    var root = document.getElementById('mwl-signal-root');
+    if (!root || root.getAttribute('data-ready')) return;
+    root.setAttribute('data-ready', 'true');
+    var $ = function (id) { return root.querySelector('#' + id); };
+    var NS = 'http://www.w3.org/2000/svg', key = 'mwl-signal-trend-v1', readings = [];
+    function text(id, value) { var el = $(id); if (el) el.textContent = value; }
+    function svgEl(tag, attrs, parent) { var el = document.createElementNS(NS, tag); Object.keys(attrs || {}).forEach(function (key) { el.setAttribute(key, attrs[key]); }); if (parent) parent.appendChild(el); return el; }
+    function svgText(value, x, y, attrs, parent) { var el = svgEl('text', Object.assign({ x: x, y: y, fill: '#b8c7d9', 'font-family': 'system-ui, sans-serif', 'font-size': '11' }, attrs || {}), parent); el.textContent = value; return el; }
+    function normalize(record) { var mode = record && record.mode === 'dbm' ? 'dbm' : 'bars', value = Number(record && record.value); if (!isFinite(value)) return null; if (mode === 'bars' && (!Number.isInteger(value) || value < 0 || value > 5)) return null; if (mode === 'dbm' && (value < -150 || value > 0)) return null; return { at: typeof record.at === 'string' ? record.at.slice(0, 40) : '', mode: mode, value: value }; }
+    function load() { try { var raw = window.localStorage.getItem(key), parsed = raw ? JSON.parse(raw) : []; if (!Array.isArray(parsed)) return []; return parsed.slice(0, 30).map(normalize).filter(function (item) { return item !== null; }); } catch (e) { return []; } }
+    function persist() { try { window.localStorage.setItem(key, JSON.stringify(readings)); return true; } catch (e) { return false; } }
+    function updateMode() { var mode = $('mwl-signal-mode').value; $('mwl-signal-bars').disabled = mode !== 'bars'; $('mwl-signal-dbm').disabled = mode !== 'dbm'; }
+    function drawChart() {
+      var svg = $('mwl-signal-chart'); svg.replaceChildren();
+      if (!readings.length) { svgText('Add a reading to draw the trend.', 30, 45, { fill: '#b8c7d9', 'font-size': '14' }, svg); svg.setAttribute('aria-label', 'No signal readings yet'); return; }
+      var chronological = readings.slice().reverse(), mode = chronological[0].mode, min = mode === 'bars' ? 0 : -120, max = mode === 'bars' ? 5 : -30;
+      function x(index) { return 55 + (chronological.length === 1 ? 345 : index / (chronological.length - 1) * 690); }
+      function y(value) { return 195 - (value - min) / (max - min) * 155; }
+      [min, (min + max) / 2, max].forEach(function (value) { var yy = y(value); svgEl('line', { x1: 55, y1: yy, x2: 745, y2: yy, stroke: 'rgba(255,255,255,.1)' }, svg); svgText(String(value), 45, yy + 4, { 'text-anchor': 'end' }, svg); });
+      var points = chronological.map(function (reading, index) { return x(index) + ',' + y(reading.value); }).join(' ');
+      svgEl('polyline', { points: points, fill: 'none', stroke: '#2dd4ff', 'stroke-width': 3, 'stroke-linejoin': 'round', 'stroke-linecap': 'round' }, svg);
+      chronological.forEach(function (reading, index) { var circle = svgEl('circle', { cx: x(index), cy: y(reading.value), r: 5, fill: '#ffd700' }, svg); var title = svgEl('title', {}, circle); title.textContent = (reading.at || 'Unknown time') + ': ' + reading.value + (reading.mode === 'bars' ? ' bars' : ' dBm'); });
+      svgText(mode === 'bars' ? 'Signal bars' : 'dBm (closer to zero is stronger)', 55, 225, { fill: '#b8c7d9' }, svg); svgText('oldest → newest', 745, 225, { 'text-anchor': 'end', fill: '#b8c7d9' }, svg);
+      svg.setAttribute('aria-label', 'Manual ' + (mode === 'bars' ? 'signal bars' : 'dBm') + ' trend with ' + readings.length + ' readings');
+    }
+    function render() {
+      var list = $('mwl-signal-entries'); list.replaceChildren();
+      readings.forEach(function (reading) { var item = document.createElement('li'); item.textContent = (reading.at || 'Unknown time') + ' · ' + reading.value + (reading.mode === 'bars' ? ' bars' : ' dBm'); list.appendChild(item); });
+      $('mwl-signal-empty').hidden = readings.length > 0;
+      if (!readings.length) { text('mwl-signal-latest', '—'); text('mwl-signal-average', '—'); text('mwl-signal-trend', '—'); drawChart(); return; }
+      var values = readings.map(function (reading) { return reading.value; }), latest = values[0], average = values.reduce(function (sum, value) { return sum + value; }, 0) / values.length, change = latest - values[values.length - 1], unit = readings[0].mode === 'bars' ? ' bars' : ' dBm';
+      text('mwl-signal-latest', latest + unit); text('mwl-signal-average', average.toFixed(1) + unit); text('mwl-signal-trend', (change > 0 ? '+' : '') + change.toFixed(1) + unit + (change > 0 ? ' · rising' : change < 0 ? ' · falling' : ' · steady'));
+      drawChart();
+    }
+    $('mwl-signal-mode').addEventListener('change', updateMode);
+    $('mwl-signal-add').addEventListener('click', function () {
+      var mode = $('mwl-signal-mode').value, raw = $(mode === 'bars' ? 'mwl-signal-bars' : 'mwl-signal-dbm').value, value = Number(raw);
+      if (raw === '' || !isFinite(value) || (mode === 'bars' && (!Number.isInteger(value) || value < 0 || value > 5)) || (mode === 'dbm' && (value < -150 || value > 0))) { text('mwl-signal-status', mode === 'bars' ? 'Enter a whole number of bars from 0 to 5.' : 'Enter a dBm value from −150 to 0.'); return; }
+      readings.unshift({ at: new Date().toISOString(), mode: mode, value: value }); readings = readings.slice(0, 30); var saved = persist(); render(); text('mwl-signal-status', saved ? 'Reading saved locally. No network or location data was captured.' : 'Storage is blocked; the reading is visible for this session only.');
+    });
+    $('mwl-signal-clear').addEventListener('click', function () { readings = []; persist(); render(); text('mwl-signal-status', 'Signal readings cleared from this browser.'); });
+    readings = load(); updateMode(); render();
+  }
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', init, { once: true });
+  } else {
+    init();
+  }
+})();
+</script>
+</section>

@@ -1,0 +1,67 @@
+<section id="hook-lab-root" aria-labelledby="hook-lab-title">
+<style>
+#hook-lab-root{color:var(--text,#e6faff);font-family:var(--font-sans,system-ui,sans-serif);line-height:1.55}
+#hook-lab-root *{box-sizing:border-box}#hook-lab-root h2{margin:0 0 6px;color:var(--accent,#2dd4ff)}
+#hook-lab-root .hook-lab-muted{color:var(--text-secondary,rgba(230,250,255,.72));font-size:.88rem}
+#hook-lab-root .hook-lab-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr));gap:12px}
+#hook-lab-root label{display:block;font-size:.86rem;font-weight:650}#hook-lab-root input,#hook-lab-root textarea,#hook-lab-root select{display:block;width:100%;margin-top:5px;padding:10px;border:1px solid #8a9aa5;border-radius:8px;background:var(--surface,#101c25);color:inherit;font:inherit}
+#hook-lab-root textarea{resize:vertical}#hook-lab-root button{min-height:44px;padding:9px 14px;border:1px solid var(--accent,#2dd4ff);border-radius:8px;background:rgba(45,212,255,.12);color:var(--accent,#2dd4ff);font:inherit;font-weight:750;cursor:pointer}
+#hook-lab-root button.secondary{border-color:#8a9aa5;background:rgba(255,255,255,.04);color:inherit}#hook-lab-root :focus-visible{outline:3px solid #ffd700;outline-offset:2px}
+#hook-lab-root .hook-lab-actions{display:flex;flex-wrap:wrap;gap:8px;margin:14px 0}#hook-lab-root pre{white-space:pre-wrap;overflow-wrap:anywhere;padding:14px;border:1px solid #8a9aa5;border-radius:10px;background:var(--surface,#101c25);font:inherit}
+#hook-lab-root .hook-lab-status{min-height:1.5em;color:var(--accent,#2dd4ff);font-size:.85rem}
+</style>
+<h2 id="hook-lab-title">⚡ Hook Lab — Turn an Idea Into Five Openings</h2>
+<p id="hook-lab-desc" class="small">Draft five distinct opening lines from your idea, audience and payoff. Edit them for your voice; no tool can promise a viral result.</p>
+<form id="hook-lab-form">
+<div class="hook-lab-grid">
+<label for="hook-lab-idea">The idea or topic<textarea id="hook-lab-idea" rows="3" required>a 10-minute morning routine</textarea></label>
+<label for="hook-lab-audience">Who is it for?<input id="hook-lab-audience" value="busy beginners" required></label>
+<label for="hook-lab-payoff">What changes for them?<input id="hook-lab-payoff" value="they finish before work without rushing" required></label>
+<label for="hook-lab-style">Lead with<select id="hook-lab-style"><option value="result">the result</option><option value="surprise">a surprise</option><option value="question">a question</option><option value="mistake">a common mistake</option><option value="comparison">a before/after</option></select></label>
+</div>
+<div class="hook-lab-actions"><button type="submit">Build hook variants</button><button type="button" class="secondary" id="hook-lab-copy">Copy drafts</button><button type="button" class="secondary" id="hook-lab-download">Download .txt</button></div>
+</form>
+<p id="hook-lab-status" class="hook-lab-status" role="status" aria-live="polite"></p>
+<pre id="hook-lab-output" aria-label="Hook drafts"></pre>
+<p class="hook-lab-muted">A useful opening states a result, contradiction, question or change—not just “hey guys”. These are drafting prompts, not engagement predictions.</p>
+<script>
+(function(){
+'use strict';
+function init(){
+ const root=document.getElementById('hook-lab-root');if(!root||root.dataset.ready)return;root.dataset.ready='true';
+ const get=k=>root.querySelector('#hook-lab-'+k),output=get('output'),status=get('status');
+ const clean=s=>String(s||'').trim().replace(/\s+/g,' ');
+ const cap=s=>s? s.charAt(0).toUpperCase()+s.slice(1):s;
+ function make(){
+  const idea=clean(get('idea').value),audience=clean(get('audience').value),payoff=clean(get('payoff').value),style=get('style').value;
+  if(!idea||!audience||!payoff){status.textContent='Enter the idea, audience and payoff so the drafts have something specific to say.';output.textContent='';return;}
+  const i=idea.replace(/[.!?]$/,''),p=payoff.replace(/[.!?]$/,'');
+  const templates={
+   result:[cap(i)+' — here is the result first.',cap(p)+'. That is the payoff; here is how to get it.',i+': the useful part, without the long introduction.'],
+   surprise:[cap(audience)+' might be surprised by how simple '+i+' can be.', 'The unexpected part of '+i+': '+p+'.', 'This changes the usual advice about '+i+'.'],
+   question:['What if '+i+' could help you '+p+'?','Is '+i+' taking longer than it needs to?','What would change if you tried '+i+' differently?'],
+   mistake:['Stop waiting for the perfect version of '+i+'.','The mistake is treating '+i+' as a long project.','Do not add another step before trying '+i+'.'],
+   comparison:['Before: struggling with '+i+'. After: '+p+'.','The before/after of '+i+': what actually changed?','Same idea, different result: '+p+'.']
+  };
+  let drafts=templates[style]||templates.result;
+  const other=Object.keys(templates).filter(k=>k!==style).slice(0,2);
+  other.forEach(k=>{drafts=drafts.concat(templates[k].slice(0,1));});
+  drafts=drafts.slice(0,5);
+  const lines=drafts.map((d,n)=>(n+1)+'. '+d+'  ['+d.split(/\s+/).filter(Boolean).length+' words]');
+  const specific=idea.split(/\s+/).filter(Boolean).length>=3&&payoff.split(/\s+/).filter(Boolean).length>=3;
+  output.textContent='DRAFT OPENINGS\n\n'+lines.join('\n')+'\n\nEDITING CHECK\n'+(specific?'The idea and payoff are specific enough to test.':'Make the topic and payoff more concrete before publishing.')+'\nKeep the strongest image or result in the first frame. Remove any introduction that does not add new information.\nTest the opening against your own retention data; these drafts do not guarantee views.';
+  status.textContent='Five editable drafts created locally.';
+ }
+ root.querySelector('form').addEventListener('submit',e=>{e.preventDefault();make();});
+ get('copy').addEventListener('click',async()=>{if(!output.textContent){status.textContent='Build the drafts first.';return;}try{await navigator.clipboard.writeText(output.textContent);status.textContent='Drafts copied.';}catch(e){status.textContent='Clipboard unavailable; select the drafts and copy them manually.';}});
+ get('download').addEventListener('click',()=>{if(!output.textContent){status.textContent='Build the drafts first.';return;}const blob=new Blob([output.textContent],{type:'text/plain;charset=utf-8'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='hook-drafts.txt';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);status.textContent='Draft text prepared for download.';});
+ make();
+}
+if (document.readyState === 'loading') {
+ document.addEventListener('DOMContentLoaded', init, { once: true });
+} else {
+ init();
+}
+})();
+</script>
+</section>

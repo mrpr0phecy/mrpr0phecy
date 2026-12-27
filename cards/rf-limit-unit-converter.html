@@ -1,0 +1,83 @@
+<!-- added: 2026-12-19 -->
+<section id="rfe-unit-root" aria-labelledby="rfe-unit-title">
+<style>
+#rfe-unit-root{color:var(--text,#e6faff);font-family:var(--font-sans,Inter,system-ui,sans-serif);line-height:1.5}
+#rfe-unit-root *{box-sizing:border-box}
+#rfe-unit-root h2{margin:0 0 8px;color:var(--accent,#7dd3fc);font-size:clamp(1.3rem,3vw,1.8rem)}
+#rfe-unit-root p{margin:0 0 12px}
+#rfe-unit-root .panel{padding:14px;border:1px solid rgba(125,211,252,.22);border-radius:12px;background:rgba(0,0,0,.18);margin:12px 0}
+#rfe-unit-root .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:10px;align-items:end}
+#rfe-unit-root label{display:block;color:var(--text-secondary,#b8c7d9);font-size:.75rem}
+#rfe-unit-root input,#rfe-unit-root select{width:100%;min-width:0;margin-top:5px;padding:9px;border:1px solid rgba(255,255,255,.18);border-radius:8px;background:rgba(0,0,0,.32);color:var(--text,#e6faff);font:inherit;font-size:.84rem}
+#rfe-unit-root button{min-height:40px;padding:9px 12px;border:1px solid rgba(125,211,252,.4);border-radius:8px;background:rgba(125,211,252,.12);color:var(--accent,#7dd3fc);font:700 .8rem inherit;cursor:pointer}
+#rfe-unit-root button:focus-visible,#rfe-unit-root input:focus-visible,#rfe-unit-root select:focus-visible{outline:3px solid var(--accent,#7dd3fc);outline-offset:2px}
+#rfe-unit-root .status{min-height:1.5em;color:var(--text-secondary,#b8c7d9);font-size:.8rem}
+#rfe-unit-root .note{padding:9px 11px;border-left:3px solid var(--accent,#7dd3fc);border-radius:0 8px 8px 0;background:rgba(125,211,252,.06);color:var(--text-secondary,#b8c7d9);font-size:.78rem}
+#rfe-unit-root .result{display:grid;grid-template-columns:repeat(auto-fit,minmax(135px,1fr));gap:8px;margin:12px 0}
+#rfe-unit-root .result div{padding:9px;border:1px solid rgba(255,255,255,.09);border-radius:8px}
+#rfe-unit-root .result span{display:block;color:var(--text-secondary,#b8c7d9);font-size:.68rem;text-transform:uppercase}
+#rfe-unit-root .result strong{display:block;margin-top:4px;color:var(--accent,#7dd3fc);font:700 .84rem ui-monospace,SFMono-Regular,Menlo,monospace;overflow-wrap:anywhere}
+</style>
+<h2 id="rfe-unit-title">📏 RF Unit Converter</h2>
+<p id="rfe-unit-desc" class="small desc">Convert RF field and density units.</p>
+<p class="note">Converts values you enter. Field/density conversions assume free-space far-field conditions; this is not a regulatory compliance test.</p>
+<div class="panel">
+  <div class="grid">
+    <div><label for="rfe-unit-value">Value</label><input id="rfe-unit-value" type="number" min="0" step="any" value="1"></div>
+    <div><label for="rfe-unit-from">From unit</label><select id="rfe-unit-from"><option value="v">V/m</option><option value="a">A/m</option><option value="w" selected>W/m²</option><option value="uw">µW/cm²</option><option value="mw">mW/cm²</option></select></div>
+    <div><label for="rfe-unit-to">To unit</label><select id="rfe-unit-to"><option value="v">V/m</option><option value="a">A/m</option><option value="w" selected>W/m²</option><option value="uw">µW/cm²</option><option value="mw">mW/cm²</option></select></div>
+  </div>
+  <div style="margin-top:11px"><button type="button" id="rfe-unit-run">Convert units</button></div>
+  <p class="status" id="rfe-unit-status" role="status" aria-live="polite"></p>
+  <div class="result">
+    <div><span>Converted result</span><strong id="rfe-unit-result">—</strong></div>
+    <div><span>Free-space density</span><strong id="rfe-unit-density">—</strong></div>
+  </div>
+  <p id="rfe-unit-output" class="status" aria-live="polite"></p>
+</div>
+<details class="panel"><summary>Conversion assumptions</summary><p>In the far field, S = E²/377 and S = H²×377, with E in V/m, H in A/m and S in W/m². One µW/cm² is 0.01 W/m²; one mW/cm² is 10 W/m². Near-field and reactive fields do not follow these simple relationships.</p></details>
+<script>
+(function () {
+  'use strict';
+  function init() {
+    var root = document.getElementById('rfe-unit-root');
+    if (!root || root.getAttribute('data-ready')) return;
+    root.setAttribute('data-ready', 'true');
+    var $ = function (id) { return root.querySelector('#' + id); };
+    function text(id, value) { var el = $(id); if (el) el.textContent = value; }
+    function fmt(value) { return isFinite(value) ? String(Number(value.toPrecision(6))) : '—'; }
+    function labels(unit) { return { v: 'V/m', a: 'A/m', w: 'W/m²', uw: 'µW/cm²', mw: 'mW/cm²' }[unit] || unit; }
+    function density(value, unit) {
+      if (unit === 'v') return value * value / 377;
+      if (unit === 'a') return value * value * 377;
+      if (unit === 'w') return value;
+      if (unit === 'uw') return value * .01;
+      if (unit === 'mw') return value * 10;
+      return NaN;
+    }
+    function fromDensity(value, unit) {
+      if (unit === 'v') return Math.sqrt(value * 377);
+      if (unit === 'a') return Math.sqrt(value / 377);
+      if (unit === 'w') return value;
+      if (unit === 'uw') return value * 100;
+      if (unit === 'mw') return value / 10;
+      return NaN;
+    }
+    $('rfe-unit-run').addEventListener('click', function () {
+      var value = Number($('rfe-unit-value').value), from = $('rfe-unit-from').value, to = $('rfe-unit-to').value;
+      if (!isFinite(value) || value < 0) { text('rfe-unit-status', 'Enter a non-negative number.'); text('rfe-unit-result', '—'); text('rfe-unit-density', '—'); text('rfe-unit-output', ''); return; }
+      var s = density(value, from), converted = fromDensity(s, to);
+      text('rfe-unit-result', fmt(converted) + ' ' + labels(to));
+      text('rfe-unit-density', fmt(s) + ' W/m²');
+      text('rfe-unit-output', 'Converted locally using the stated free-space far-field assumption.');
+      text('rfe-unit-status', 'Conversion complete.');
+    });
+  }
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', init, { once: true });
+  } else {
+    init();
+  }
+})();
+</script>
+</section>

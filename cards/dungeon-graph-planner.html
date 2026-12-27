@@ -1,0 +1,110 @@
+<!-- added: 2026-12-19 -->
+<section id="dungeon-graph-planner-root" aria-labelledby="dungeon-graph-planner-title">
+<style>
+#dungeon-graph-planner-root{color:var(--text,#e6faff);font-family:var(--font-sans,system-ui,sans-serif);line-height:1.55}
+#dungeon-graph-planner-root *{box-sizing:border-box}
+#dungeon-graph-planner-root h2{color:var(--accent,#ffd700);margin-top:0}
+#dungeon-graph-planner-root .dungeon-graph-planner-muted{color:var(--text-secondary,rgba(230,250,255,.72));font-size:.88rem}
+#dungeon-graph-planner-root .dungeon-graph-planner-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px;margin:12px 0}
+#dungeon-graph-planner-root label{display:block;font-size:.86rem;font-weight:650;margin-bottom:5px}
+#dungeon-graph-planner-root input,#dungeon-graph-planner-root textarea{width:100%;padding:10px;border:1px solid rgba(148,180,199,.4);border-radius:8px;background:var(--surface,#0b1219);color:inherit;font:inherit}
+#dungeon-graph-planner-root textarea{min-height:190px;resize:vertical;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:.76rem}
+#dungeon-graph-planner-root button{min-height:42px;padding:9px 14px;border:1px solid rgba(255,215,0,.45);border-radius:8px;background:rgba(255,215,0,.12);color:var(--accent,#ffd700);font:inherit;font-weight:700;cursor:pointer;margin:5px 6px 5px 0}
+#dungeon-graph-planner-root button.secondary{border-color:rgba(148,180,199,.35);background:rgba(255,255,255,.04);color:inherit}
+#dungeon-graph-planner-root button:focus-visible,#dungeon-graph-planner-root input:focus-visible,#dungeon-graph-planner-root textarea:focus-visible{outline:3px solid var(--accent,#ffd700);outline-offset:2px}
+#dungeon-graph-planner-root .dungeon-graph-planner-preview{display:block;width:100%;height:auto;min-height:220px;border:1px solid rgba(148,180,199,.3);border-radius:8px;background:#08111d}
+#dungeon-graph-planner-root .dungeon-graph-planner-status{min-height:1.5em;color:var(--text-secondary,rgba(230,250,255,.72));font-size:.84rem}
+</style>
+<h2 id="dungeon-graph-planner-title">🕯️ Dungeon Graph Planner</h2>
+<p id="dungeon-graph-planner-desc" class="dungeon-graph-planner-muted">Lay out a connected dungeon as rooms and corridors, then export the graph for your own level editor or game engine.</p>
+<div class="dungeon-graph-planner-grid">
+  <div><label for="dungeon-graph-planner-seed">Seed</label><input id="dungeon-graph-planner-seed" type="text" value="hollow-vault" autocomplete="off"></div>
+  <div><label for="dungeon-graph-planner-rooms">Rooms</label><input id="dungeon-graph-planner-rooms" type="number" min="4" max="24" step="1" value="10"></div>
+  <div><label for="dungeon-graph-planner-extra">Extra connections</label><input id="dungeon-graph-planner-extra" type="number" min="0" max="30" step="1" value="5"></div>
+</div>
+<div><button id="dungeon-graph-planner-generate" type="button">Generate dungeon</button><button id="dungeon-graph-planner-download" class="secondary" type="button">Download JSON</button></div>
+<p id="dungeon-graph-planner-status" class="dungeon-graph-planner-status" role="status" aria-live="polite">Generate a dungeon to begin.</p>
+<svg id="dungeon-graph-planner-preview" class="dungeon-graph-planner-preview" viewBox="0 0 640 360" role="img" aria-label="Generated dungeon graph preview"></svg>
+<p class="dungeon-graph-planner-muted">A chain connects every room, so the dungeon is always reachable. Extra connections create loops and alternate routes using the same seed.</p>
+<label for="dungeon-graph-planner-output">JSON preview</label>
+<textarea id="dungeon-graph-planner-output" readonly placeholder="Generate a dungeon to preview its JSON."></textarea>
+<script>
+(function () {
+  'use strict';
+  function init() {
+    var root = document.getElementById('dungeon-graph-planner-root');
+    if (!root || root.dataset.ready) return;
+    root.dataset.ready = '1';
+    var $ = function (id) { return root.querySelector('#dungeon-graph-planner-' + id); };
+    var svgNS = 'http://www.w3.org/2000/svg';
+    function say(message) { $('status').textContent = message; }
+    function integer(id, min, max, label) {
+      var value = Number($(id).value);
+      if (!isFinite(value) || Math.floor(value) !== value || value < min || value > max) throw new Error(label + ' must be a whole number from ' + min + ' to ' + max + '.');
+      return value;
+    }
+    function makeRng(text) {
+      var h = 2166136261;
+      for (var i = 0; i < text.length; i++) { h ^= text.charCodeAt(i); h = Math.imul(h, 16777619); }
+      var a = h >>> 0;
+      return function () { a += 0x6D2B79F5; var t = a; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+    }
+    function clear(node) { while (node.firstChild) node.removeChild(node.firstChild); }
+    function svgElement(name, attributes, text) {
+      var element = document.createElementNS(svgNS, name);
+      Object.keys(attributes || {}).forEach(function (key) { element.setAttribute(key, attributes[key]); });
+      if (text !== undefined) element.textContent = text;
+      return element;
+    }
+    function generate() {
+      try {
+        var count = integer('rooms', 4, 24, 'Rooms'), extra = integer('extra', 0, 30, 'Extra connections');
+        var seed = $('seed').value.trim() || 'dungeon', random = makeRng(seed), edges = [], seen = {}, positions = [];
+        function addEdge(a, b) {
+          if (a === b) return false;
+          var low = Math.min(a, b), high = Math.max(a, b), key = low + ':' + high;
+          if (seen[key]) return false;
+          seen[key] = true; edges.push({ from: low + 1, to: high + 1 }); return true;
+        }
+        for (var i = 0; i < count - 1; i++) addEdge(i, i + 1);
+        var attempts = 0;
+        while (edges.length < count - 1 + extra && attempts < count * count * 4) {
+          var a = Math.floor(random() * count), b = Math.floor(random() * count);
+          if (addEdge(a, b)) attempts = 0; else attempts++;
+        }
+        var columns = Math.min(5, count), rows = Math.ceil(count / columns), cellW = 560 / columns, cellH = 280 / rows;
+        for (i = 0; i < count; i++) positions.push({ x: 40 + (i % columns) * cellW, y: 40 + Math.floor(i / columns) * cellH });
+        var preview = $('preview'); clear(preview);
+        edges.forEach(function (edge) {
+          var from = positions[edge.from - 1], to = positions[edge.to - 1];
+          preview.appendChild(svgElement('line', { x1: from.x, y1: from.y, x2: to.x, y2: to.y, stroke: 'rgba(148,180,199,.55)', 'stroke-width': 2 }));
+        });
+        positions.forEach(function (position, index) {
+          preview.appendChild(svgElement('circle', { cx: position.x, cy: position.y, r: 17, fill: index === 0 ? '#ffd700' : '#79b791', stroke: '#08111d', 'stroke-width': 2 }));
+          preview.appendChild(svgElement('text', { x: position.x, y: position.y + 4, fill: '#08111d', 'text-anchor': 'middle', 'font-size': 13, 'font-weight': 700 }, String(index + 1)));
+        });
+        preview.setAttribute('aria-label', 'Dungeon graph with ' + count + ' rooms and ' + edges.length + ' connections from seed ' + seed);
+        var nodes = positions.map(function (position, index) { return { id: 'room-' + (index + 1), label: 'Room ' + (index + 1), x: Math.round(position.x), y: Math.round(position.y) }; });
+        $('output').value = JSON.stringify({ format: 'dungeon-graph-v1', seed: seed, nodes: nodes, edges: edges }, null, 2);
+        say(count + ' rooms · ' + edges.length + ' connections · every room is reachable.');
+      } catch (error) { say(error.message || 'Check the dungeon settings.'); }
+    }
+    $('generate').addEventListener('click', generate);
+    $('download').addEventListener('click', function () {
+      if (!$('output').value) { say('Generate a dungeon before downloading.'); return; }
+      if (!window.URL || !URL.createObjectURL) { say('Downloads are unavailable in this browser context.'); return; }
+      var blob = new Blob([$('output').value], { type: 'application/json;charset=utf-8' }), url = URL.createObjectURL(blob), a = document.createElement('a');
+      a.href = url; a.download = 'dungeon-graph.json'; root.appendChild(a); a.click(); a.remove();
+      setTimeout(function () { URL.revokeObjectURL(url); }, 0);
+      say('Dungeon graph JSON downloaded locally.');
+    });
+    generate();
+  }
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', init, { once: true });
+  } else {
+    init();
+  }
+})();
+</script>
+</section>

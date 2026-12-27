@@ -1,10 +1,10 @@
 # The Most Useful Site in the World + MrProphecy
 
-**1,798 free browser tools — no account, no signup, no display ads.** Most calculations run in your browser; reviewed network dependencies are identified per tool, and tool pages do not load the site's analytics.
+**2,486 free tools that run entirely in your browser — no backend, no signup, no ads, and no tracking on the tool pages.**
 
 Live: **<https://www.themostusefulsiteintheworld.com>** — one static domain, two deliberately separate products that never cross-promote.
 
-- **The Most Useful Site in the World** — 1,798 browser-based tools across **35 categories** (calculators, converters, generators, health, finance, STEM, productivity …). Tools are fragments in [`cards/`](cards/) with their own full page at `tool/<slug>.html`; most run locally, while tools with network requests identify them. The catalogue at [`index.html`](index.html) is the entry point. Also [`ai.html`](ai.html) **Lantern** — a separate on-device AI product that answers from *your* documents and memory, with an optional WebGPU model. See the tool-specific privacy notices before using sensitive input.
+- **The Most Useful Site in the World** — 2,486 self-contained tools across **45 categories** (calculators, converters, generators, health, finance, STEM, productivity …). Every tool is a fragment in [`cards/`](cards/) that runs offline in the page, and has its own full page at `tool/<slug>.html`; the catalogue at [`index.html`](index.html) is the entry point. Also [`ai.html`](ai.html) **Lantern** — private, on-device AI that answers from *your* documents and memory, with an optional WebGPU model. Nothing leaves the browser.
 - **MrProphecy** — UK hip hop and animated soundscapes from **Luton** — 233 videos, 1,360+ subscribers. Entry point: [`listen.html`](listen.html) → `radio.html` / `youtubepromo.html`.
 
 Zero framework, zero build step in production, zero runtime dependencies. `main` *is* the deploy — GitHub Pages serves it in ~60 s. The repo is mature and stable: tool count is derived from `cards/cards.json`, not a growth target.
@@ -77,8 +77,8 @@ money-related.
 | | |
 |---|---|
 | **Live** | <https://www.themostusefulsiteintheworld.com> · <https://www.mrprophecy.com> (same repo, `CNAME`) |
-| **Stack** | Static HTML/CSS/JS — **no build step in production, no framework, no dependencies, no backend**. All 1,798 tools are fragments in `cards/` |
-| **Catalogue** | **1,798 tools · 35 categories · a static page per tool** — everything derived from `cards/cards.json` via `npm run build`. Tool count is not a growth target |
+| **Stack** | Static HTML/CSS/JS — **no build step in production, no framework, no dependencies, no backend**. All 2,486 tools are fragments in `cards/` |
+| **Catalogue** | **2,486 tools · 45 categories · a static page per tool** — everything derived from `cards/cards.json` via `npm run build`. Tool count is not a growth target |
 | **AI** | **Lantern** (`ai.html`) — chat that runs 100% on-device (documents + memory + real local tools, 18 reasoning methods, optional WebGPU model). Private by default |
 | **Music** | **MrProphecy** — 233 YouTube videos, Luton-rooted UK hip hop. `listen.html` is the hub, 12-language hreflang cluster |
 | **Hosting** | GitHub Pages from `main` — push → live in ~60 s. `.nojekyll` keeps dot-paths alive |

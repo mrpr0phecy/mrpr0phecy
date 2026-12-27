@@ -1,0 +1,270 @@
+<!-- added: 2026-12-23 -->
+<h2 id="brain-dump-mind-map-title">🕸️ Brain Dump Mind Map</h2>
+<div id="brain-dump-mind-map-root">
+<p id="brain-dump-mind-map-desc" class="desc">Get the tangle out of your head. Write one thought per line, group them into branches, drag them around, and export a tidy outline — a map, not an essay.</p>
+<div class="bm-grid">
+  <div class="bm-field"><label for="brain-dump-mind-map-title-input">Centre of the map</label><input id="brain-dump-mind-map-title-input" type="text" maxlength="120" value="My project" placeholder="The thing you are thinking about"></div>
+  <div class="bm-field bm-field-wide"><label for="brain-dump-mind-map-dump">Brain dump — one thought per line</label><textarea id="brain-dump-mind-map-dump" rows="5" maxlength="4000" placeholder="Every thought, task or worry. One per line. No order needed yet."></textarea></div>
+</div>
+<div class="bm-actions">
+  <button type="button" id="brain-dump-mind-map-add">Put these thoughts on the map</button>
+  <button type="button" id="brain-dump-mind-map-arrange" class="secondary">Auto-arrange</button>
+  <button type="button" id="brain-dump-mind-map-clear" class="secondary">Clear the map</button>
+  <button type="button" id="brain-dump-mind-map-copy" class="secondary">Copy the outline</button>
+  <button type="button" id="brain-dump-mind-map-print" class="secondary">Print</button>
+</div>
+<p id="brain-dump-mind-map-status" class="bm-status" role="status" aria-live="polite"></p>
+<div class="bm-editor" id="brain-dump-mind-map-editor" hidden>
+  <label class="bm-label" for="brain-dump-mind-map-nodeinput">Selected thought</label>
+  <input id="brain-dump-mind-map-nodeinput" type="text" maxlength="160">
+  <div id="brain-dump-mind-map-colours" class="bm-colours" role="group" aria-label="Thought colour"></div>
+  <button type="button" id="brain-dump-mind-map-deletenode" class="secondary">Delete this thought</button>
+</div>
+<div id="brain-dump-mind-map-canvas" class="bm-canvas" aria-label="Mind map canvas. Drag thoughts to arrange them."></div>
+<div id="brain-dump-mind-map-outline" class="bm-outline" aria-live="polite"></div>
+<style>
+#brain-dump-mind-map-root .bm-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px;margin:12px 0;min-width:0}
+#brain-dump-mind-map-root .bm-field{min-width:0}
+#brain-dump-mind-map-root .bm-field-wide{grid-column:1/-1}
+#brain-dump-mind-map-root label{display:block;margin-bottom:5px;color:var(--accent);font-size:.78rem;font-weight:700}
+#brain-dump-mind-map-root input,#brain-dump-mind-map-root textarea{box-sizing:border-box;width:100%;padding:10px;border:1px solid rgba(255,255,255,.2);border-radius:8px;background:rgba(0,0,0,.22);color:inherit;font:inherit;font-size:.92rem}
+#brain-dump-mind-map-root textarea{resize:vertical}
+#brain-dump-mind-map-root input:focus,#brain-dump-mind-map-root textarea:focus,#brain-dump-mind-map-root button:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+#brain-dump-mind-map-root .bm-actions{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}
+#brain-dump-mind-map-root button{padding:10px 14px;border:1px solid rgba(255,255,255,.28);border-radius:8px;background:rgba(255,255,255,.08);color:inherit;font:inherit;font-size:.82rem;font-weight:700;cursor:pointer}
+#brain-dump-mind-map-root button:hover{background:rgba(255,255,255,.15)}
+#brain-dump-mind-map-root button.secondary{background:transparent;border-color:rgba(255,255,255,.18)}
+#brain-dump-mind-map-root .bm-status{min-height:1.4em;margin:8px 0;color:var(--accent);font-size:.84rem}
+#brain-dump-mind-map-root .bm-editor{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:10px;border:1px solid rgba(255,255,255,.14);border-radius:9px;background:rgba(0,0,0,.12)}
+#brain-dump-mind-map-root .bm-editor input{flex:1;min-width:160px;width:auto}
+#brain-dump-mind-map-root .bm-label{margin:0}
+#brain-dump-mind-map-root .bm-colours{display:flex;gap:6px;flex-wrap:wrap}
+#brain-dump-mind-map-root .bm-swatch{width:24px;height:24px;border-radius:50%;border:2px solid transparent;cursor:pointer;padding:0}
+#brain-dump-mind-map-root .bm-swatch[aria-pressed="true"]{border-color:#fff;box-shadow:0 0 0 2px var(--accent)}
+#brain-dump-mind-map-root .bm-canvas{position:relative;height:440px;margin-top:14px;border:1px solid rgba(255,255,255,.14);border-radius:12px;background:radial-gradient(circle at 50% 45%,rgba(255,255,255,.05),rgba(0,0,0,.14));overflow:hidden}
+#brain-dump-mind-map-root .bm-svg{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+#brain-dump-mind-map-root .bm-centre{position:absolute;transform:translate(-50%,-50%);padding:12px 18px;border-radius:12px;background:rgba(255,215,0,.16);border:2px solid var(--accent);color:var(--accent);font-weight:800;font-size:1rem;text-align:center;max-width:220px;overflow-wrap:anywhere;z-index:3}
+#brain-dump-mind-map-root .bm-node{position:absolute;transform:translate(-50%,-50%);padding:8px 12px;border-radius:999px;background:rgba(0,0,0,.5);border:1.5px solid;font-size:.85rem;line-height:1.3;max-width:200px;overflow-wrap:anywhere;cursor:grab;user-select:none;z-index:2}
+#brain-dump-mind-map-root .bm-node.bm-selected{box-shadow:0 0 0 3px var(--accent);z-index:4}
+#brain-dump-mind-map-root .bm-hint{margin:8px 0 0;color:rgba(230,250,255,.55);font-size:.75rem}
+#brain-dump-mind-map-root .bm-outline{margin-top:14px;padding:14px;border:1px solid rgba(255,255,255,.14);border-radius:10px;background:rgba(0,0,0,.12);font-size:.88rem;line-height:1.6;white-space:pre-wrap;overflow-wrap:anywhere}
+#brain-dump-mind-map-root .bm-outline:empty{display:none}
+@media(max-width:520px){#brain-dump-mind-map-root .bm-grid{grid-template-columns:minmax(0,1fr)}#brain-dump-mind-map-root .bm-canvas{height:380px}}
+</style>
+<script>
+(function () {
+  'use strict';
+  function init() {
+    var root = document.getElementById('brain-dump-mind-map-root');
+    if (!root || root.getAttribute('data-ready') === 'true') return;
+    root.setAttribute('data-ready', 'true');
+
+    var $ = function (id) { return root.querySelector('#brain-dump-mind-map-' + id); };
+    var titleInput = $('title-input'), dump = $('dump'), canvas = $('canvas'), outline = $('outline');
+    var status = $('status'), editor = $('editor'), nodeInput = $('nodeinput'), colours = $('colours');
+    var STORE = 'bmm-map';
+    var PALETTE = ['#ffd700', '#4dd0e1', '#aeea00', '#ff8a80', '#b39ddb', '#ffcc80'];
+    var nodes = [], selected = null, nextId = 1;
+
+    function setStatus(message) { status.textContent = message || ''; }
+    function save() {
+      try { window.localStorage.setItem(STORE, JSON.stringify({ title: titleInput.value, nodes: nodes })); } catch (e) {}
+    }
+    function load() {
+      try {
+        var raw = window.localStorage.getItem(STORE);
+        if (!raw) return;
+        var data = JSON.parse(raw);
+        if (data && typeof data.title === 'string') titleInput.value = data.title;
+        if (data && Array.isArray(data.nodes)) {
+          nodes = data.nodes.filter(function (n) { return n && n.text; }).map(function (n) { return { id: n.id, text: n.text, x: n.x, y: n.y, color: n.color }; });
+          nextId = nodes.reduce(function (max, n) { return Math.max(max, n.id + 1); }, 1);
+        }
+      } catch (e) {}
+    }
+    function centre() {
+      return { x: canvas.clientWidth / 2, y: canvas.clientHeight / 2 };
+    }
+    function render() {
+      canvas.textContent = '';
+      var c = centre();
+      var svgNS = 'http://www.w3.org/2000/svg';
+      var svg = document.createElementNS(svgNS, 'svg');
+      svg.setAttribute('class', 'bm-svg');
+      svg.setAttribute('aria-hidden', 'true');
+      nodes.forEach(function (node) {
+        var line = document.createElementNS(svgNS, 'line');
+        line.setAttribute('x1', c.x); line.setAttribute('y1', c.y);
+        line.setAttribute('x2', node.x); line.setAttribute('y2', node.y);
+        line.setAttribute('stroke', node.color || PALETTE[0]);
+        line.setAttribute('stroke-width', '2');
+        line.setAttribute('opacity', '0.45');
+        svg.appendChild(line);
+      });
+      canvas.appendChild(svg);
+      var centreEl = document.createElement('div');
+      centreEl.className = 'bm-centre';
+      centreEl.textContent = titleInput.value.trim() || 'My project';
+      centreEl.style.left = c.x + 'px';
+      centreEl.style.top = c.y + 'px';
+      canvas.appendChild(centreEl);
+      nodes.forEach(function (node) {
+        var el = document.createElement('div');
+        el.className = 'bm-node' + (selected === node.id ? ' bm-selected' : '');
+        el.textContent = node.text;
+        el.style.left = node.x + 'px';
+        el.style.top = node.y + 'px';
+        el.style.borderColor = node.color || PALETTE[0];
+        el.style.color = '#f2f7fa';
+        el.dataset.id = String(node.id);
+        el.addEventListener('pointerdown', function (event) { startDrag(event, node, el); });
+        el.addEventListener('click', function () { selectNode(node.id); });
+        canvas.appendChild(el);
+      });
+      renderOutline();
+    }
+    function renderOutline() {
+      var title = titleInput.value.trim() || 'My project';
+      var text = title + '\n' + nodes.map(function (node) { return '• ' + node.text; }).join('\n');
+      outline.textContent = nodes.length ? text : '';
+    }
+    function selectNode(id) {
+      selected = id;
+      var node = nodes.filter(function (n) { return n.id === id; })[0];
+      if (node) {
+        nodeInput.value = node.text;
+        editor.hidden = false;
+        Array.prototype.forEach.call(colours.querySelectorAll('.bm-swatch'), function (sw) {
+          sw.setAttribute('aria-pressed', sw.dataset.color === node.color ? 'true' : 'false');
+        });
+      }
+      render();
+    }
+    function startDrag(event, node, el) {
+      event.preventDefault();
+      var rect = canvas.getBoundingClientRect();
+      var offsetX = event.clientX - rect.left - node.x;
+      var offsetY = event.clientY - rect.top - node.y;
+      function move(moveEvent) {
+        var x = Math.min(rect.width - 20, Math.max(20, moveEvent.clientX - rect.left - offsetX));
+        var y = Math.min(rect.height - 20, Math.max(20, moveEvent.clientY - rect.top - offsetY));
+        node.x = x; node.y = y;
+        render();
+      }
+      function up() {
+        document.removeEventListener('pointermove', move);
+        document.removeEventListener('pointerup', up);
+        save();
+        setStatus('“' + node.text + '” moved.');
+      }
+      document.addEventListener('pointermove', move);
+      document.addEventListener('pointerup', up);
+    }
+    function arrange() {
+      var c = centre();
+      var radius = Math.min(canvas.clientWidth, canvas.clientHeight) * 0.36;
+      nodes.forEach(function (node, index) {
+        var angle = (index / Math.max(1, nodes.length)) * Math.PI * 2 - Math.PI / 2;
+        node.x = c.x + Math.cos(angle) * radius;
+        node.y = c.y + Math.sin(angle) * radius;
+      });
+      save();
+      render();
+      setStatus('Thoughts arranged in a circle around the centre.');
+    }
+    function addThoughts() {
+      var lines = dump.value.split(/\r?\n/).map(function (line) { return line.trim(); }).filter(Boolean);
+      if (!lines.length) { setStatus('Write one thought per line in the dump box first.'); dump.focus(); return; }
+      var c = centre();
+      var radius = Math.min(canvas.clientWidth, canvas.clientHeight) * 0.34;
+      lines.forEach(function (line, index) {
+        var angle = (nodes.length / Math.max(1, nodes.length + lines.length)) * Math.PI * 2 - Math.PI / 2;
+        nodes.push({
+          id: nextId++,
+          text: line,
+          x: c.x + Math.cos(angle) * radius,
+          y: c.y + Math.sin(angle) * radius,
+          color: PALETTE[nodes.length % PALETTE.length]
+        });
+      });
+      dump.value = '';
+      save();
+      render();
+      setStatus(lines.length + (lines.length === 1 ? ' thought' : ' thoughts') + ' on the map. Drag them into groups.');
+    }
+    function clearMap() {
+      if (!nodes.length) { setStatus('The map is already empty.'); return; }
+      nodes = []; selected = null; editor.hidden = true;
+      save(); render();
+      setStatus('Map cleared.');
+    }
+    function copyOutline() {
+      var text = outline.textContent;
+      if (!text) { setStatus('There is nothing on the map yet.'); return; }
+      function done() { setStatus('Outline copied — paste it anywhere.'); }
+      try {
+        if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(text).then(done, done);
+        else {
+          var ta = document.createElement('textarea');
+          ta.value = text;
+          root.appendChild(ta);
+          ta.select();
+          document.execCommand('copy');
+          ta.remove();
+          done();
+        }
+      } catch (e) { done(); }
+    }
+
+    PALETTE.forEach(function (color) {
+      var sw = document.createElement('button');
+      sw.type = 'button';
+      sw.className = 'bm-swatch';
+      sw.style.background = color;
+      sw.dataset.color = color;
+      sw.setAttribute('aria-pressed', 'false');
+      sw.setAttribute('aria-label', 'Colour ' + color);
+      sw.addEventListener('click', function () {
+        var node = nodes.filter(function (n) { return n.id === selected; })[0];
+        if (!node) return;
+        node.color = color;
+        save(); render();
+      });
+      colours.appendChild(sw);
+    });
+    nodeInput.addEventListener('input', function () {
+      var node = nodes.filter(function (n) { return n.id === selected; })[0];
+      if (!node) return;
+      node.text = nodeInput.value;
+      save(); render();
+    });
+    $('deletenode').addEventListener('click', function () {
+      if (!selected) return;
+      nodes = nodes.filter(function (n) { return n.id !== selected; });
+      selected = null; editor.hidden = true;
+      save(); render();
+      setStatus('Thought deleted.');
+    });
+    $('add').addEventListener('click', addThoughts);
+    $('arrange').addEventListener('click', arrange);
+    $('clear').addEventListener('click', clearMap);
+    $('copy').addEventListener('click', copyOutline);
+    $('print').addEventListener('click', function () {
+      if (!nodes.length) { setStatus('There is nothing to print yet.'); return; }
+      if (typeof window.print === 'function') window.print();
+      else setStatus('Printing is unavailable in this browser.');
+    });
+    titleInput.addEventListener('input', function () { save(); render(); });
+
+    load();
+    render();
+    if (nodes.length) setStatus('Your map is back — ' + nodes.length + ' thoughts.');
+  }
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', init);
+  } else {
+    init();
+  }
+})();
+</script>
+</div>

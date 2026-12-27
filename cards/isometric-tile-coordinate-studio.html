@@ -1,0 +1,89 @@
+<!-- added: 2026-12-19 -->
+<section id="isometric-tile-coordinate-studio-root" aria-labelledby="isometric-tile-coordinate-studio-title">
+<style>
+#isometric-tile-coordinate-studio-root{color:var(--text,#e6faff);font-family:var(--font-sans,system-ui,sans-serif);line-height:1.5;background:radial-gradient(circle at 50% 0,rgba(155,123,255,.12),transparent 55%);border:1px solid rgba(148,180,199,.22);border-radius:14px;padding:18px}
+#isometric-tile-coordinate-studio-root *{box-sizing:border-box}
+#isometric-tile-coordinate-studio-root h2{color:var(--accent,#ffd700);margin:0 0 6px;font-size:1.45rem}
+#isometric-tile-coordinate-studio-root .isometric-tile-coordinate-studio-muted{color:var(--text-secondary,rgba(230,250,255,.72));font-size:.88rem}
+#isometric-tile-coordinate-studio-root .isometric-tile-coordinate-studio-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(110px,1fr));gap:9px;margin:16px 0}
+#isometric-tile-coordinate-studio-root label{display:block;font-size:.8rem;font-weight:700;margin-bottom:5px;color:#b9d7e5}
+#isometric-tile-coordinate-studio-root input,#isometric-tile-coordinate-studio-root textarea{width:100%;padding:9px;border:1px solid rgba(148,180,199,.35);border-radius:8px;background:#09131f;color:inherit;font:inherit}
+#isometric-tile-coordinate-studio-root textarea{min-height:170px;resize:vertical;font:.75rem ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
+#isometric-tile-coordinate-studio-root button{min-height:42px;padding:9px 13px;border:1px solid rgba(155,123,255,.55);border-radius:8px;background:rgba(155,123,255,.14);color:#d4c5ff;font:inherit;font-weight:800;cursor:pointer;margin:4px 5px 4px 0}
+#isometric-tile-coordinate-studio-root button.secondary{border-color:rgba(148,180,199,.35);background:rgba(255,255,255,.04);color:inherit}
+#isometric-tile-coordinate-studio-root button:focus-visible,#isometric-tile-coordinate-studio-root input:focus-visible,#isometric-tile-coordinate-studio-root textarea:focus-visible,#isometric-tile-coordinate-studio-root polygon:focus-visible{outline:3px solid #ffd700;outline-offset:2px}
+#isometric-tile-coordinate-studio-root .isometric-tile-coordinate-studio-status{min-height:1.5em;color:#d4c5ff;font-size:.84rem}
+#isometric-tile-coordinate-studio-root .isometric-tile-coordinate-studio-preview{display:block;width:100%;height:auto;max-height:450px;border:1px solid rgba(148,180,199,.25);border-radius:10px;background:#07111d;margin:12px 0}
+#isometric-tile-coordinate-studio-root .isometric-tile-coordinate-studio-preview polygon{cursor:pointer}
+#isometric-tile-coordinate-studio-root .isometric-tile-coordinate-studio-preview polygon:hover{filter:brightness(1.25)}
+#isometric-tile-coordinate-studio-root .isometric-tile-coordinate-studio-readout{display:grid;grid-template-columns:repeat(auto-fit,minmax(110px,1fr));gap:8px;margin:12px 0}
+#isometric-tile-coordinate-studio-root .isometric-tile-coordinate-studio-readout div{padding:10px;border:1px solid rgba(148,180,199,.2);border-radius:8px;background:rgba(255,255,255,.035)}
+#isometric-tile-coordinate-studio-root output{display:block;color:#ffd700;font-size:1.12rem;font-weight:800;margin-top:3px}
+</style>
+<h2 id="isometric-tile-coordinate-studio-title">🔷 Isometric Tile Coordinate Studio</h2>
+<p id="isometric-tile-coordinate-studio-desc" class="isometric-tile-coordinate-studio-muted">Build an isometric grid, click tiles to inspect coordinates, convert screen positions, and export grid metadata.</p>
+<div class="isometric-tile-coordinate-studio-grid">
+  <div><label for="isometric-tile-coordinate-studio-width">Grid columns</label><input id="isometric-tile-coordinate-studio-width" type="number" min="2" max="12" step="1" value="6"></div>
+  <div><label for="isometric-tile-coordinate-studio-height">Grid rows</label><input id="isometric-tile-coordinate-studio-height" type="number" min="2" max="12" step="1" value="6"></div>
+  <div><label for="isometric-tile-coordinate-studio-tile-width">Tile width</label><input id="isometric-tile-coordinate-studio-tile-width" type="number" min="24" max="128" step="1" value="64"></div>
+  <div><label for="isometric-tile-coordinate-studio-tile-height">Tile height</label><input id="isometric-tile-coordinate-studio-tile-height" type="number" min="12" max="64" step="1" value="32"></div>
+  <div><label for="isometric-tile-coordinate-studio-screen-x">Screen X</label><input id="isometric-tile-coordinate-studio-screen-x" type="number" min="-10000" max="10000" step="1" value="0"></div>
+  <div><label for="isometric-tile-coordinate-studio-screen-y">Screen Y</label><input id="isometric-tile-coordinate-studio-screen-y" type="number" min="-10000" max="10000" step="1" value="0"></div>
+</div>
+<div><button id="isometric-tile-coordinate-studio-draw" type="button">Draw grid</button><button id="isometric-tile-coordinate-studio-convert" class="secondary" type="button">Screen → grid</button><button id="isometric-tile-coordinate-studio-download" class="secondary" type="button">Download JSON</button></div>
+<p id="isometric-tile-coordinate-studio-status" class="isometric-tile-coordinate-studio-status" role="status" aria-live="polite">Click a tile or convert a screen position.</p>
+<svg id="isometric-tile-coordinate-studio-preview" class="isometric-tile-coordinate-studio-preview" viewBox="0 0 640 420" role="img" aria-label="Isometric tile grid"></svg>
+<div class="isometric-tile-coordinate-studio-readout" aria-live="polite"><div>Grid X / Y<output id="isometric-tile-coordinate-studio-grid">—</output></div><div>Screen X / Y<output id="isometric-tile-coordinate-studio-screen">—</output></div><div>Tile size<output id="isometric-tile-coordinate-studio-size">—</output></div></div>
+<label for="isometric-tile-coordinate-studio-output">JSON preview</label>
+<textarea id="isometric-tile-coordinate-studio-output" readonly placeholder="Draw the grid to preview its JSON."></textarea>
+<script>
+(function () {
+  'use strict';
+  function init() {
+    var root = document.getElementById('isometric-tile-coordinate-studio-root');
+    if (!root || root.dataset.ready) return;
+    root.dataset.ready = '1';
+    var $ = function (id) { return root.querySelector('#isometric-tile-coordinate-studio-' + id); };
+    var svgNS = 'http://www.w3.org/2000/svg', selected = { x: 0, y: 0 }, gridText = '';
+    function say(message) { $('status').textContent = message; }
+    function number(id, min, max, label, integer) { var value = Number($(id).value); if (!isFinite(value) || value < min || value > max || (integer && Math.floor(value) !== value)) throw new Error(label + ' must be ' + (integer ? 'a whole number ' : '') + 'from ' + min + ' to ' + max + '.'); return value; }
+    function clear(node) { while (node.firstChild) node.removeChild(node.firstChild); }
+    function svg(name, attributes, text) { var element = document.createElementNS(svgNS, name); Object.keys(attributes || {}).forEach(function (key) { element.setAttribute(key, attributes[key]); }); if (text !== undefined) element.textContent = text; return element; }
+    function screenFor(x, y, tileW, tileH) { return { x: (x - y) * tileW / 2, y: (x + y) * tileH / 2 }; }
+    function draw() {
+      try {
+        var columns = number('width', 2, 12, 'Grid columns', true), rows = number('height', 2, 12, 'Grid rows', true), tileW = number('tile-width', 24, 128, 'Tile width', true), tileH = number('tile-height', 12, 64, 'Tile height', true);
+        selected.x = Math.max(0, Math.min(columns - 1, selected.x)); selected.y = Math.max(0, Math.min(rows - 1, selected.y));
+        var preview = $('preview'); clear(preview); var cells = [], offsetX = (rows - 1) * tileW / 2 + tileW, offsetY = tileH * 2, minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = -Infinity;
+        for (var y = 0; y < rows; y++) for (var x = 0; x < columns; x++) { var screen = screenFor(x, y, tileW, tileH), cx = screen.x + offsetX, cy = screen.y + offsetY; cells.push({ gridX: x, gridY: y, screenX: screen.x, screenY: screen.y, cx: cx, cy: cy }); minX = Math.min(minX, cx - tileW / 2); maxX = Math.max(maxX, cx + tileW / 2); minY = Math.min(minY, cy); maxY = Math.max(maxY, cy + tileH); }
+        preview.setAttribute('viewBox', (minX - 12) + ' ' + (minY - 12) + ' ' + (maxX - minX + 24) + ' ' + (maxY - minY + 24));
+        cells.forEach(function (cell) {
+          var points = [[cell.cx, cell.cy], [cell.cx + tileW / 2, cell.cy + tileH / 2], [cell.cx, cell.cy + tileH], [cell.cx - tileW / 2, cell.cy + tileH / 2]].map(function (point) { return point.join(','); }).join(' '), active = cell.gridX === selected.x && cell.gridY === selected.y;
+          var polygon = svg('polygon', { points: points, fill: active ? '#9b7bff' : (cell.gridX + cell.gridY) % 2 ? '#183b4d' : '#214c5c', stroke: active ? '#ffd700' : 'rgba(148,180,199,.45)', 'stroke-width': active ? 3 : 1, tabindex: 0, role: 'button', 'aria-label': 'Tile ' + cell.gridX + ', ' + cell.gridY });
+          function choose() { selected = { x: cell.gridX, y: cell.gridY }; var screen = screenFor(selected.x, selected.y, tileW, tileH); $('screen-x').value = screen.x; $('screen-y').value = screen.y; updateReadout(screen, tileW, tileH); draw(); say('Selected tile ' + selected.x + ', ' + selected.y + '.'); }
+          polygon.addEventListener('click', choose); polygon.addEventListener('keydown', function (event) { if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); choose(); } }); preview.appendChild(polygon);
+        });
+        var current = screenFor(selected.x, selected.y, tileW, tileH); updateReadout(current, tileW, tileH);
+        gridText = JSON.stringify({ format: 'isometric-grid-v1', columns: columns, rows: rows, tileWidth: tileW, tileHeight: tileH, selected: { gridX: selected.x, gridY: selected.y, screenX: current.x, screenY: current.y }, cells: cells.map(function (cell) { return { gridX: cell.gridX, gridY: cell.gridY, screenX: cell.screenX, screenY: cell.screenY }; }) }, null, 2); $('output').value = gridText;
+        preview.setAttribute('aria-label', 'Isometric grid with ' + columns + ' columns and ' + rows + ' rows');
+      } catch (error) { say(error.message || 'Check the grid settings.'); }
+    }
+    function updateReadout(screen, tileW, tileH) { $('grid').textContent = selected.x + ' / ' + selected.y; $('screen').textContent = screen.x + ' / ' + screen.y; $('size').textContent = tileW + ' × ' + tileH; }
+    $('draw').addEventListener('click', draw);
+    $('convert').addEventListener('click', function () {
+      try {
+        var tileW = number('tile-width', 24, 128, 'Tile width', true), tileH = number('tile-height', 12, 64, 'Tile height', true), sx = number('screen-x', -10000, 10000, 'Screen X', false), sy = number('screen-y', -10000, 10000, 'Screen Y', false), a = sx / (tileW / 2), b = sy / (tileH / 2), gx = Math.round((a + b) / 2), gy = Math.round((b - a) / 2);
+        selected = { x: Math.max(0, Math.min(number('width', 2, 12, 'Grid columns', true) - 1, gx)), y: Math.max(0, Math.min(number('height', 2, 12, 'Grid rows', true) - 1, gy)) }; draw(); say('Nearest tile: ' + selected.x + ', ' + selected.y + '.');
+      } catch (error) { say(error.message || 'Check the screen coordinates.'); }
+    });
+    $('download').addEventListener('click', function () { if (!gridText) { say('Draw the grid before downloading.'); return; } if (!window.URL || !URL.createObjectURL) { say('Downloads are unavailable in this browser context.'); return; } var blob = new Blob([gridText], { type: 'application/json;charset=utf-8' }), url = URL.createObjectURL(blob), a = document.createElement('a'); a.href = url; a.download = 'isometric-grid.json'; root.appendChild(a); a.click(); a.remove(); setTimeout(function () { URL.revokeObjectURL(url); }, 0); say('Isometric grid JSON downloaded locally.'); });
+    draw();
+  }
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', init, { once: true });
+  } else {
+    init();
+  }
+})();
+</script>
+</section>

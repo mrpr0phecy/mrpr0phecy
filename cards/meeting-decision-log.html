@@ -1,0 +1,60 @@
+<section id="meeting-decision-log-root" aria-labelledby="meeting-decision-log-title">
+<style>
+#meeting-decision-log-root{color:var(--text,#e6faff);font-family:var(--font-sans,system-ui,sans-serif);line-height:1.55}
+#meeting-decision-log-root *{box-sizing:border-box}#meeting-decision-log-root h2{margin:0 0 6px;color:var(--accent,#2dd4ff)}
+#meeting-decision-log-root .meeting-decision-muted{color:var(--text-secondary,rgba(230,250,255,.72));font-size:.88rem}
+#meeting-decision-log-root label{display:block;font-size:.86rem;font-weight:650}#meeting-decision-log-root input,#meeting-decision-log-root textarea{display:block;width:100%;margin-top:5px;padding:10px;border:1px solid #8a9aa5;border-radius:8px;background:var(--surface,#101c25);color:inherit;font:inherit}
+#meeting-decision-log-root textarea{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;resize:vertical}#meeting-decision-log-root button{min-height:44px;padding:9px 14px;border:1px solid var(--accent,#2dd4ff);border-radius:8px;background:rgba(45,212,255,.12);color:var(--accent,#2dd4ff);font:inherit;font-weight:750;cursor:pointer}
+#meeting-decision-log-root button.secondary{border-color:#8a9aa5;background:rgba(255,255,255,.04);color:inherit}#meeting-decision-log-root :focus-visible{outline:3px solid #ffd700;outline-offset:2px}
+#meeting-decision-log-root .meeting-decision-actions{display:flex;flex-wrap:wrap;gap:8px;margin:14px 0}#meeting-decision-log-root pre{white-space:pre-wrap;overflow-wrap:anywhere;padding:14px;border:1px solid #8a9aa5;border-radius:10px;background:var(--surface,#101c25);font:inherit}
+#meeting-decision-log-root .meeting-decision-status{min-height:1.5em;color:var(--accent,#2dd4ff);font-size:.85rem}
+</style>
+<h2 id="meeting-decision-log-title">✅ Meeting Decision Log — Leave With Owners & Dates</h2>
+<p id="meeting-decision-log-desc" class="small">Separate decisions from actions, then catch missing owners, vague deadlines and missing context before the meeting ends.</p>
+<form id="meeting-decision-log-form">
+<label for="meeting-decision-log-rows">Rows: Type | item | owner | due | context<textarea id="meeting-decision-log-rows" rows="9" spellcheck="false">Decision | Use the shorter onboarding flow |  |  | Approved in product meeting
+Action | Send revised invite | Alex | 2026-12-21 | Product meeting
+Action | Review pricing | Team | ASAP | Needs follow-up</textarea></label>
+<label for="meeting-decision-log-date" style="max-width:240px;margin-top:12px">Meeting date<input id="meeting-decision-log-date" type="date" value="2026-12-19"></label>
+<div class="meeting-decision-actions"><button type="submit">Build closing log</button><button type="button" class="secondary" id="meeting-decision-log-copy">Copy closing note</button><button type="button" class="secondary" id="meeting-decision-log-download">Download log</button></div>
+</form>
+<p id="meeting-decision-log-status" class="meeting-decision-status" role="status" aria-live="polite"></p>
+<pre id="meeting-decision-log-output" aria-label="Meeting closing log"></pre>
+<p class="meeting-decision-muted">Type must be Decision or Action. An action needs one named person, a real date and context. This does not send a recap or create calendar events.</p>
+<script>
+(function(){
+'use strict';
+function init(){
+ const root=document.getElementById('meeting-decision-log-root');if(!root||root.dataset.ready)return;root.dataset.ready='true';
+ const get=k=>root.querySelector('#meeting-decision-log-'+k),output=get('output'),status=get('status');let lastText='';
+ function realDate(value){if(!/^\d{4}-\d{2}-\d{2}$/.test(value))return false;const d=new Date(value+'T00:00:00Z');return !Number.isNaN(d.getTime())&&d.toISOString().slice(0,10)===value;}
+ function parse(){
+  const rows=get('rows').value.split(/\r?\n/).map(x=>x.trim()).filter(Boolean);if(!rows.length)throw new Error('Add at least one decision or action.');if(rows.length>60)throw new Error('Keep the log to 60 rows or fewer.');
+  return rows.map((row,i)=>{const p=row.split('|').map(x=>x.trim());if(p.length!==5)throw new Error('Row '+(i+1)+': use Type | item | owner | due | context.');const type=p[0].toLowerCase();if(type!=='decision'&&type!=='action')throw new Error('Row '+(i+1)+': type must be Decision or Action.');if(!p[1])throw new Error('Row '+(i+1)+': item is missing.');return {type:type==='action'?'Action':'Decision',item:p[1],owner:p[2],due:p[3],context:p[4]};});
+ }
+ function make(){
+  try{
+   const rows=parse(),date=get('date').value;if(!realDate(date))throw new Error('Choose a real meeting date.');
+   const issues=[],actions=rows.filter(r=>r.type==='Action'),decisions=rows.filter(r=>r.type==='Decision');
+   actions.forEach((r,i)=>{const n=actions.indexOf(r)+1;if(!r.owner)issues.push('Action '+n+': assign one named owner.');else if(/^(team|everyone|we|all|n\/a|none)$/i.test(r.owner))issues.push('Action '+n+': “'+r.owner+'” is not a named owner.');if(!r.due)issues.push('Action '+n+': add a due date.');else if(/^(asap|soon|tbd|later|next week)$/i.test(r.due))issues.push('Action '+n+': replace “'+r.due+'” with a real date.');else if(!/^\d{4}-\d{2}-\d{2}$/.test(r.due)||Number.isNaN(Date.parse(r.due+'T00:00:00Z')))issues.push('Action '+n+': use YYYY-MM-DD for the due date.');if(!r.context)issues.push('Action '+n+': add why it matters or what done looks like.');});
+   const lines=['MEETING CLOSING LOG','Meeting date: '+date,'Decisions: '+decisions.length+' · Actions: '+actions.length,'','DECISIONS'];
+   lines.push(decisions.length?decisions.map((r,i)=>(i+1)+'. '+r.item+(r.context?' — '+r.context:'')).join('\n'):'No decisions recorded.');
+   lines.push('','ACTIONS');lines.push(actions.length?actions.map((r,i)=>(i+1)+'. '+r.item+' — Owner: '+(r.owner||'UNASSIGNED')+' · Due: '+(r.due||'NO DATE')+(r.context?' · Context: '+r.context:'')).join('\n'):'No actions recorded.');
+   lines.push('','CLOSING CHECK');lines.push(issues.length?issues.join('\n'):'Every action has a named owner, a real date and context. Read the list back and ask each owner to confirm.');
+   lines.push('','COPY-PASTE RECAP','Thanks for the discussion. The decisions and actions above are the agreed record. Please confirm your action and date before we close.');
+   lastText=lines.join('\n');output.textContent=lastText;status.textContent='Closing log created · '+issues.length+' item(s) need attention.';
+  }catch(e){output.textContent='';lastText='';status.textContent=e.message;}
+ }
+ root.querySelector('form').addEventListener('submit',e=>{e.preventDefault();make();});
+ get('copy').addEventListener('click',async()=>{if(!lastText){status.textContent='Build the closing log first.';return;}try{await navigator.clipboard.writeText(lastText);status.textContent='Closing note copied.';}catch(e){status.textContent='Clipboard unavailable; select the log and copy it manually.';}});
+ get('download').addEventListener('click',()=>{if(!lastText){status.textContent='Build the closing log first.';return;}const blob=new Blob([lastText],{type:'text/plain;charset=utf-8'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='meeting-closing-log.txt';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);status.textContent='Log prepared for download.';});
+ make();
+}
+if (document.readyState === 'loading') {
+ document.addEventListener('DOMContentLoaded', init, { once: true });
+} else {
+ init();
+}
+})();
+</script>
+</section>

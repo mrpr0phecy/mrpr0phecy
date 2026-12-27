@@ -1,0 +1,120 @@
+<!-- added: 2026-12-19 -->
+<section id="hex-grid-range-planner-root" aria-labelledby="hex-grid-range-planner-title">
+<style>
+#hex-grid-range-planner-root{color:var(--text,#e6faff);font-family:var(--font-sans,system-ui,sans-serif);line-height:1.5;background:radial-gradient(circle at 50% 0,rgba(45,212,255,.1),transparent 55%);border:1px solid rgba(148,180,199,.22);border-radius:14px;padding:18px}
+#hex-grid-range-planner-root *{box-sizing:border-box}
+#hex-grid-range-planner-root h2{color:var(--accent,#ffd700);margin:0 0 6px;font-size:1.45rem}
+#hex-grid-range-planner-root .hex-grid-range-planner-muted{color:var(--text-secondary,rgba(230,250,255,.72));font-size:.88rem}
+#hex-grid-range-planner-root .hex-grid-range-planner-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(105px,1fr));gap:9px;margin:16px 0}
+#hex-grid-range-planner-root label{display:block;font-size:.8rem;font-weight:700;margin-bottom:5px;color:#b9d7e5}
+#hex-grid-range-planner-root input,#hex-grid-range-planner-root select,#hex-grid-range-planner-root textarea{width:100%;padding:9px;border:1px solid rgba(148,180,199,.35);border-radius:8px;background:#09131f;color:inherit;font:inherit}
+#hex-grid-range-planner-root textarea{min-height:170px;resize:vertical;font:.75rem ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
+#hex-grid-range-planner-root button{min-height:42px;padding:9px 13px;border:1px solid rgba(45,212,255,.5);border-radius:8px;background:rgba(45,212,255,.12);color:#8de8ff;font:inherit;font-weight:800;cursor:pointer;margin:4px 5px 4px 0}
+#hex-grid-range-planner-root button.secondary{border-color:rgba(148,180,199,.35);background:rgba(255,255,255,.04);color:inherit}
+#hex-grid-range-planner-root button:focus-visible,#hex-grid-range-planner-root input:focus-visible,#hex-grid-range-planner-root select:focus-visible,#hex-grid-range-planner-root textarea:focus-visible,#hex-grid-range-planner-root polygon:focus-visible{outline:3px solid #ffd700;outline-offset:2px}
+#hex-grid-range-planner-root .hex-grid-range-planner-status{min-height:1.5em;color:#8de8ff;font-size:.84rem}
+#hex-grid-range-planner-root .hex-grid-range-planner-preview{display:block;width:100%;height:auto;max-height:460px;border:1px solid rgba(148,180,199,.25);border-radius:10px;background:#07111d;margin:12px 0}
+#hex-grid-range-planner-root .hex-grid-range-planner-preview polygon{cursor:pointer;transition:filter .15s}
+#hex-grid-range-planner-root .hex-grid-range-planner-preview polygon:hover{filter:brightness(1.25)}
+#hex-grid-range-planner-root .hex-grid-range-planner-metrics{display:grid;grid-template-columns:repeat(auto-fit,minmax(105px,1fr));gap:8px;margin:12px 0}
+#hex-grid-range-planner-root .hex-grid-range-planner-metrics div{padding:10px;border:1px solid rgba(148,180,199,.2);border-radius:8px;background:rgba(255,255,255,.035)}
+#hex-grid-range-planner-root output{display:block;color:#ffd700;font-size:1.15rem;font-weight:800;margin-top:3px}
+#hex-grid-range-planner-root .hex-grid-range-planner-legend{display:flex;gap:12px;flex-wrap:wrap;font-size:.76rem;color:#8aa5b5;margin:8px 0}
+</style>
+<h2 id="hex-grid-range-planner-title">⬡ Hex Grid Range Planner</h2>
+<p id="hex-grid-range-planner-desc" class="hex-grid-range-planner-muted">Click hexes to set a route, avoid rough terrain with Dijkstra pathfinding, and export the resulting map route.</p>
+<div class="hex-grid-range-planner-grid">
+  <div><label for="hex-grid-range-planner-radius">Map radius</label><input id="hex-grid-range-planner-radius" type="number" min="2" max="6" step="1" value="3"></div>
+  <div><label for="hex-grid-range-planner-mode">Click sets</label><select id="hex-grid-range-planner-mode"><option value="start">Start hex</option><option value="end">End hex</option></select></div>
+  <div><label for="hex-grid-range-planner-start-q">Start q</label><input id="hex-grid-range-planner-start-q" type="number" min="-6" max="6" step="1" value="0"></div>
+  <div><label for="hex-grid-range-planner-start-r">Start r</label><input id="hex-grid-range-planner-start-r" type="number" min="-6" max="6" step="1" value="0"></div>
+  <div><label for="hex-grid-range-planner-end-q">End q</label><input id="hex-grid-range-planner-end-q" type="number" min="-6" max="6" step="1" value="3"></div>
+  <div><label for="hex-grid-range-planner-end-r">End r</label><input id="hex-grid-range-planner-end-r" type="number" min="-6" max="6" step="1" value="0"></div>
+</div>
+<div><button id="hex-grid-range-planner-generate" type="button">Find best route</button><button id="hex-grid-range-planner-random" class="secondary" type="button">Random route</button><button id="hex-grid-range-planner-download" class="secondary" type="button">Download JSON</button></div>
+<p id="hex-grid-range-planner-status" class="hex-grid-range-planner-status" role="status" aria-live="polite">Choose a start and end hex to begin.</p>
+<svg id="hex-grid-range-planner-preview" class="hex-grid-range-planner-preview" viewBox="0 0 640 420" role="img" aria-label="Interactive hex map"></svg>
+<div class="hex-grid-range-planner-legend"><span>■ Plains · cost 1</span><span>■ Forest · cost 2</span><span>■ Mountain · cost 3</span><span>Gold line = best route</span></div>
+<div class="hex-grid-range-planner-metrics" aria-live="polite"><div>Hex distance<output id="hex-grid-range-planner-distance">—</output></div><div>Terrain cost<output id="hex-grid-range-planner-cost">—</output></div><div>Route steps<output id="hex-grid-range-planner-steps">—</output></div></div>
+<label for="hex-grid-range-planner-output">JSON preview</label>
+<textarea id="hex-grid-range-planner-output" readonly placeholder="Find a route to preview its JSON."></textarea>
+<script>
+(function () {
+  'use strict';
+  function init() {
+    var root = document.getElementById('hex-grid-range-planner-root');
+    if (!root || root.dataset.ready) return;
+    root.dataset.ready = '1';
+    var $ = function (id) { return root.querySelector('#hex-grid-range-planner-' + id); };
+    var svgNS = 'http://www.w3.org/2000/svg', cells = [], route = [], routeCost = 0, routeText = '';
+    function say(message) { $('status').textContent = message; }
+    function integer(id, min, max, label) { var value = Number($(id).value); if (!isFinite(value) || Math.floor(value) !== value || value < min || value > max) throw new Error(label + ' must be a whole number from ' + min + ' to ' + max + '.'); return value; }
+    function key(q, r) { return q + ',' + r; }
+    function inside(q, r, radius) { return Math.abs(q) <= radius && Math.abs(r) <= radius && Math.abs(q + r) <= radius; }
+    function terrain(q, r) { var n = Math.abs((q * 17 + r * 31 + 100) % 11); return n < 5 ? 1 : n < 8 ? 2 : 3; }
+    function clear(node) { while (node.firstChild) node.removeChild(node.firstChild); }
+    function svg(name, attributes, text) { var element = document.createElementNS(svgNS, name); Object.keys(attributes || {}).forEach(function (keyName) { element.setAttribute(keyName, attributes[keyName]); }); if (text !== undefined) element.textContent = text; return element; }
+    function readRoute() {
+      var radius = integer('radius', 2, 6, 'Map radius'), start = { q: integer('start-q', -radius, radius, 'Start q'), r: integer('start-r', -radius, radius, 'Start r') }, end = { q: integer('end-q', -radius, radius, 'End q'), r: integer('end-r', -radius, radius, 'End r') };
+      if (!inside(start.q, start.r, radius) || !inside(end.q, end.r, radius)) throw new Error('Start and end must be inside the hex map radius.');
+      return { radius: radius, start: start, end: end };
+    }
+    function findRoute(settings) {
+      var map = Object.create(null), dist = Object.create(null), prev = Object.create(null), unvisited = Object.create(null);
+      cells.forEach(function (cell) { var k = key(cell.q, cell.r); map[k] = cell; dist[k] = Infinity; unvisited[k] = cell; });
+      var startKey = key(settings.start.q, settings.start.r), endKey = key(settings.end.q, settings.end.r); dist[startKey] = 0;
+      var directions = [[1, 0], [1, -1], [0, -1], [-1, 0], [-1, 1], [0, 1]];
+      while (Object.keys(unvisited).length) {
+        var currentKey = null, best = Infinity;
+        Object.keys(unvisited).forEach(function (k) { if (dist[k] < best) { best = dist[k]; currentKey = k; } });
+        if (!currentKey || best === Infinity) break;
+        var current = unvisited[currentKey]; delete unvisited[currentKey];
+        if (currentKey === endKey) break;
+        directions.forEach(function (direction) { var q = current.q + direction[0], r = current.r + direction[1], k = key(q, r); if (!unvisited[k]) return; var alternate = dist[currentKey] + terrain(q, r); if (alternate < dist[k]) { dist[k] = alternate; prev[k] = currentKey; } });
+      }
+      if (dist[endKey] === Infinity) throw new Error('No route exists between those hexes.');
+      var path = [], cursor = endKey;
+      while (cursor) { var cell = map[cursor]; path.unshift({ q: cell.q, r: cell.r }); if (cursor === startKey) break; cursor = prev[cursor]; }
+      var dq = settings.end.q - settings.start.q, dr = settings.end.r - settings.start.r;
+      return { path: path, cost: dist[endKey], distance: (Math.abs(dq) + Math.abs(dr) + Math.abs(dq + dr)) / 2 };
+    }
+    function draw(settings, result) {
+      var preview = $('preview'); clear(preview); var size = 25, sqrt3 = Math.sqrt(3), centers = Object.create(null), minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = -Infinity;
+      cells.forEach(function (cell) { var x = size * 1.5 * cell.q, y = size * sqrt3 * (cell.r + cell.q / 2); centers[key(cell.q, cell.r)] = { x: x, y: y }; minX = Math.min(minX, x - size); maxX = Math.max(maxX, x + size); minY = Math.min(minY, y - size); maxY = Math.max(maxY, y + size); });
+      preview.setAttribute('viewBox', (minX - 8) + ' ' + (minY - 8) + ' ' + (maxX - minX + 16) + ' ' + (maxY - minY + 16));
+      cells.forEach(function (cell) {
+        var center = centers[key(cell.q, cell.r)], points = [];
+        for (var i = 0; i < 6; i++) { var angle = Math.PI / 3 * i; points.push((center.x + size * Math.cos(angle)).toFixed(2) + ',' + (center.y + size * Math.sin(angle)).toFixed(2)); }
+        var colors = { 1: '#183b4d', 2: '#315b45', 3: '#66513d' }, polygon = svg('polygon', { points: points.join(' '), fill: colors[terrain(cell.q, cell.r)], stroke: 'rgba(148,180,199,.35)', 'stroke-width': 1, tabindex: 0, role: 'button', 'aria-label': 'Hex ' + cell.q + ', ' + cell.r + ', terrain cost ' + terrain(cell.q, cell.r), 'data-q': cell.q, 'data-r': cell.r });
+        function choose() { if ($('mode').value === 'start') { $('start-q').value = cell.q; $('start-r').value = cell.r; } else { $('end-q').value = cell.q; $('end-r').value = cell.r; } generate(); }
+        polygon.addEventListener('click', choose); polygon.addEventListener('keydown', function (event) { if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); choose(); } }); preview.appendChild(polygon);
+      });
+      for (var i = 1; i < route.length; i++) { var a = centers[key(route[i - 1].q, route[i - 1].r)], b = centers[key(route[i].q, route[i].r)]; preview.appendChild(svg('line', { x1: a.x, y1: a.y, x2: b.x, y2: b.y, stroke: '#ffd700', 'stroke-width': 4, 'stroke-linecap': 'round', opacity: .9 })); }
+      [[settings.start, 'S', '#2dd4ff'], [settings.end, 'E', '#ff7b72']].forEach(function (marker) { var center = centers[key(marker[0].q, marker[0].r)]; preview.appendChild(svg('circle', { cx: center.x, cy: center.y, r: 10, fill: marker[2], stroke: '#07111d', 'stroke-width': 2 })); preview.appendChild(svg('text', { x: center.x, y: center.y + 4, fill: '#07111d', 'text-anchor': 'middle', 'font-size': 11, 'font-weight': 800 }, marker[1])); });
+      preview.setAttribute('aria-label', 'Hex map with a route from ' + settings.start.q + ',' + settings.start.r + ' to ' + settings.end.q + ',' + settings.end.r);
+    }
+    function generate() {
+      try {
+        var settings = readRoute(); cells = [];
+        for (var q = -settings.radius; q <= settings.radius; q++) for (var r = -settings.radius; r <= settings.radius; r++) if (inside(q, r, settings.radius)) cells.push({ q: q, r: r });
+        var result = findRoute(settings); route = result.path; routeCost = result.cost;
+        $('distance').textContent = result.distance; $('cost').textContent = routeCost; $('steps').textContent = Math.max(0, route.length - 1);
+        draw(settings, result);
+        routeText = JSON.stringify({ format: 'hex-route-v1', radius: settings.radius, start: settings.start, end: settings.end, distance: result.distance, terrainCost: routeCost, terrainCosts: { plains: 1, forest: 2, mountain: 3 }, path: route }, null, 2); $('output').value = routeText;
+        say('Best route found: ' + result.distance + ' hexes, terrain cost ' + routeCost + '.');
+      } catch (error) { say(error.message || 'Check the hex coordinates.'); }
+    }
+    function rebuild() { try { var radius = integer('radius', 2, 6, 'Map radius'); $('start-q').value = 0; $('start-r').value = 0; $('end-q').value = radius; $('end-r').value = 0; generate(); } catch (error) { say(error.message); } }
+    $('generate').addEventListener('click', generate); $('radius').addEventListener('change', rebuild);
+    $('random').addEventListener('click', function () { if (!cells.length) rebuild(); var a = cells[Math.floor(Math.random() * cells.length)], b = cells[Math.floor(Math.random() * cells.length)]; $('start-q').value = a.q; $('start-r').value = a.r; $('end-q').value = b.q; $('end-r').value = b.r; generate(); });
+    $('download').addEventListener('click', function () { if (!routeText) { say('Find a route before downloading.'); return; } if (!window.URL || !URL.createObjectURL) { say('Downloads are unavailable in this browser context.'); return; } var blob = new Blob([routeText], { type: 'application/json;charset=utf-8' }), url = URL.createObjectURL(blob), a = document.createElement('a'); a.href = url; a.download = 'hex-route.json'; root.appendChild(a); a.click(); a.remove(); setTimeout(function () { URL.revokeObjectURL(url); }, 0); say('Hex route JSON downloaded locally.'); });
+    rebuild();
+  }
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', init, { once: true });
+  } else {
+    init();
+  }
+})();
+</script>
+</section>
