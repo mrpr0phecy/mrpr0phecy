@@ -6,9 +6,10 @@
 
 Two rules this encodes, both learned the hard way:
 
-1. **Build from `git ls-files`, not the working tree.** Agents work in sparse
-   checkouts where `cards/` or `images/` may be absent; globbing the disk
-   silently drops 644 pages and ships a gutted sitemap.
+1. **Use `git ls-files` for existing pages, plus catalogue-known tool pages.**
+   Agents work in sparse checkouts where `cards/` or `images/` may be absent;
+   globbing the disk silently drops tracked pages. Catalogue-listed tool pages
+   are added from `cards.json` so a fresh generated tool appears immediately.
 
 2. **Never list a `noindex` page.** Submitting a page you have told robots to
    ignore is a contradictory signal. `404.html` is excluded automatically by
@@ -48,6 +49,7 @@ from __future__ import annotations
 
 import argparse
 import datetime
+import json
 import os
 import re
 import subprocess
@@ -77,7 +79,17 @@ def tracked_html() -> list[str]:
         ["git", "ls-files", "*.html"],
         cwd=ROOT, capture_output=True, text=True, check=True,
     ).stdout.split("\n")
-    return sorted(f for f in out if f.endswith(".html"))
+    paths = {f for f in out if f.endswith(".html")}
+    # Include newly generated catalogue pages before they have been staged or
+    # committed; sitemap generation runs during the normal build pipeline.
+    cards_path = os.path.join(ROOT, "cards", "cards.json")
+    if os.path.exists(cards_path):
+        with open(cards_path, encoding="utf-8") as fh:
+            for card in json.load(fh):
+                slug = card.get("name")
+                if slug and os.path.exists(os.path.join(ROOT, "tool", slug + ".html")):
+                    paths.add("tool/" + slug + ".html")
+    return sorted(paths)
 
 
 def is_noindex(rel: str) -> bool:

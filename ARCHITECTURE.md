@@ -411,28 +411,28 @@ Derived from `cards/cards.json` — regenerate rather than hand-edit.
 
 | Count | Category | | Count | Category |
 |---|---|---|---|---|
+| 242 | Productivity & Lifestyle | | 22 | Halloween |
 | 222 | Science & Engineering | | 21 | Aquatics & Fishkeeping |
-| 219 | Productivity & Lifestyle | | 20 | Birdwatching & Ornithology |
-| 122 | Finance & Money | | 20 | Trucking & Freight |
-| 112 | Wellbeing & Community | | 19 | Legal & Professional |
+| 146 | Wellbeing & Community | | 20 | Birdwatching & Ornithology |
+| 125 | Finance & Money | | 20 | Trucking & Freight |
 | 111 | Algorithms & Computer Science | | 17 | Mind-Blowing Demos |
-| 111 | Writing & Language | | 15 | Anime & Otaku Culture |
-| 87 | Mathematics | | 15 | Cats & Feline Care |
-| 85 | SaaS & Business Killers | | 15 | Natural Remedies & Herbs |
-| 84 | Interactive Art & Living Worlds | | 14 | Reading & Learning |
-| 72 | AI & Autonomous Agents | | 13 | Lucid Dreaming & Sleep |
-| 65 | Home & DIY | | 11 | Accessibility & Assistive Tools |
-| 65 | Music & Audio | | 11 | Dogs & Canine Care |
-| 57 | Sports | | 11 | Education & Teaching |
-| 54 | Health & Fitness | | 11 | RF Evidence Lab |
-| 50 | Astronomy & Space | | 10 | Christmas Kitchen |
-| 46 | Culinary & Food Science | | 10 | Fire & Rescue Service |
-| 41 | Virtual Worlds & Gaming | | 10 | Hairdressing & Barbering |
-| 37 | Arcade | | 10 | Horror & Paranormal |
-| 31 | Museum & Collection | | 10 | Mobile Wireless Lab |
-| 31 | Survival & Emergency Readiness | | 10 | Plumbing & Drainage |
-| 22 | Field Investigation & Evidence | | 10 | Rocketry & Propulsion |
-| 22 | Halloween | | 10 | Veterinary Practice |
+| 111 | Writing & Language | | 16 | Reading & Learning |
+| 102 | Museum & Collection | | 15 | Anime & Otaku Culture |
+| 94 | AI & Autonomous Agents | | 15 | Cats & Feline Care |
+| 94 | Interactive Art & Living Worlds | | 15 | Natural Remedies & Herbs |
+| 87 | Mathematics | | 13 | Lucid Dreaming & Sleep |
+| 85 | SaaS & Business Killers | | 11 | Accessibility & Assistive Tools |
+| 78 | Health & Fitness | | 11 | Dogs & Canine Care |
+| 69 | Home & DIY | | 11 | Education & Teaching |
+| 65 | Music & Audio | | 11 | RF Evidence Lab |
+| 61 | Survival & Emergency Readiness | | 10 | Christmas Kitchen |
+| 57 | Sports | | 10 | Fire & Rescue Service |
+| 50 | Astronomy & Space | | 10 | Hairdressing & Barbering |
+| 46 | Culinary & Food Science | | 10 | Horror & Paranormal |
+| 41 | Virtual Worlds & Gaming | | 10 | Mobile Wireless Lab |
+| 39 | Legal & Professional | | 10 | Plumbing & Drainage |
+| 37 | Arcade | | 10 | Rocketry & Propulsion |
+| 22 | Field Investigation & Evidence | | 10 | Veterinary Practice |
 
 Total: 2039 tools in 44 categories.
 
