@@ -8,7 +8,7 @@ stay stable. Everything else is reference (§6).
 Static GitHub Pages — no runtime deps, no deploy build; `main` is live.
 Two products share the domain and must stay separate (§3 hard line 6).
 
-### Product A — the catalogue (2,039 tools)
+### Product A — the catalogue (2,392 tools)
 
 `cards/<slug>.html` fragments — the single implementation of each tool,
 inlined verbatim into its own full page at `tool/<slug>.html` (the browse
@@ -173,8 +173,17 @@ when those actions are wanted.
 `generate-hard-times-cards.py` (ten), `generate-condition-cards.py` (four,
 which reuses the hard-times shell for its CSS, voice path and storage helpers),
 `generate-global-unison-cards.py` (ten offline coordination and rehearsal
-tools) and `generate-oncology-research-cards.py` (ten local research-operations
-tools). Change the generator, run it, and commit the generator **and** the
+tools), `generate-oncology-research-cards.py` (ten local research-operations
+tools), `generate-flood-safety-cards.py` (ten offline flood-decision tools),
+and `generate-maths-theory-cards.py` (twenty guided maths-theory coaches),
+plus `generate-maths-3d-cards.py` (twenty offline projected-3D maths visuals;
+its renderer and scenes live in `scripts/maths-3d-engine.js` and
+`scripts/maths-3d-scenes.js`), plus
+`generate-accessibility-education-cards.py` (twenty offline accessibility and
+classroom planning tools), and
+`generate-legal-security-cards.py` (twenty offline legal-operations and
+defensive-security planning tools).
+Change the generator, run it, and commit the generator **and** the
 cards it writes. The gate check `card generators` runs each one into a
 temporary directory and compares it with `cards/`, so a card hand-edited
 afterwards fails until the generator catches up. `MP_CARD_OUT=<dir>` redirects

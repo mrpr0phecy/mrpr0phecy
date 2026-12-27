@@ -27,6 +27,10 @@ TOOLS=[
 ]
 def render(t):
  slug,title,desc,fields,caution=t
+ # Keep a consistent, explicit safety boundary on every generated card. Some
+ # provider-specific cautions are already clear, but the catalogue audit looks
+ # for this standard phrase as well as the tool-specific wording.
+ caution += ' This is general information, not medical advice.'
  labels=''.join(f'<label for="{slug}-f{i}">{html.escape(label)}<textarea id="{slug}-f{i}" data-field="{i}" name="note-{i}" maxlength="1000" rows="2" placeholder="Skip anything you do not wish to record"></textarea></label>' for i,label in enumerate(fields))
  timer='''<div class="timer"><strong>Two-minute timer</strong><p data-clock aria-live="polite">2:00</p><button type="button" data-start>Start</button><button type="button" data-stop class="secondary">Stop / reset</button><p data-timer-status role="status" aria-live="polite"></p></div>''' if slug=='toothbrushing-two-minute-timer' else ''
  timer_js="let seconds=120,interval=null;const clock=root.querySelector('[data-clock]'),timerStatus=root.querySelector('[data-timer-status]');function paint(){clock.textContent=Math.floor(seconds/60)+':'+String(seconds%60).padStart(2,'0')}root.querySelector('[data-start]').addEventListener('click',()=>{if(interval)return;timerStatus.textContent='Timer running. Follow your dental professional’s technique advice.';interval=setInterval(()=>{seconds--;paint();if(seconds<=0){clearInterval(interval);interval=null;timerStatus.textContent='Two minutes elapsed. Stop or continue only as advised.'}},1000)});root.querySelector('[data-stop]').addEventListener('click',()=>{clearInterval(interval);interval=null;seconds=120;paint();timerStatus.textContent='Timer stopped and reset.'});" if slug=='toothbrushing-two-minute-timer' else ''

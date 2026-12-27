@@ -27,6 +27,12 @@ TOOLS=[
 ]
 def render(t):
  slug,title,desc,fields,caution=t
+ # These trackers handle health or money observations. Make the boundary
+ # explicit in the same wording used by the catalogue's YMYL safety audit.
+ if slug in {'subscription-renewal-reminder-ledger', 'trip-mileage-and-expense-log'}:
+  caution += ' This is not financial advice.'
+ elif slug in {'movement-session-journal', 'sleep-pattern-notes', 'hydration-observation-log'}:
+  caution += ' This is not medical advice.'
  labels=''.join(f'<label>{html.escape(label)}<input data-input="{i}" name="field-{i}" maxlength="240" autocomplete="off" placeholder="Optional if it does not apply"></label>' for i,label in enumerate(fields))
  cfg=html.escape(json.dumps(fields,ensure_ascii=False),quote=True)
  return f'''<section class="track-tool" id="{slug}" data-fields="{cfg}" aria-labelledby="{slug}-title"><p class="eyebrow">PERSONAL TRACKER · STORED ON THIS DEVICE</p><h2 id="{slug}-title">{html.escape(title)}</h2><p>{html.escape(desc)}</p><div class="privacy"><strong>Local storage, not cloud storage:</strong> Entries are saved in this browser on this device until you delete them. They are not sent to a server. Anyone with access to this browser profile may be able to see them. Export only if you can store the file safely.</div><form data-form>{labels}<button type="submit">＋ Add entry</button></form><div class="toolbar"><strong data-count>0 entries</strong><button data-export type="button" class="secondary">Export JSON</button><button data-clear type="button" class="danger">Delete all entries</button></div><p data-status role="status" aria-live="polite"></p><ol data-list aria-label="Saved tracking entries"></ol><p class="caution">{html.escape(caution)}</p></section>

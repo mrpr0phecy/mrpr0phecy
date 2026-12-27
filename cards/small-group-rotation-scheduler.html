@@ -1,0 +1,150 @@
+<!-- added: 2026-12-23 -->
+<h2 id="small-group-rotation-scheduler-title">🔀 Small-Group Rotation Scheduler</h2>
+<div id="small-group-rotation-scheduler-root">
+<p id="small-group-rotation-scheduler-desc" class="desc">Create a round-robin rotation for groups and activities with a time for every round.</p>
+<div class="ae-hero"><strong>Give every group a visible next activity.</strong><span>Enter one group or activity per line. The plan rotates each group through the activities.</span></div><div class="ae-field"><label for="small-group-rotation-scheduler-GROUPS">Groups</label><textarea id="small-group-rotation-scheduler-GROUPS" rows="5" maxlength="12000">Group A
+Group B
+Group C
+Group D</textarea></div><div class="ae-field"><label for="small-group-rotation-scheduler-ACTIVITIES">Activities</label><textarea id="small-group-rotation-scheduler-ACTIVITIES" rows="5" maxlength="12000">Reading
+Maths
+Writing
+Science</textarea></div><div class="ae-field"><label for="small-group-rotation-scheduler-MINUTES">Minutes per rotation</label><input id="small-group-rotation-scheduler-MINUTES" value="15" type="number" inputmode="decimal" min="1" max="180"></div>
+<div class="ae-actions"><button type="button" id="small-group-rotation-scheduler-BUILD" aria-controls="small-group-rotation-scheduler-OUT">Build rotation schedule</button><button type="button" id="small-group-rotation-scheduler-COPY" class="secondary" aria-controls="small-group-rotation-scheduler-OUT">Copy report</button><button type="button" id="small-group-rotation-scheduler-DOWNLOAD" class="secondary" aria-controls="small-group-rotation-scheduler-OUT">Download .txt</button><button type="button" id="small-group-rotation-scheduler-CLEAR" class="secondary" aria-controls="small-group-rotation-scheduler-OUT">Reset page</button></div><p id="small-group-rotation-scheduler-STATUS" class="ae-status" role="status" aria-live="polite"></p><div class="ae-result"><span class="ae-result-label" aria-hidden="true">RESULT</span><pre id="small-group-rotation-scheduler-OUT" class="ae-out" tabindex="0" aria-label="Generated result"></pre></div>
+<p class="ae-note">Offline planning aid. Entries stay in this page and are not saved automatically. Review before sharing; use synthetic or appropriately authorised information.</p>
+<style>
+/* The Most Useful Site design contract (DESIGN.md §§3–6): black/gold/grey,
+   gold for actions, deep gold for readouts, grey for structure. Keep this
+   shared by every card in the batch; do not introduce a second cyan theme. */
+#small-group-rotation-scheduler-root{--ae-action:var(--accent,#ffd700);--ae-readout:var(--readout,#d4af37);--ae-ink:var(--text,#d6d6d6);--ae-secondary:var(--text-secondary,#a3a3a3);--ae-muted:var(--text-muted,#8a8a8a);--ae-line:var(--grey-soft,rgba(85,85,85,.82));--ae-panel:var(--bg-secondary,#0b1219);--ae-mono:var(--font-mono,ui-monospace,SFMono-Regular,Menlo,Consolas,monospace);color:var(--ae-ink);font-family:var(--font-sans,'Inter',system-ui,sans-serif)}
+#small-group-rotation-scheduler-title{color:var(--text,#d6d6d6);font-family:var(--font-sans,'Inter',system-ui,sans-serif);font-size:1.35rem;line-height:1.25;letter-spacing:-.01em;margin:0 0 8px}
+#small-group-rotation-scheduler-root *{box-sizing:border-box}
+#small-group-rotation-scheduler-root .desc{max-width:70ch;margin:0 0 12px;color:var(--ae-secondary);font-size:.875rem;line-height:1.55}
+#small-group-rotation-scheduler-root .ae-hero{padding:10px 12px;margin:0 0 12px;border:1px solid var(--ae-line);border-left:3px solid var(--ae-action);border-radius:0;background:transparent}
+#small-group-rotation-scheduler-root .ae-hero strong{display:block;color:var(--ae-ink);font-size:.875rem;line-height:1.45}
+#small-group-rotation-scheduler-root .ae-hero span{display:block;margin-top:4px;color:var(--ae-secondary);font-size:.78rem;line-height:1.5}
+#small-group-rotation-scheduler-root .ae-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(155px,1fr));gap:10px;margin:12px 0}
+#small-group-rotation-scheduler-root .ae-field{min-width:0;overflow-wrap:anywhere}
+#small-group-rotation-scheduler-root .ae-wide{grid-column:1/-1}
+#small-group-rotation-scheduler-root label{display:block;margin:0 0 5px;color:var(--ae-readout);font-family:var(--ae-mono);font-size:.68rem;font-weight:700;letter-spacing:.04em;line-height:1.35}
+#small-group-rotation-scheduler-root input,#small-group-rotation-scheduler-root select,#small-group-rotation-scheduler-root textarea{display:block;box-sizing:border-box;width:100%;min-width:0;min-height:44px;padding:9px 10px;border:1px solid var(--ae-line);border-radius:0;background:var(--ae-panel);color:var(--ae-ink);font:inherit;font-size:.875rem;line-height:1.45}
+#small-group-rotation-scheduler-root input::placeholder,#small-group-rotation-scheduler-root textarea::placeholder{color:var(--ae-muted);opacity:1}
+#small-group-rotation-scheduler-root textarea{min-height:96px;resize:vertical}
+#small-group-rotation-scheduler-root input:focus,#small-group-rotation-scheduler-root select:focus,#small-group-rotation-scheduler-root textarea:focus,#small-group-rotation-scheduler-root button:focus-visible{outline:3px solid var(--ae-action);outline-offset:2px}
+#small-group-rotation-scheduler-root .ae-help{margin:7px 0;color:var(--ae-muted);font-size:.75rem;line-height:1.5}
+#small-group-rotation-scheduler-root .ae-checks{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:8px;margin:12px 0}
+#small-group-rotation-scheduler-root .ae-check{display:flex;align-items:flex-start;gap:8px;min-height:44px;margin:0;padding:8px 10px;border:1px solid var(--ae-line);border-radius:0;background:transparent;color:var(--ae-ink);font-family:var(--font-sans,'Inter',system-ui,sans-serif);font-size:.79rem;font-weight:400;letter-spacing:normal;line-height:1.4;cursor:pointer}
+#small-group-rotation-scheduler-root .ae-check input{flex:0 0 18px;width:18px;height:18px;min-height:18px;margin:2px 0 0;padding:0;accent-color:var(--ae-action)}
+#small-group-rotation-scheduler-root .ae-actions{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}
+#small-group-rotation-scheduler-root button{min-height:44px;min-width:44px;padding:9px 13px;border:1px solid var(--ae-action);border-radius:0;background:var(--ae-action);color:#04070a;font:inherit;font-size:.8rem;font-weight:700;line-height:1.3;cursor:pointer;touch-action:manipulation}
+#small-group-rotation-scheduler-root button:hover{background:var(--ae-readout);border-color:var(--ae-readout)}
+#small-group-rotation-scheduler-root button.secondary{border-color:var(--ae-line);background:transparent;color:var(--ae-ink)}
+#small-group-rotation-scheduler-root button.secondary:hover{border-color:var(--ae-action);background:rgba(255,215,0,.06);color:var(--ae-action)}
+#small-group-rotation-scheduler-root .ae-status{min-height:1.4em;margin:7px 0;color:var(--ae-secondary);font-size:.8rem;line-height:1.45}
+#small-group-rotation-scheduler-root .ae-result{margin:11px 0 0;border:1px solid var(--ae-line);border-radius:0;background:var(--ae-panel)}
+#small-group-rotation-scheduler-root .ae-result-label{display:block;padding:6px 10px;border-bottom:1px solid var(--ae-line);color:var(--ae-readout);font-family:var(--ae-mono);font-size:.68rem;font-weight:700;letter-spacing:.12em;line-height:1.4}
+#small-group-rotation-scheduler-root .ae-out{margin:0;padding:12px;border:0;border-radius:0;background:transparent;color:var(--ae-ink);font-family:var(--ae-mono);font-size:.8rem;line-height:1.65;white-space:pre-wrap;overflow-wrap:anywhere;min-height:3em}
+#small-group-rotation-scheduler-root .ae-note{margin:13px 0 0;color:var(--ae-muted);font-size:.75rem;line-height:1.55}
+@media (max-width:520px){#small-group-rotation-scheduler-root .ae-grid{grid-template-columns:1fr}#small-group-rotation-scheduler-root .ae-wide{grid-column:1/-1}#small-group-rotation-scheduler-root .ae-checks{grid-template-columns:1fr}#small-group-rotation-scheduler-root input:not([type="checkbox"]),#small-group-rotation-scheduler-root select,#small-group-rotation-scheduler-root textarea{font-size:16px}#small-group-rotation-scheduler-root .ae-actions{display:grid;grid-template-columns:1fr 1fr}#small-group-rotation-scheduler-root .ae-actions button{width:100%}}
+@media (prefers-contrast:more){#small-group-rotation-scheduler-root{--ae-secondary:var(--text-secondary,#d6d6d6);--ae-muted:var(--text-secondary,#d6d6d6);--ae-line:rgba(255,255,255,.55)}}
+@media (prefers-reduced-motion:reduce){#small-group-rotation-scheduler-root *{scroll-behavior:auto!important;transition:none!important;animation:none!important}}
+@media (forced-colors:active){#small-group-rotation-scheduler-root,#small-group-rotation-scheduler-root .ae-hero,#small-group-rotation-scheduler-root input,#small-group-rotation-scheduler-root select,#small-group-rotation-scheduler-root textarea,#small-group-rotation-scheduler-root .ae-check,#small-group-rotation-scheduler-root .ae-result{background:Canvas;color:CanvasText;border-color:CanvasText;box-shadow:none}#small-group-rotation-scheduler-root button{background:ButtonFace;color:ButtonText;border-color:ButtonText}#small-group-rotation-scheduler-root label,#small-group-rotation-scheduler-root .ae-result-label,#small-group-rotation-scheduler-root .ae-status{color:CanvasText}#small-group-rotation-scheduler-root input:focus,#small-group-rotation-scheduler-root select:focus,#small-group-rotation-scheduler-root textarea:focus,#small-group-rotation-scheduler-root button:focus-visible{outline-color:Highlight}}
+</style>
+<script>
+(function () {
+  'use strict';
+  var root = document.getElementById('small-group-rotation-scheduler-root');
+  if (!root || root.getAttribute('data-ready') === 'true') return;
+  root.setAttribute('data-ready', 'true');
+  var $ = function (id) { return root.querySelector('#small-group-rotation-scheduler-' + id); };
+  var STATUS = $('STATUS');
+  function status(msg) { if (STATUS) STATUS.textContent = msg || ''; }
+
+  function val(id) { var e = $(id); return e ? String(e.value || '').trim() : ''; }
+  function lines(id) { return val(id).split(/\r?\n/).map(function (s) { return s.trim(); }).filter(Boolean); }
+  function required(id, label) { var v = val(id); if (!v) throw new Error(label + ' is required.'); return v; }
+  function num(id, label, min, max) {
+    var raw = val(id), n = Number(raw);
+    if (raw === '' || !isFinite(n)) throw new Error(label + ' is required.');
+    if (min !== undefined && n < min) throw new Error(label + ' must be at least ' + min + '.');
+    if (max !== undefined && n > max) throw new Error(label + ' must be at most ' + max + '.');
+    return n;
+  }
+  function checked(id) { var e = $(id); return !!(e && e.checked); }
+  function output(text) { var e = $('OUT'); if (e) e.textContent = text || ''; }
+  function joinLines(items) { return items.join(String.fromCharCode(10)); }
+  function copyOutput() {
+    var e = $('OUT'), text = e ? e.textContent : '';
+    if (!text) { status('Build the report first.'); return; }
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(text).then(function () {
+        if (document.getElementById('small-group-rotation-scheduler-root')) status('Copied locally. Review it before sharing.');
+      }, function () {
+        if (document.getElementById('small-group-rotation-scheduler-root')) status('Clipboard unavailable; select and copy the report.');
+      });
+    } else { status('Clipboard unavailable; select and copy the report.'); }
+  }
+  function downloadOutput() {
+    var e = $('OUT'), text = e ? e.textContent : '';
+    if (!text) { status('Build the report first.'); return; }
+    try {
+      var url = URL.createObjectURL(new Blob([text], {type: 'text/plain;charset=utf-8'}));
+      var a = document.createElement('a'); a.href = url; a.download = 'small-group-rotation-scheduler-report.txt'; a.click();
+      setTimeout(function () { URL.revokeObjectURL(url); }, 1000);
+      status('Download created locally. Review it before sharing.');
+    } catch (e) { status('Download unavailable; select and copy the report.'); }
+  }
+  function clearWorkspace() {
+    var controls = root.querySelectorAll('input,textarea,select');
+    controls.forEach(function (e) {
+      if (e.type === 'checkbox') e.checked = e.getAttribute('data-default-checked') === 'true';
+      else if (e.hasAttribute('data-default-value')) e.value = e.getAttribute('data-default-value');
+      else e.value = '';
+    });
+    output(''); status('Reset to the starting values. Nothing was saved elsewhere.');
+  }
+  function wire(build) {
+    root.querySelectorAll('input,textarea,select').forEach(function (e) {
+      if (e.type === 'checkbox') e.setAttribute('data-default-checked', e.checked ? 'true' : 'false');
+      else e.setAttribute('data-default-value', e.value);
+    });
+    function run() {
+      try { var result = build(); if (typeof result === 'string') output(result); status('Updated locally. Nothing was uploaded.'); return result; }
+      catch (e) { output(''); status(e && e.message ? e.message : 'Check the entries and try again.'); return ''; }
+    }
+    var b = $('BUILD'); if (b) b.addEventListener('click', run);
+    var c = $('COPY'); if (c) c.addEventListener('click', copyOutput);
+    var d = $('DOWNLOAD'); if (d) d.addEventListener('click', downloadOutput);
+    var x = $('CLEAR'); if (x) x.addEventListener('click', clearWorkspace);
+    run();
+  }
+
+
+  function build() {
+    var groups = lines('GROUPS'), activities = lines('ACTIVITIES');
+    if (groups.length < 2 || activities.length < 2) throw new Error('Add at least two groups and two activities.');
+    var minutes = num('MINUTES', 'Minutes per rotation', 1, 180);
+    function clock(total) { var h = Math.floor(total / 60), m = total % 60; return String(h).padStart(2, '0') + ':' + String(m).padStart(2, '0'); }
+    var out = ['SMALL-GROUP ROTATION SCHEDULE', 'Rounds: ' + activities.length, 'Minutes per rotation: ' + minutes, ''];
+    for (var round = 0; round < activities.length; round++) {
+      out.push('Round ' + (round + 1) + ' | ' + clock(round * minutes) + '–' + clock((round + 1) * minutes));
+      groups.forEach(function (group, gi) {
+        var activity = activities[(gi + round) % activities.length];
+        out.push('  ' + group + ' → ' + activity);
+      });
+      out.push('');
+    }
+    out.push('Coverage check: each group visits ' + activities.length + ' activity slots; adjust the plan for accessibility and group needs.');
+    return joinLines(out);
+  }
+
+  var started = false;
+  function start() {
+    if (started || !document.getElementById('small-group-rotation-scheduler-root')) return;
+    started = true;
+    wire(build);
+  }
+  start();
+  if (document.readyState === 'loading') { document.addEventListener('DOMContentLoaded', start); } else { start(); }
+})();
+</script>
+</div>
