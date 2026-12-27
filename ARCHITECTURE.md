@@ -329,28 +329,28 @@ Derived from `cards/cards.json` — regenerate rather than hand-edit.
 
 | Count | Category | | Count | Category |
 |---|---|---|---|---|
-| 214 | Productivity & Lifestyle | | 21 | Aquatics & Fishkeeping |
-| 212 | Science & Engineering | | 20 | Birdwatching & Ornithology |
-| 121 | Finance & Money | | 20 | Trucking & Freight |
-| 110 | Writing & Language | | 18 | Legal & Professional |
-| 102 | Museum & Collection | | 17 | Mind-Blowing Demos |
-| 98 | Wellbeing & Community | | 15 | Anime & Otaku Culture |
+| 237 | Productivity & Lifestyle | | 22 | Halloween |
+| 212 | Science & Engineering | | 21 | Aquatics & Fishkeeping |
+| 132 | Wellbeing & Community | | 20 | Birdwatching & Ornithology |
+| 124 | Finance & Money | | 20 | Trucking & Freight |
+| 110 | Writing & Language | | 17 | Mind-Blowing Demos |
+| 102 | Museum & Collection | | 15 | Anime & Otaku Culture |
 | 91 | Algorithms & Computer Science | | 15 | Cats & Feline Care |
 | 85 | Mathematics | | 15 | Natural Remedies & Herbs |
 | 85 | SaaS & Business Killers | | 13 | Lucid Dreaming & Sleep |
+| 84 | AI & Autonomous Agents | | 12 | Reading & Learning |
 | 84 | Interactive Art & Living Worlds | | 11 | Dogs & Canine Care |
-| 74 | AI & Autonomous Agents | | 11 | RF Evidence Lab |
-| 65 | Music & Audio | | 10 | Christmas Kitchen |
-| 64 | Home & DIY | | 10 | Education & Teaching |
-| 57 | Sports | | 10 | Fire & Rescue Service |
-| 51 | Survival & Emergency Readiness | | 10 | Hairdressing & Barbering |
+| 73 | Health & Fitness | | 11 | RF Evidence Lab |
+| 68 | Home & DIY | | 10 | Christmas Kitchen |
+| 65 | Music & Audio | | 10 | Education & Teaching |
+| 61 | Survival & Emergency Readiness | | 10 | Fire & Rescue Service |
+| 57 | Sports | | 10 | Hairdressing & Barbering |
 | 50 | Astronomy & Space | | 10 | Horror & Paranormal |
-| 49 | Health & Fitness | | 10 | Mobile Wireless Lab |
-| 46 | Culinary & Food Science | | 10 | Plumbing & Drainage |
-| 41 | Virtual Worlds & Gaming | | 10 | Reading & Learning |
-| 37 | Arcade | | 10 | Rocketry & Propulsion |
-| 22 | Field Investigation & Evidence | | 10 | Veterinary Practice |
-| 22 | Halloween | | | |
+| 46 | Culinary & Food Science | | 10 | Mobile Wireless Lab |
+| 41 | Virtual Worlds & Gaming | | 10 | Plumbing & Drainage |
+| 38 | Legal & Professional | | 10 | Rocketry & Propulsion |
+| 37 | Arcade | | 10 | Veterinary Practice |
+| 22 | Field Investigation & Evidence | | | |
 
 Total: 2056 tools in 43 categories.
 

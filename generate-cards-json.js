@@ -18,7 +18,7 @@ const liteOutputFile = path.join(cardsDir, 'cards-lite.json');
 const files = fs.readdirSync(cardsDir).filter(f => f.endsWith('.html'));
 
 const musicList = ['audio-tone-frequency-generator', 'binaural-neuro-tuner', 'bpm-counter', 'capo-calculator', 'carol-karaoke', 'chord-finder', 'chord-progression', 'instrument-care', 'interval-trainer', 'metronome', 'music-quiz', 'music-theory', 'recording-basics', 'rhythm-generator', 'scale-trainer', 'sheet-music', 'song-writer', 'tempo-map', 'transposer', 'tuner', 'youtube-dj'];
-const healthList = ['crisis-offline-triage', 'bmi', 'bmr', 'bodyfat', 'calorie', 'childgrowth', 'fitnesscore', 'heartrate', 'hydration', 'idealweight', 'leanbodymass', 'macros', 'metabolicage', 'onerepmax', 'sleep', 'steps', 'vo2max', 'waisthip'];
+const healthList = ['crisis-offline-triage', 'bmi', 'bmr', 'bodyfat', 'calorie', 'childgrowth', 'fitnesscore', 'heartrate', 'hydration', 'idealweight', 'leanbodymass', 'macros', 'metabolicage', 'onerepmax', 'sleep', 'steps', 'vo2max', 'waisthip', 'oral-care-routine-builder', 'toothbrushing-two-minute-timer', 'interdental-cleaning-question-planner', 'toothbrush-and-head-change-reminder', 'fluoride-product-label-question-helper', 'sugar-frequency-awareness-journal', 'tooth-sensitivity-visit-notes', 'gum-observation-and-question-log', 'dental-appointment-question-builder', 'child-tooth-care-routine-support', 'braces-and-aligner-care-question-card', 'denture-care-routine-and-fit-notes', 'dry-mouth-dental-visit-prep', 'night-guard-care-and-fit-log', 'dental-anxiety-communication-card', 'tooth-injury-dental-call-note', 'mouth-sore-and-ulcer-visit-prep', 'smoking-vaping-oral-health-conversation-prep', 'dental-cost-and-coverage-question-list', 'teeth-and-gums-anatomy-explorer'];
 const financeList = ['fire-financial-independence-calc', 'freelance-rate-calculator', 'smart-contract-gas-estimator', 'break-even', 'budget', 'compoundinterest', 'currency', 'datecalc', 'debtpayoff', 'discount', 'fuelcost', 'grocerybudget', 'inflation', 'investment', 'lease', 'loan', 'meal-cost-calculator', 'mortgage', 'networth', 'rent', 'retirement', 'roi', 'salary', 'savings', 'subscription', 'tax'];
 const museumList = ['bayes-chance-hall', 'constant-treasury', 'deep-time-museum', 'energy-watt-exchange', 'statistics-illusion-gallery', 'thermal-wall-simulator', 'structural-beam-stress', 'pipe-flow-simulator', 'room-acoustics-simulator', 'daylight-room-simulator', 'moisture-capillary-simulator', 'sogdian-silk-road-merchant-network-explorer', 'kushan-gandhara-crossroads-explorer', 'urartu-citadels-and-water-engineering', 'moche-ceramics-and-context-lab', 'mimbres-imagery-and-burial-ceramics', 'garamantes-foggara-water-landscape', 'xiongnu-elite-women-and-frontier-networks', 'cahokia-mounds-and-mississippian-city', 'liangzhu-city-rice-and-water-system', 'scythian-animal-art-and-contact-explorer'];
 const slList = ['second-life-surnames-guide', 'raycast-pocket-dungeon', 'polyhedral-dice-3d-roller', 'sl-buildmate', 'sl-events', 'sl-exchange', 'sl-market', 'sl-region-map', 'sl-texture'];
@@ -246,6 +246,48 @@ const categoryMap = {
   'water-outage-reserve-planner': 'Survival & Emergency Readiness',
   'api-retry-backoff-schedule-planner': 'Algorithms & Computer Science',
   'backup-restore-objective-planner': 'Productivity & Lifestyle',
+  'tiny-friction-finder': 'Productivity & Lifestyle',
+  'home-maintenance-history-tracker': 'Home & DIY',
+  'plant-care-observation-tracker': 'Home & DIY',
+  'reading-progress-journal': 'Reading & Learning',
+  'learning-practice-log': 'Reading & Learning',
+  'subscription-renewal-reminder-ledger': 'Finance & Money',
+  'bill-due-date-tracker': 'Finance & Money',
+  'trip-mileage-and-expense-log': 'Finance & Money',
+  'garden-harvest-log': 'Home & DIY',
+  'pet-routine-and-supply-tracker': 'Wellbeing & Community',
+  'movement-session-journal': 'Health & Fitness',
+  'sleep-pattern-notes': 'Health & Fitness',
+  'hydration-observation-log': 'Health & Fitness',
+  'mood-moment-private-journal': 'Wellbeing & Community',
+  'symptom-question-log': 'Health & Fitness',
+  'focus-session-and-interruption-log': 'Productivity & Lifestyle',
+  'home-energy-meter-reading-log': 'Home & DIY',
+  'reuse-and-waste-diversion-log': 'Wellbeing & Community',
+  'volunteer-contribution-hours-log': 'Wellbeing & Community',
+  'project-blocker-and-decision-log': 'Productivity & Lifestyle',
+  'shared-chore-rotation-tracker': 'Productivity & Lifestyle',
+
+  'future-me-handoff-note': 'Productivity & Lifestyle',
+  'waiting-time-pocket-menu': 'Productivity & Lifestyle',
+  'low-stakes-delegation-mapper': 'Productivity & Lifestyle',
+  'assumption-to-small-experiment': 'Productivity & Lifestyle',
+  'personal-preference-pocket-card': 'Productivity & Lifestyle',
+  'repair-or-replace-question-path': 'Productivity & Lifestyle',
+  'digital-clutter-exit-ramp': 'Productivity & Lifestyle',
+  'kindness-without-pressure-planner': 'Productivity & Lifestyle',
+  'meeting-time-zone-fairness-check': 'Productivity & Lifestyle',
+  'borrowed-item-return-nudge': 'Productivity & Lifestyle',
+  'interruption-restart-marker': 'Productivity & Lifestyle',
+  'accessibility-workaround-inventory': 'Productivity & Lifestyle',
+  'personal-data-sharing-pause': 'Productivity & Lifestyle',
+  'social-plan-budget-friendly-remixer': 'Productivity & Lifestyle',
+  'arrival-buffer-backplanner': 'Productivity & Lifestyle',
+  'routine-transition-bridge': 'Productivity & Lifestyle',
+  'small-progress-proof-board': 'Productivity & Lifestyle',
+  'shared-household-stock-signal': 'Productivity & Lifestyle',
+  'good-enough-stop-rule': 'Productivity & Lifestyle',
+
   'reusable-container-cost-crossover': 'Finance & Money',
   'cash-conversion-cycle-analyzer': 'Finance & Money',
   'cost-per-wear-comparator': 'Productivity & Lifestyle',
@@ -463,6 +505,27 @@ const categoryMap = {
   'legal-consultation-question-prep': 'Legal & Professional',
   'legal-document-review-tracker': 'Legal & Professional',
   'legal-user-date-deadline-buffer': 'Legal & Professional',
+  'community-health-visit-planner': 'Legal & Professional',
+  'social-work-case-handoff-brief': 'Legal & Professional',
+  'public-librarian-program-planner': 'Legal & Professional',
+  'archivist-intake-and-provenance-log': 'Legal & Professional',
+  'journalist-source-verification-ledger': 'Legal & Professional',
+  'interpreter-assignment-preflight': 'Legal & Professional',
+  'small-farm-seasonal-workboard': 'Legal & Professional',
+  'urban-planner-consultation-theme-map': 'Legal & Professional',
+  'home-care-shift-continuity-note': 'Legal & Professional',
+  'museum-collection-condition-note': 'Legal & Professional',
+  'building-inspection-punchlist': 'Legal & Professional',
+  'electrical-job-handover-checklist': 'Legal & Professional',
+  'sanitation-route-incident-log': 'Legal & Professional',
+  'fisheries-field-sampling-chain-log': 'Legal & Professional',
+  'laboratory-sample-custody-tracker': 'Legal & Professional',
+  'emergency-dispatch-shift-handoff': 'Legal & Professional',
+  'nonprofit-grant-deliverable-tracker': 'Legal & Professional',
+  'transit-operator-accessibility-issue-log': 'Legal & Professional',
+  'veterinary-clinic-client-handoff-note': 'Legal & Professional',
+  'freelance-project-scope-change-log': 'Legal & Professional',
+
   'legal-contract-issue-log': 'Legal & Professional',
   'legal-witness-interview-question-planner': 'Legal & Professional',
   'legal-time-entry-fee-calculator': 'Legal & Professional',
@@ -1228,6 +1291,27 @@ const sportsList = [
 
 const wellbeingList = [
   'difficult-conversation-scripter',
+  'impact-ripple-reflection',
+  'credit-and-contribution-check',
+  'listening-before-fixing-review',
+  'repair-without-defensiveness-planner',
+  'gratitude-with-specificity-note',
+  'generosity-with-boundaries-check',
+  'assumption-and-curiosity-reset',
+  'power-and-voice-reflection',
+  'reciprocity-and-load-balance-map',
+  'community-contribution-menu',
+  'boundary-respect-self-check',
+  'conflict-perspective-taking-canvas',
+  'attention-and-presence-reflection',
+  'access-and-inclusion-self-audit',
+  'values-in-action-gap-check',
+  'shared-meeting-airtime-reflection',
+  'online-tone-and-impact-pause',
+  'follow-through-and-repair-tracker',
+  'receiving-help-with-grace-reflection',
+  'shared-resource-stewardship-check',
+
   'scam-sense-checker',
   'plain-language-decoder',
   'apology-builder',
@@ -1237,7 +1321,17 @@ const wellbeingList = [
   'accessible-text-prep',
   'street-sharing-planner',
   'grounding-breathing-coach',
-  'worry-sorter-3am'
+  'worry-sorter-3am',
+  'conversation-prep-companion',
+  'appointment-question-builder',
+  'personal-decision-tradeoff-map',
+  'energy-aware-week-planner',
+  'fair-household-work-planner',
+  'boundary-and-saying-no-helper',
+  'small-social-connection-planner',
+  'skills-and-experience-translator',
+  'subscription-and-recurring-cost-audit',
+  'accessible-gathering-checklist'
 ];
 
 const saasKillerList = [
@@ -1324,7 +1418,7 @@ const survivalList = [
   'evacuation-go-bag-planner',
   'personal-safety-awareness-planner',
   'cold-water-ice-drowning-rescue'
-, 'heat-health-neighbour-checkin-planner', 'personal-flood-readiness-plan-builder', 'community-flood-action-coordination-map', 'household-water-leak-and-use-audit', 'food-waste-prevention-and-rescue-planner', 'urban-shade-and-cooling-site-audit', 'pollinator-habitat-patch-planner', 'drought-ready-garden-water-budget', 'household-wildfire-smoke-readiness-planner', 'community-climate-risk-dependency-mapper', 'power-outage-priority-planner', 'offline-household-communications-plan', 'medication-and-care-continuity-card', 'important-records-recovery-kit', 'account-security-first-steps-planner', 'suspicious-message-verification-helper', 'income-shock-first-month-planner', 'essential-supplies-rotation-planner', 'water-service-interruption-plan', 'care-network-backup-plan'];
+, 'heat-health-neighbour-checkin-planner', 'personal-flood-readiness-plan-builder', 'community-flood-action-coordination-map', 'household-water-leak-and-use-audit', 'food-waste-prevention-and-rescue-planner', 'urban-shade-and-cooling-site-audit', 'pollinator-habitat-patch-planner', 'drought-ready-garden-water-budget', 'household-wildfire-smoke-readiness-planner', 'community-climate-risk-dependency-mapper', 'power-outage-priority-planner', 'offline-household-communications-plan', 'medication-and-care-continuity-card', 'important-records-recovery-kit', 'account-security-first-steps-planner', 'suspicious-message-verification-helper', 'income-shock-first-month-planner', 'essential-supplies-rotation-planner', 'water-service-interruption-plan', 'care-network-backup-plan', 'mountain-trip-plan-and-turnaround-card', 'mountain-weather-window-log', 'altitude-ascent-and-rest-planner', 'mountain-kit-and-layer-checklist', 'mountain-group-pace-and-wellbeing-check', 'mountain-navigation-backup-plan', 'mountain-water-and-fuel-estimator', 'mountain-incident-and-rescue-brief', 'mountain-avalanche-information-check', 'mountain-rope-team-communication-plan'];
 
 const interactiveArtList = ['3d-spirograph-nebula', 'heightmap-3d-sculptor', 
   'pixel-collaborative-infinite-mural',
@@ -1440,7 +1534,18 @@ const aiList = [
   'frontier-product-prototype-architect',
   'frontier-creative-direction-workbench',
   'frontier-multi-model-answer-arena',
-  'frontier-long-document-claim-auditor', 'ai-civic-deliberation-assembly', 'ai-tool-sanctuary'];
+  'frontier-long-document-claim-auditor',
+  'ai-human-dignity-impact-review',
+  'ai-human-oversight-and-stop-plan',
+  'ai-power-concentration-and-dependency-audit',
+  'ai-coercion-and-manipulation-risk-review',
+  'ai-failure-and-human-recovery-planner',
+  'ai-future-generations-and-irreversibility-review',
+  'ai-pluralism-and-minority-harms-check',
+  'ai-accountability-and-remedy-map',
+  'ai-safe-delegation-boundary-builder',
+  'ai-successor-system-handoff-charter',
+  'ai-civic-deliberation-assembly', 'ai-tool-sanctuary'];
 
 const astronomyList = [
   // Crew-facing mission planning tools. Keep explicit so regeneration cannot
