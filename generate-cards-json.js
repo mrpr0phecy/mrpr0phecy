@@ -2365,7 +2365,28 @@ const importedSalvageMap = {
   'team-decision-roles-charter': 'SaaS & Business Killers',
   'volunteer-commitment-boundary-planner': 'Wellbeing & Community',
   'service-referral-handoff-summary': 'Wellbeing & Community',
-  'public-instruction-retirement-log': 'Productivity & Lifestyle'
+  'public-instruction-retirement-log': 'Productivity & Lifestyle',
+  // 2026-12-18 — learning practice, safer digital routines and sustainable daily use.
+  'misconception-question-diagnosis': 'Education & Teaching',
+  'worked-example-fading-planner': 'Education & Teaching',
+  'classroom-materials-quantity-estimator': 'Education & Teaching',
+  'learning-objective-assessment-alignment': 'Education & Teaching',
+  'lab-observation-claim-evidence-worksheet': 'Science & Engineering',
+  'substitute-lesson-handover-planner': 'Education & Teaching',
+  'personal-knowledge-review-queue': 'Reading & Learning',
+  'tutoring-session-next-step-planner': 'Education & Teaching',
+  'teaching-activity-time-budget': 'Education & Teaching',
+  'learner-project-milestone-review': 'Reading & Learning',
+  'social-profile-audience-review': 'Algorithms & Computer Science',
+  'family-tech-support-boundary-card': 'Wellbeing & Community',
+  'backup-restore-rehearsal-log': 'Algorithms & Computer Science',
+  'online-seller-verification-workflow': 'Productivity & Lifestyle',
+  'repair-part-compatibility-record': 'Home & DIY',
+  'event-material-reuse-planner': 'Wellbeing & Community',
+  'clothing-care-option-guide': 'Productivity & Lifestyle',
+  'household-low-waste-experiment-log': 'Home & DIY',
+  'travel-disruption-contingency-card': 'Productivity & Lifestyle',
+  'garden-irrigation-observation-log': 'Home & DIY'
 };
 
 function getCategory(name) {

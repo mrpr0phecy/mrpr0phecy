@@ -164,7 +164,7 @@ function extractTags(slug, title, desc, catName) {
   const unique = Array.from(new Set(tokens));
   // Titles and full descriptions carry search language; compact tags are visual
   // facets. Cap curated and generated rows alike to keep the lazy payload lean.
-  return (CURATED_TAGS[slug] || unique).slice(0, 2);
+  return (CURATED_TAGS[slug] || unique).slice(0, 1);
 }
 
 function computePopularity(slug, index, total) {
