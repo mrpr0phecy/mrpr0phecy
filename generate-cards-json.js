@@ -238,6 +238,11 @@ const categoryMap = {
   'blender-mesh-statistics-calculator': 'Virtual Worlds & Gaming',
   'blender-mesh-prep-checklist': 'Virtual Worlds & Gaming',
   'blender-python-snippet-generator': 'Virtual Worlds & Gaming',
+  // 2026-12-19 — independent, offline Google Workspace workflow helpers.
+  'workspace-doc-auditor': 'Productivity & Lifestyle',
+  'workspace-slides-auditor': 'Productivity & Lifestyle',
+  'workspace-sheets-lab': 'Algorithms & Computer Science',
+  'workspace-drive-link-audit': 'Productivity & Lifestyle',
   // 2026-12-19 — ten offline developer essentials for faster, consistent coding.
   'dev-json-formatter': 'Algorithms & Computer Science',
   'dev-js-syntax-checker': 'Algorithms & Computer Science',
