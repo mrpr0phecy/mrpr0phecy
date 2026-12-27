@@ -1,0 +1,116 @@
+<section id="css-media-query-parser-root" aria-labelledby="css-media-query-parser-title">
+<style>
+#css-media-query-parser-root{color:var(--text,#e6faff);font-family:var(--font-sans,system-ui,-apple-system,"Segoe UI",sans-serif);line-height:1.55;color-scheme:dark}
+#css-media-query-parser-root *{box-sizing:border-box}
+#css-media-query-parser-root h2{margin:0 0 8px;color:var(--accent,#ffd700);font-size:clamp(1.35rem,3vw,1.8rem)}
+#css-media-query-parser-root .u-muted{color:var(--text-secondary,rgba(230,250,255,.7));font-size:.86rem}
+#css-media-query-parser-root .u-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin:12px 0}
+#css-media-query-parser-root .u-field{min-width:0;max-width:100%}
+#css-media-query-parser-root label{display:block;margin-bottom:5px;color:var(--text-secondary,rgba(230,250,255,.7));font-size:.8rem;font-weight:650}
+#css-media-query-parser-root input,#css-media-query-parser-root textarea,#css-media-query-parser-root select{width:100%;min-width:0;max-width:100%;min-height:44px;padding:10px 12px;border:1px solid var(--border-light,rgba(255,255,255,.14));border-radius:8px;background:#070f18;color:var(--text,#e6faff);font:inherit;font-size:.84rem}
+#css-media-query-parser-root textarea{min-height:120px;resize:vertical;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:.8rem;line-height:1.5}
+#css-media-query-parser-root input[type="file"]{padding:8px}
+#css-media-query-parser-root input:focus-visible,#css-media-query-parser-root textarea:focus-visible,#css-media-query-parser-root select:focus-visible,#css-media-query-parser-root button:focus-visible{outline:2px solid var(--accent,#ffd700);outline-offset:3px}
+#css-media-query-parser-root .u-actions{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}
+#css-media-query-parser-root button{min-height:44px;padding:9px 14px;border:1px solid var(--accent,#ffd700);border-radius:8px;background:rgba(255,255,255,.05);color:var(--accent,#ffd700);font:inherit;font-size:.82rem;font-weight:750;cursor:pointer}
+#css-media-query-parser-root button.u-secondary{border-color:var(--border-light,rgba(255,255,255,.18));background:rgba(255,255,255,.04);color:var(--text,#e6faff)}
+#css-media-query-parser-root .u-status{min-height:1.5em;margin:8px 0;color:var(--text-secondary,rgba(230,250,255,.7));font-size:.82rem}
+#css-media-query-parser-root .u-output{max-height:440px;margin:10px 0 0;padding:13px;overflow:auto;border:1px solid var(--border-light,rgba(255,255,255,.14));border-radius:9px;background:#070f18;color:var(--text,#e6faff);white-space:pre-wrap;overflow-wrap:anywhere;font:.78rem/1.55 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
+#css-media-query-parser-root .u-note{padding:10px 12px;margin:12px 0;border-left:3px solid var(--accent,#ffd700);border-radius:0 8px 8px 0;background:rgba(255,255,255,.035);color:var(--text-secondary,rgba(230,250,255,.7));font-size:.82rem}
+@media(max-width:640px){#css-media-query-parser-root .u-grid{grid-template-columns:1fr}}
+@media(prefers-reduced-motion:reduce){#css-media-query-parser-root *{scroll-behavior:auto!important;transition:none!important;animation:none!important}}
+</style>
+<h2 id="css-media-query-parser-title">📐 CSS Media Query Parser</h2>
+<p id="css-media-query-parser-desc" class="u-muted desc">Split CSS media queries into individual queries and list their parenthesized features and values. Checks balanced parentheses and flags unrecognized features without evaluating CSS.</p>
+<div class="u-grid"><div class="u-field"><label for="css-media-query-parser-input">Media query or @media rule</label><textarea id="css-media-query-parser-input" data-clear spellcheck="false" placeholder="Paste a media query such as (min-width: 600px)." ></textarea></div></div>
+<p class="u-note">This is a structural parser, not a CSS engine or device predictor. Custom features and future CSS features may be reported for review.</p>
+<div class="u-actions">
+  <button type="button" id="css-media-query-parser-run">Parse queries</button>
+  <button type="button" class="u-secondary" id="css-media-query-parser-sample">Load sample</button>
+  <button type="button" class="u-secondary" id="css-media-query-parser-clear">Clear</button>
+</div>
+<p id="css-media-query-parser-status" class="u-status" role="status" aria-live="polite">Paste a media query, then choose Parse queries.</p>
+<pre id="css-media-query-parser-output" class="u-output" tabindex="0" aria-label="Result">Run the parser to see query and feature findings.</pre>
+<script>
+(function () {
+  'use strict';
+  function init() {
+    var root = document.getElementById('css-media-query-parser-root');
+    if (!root || root.getAttribute('data-css-media-query-parser-ready') === 'true') return;
+    root.setAttribute('data-css-media-query-parser-ready', 'true');
+    var $ = function (name) { return root.querySelector('#css-media-query-parser-' + name); };
+    var output = $('output'), status = $('status');
+    var emptyText = "Run the parser to see query and feature findings.";
+    var emptyStatus = "Paste a media query, then choose Parse queries.";
+    function show(text, message) { output.textContent = text; status.textContent = message; }
+    function clearFields() {
+      var fields = root.querySelectorAll('[data-clear]');
+      for (var i = 0; i < fields.length; i++) {
+        var field = fields[i], fallback = field.getAttribute('data-default');
+        if (field.type === 'checkbox' || field.type === 'radio') field.checked = fallback === 'true';
+        else if (field.tagName === 'SELECT') {
+          if (fallback !== null) field.value = fallback;
+          else field.selectedIndex = 0;
+        } else field.value = fallback === null ? '' : fallback;
+      }
+    }
+
+    function splitQueries(value) {
+      var parts = [], start = 0, depth = 0, quote = false, escaped = false;
+      for (var i = 0; i < value.length; i++) {
+        var c = value.charAt(i);
+        if (quote) { if (escaped) escaped = false; else if (c === '\\') escaped = true; else if (c === '"') quote = false; }
+        else if (c === '"') quote = true;
+        else if (c === '(') depth++;
+        else if (c === ')') depth--;
+        else if (c === ',' && depth === 0) { parts.push(value.slice(start, i)); start = i + 1; }
+        if (depth < 0) throw new Error('unmatched closing parenthesis');
+      }
+      if (depth !== 0 || quote) throw new Error('unbalanced parentheses or quote');
+      parts.push(value.slice(start));
+      return parts;
+    }
+    function run() {
+      var raw = $('input').value.trim();
+      if (!raw) { show('Paste a CSS media query to parse.', 'Media query is required.'); return; }
+      raw = raw.replace(/^@media\s+/i, '').replace(/\{\s*$/, '').replace(/\}\s*$/, '').trim();
+      var queries, issues = [], features = [], known = { 'min-width':1, 'max-width':1, 'width':1, 'min-height':1, 'max-height':1, 'height':1, 'orientation':1, 'aspect-ratio':1, 'min-aspect-ratio':1, 'max-aspect-ratio':1, 'resolution':1, 'min-resolution':1, 'max-resolution':1, 'scan':1, 'grid':1, 'update':1, 'overflow-block':1, 'overflow-inline':1, 'display-mode':1, 'prefers-color-scheme':1, 'prefers-reduced-motion':1, 'prefers-contrast':1, 'prefers-reduced-transparency':1, 'forced-colors':1, 'color':1, 'color-index':1, 'monochrome':1, 'device-width':1, 'device-height':1, 'hover':1, 'any-hover':1, 'pointer':1, 'any-pointer':1, 'scripting':1 };
+      try { queries = splitQueries(raw); }
+      catch (error) { show(error.message, 'The media query could not be parsed.'); return; }
+      var outQueries = [];
+      for (var i = 0; i < queries.length; i++) {
+        var query = queries[i].trim();
+        if (!query) { issues.push('query ' + (i + 1) + ' is empty'); continue; }
+        var local = [], match, re = /\(\s*([a-zA-Z-][a-zA-Z0-9-]*)\s*(?::\s*([^)]*))?\)/g;
+        while ((match = re.exec(query))) {
+          var name = match[1].toLowerCase(); local.push(name);
+          if (features.indexOf(name) < 0) features.push(name);
+          if (!known[name] && name.indexOf('--') !== 0) issues.push('query ' + (i + 1) + ': unrecognized feature: ' + name);
+        }
+        if (!local.length) issues.push('query ' + (i + 1) + ': no parenthesized feature found');
+        outQueries.push('Query ' + (i + 1) + ': ' + query + (local.length ? '  [' + local.join(', ') + ']' : ''));
+      }
+      var out = ['CSS MEDIA QUERIES', 'Queries: ' + outQueries.length, 'Features: ' + features.length, 'Issues: ' + issues.length, ''].concat(outQueries);
+      if (issues.length) out.push('', issues.map(function (x) { return '- ' + x; }).join('\n'));
+      show(out.join('\n'), issues.length ? 'Review the media-query findings.' : 'Media queries parsed locally.');
+    }
+    function sample() {
+      $('input').value = '(min-width: 600px) and (display-mode: standalone), (prefers-reduced-motion: reduce)';
+      run();
+    }
+
+    function clear() { clearFields(); if (typeof reset === 'function') reset(); show(emptyText, emptyStatus); }
+    $('run').addEventListener('click', run);
+    $('sample').addEventListener('click', sample);
+    $('clear').addEventListener('click', clear);
+    clear();
+  }
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', function () {
+      if (!document.getElementById('css-media-query-parser-root')) return;
+      init();
+    }, { once: true });
+  } else { init(); }
+})();
+</script>
+</section>

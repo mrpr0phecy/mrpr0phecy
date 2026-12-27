@@ -40,7 +40,7 @@ const CAT_BLURBS = {
   'Home & DIY': 'Precision calculators and guides for paint coverage, tiling area, concrete volume, timber sizing, and electrical wiring. Practical mathematics for home improvement and construction.',
   'Wellbeing & Community': 'Self-guided tools for box breathing, grounding exercises, grief support, mindfulness, and community care. Private, respectful utilities designed for daily mental wellness.',
   'Arcade': 'Browser games and drills: board games, Sudoku, Scrabble scoring, map and flag quizzes, and the rhythm, lyric and beat games from the studio.',
-  'AI & Autonomous Agents': 'Interactive prompt engineering sandboxes, agent pattern simulators, RAG calculators, and large language model token budgeters. 100% private in-browser AI experimentation.',
+  'AI & Autonomous Agents': 'Interactive prompt engineering sandboxes, agent pattern simulators, RAG calculators, and large language model token budgeters. Browser-based experiments; network behavior is identified per tool.',
   'Astronomy & Space': 'Stargazing tools, telescope magnification calculators, lunar phase calendars, satellite pass predictors, and orbital mechanics simulators for astronomy enthusiasts.',
   'Rocketry & Propulsion': 'Model-rocket stability and ballast, thrust-curve analysis, launch-rail and wind checks, apogee and ejection-delay planning, parachute sizing and drift, nozzle and propellant comparisons, multi-stage delta-v, re-entry heating and a 2-D ascent simulator — every assumption stated.',
   'Cats & Feline Care': 'Feline calorie and portion calculators, life-stage and age conversion, a searchable poison and household-hazard checker with UK helplines, queen pregnancy and kitten timelines, and a litter-tray planner built on the AAFP/ISFM n+1 and sizing rules.',
@@ -105,9 +105,9 @@ function catIcon(iconId, cls) {
 
 function renderCategoryPage(cat, allCategories, tools, totalSiteTools) {
   const catTools = tools.filter(t => t.category === cat.slug || t.categoryName === cat.name);
-  const blurb = CAT_BLURBS[cat.name] || 'Explore our collection of free, high-speed browser tools. No ads, no registrations, no server latency.';
+  const blurb = CAT_BLURBS[cat.name] || 'Explore this collection of free browser tools. Most calculations run locally; network behavior is identified per tool.';
   const pageTitle = `${catTools.length} Free ${cat.name} Tools — The Most Useful Site in the World`;
-  const metaDesc = `Explore ${catTools.length} free ${cat.name} tools, calculators, generators and simulators. 100% private in-browser computation with no sign-ups or ads.`;
+  const metaDesc = `Explore ${catTools.length} free ${cat.name} tools, calculators, generators and simulators. Most calculations run locally; network behavior is identified per tool. No sign-ups or display ads.`;
   const canonical = `${SITE}/categories/${cat.slug}.html`;
   const guide = CAT_GUIDES[cat.name];
   const guideHtml = guide ? `<a href="../guides/${esc(guide.slug)}.html" class="search-hint">
@@ -435,6 +435,10 @@ function renderCategoryPage(cat, allCategories, tools, totalSiteTools) {
           <span>Search & filter ${catTools.length} ${esc(cat.name)} tools on interactive homepage</span>
         </a>
         ${guideHtml}
+        <a href="../guides/learning-paths.html" class="search-hint">
+          <span>🧭</span>
+          <span>Learning path: choose a goal and check the result</span>
+        </a>
       </div>
     </section>
 
@@ -475,7 +479,7 @@ ${otherCategoriesHtml}
   <footer>
     <div class="container">
       <p><a href="../index.html">All ${totalSiteTools} tools</a> · <a href="../about.html">About</a> · <a href="../press.html">Press</a> · <a href="../tools.html">Index</a> · <a href="../popular.html">Popular</a> · <a href="../new.html">New</a> · <a href="../use-case.html">Use case</a> · <a href="../help.html">Help</a> · <a href="../changelog.html">Changelog</a> · <a href="../embed.html">Embed</a> · <a href="../sitemap.html">Sitemap</a> · <a href="../blog/">Blog</a> · <a href="../donate.html">Donate</a> · <a href="../sponsor.html">Sponsor</a></p>
-      <p style="font-size:0.78rem;opacity:0.7;">Free client-side browser tools. No tracking, no paywalls, no login required.</p>
+      <p style="font-size:0.78rem;opacity:0.7;">Free browser tools. Most calculations run locally; network behavior is identified per tool. No paywalls or login required. <a href="../guides/learning-paths.html">Learning paths</a></p>
     </div>
   </footer>
 

@@ -106,13 +106,13 @@ const FILE_BUDGETS = {
     'toolbox.js': 12 * 1024,
     'fonts/inter-latin.woff2': 50 * 1024,
     // The catalogue stays lazy-loaded beyond the first screen. The 2026-12-19
-    // ten-chapter martial-arts curriculum adds about 1.2 KB gzip over the
-    // preceding explorer batch; 247 KB keeps that lazy payload bounded without
-    // changing either critical-path budget.
-    'tools-index.json': 247 * 1024,
-    // The lite catalogue stays lazy-loaded; this ceiling does not change
+    // 20-tool local-first batch adds 20 entries; 252 KB keeps that lazy payload
+    // bounded with headroom while leaving both critical-path budgets unchanged.
+    'tools-index.json': 252 * 1024,
+    // The lite catalogue keeps its public {t,c,n} shape and stays lazy-loaded.
+    // +1 KB on 2026-12-19 for the same 20 entries; this does not change
     // first-paint or first-screen budgets.
-    'cards/cards-lite.json': 46 * 1024,
+    'cards/cards-lite.json': 47 * 1024,
 };
 
 // ---------------------------------------------------------------------------

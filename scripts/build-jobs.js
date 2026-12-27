@@ -110,7 +110,7 @@ const JOBS = [
       {
         card: 'bmi',
         title: 'Start with BMI',
-        note: 'Height, weight, age. Nothing leaves the page.',
+        note: 'Height, weight and age are carried into the next step.',
         carry: [
           { from: 'bmi-height-input', to: 'bmr-height' },
           { from: 'bmi-height-input', to: 'bmr-height-input' },
@@ -448,7 +448,7 @@ function buildHtml() {
   const steps = JOBS.reduce((n, j) => n + j.steps.length, 0);
   const cards = new Set(JOBS.flatMap(j => j.steps.map(s => s.card))).size;
   const title = `Jobs — ${count} Multi-Step Tool Workflows`;
-  const description = `${count} hand-built jobs that run ${cards} of the site's free browser tools in sequence, carrying your numbers from one step to the next in the link itself. Nothing stored, nothing sent.`;
+  const description = `${count} hand-built jobs that run ${cards} of the site's free browser tools in sequence, carrying your numbers in the link itself. No site job database; review URL and tool privacy before sharing.`;
 
   const jsonLd = {
     '@context': 'https://schema.org',
@@ -575,6 +575,7 @@ footer a:hover{text-decoration:underline}
     <nav class="top-links" aria-label="Site">
       <a href="index.html">All ${count === 1 ? '' : ''}tools</a>
       <a href="tools-index.html">Index</a>
+      <a href="guides/learning-paths.html">Learning paths</a>
       <a href="agents.html">For agents</a>
     </nav>
   </div>
@@ -588,7 +589,7 @@ footer a:hover{text-decoration:underline}
     <ol>
       <li>Open the first step and fill in what it asks.</li>
       <li>The rail above the tool shows where you are. Press <strong>Next step</strong> — it reads the answer you just got and puts it into the next tool.</li>
-      <li>Everything travels in the web address: <code>tool.html?card=…&amp;field=value&amp;run=1</code>. Nothing is stored, nothing is uploaded, and every step can be shared as a link on its own.</li>
+      <li>Values travel in the web address: <code>tool.html?card=…&amp;field=value&amp;run=1</code>. This makes a step shareable, but URLs can appear in browser history and hosting logs. Do not put passwords or other secrets in a job link, and check each tool's network notice.</li>
     </ol>
     <p class="notes" style="margin-top:12px;border:0;padding:0">Hand-built, not scraped: each job is checked against the ${cards} tools it uses on every build, so a renamed field fails the build instead of shipping a link that fills in nothing.</p>
   </div>
@@ -600,13 +601,13 @@ footer a:hover{text-decoration:underline}
   <div class="notes">
     <h2>Honest limits</h2>
     <p>A job carries <strong>numbers you typed, and figures a tool has already worked out</strong> — it never guesses. Where a step needs something no earlier step produced (a mortgage balance, a pattern repeat, the time on your recipe card), the step says so and you type it.</p>
-    <p>Nothing about a job runs without you: no card is executed in the background, and the site cannot see which job you opened. Started a job and stopped? Just reopen any step — the URL keeps that step's numbers.</p>
+    <p>The jobs page does not run a card in the background or keep a site-side job database. Individual tools may still make network requests or use local storage as their own notices describe. Started a job and stopped? Just reopen any step — the URL keeps that step's numbers.</p>
     <p>Want the machine-readable version? <a href="jobs.json">jobs.json</a> describes every step, every carried value and where it goes. Agents and developers: <a href="agents.html">agents.html</a>.</p>
   </div>
 </main>
 <footer>
   <div class="wrap">
-    <p>Free forever · no accounts · no ads · nothing you type leaves your device. <a href="index.html">Browse all ${count === 1 ? '' : ''}tools</a> · <a href="donate.html">Support the site</a></p>
+    <p>Free forever · no accounts · no display ads · most calculations run locally; check tool notices for network requests. <a href="index.html">Browse all ${count === 1 ? '' : ''}tools</a> · <a href="guides/learning-paths.html">Learning paths</a> · <a href="donate.html">Support the site</a></p>
   </div>
 </footer>
 </body>

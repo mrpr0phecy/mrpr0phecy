@@ -229,7 +229,9 @@ assert.ok(items[1].item.includes('category=Finance%20%26%20Money'), 'category mu
 
 // Unknown meta falls back to honest defaults, not the viewer boilerplate.
 toolUpdateMetadata('weird-tool', 'Weird Tool', null);
-assert.ok(head.bySelector('meta[name="description"]').attrs.content.includes('runs entirely in your browser'),
-  'fallback description should describe the site promise');
+assert.ok(head.bySelector('meta[name="description"]').attrs.content.includes('most calculations run in your browser'),
+  'fallback description should describe local processing without promising that every request is local');
+assert.ok(head.bySelector('meta[name="description"]').attrs.content.includes('network and privacy details'),
+  'fallback description should direct readers to tool-specific network details');
 
 console.log('tool-shell: embed contract, inert error path, metadata + JSON-LD all OK');

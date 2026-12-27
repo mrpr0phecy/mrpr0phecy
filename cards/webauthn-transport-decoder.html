@@ -1,0 +1,121 @@
+<section id="webauthn-transport-decoder-root" aria-labelledby="webauthn-transport-decoder-title">
+<style>
+#webauthn-transport-decoder-root{color:var(--text,#e6faff);font-family:var(--font-sans,system-ui,-apple-system,"Segoe UI",sans-serif);line-height:1.55;color-scheme:dark}
+#webauthn-transport-decoder-root *{box-sizing:border-box}
+#webauthn-transport-decoder-root h2{margin:0 0 8px;color:var(--accent,#ffd700);font-size:clamp(1.35rem,3vw,1.8rem)}
+#webauthn-transport-decoder-root .u-muted{color:var(--text-secondary,rgba(230,250,255,.7));font-size:.86rem}
+#webauthn-transport-decoder-root .u-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin:12px 0}
+#webauthn-transport-decoder-root .u-field{min-width:0;max-width:100%}
+#webauthn-transport-decoder-root label{display:block;margin-bottom:5px;color:var(--text-secondary,rgba(230,250,255,.7));font-size:.8rem;font-weight:650}
+#webauthn-transport-decoder-root input,#webauthn-transport-decoder-root textarea,#webauthn-transport-decoder-root select{width:100%;min-width:0;max-width:100%;min-height:44px;padding:10px 12px;border:1px solid var(--border-light,rgba(255,255,255,.14));border-radius:8px;background:#070f18;color:var(--text,#e6faff);font:inherit;font-size:.84rem}
+#webauthn-transport-decoder-root textarea{min-height:120px;resize:vertical;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:.8rem;line-height:1.5}
+#webauthn-transport-decoder-root input[type="file"]{padding:8px}
+#webauthn-transport-decoder-root input:focus-visible,#webauthn-transport-decoder-root textarea:focus-visible,#webauthn-transport-decoder-root select:focus-visible,#webauthn-transport-decoder-root button:focus-visible{outline:2px solid var(--accent,#ffd700);outline-offset:3px}
+#webauthn-transport-decoder-root .u-actions{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}
+#webauthn-transport-decoder-root button{min-height:44px;padding:9px 14px;border:1px solid var(--accent,#ffd700);border-radius:8px;background:rgba(255,255,255,.05);color:var(--accent,#ffd700);font:inherit;font-size:.82rem;font-weight:750;cursor:pointer}
+#webauthn-transport-decoder-root button.u-secondary{border-color:var(--border-light,rgba(255,255,255,.18));background:rgba(255,255,255,.04);color:var(--text,#e6faff)}
+#webauthn-transport-decoder-root .u-status{min-height:1.5em;margin:8px 0;color:var(--text-secondary,rgba(230,250,255,.7));font-size:.82rem}
+#webauthn-transport-decoder-root .u-output{max-height:440px;margin:10px 0 0;padding:13px;overflow:auto;border:1px solid var(--border-light,rgba(255,255,255,.14));border-radius:9px;background:#070f18;color:var(--text,#e6faff);white-space:pre-wrap;overflow-wrap:anywhere;font:.78rem/1.55 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
+#webauthn-transport-decoder-root .u-note{padding:10px 12px;margin:12px 0;border-left:3px solid var(--accent,#ffd700);border-radius:0 8px 8px 0;background:rgba(255,255,255,.035);color:var(--text-secondary,rgba(230,250,255,.7));font-size:.82rem}
+@media(max-width:640px){#webauthn-transport-decoder-root .u-grid{grid-template-columns:1fr}}
+@media(prefers-reduced-motion:reduce){#webauthn-transport-decoder-root *{scroll-behavior:auto!important;transition:none!important;animation:none!important}}
+</style>
+<h2 id="webauthn-transport-decoder-title">🔑 WebAuthn Transport Decoder</h2>
+<p id="webauthn-transport-decoder-desc" class="u-muted desc">Decode base64url fields in WebAuthn transport JSON and summarize clientDataJSON and authenticatorData flags. Decoding is local and does not verify a credential.</p>
+<div class="u-grid"><div class="u-field"><label for="webauthn-transport-decoder-input">WebAuthn transport JSON</label><textarea id="webauthn-transport-decoder-input" data-clear spellcheck="false" placeholder="Paste transport fields such as clientDataJSON and authenticatorData." ></textarea></div></div>
+<p class="u-note">This is a structural decoder, not a WebAuthn ceremony or signature verification. Do not paste live credentials or private authentication data.</p>
+<div class="u-actions">
+  <button type="button" id="webauthn-transport-decoder-run">Decode fields</button>
+  <button type="button" class="u-secondary" id="webauthn-transport-decoder-sample">Load sample</button>
+  <button type="button" class="u-secondary" id="webauthn-transport-decoder-clear">Clear</button>
+</div>
+<p id="webauthn-transport-decoder-status" class="u-status" role="status" aria-live="polite">Paste WebAuthn transport JSON, then choose Decode fields.</p>
+<pre id="webauthn-transport-decoder-output" class="u-output" tabindex="0" aria-label="Result">Run the decoder to see field lengths and flag findings.</pre>
+<script>
+(function () {
+  'use strict';
+  function init() {
+    var root = document.getElementById('webauthn-transport-decoder-root');
+    if (!root || root.getAttribute('data-webauthn-transport-decoder-ready') === 'true') return;
+    root.setAttribute('data-webauthn-transport-decoder-ready', 'true');
+    var $ = function (name) { return root.querySelector('#webauthn-transport-decoder-' + name); };
+    var output = $('output'), status = $('status');
+    var emptyText = "Run the decoder to see field lengths and flag findings.";
+    var emptyStatus = "Paste WebAuthn transport JSON, then choose Decode fields.";
+    function show(text, message) { output.textContent = text; status.textContent = message; }
+    function clearFields() {
+      var fields = root.querySelectorAll('[data-clear]');
+      for (var i = 0; i < fields.length; i++) {
+        var field = fields[i], fallback = field.getAttribute('data-default');
+        if (field.type === 'checkbox' || field.type === 'radio') field.checked = fallback === 'true';
+        else if (field.tagName === 'SELECT') {
+          if (fallback !== null) field.value = fallback;
+          else field.selectedIndex = 0;
+        } else field.value = fallback === null ? '' : fallback;
+      }
+    }
+
+    function decodeBase64Url(value) {
+      if (typeof value !== 'string' || !/^[A-Za-z0-9_-]*={0,2}$/.test(value)) throw new Error('invalid base64url value');
+      var clean = value.replace(/-/g, '+').replace(/_/g, '/'); while (clean.length % 4) clean += '=';
+      var alphabet = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/', bytes = [], buffer = 0, bits = 0;
+      for (var i = 0; i < clean.length; i++) {
+        var c = clean.charAt(i); if (c === '=') break;
+        var n = alphabet.indexOf(c); if (n < 0) throw new Error('invalid base64url character');
+        buffer = (buffer << 6) | n; bits += 6;
+        if (bits >= 8) { bits -= 8; bytes.push((buffer >> bits) & 255); }
+      }
+      return new Uint8Array(bytes);
+    }
+    function utf8(bytes) {
+      if (typeof TextDecoder !== 'undefined') return new TextDecoder().decode(bytes);
+      var encoded = ''; for (var i = 0; i < bytes.length; i++) encoded += '%' + ('0' + bytes[i].toString(16)).slice(-2);
+      try { return decodeURIComponent(encoded); } catch (error) { return ''; }
+    }
+    function run() {
+      var transport;
+      try { transport = JSON.parse($('input').value); }
+      catch (error) { show('Transport JSON could not be parsed: ' + error.message, 'Fix the JSON first.'); return; }
+      if (!transport || typeof transport !== 'object' || Array.isArray(transport)) { show('Transport JSON must be an object.', 'Use named WebAuthn fields.'); return; }
+      var names = ['clientDataJSON','attestationObject','authenticatorData','signature','userHandle','rawId'], decoded = 0, seen = 0, issues = [], out = ['WEBAUTHN TRANSPORT', ''];
+      for (var i = 0; i < names.length; i++) {
+        var name = names[i]; if (typeof transport[name] === 'undefined') continue;
+        seen++;
+        try {
+          var bytes = decodeBase64Url(transport[name]); decoded++;
+          out.push(name + ': ' + bytes.length + ' bytes');
+          if (name === 'clientDataJSON') {
+            try { var data = JSON.parse(utf8(bytes)); out.push('  clientDataJSON.type: ' + (data.type || '(missing)')); out.push('  clientDataJSON.origin: ' + (data.origin || '(missing)')); }
+            catch (error) { issues.push('clientDataJSON is not valid UTF-8 JSON'); }
+          }
+          if (name === 'authenticatorData' && bytes.length >= 33) {
+            var flags = bytes[32], labels = []; if (flags & 1) labels.push('UP'); if (flags & 4) labels.push('UV'); if (flags & 64) labels.push('AT'); if (flags & 128) labels.push('ED');
+            out.push('  authenticatorData flags: ' + (labels.join(', ') || 'none'));
+          }
+        } catch (error) { issues.push(name + ': ' + error.message); }
+      }
+      if (!seen) issues.push('no recognized base64url fields found');
+      out.unshift('Fields decoded: ' + decoded, 'Issues: ' + issues.length);
+      if (issues.length) out.push('', issues.map(function (x) { return '- ' + x; }).join('\n'));
+      show(out.join('\n'), issues.length ? 'Review the WebAuthn decoding findings.' : 'WebAuthn fields decoded locally.');
+    }
+    function sample() {
+      $('input').value = '{"clientDataJSON":"eyJ0eXBlIjoid2ViYXV0aG4uZ2V0IiwiY2hhbGxlbmdlIjoiZXhhbXBsZSIsIm9yaWdpbiI6Imh0dHBzOi8vZXhhbXBsZS50ZXN0In0","authenticatorData":"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAFAAAAAA"}';
+      run();
+    }
+
+    function clear() { clearFields(); if (typeof reset === 'function') reset(); show(emptyText, emptyStatus); }
+    $('run').addEventListener('click', run);
+    $('sample').addEventListener('click', sample);
+    $('clear').addEventListener('click', clear);
+    clear();
+  }
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', function () {
+      if (!document.getElementById('webauthn-transport-decoder-root')) return;
+      init();
+    }, { once: true });
+  } else { init(); }
+})();
+</script>
+</section>

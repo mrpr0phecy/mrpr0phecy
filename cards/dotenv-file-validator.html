@@ -1,0 +1,117 @@
+<section id="dotenv-file-validator-root" aria-labelledby="dotenv-file-validator-title">
+<style>
+#dotenv-file-validator-root{color:var(--text,#e6faff);font-family:var(--font-sans,system-ui,-apple-system,"Segoe UI",sans-serif);line-height:1.55;color-scheme:dark}
+#dotenv-file-validator-root *{box-sizing:border-box}
+#dotenv-file-validator-root h2{margin:0 0 8px;color:var(--accent,#ffd700);font-size:clamp(1.35rem,3vw,1.8rem)}
+#dotenv-file-validator-root .u-muted{color:var(--text-secondary,rgba(230,250,255,.7));font-size:.86rem}
+#dotenv-file-validator-root .u-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin:12px 0}
+#dotenv-file-validator-root .u-field{min-width:0;max-width:100%}
+#dotenv-file-validator-root label{display:block;margin-bottom:5px;color:var(--text-secondary,rgba(230,250,255,.7));font-size:.8rem;font-weight:650}
+#dotenv-file-validator-root input,#dotenv-file-validator-root textarea,#dotenv-file-validator-root select{width:100%;min-width:0;max-width:100%;min-height:44px;padding:10px 12px;border:1px solid var(--border-light,rgba(255,255,255,.14));border-radius:8px;background:#070f18;color:var(--text,#e6faff);font:inherit;font-size:.84rem}
+#dotenv-file-validator-root textarea{min-height:120px;resize:vertical;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:.8rem;line-height:1.5}
+#dotenv-file-validator-root input[type="file"]{padding:8px}
+#dotenv-file-validator-root input:focus-visible,#dotenv-file-validator-root textarea:focus-visible,#dotenv-file-validator-root select:focus-visible,#dotenv-file-validator-root button:focus-visible{outline:2px solid var(--accent,#ffd700);outline-offset:3px}
+#dotenv-file-validator-root .u-actions{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}
+#dotenv-file-validator-root button{min-height:44px;padding:9px 14px;border:1px solid var(--accent,#ffd700);border-radius:8px;background:rgba(255,255,255,.05);color:var(--accent,#ffd700);font:inherit;font-size:.82rem;font-weight:750;cursor:pointer}
+#dotenv-file-validator-root button.u-secondary{border-color:var(--border-light,rgba(255,255,255,.18));background:rgba(255,255,255,.04);color:var(--text,#e6faff)}
+#dotenv-file-validator-root .u-status{min-height:1.5em;margin:8px 0;color:var(--text-secondary,rgba(230,250,255,.7));font-size:.82rem}
+#dotenv-file-validator-root .u-output{max-height:440px;margin:10px 0 0;padding:13px;overflow:auto;border:1px solid var(--border-light,rgba(255,255,255,.14));border-radius:9px;background:#070f18;color:var(--text,#e6faff);white-space:pre-wrap;overflow-wrap:anywhere;font:.78rem/1.55 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
+#dotenv-file-validator-root .u-note{padding:10px 12px;margin:12px 0;border-left:3px solid var(--accent,#ffd700);border-radius:0 8px 8px 0;background:rgba(255,255,255,.035);color:var(--text-secondary,rgba(230,250,255,.7));font-size:.82rem}
+@media(max-width:640px){#dotenv-file-validator-root .u-grid{grid-template-columns:1fr}}
+@media(prefers-reduced-motion:reduce){#dotenv-file-validator-root *{scroll-behavior:auto!important;transition:none!important;animation:none!important}}
+</style>
+<h2 id="dotenv-file-validator-title">🔐 .env File Validator</h2>
+<p id="dotenv-file-validator-desc" class="u-muted desc">Check .env assignments for invalid keys, duplicate variables, missing equals signs and unterminated quotes. Values stay in the page and are not reproduced in the report.</p>
+<div class="u-field"><label for="dotenv-file-validator-input">.env source</label><textarea id="dotenv-file-validator-input" data-clear spellcheck="false" placeholder="Paste synthetic KEY=VALUE lines here." ></textarea></div>
+<p class="u-note">Use synthetic values when testing. This checks common .env syntax only; it does not validate a deployment environment or reveal whether a variable is safe to share.</p>
+<div class="u-actions">
+  <button type="button" id="dotenv-file-validator-run">Validate file</button>
+  <button type="button" class="u-secondary" id="dotenv-file-validator-sample">Load sample</button>
+  <button type="button" class="u-secondary" id="dotenv-file-validator-clear">Clear</button>
+</div>
+<p id="dotenv-file-validator-status" class="u-status" role="status" aria-live="polite">Paste a .env document, then choose Validate file.</p>
+<pre id="dotenv-file-validator-output" class="u-output" tabindex="0" aria-label="Result">Run the validator to see assignment and quoting findings.</pre>
+<script>
+(function () {
+  'use strict';
+  function init() {
+    var root = document.getElementById('dotenv-file-validator-root');
+    if (!root || root.getAttribute('data-dotenv-file-validator-ready') === 'true') return;
+    root.setAttribute('data-dotenv-file-validator-ready', 'true');
+    var $ = function (name) { return root.querySelector('#dotenv-file-validator-' + name); };
+    var output = $('output'), status = $('status');
+    var emptyText = "Run the validator to see assignment and quoting findings.";
+    var emptyStatus = "Paste a .env document, then choose Validate file.";
+    function show(text, message) { output.textContent = text; status.textContent = message; }
+    function clearFields() {
+      var fields = root.querySelectorAll('[data-clear]');
+      for (var i = 0; i < fields.length; i++) {
+        var field = fields[i], fallback = field.getAttribute('data-default');
+        if (field.type === 'checkbox' || field.type === 'radio') field.checked = fallback === 'true';
+        else if (field.tagName === 'SELECT') {
+          if (fallback !== null) field.value = fallback;
+          else field.selectedIndex = 0;
+        } else field.value = fallback === null ? '' : fallback;
+      }
+    }
+
+    function quotedIssue(value) {
+      var quote = value.charAt(0);
+      if (quote !== '"' && quote !== "'") return '';
+      var escaped = false;
+      for (var i = 1; i < value.length; i++) {
+        var c = value.charAt(i);
+        if (escaped) { escaped = false; continue; }
+        if (c === '\\' && quote === '"') { escaped = true; continue; }
+        if (c === quote) {
+          var rest = value.slice(i + 1).trim();
+          if (rest && rest.charAt(0) !== '#') return 'text follows the closing quote';
+          return '';
+        }
+      }
+      return 'unterminated ' + (quote === '"' ? 'double' : 'single') + '-quoted value';
+    }
+    function run() {
+      var raw = $('input').value.replace(/^\uFEFF/, '');
+      if (!raw.trim()) { show('Paste a .env document to validate.', '.env source is required.'); return; }
+      var lines = raw.replace(/\r\n?/g, '\n').split('\n'), seen = {}, issues = [], valid = 0;
+      for (var i = 0; i < lines.length; i++) {
+        var text = lines[i].trim();
+        if (!text || text.charAt(0) === '#') continue;
+        if (/^export\s+/i.test(text)) text = text.replace(/^export\s+/i, '');
+        var eq = text.indexOf('=');
+        if (eq < 1) { issues.push('line ' + (i + 1) + ': missing equals sign'); continue; }
+        var key = text.slice(0, eq).trim(), value = text.slice(eq + 1).trim();
+        if (!/^[A-Za-z_][A-Za-z0-9_]*$/.test(key)) issues.push('line ' + (i + 1) + ': invalid key: ' + key);
+        if (seen[key]) issues.push('line ' + (i + 1) + ': duplicate key: ' + key);
+        seen[key] = true;
+        var quoteProblem = quotedIssue(value);
+        if (quoteProblem) issues.push('line ' + (i + 1) + ': ' + quoteProblem);
+        else valid++;
+      }
+      var out = ['.ENV VALIDATION', 'Valid assignments: ' + valid, 'Issues: ' + issues.length, ''];
+      if (issues.length) out = out.concat(issues.map(function (x) { return '- ' + x; }));
+      else out.push('No common .env syntax issues found.');
+      out.push('', 'Values are not included in this report.');
+      show(out.join('\n'), issues.length ? 'Review the flagged assignments.' : 'The assignments passed this syntax check.');
+    }
+    function sample() {
+      $('input').value = 'export API_URL="example.test"\nAPI_URL=\'duplicate\'\nBAD-KEY=value\nQUOTED="unterminated';
+      run();
+    }
+
+    function clear() { clearFields(); if (typeof reset === 'function') reset(); show(emptyText, emptyStatus); }
+    $('run').addEventListener('click', run);
+    $('sample').addEventListener('click', sample);
+    $('clear').addEventListener('click', clear);
+    clear();
+  }
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', function () {
+      if (!document.getElementById('dotenv-file-validator-root')) return;
+      init();
+    }, { once: true });
+  } else { init(); }
+})();
+</script>
+</section>

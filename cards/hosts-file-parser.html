@@ -1,0 +1,105 @@
+<section id="hosts-file-parser-root" aria-labelledby="hosts-file-parser-title">
+<style>
+#hosts-file-parser-root{color:var(--text,#e6faff);font-family:var(--font-sans,system-ui,-apple-system,"Segoe UI",sans-serif);line-height:1.55;color-scheme:dark}
+#hosts-file-parser-root *{box-sizing:border-box}
+#hosts-file-parser-root h2{margin:0 0 8px;color:var(--accent,#ffd700);font-size:clamp(1.35rem,3vw,1.8rem)}
+#hosts-file-parser-root .u-muted{color:var(--text-secondary,rgba(230,250,255,.7));font-size:.86rem}
+#hosts-file-parser-root .u-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin:12px 0}
+#hosts-file-parser-root .u-field{min-width:0;max-width:100%}
+#hosts-file-parser-root label{display:block;margin-bottom:5px;color:var(--text-secondary,rgba(230,250,255,.7));font-size:.8rem;font-weight:650}
+#hosts-file-parser-root input,#hosts-file-parser-root textarea,#hosts-file-parser-root select{width:100%;min-width:0;max-width:100%;min-height:44px;padding:10px 12px;border:1px solid var(--border-light,rgba(255,255,255,.14));border-radius:8px;background:#070f18;color:var(--text,#e6faff);font:inherit;font-size:.84rem}
+#hosts-file-parser-root textarea{min-height:120px;resize:vertical;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:.8rem;line-height:1.5}
+#hosts-file-parser-root input[type="file"]{padding:8px}
+#hosts-file-parser-root input:focus-visible,#hosts-file-parser-root textarea:focus-visible,#hosts-file-parser-root select:focus-visible,#hosts-file-parser-root button:focus-visible{outline:2px solid var(--accent,#ffd700);outline-offset:3px}
+#hosts-file-parser-root .u-actions{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}
+#hosts-file-parser-root button{min-height:44px;padding:9px 14px;border:1px solid var(--accent,#ffd700);border-radius:8px;background:rgba(255,255,255,.05);color:var(--accent,#ffd700);font:inherit;font-size:.82rem;font-weight:750;cursor:pointer}
+#hosts-file-parser-root button.u-secondary{border-color:var(--border-light,rgba(255,255,255,.18));background:rgba(255,255,255,.04);color:var(--text,#e6faff)}
+#hosts-file-parser-root .u-status{min-height:1.5em;margin:8px 0;color:var(--text-secondary,rgba(230,250,255,.7));font-size:.82rem}
+#hosts-file-parser-root .u-output{max-height:440px;margin:10px 0 0;padding:13px;overflow:auto;border:1px solid var(--border-light,rgba(255,255,255,.14));border-radius:9px;background:#070f18;color:var(--text,#e6faff);white-space:pre-wrap;overflow-wrap:anywhere;font:.78rem/1.55 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
+#hosts-file-parser-root .u-note{padding:10px 12px;margin:12px 0;border-left:3px solid var(--accent,#ffd700);border-radius:0 8px 8px 0;background:rgba(255,255,255,.035);color:var(--text-secondary,rgba(230,250,255,.7));font-size:.82rem}
+@media(max-width:640px){#hosts-file-parser-root .u-grid{grid-template-columns:1fr}}
+@media(prefers-reduced-motion:reduce){#hosts-file-parser-root *{scroll-behavior:auto!important;transition:none!important;animation:none!important}}
+</style>
+<h2 id="hosts-file-parser-title">🗂️ Hosts File Parser</h2>
+<p id="hosts-file-parser-desc" class="u-muted desc">Check hosts-file entries for invalid IP addresses, missing hostnames and duplicate host aliases. Comments and blank lines are ignored; nothing is written to the system hosts file.</p>
+<div class="u-grid"><div class="u-field"><label for="hosts-file-parser-input">Hosts file source</label><textarea id="hosts-file-parser-input" data-clear spellcheck="false" placeholder="Paste hosts entries here." ></textarea></div></div>
+<p class="u-note">This reads pasted text only. It does not modify your operating system hosts file or perform DNS resolution.</p>
+<div class="u-actions">
+  <button type="button" id="hosts-file-parser-run">Parse hosts</button>
+  <button type="button" class="u-secondary" id="hosts-file-parser-sample">Load sample</button>
+  <button type="button" class="u-secondary" id="hosts-file-parser-clear">Clear</button>
+</div>
+<p id="hosts-file-parser-status" class="u-status" role="status" aria-live="polite">Paste a hosts file, then choose Parse hosts.</p>
+<pre id="hosts-file-parser-output" class="u-output" tabindex="0" aria-label="Result">Run the parser to see host entries and findings.</pre>
+<script>
+(function () {
+  'use strict';
+  function init() {
+    var root = document.getElementById('hosts-file-parser-root');
+    if (!root || root.getAttribute('data-hosts-file-parser-ready') === 'true') return;
+    root.setAttribute('data-hosts-file-parser-ready', 'true');
+    var $ = function (name) { return root.querySelector('#hosts-file-parser-' + name); };
+    var output = $('output'), status = $('status');
+    var emptyText = "Run the parser to see host entries and findings.";
+    var emptyStatus = "Paste a hosts file, then choose Parse hosts.";
+    function show(text, message) { output.textContent = text; status.textContent = message; }
+    function clearFields() {
+      var fields = root.querySelectorAll('[data-clear]');
+      for (var i = 0; i < fields.length; i++) {
+        var field = fields[i], fallback = field.getAttribute('data-default');
+        if (field.type === 'checkbox' || field.type === 'radio') field.checked = fallback === 'true';
+        else if (field.tagName === 'SELECT') {
+          if (fallback !== null) field.value = fallback;
+          else field.selectedIndex = 0;
+        } else field.value = fallback === null ? '' : fallback;
+      }
+    }
+
+    function validIp(value) {
+      if (/^\d+\.\d+\.\d+\.\d+$/.test(value)) return value.split('.').every(function (part) { return Number(part) >= 0 && Number(part) <= 255; });
+      if (value.indexOf(':') >= 0 && /^[0-9A-Fa-f:.%]+$/.test(value) && value.indexOf(':::') < 0) return true;
+      return false;
+    }
+    function run() {
+      var raw = $('input').value;
+      if (!raw.trim()) { show('Paste a hosts file to parse.', 'Hosts source is required.'); return; }
+      var lines = raw.replace(/\r\n?/g, '\n').split('\n'), entries = 0, hostnames = {}, issues = [];
+      for (var i = 0; i < lines.length; i++) {
+        var text = lines[i].replace(/#.*$/, '').trim();
+        if (!text) continue;
+        var fields = text.split(/\s+/), ip = fields.shift();
+        if (!validIp(ip)) issues.push('line ' + (i + 1) + ': invalid IP address: ' + ip);
+        if (!fields.length) { issues.push('line ' + (i + 1) + ': missing hostname'); continue; }
+        entries++;
+        for (var j = 0; j < fields.length; j++) {
+          var name = fields[j].toLowerCase();
+          if (hostnames[name]) issues.push('line ' + (i + 1) + ': duplicate hostname: ' + fields[j]);
+          hostnames[name] = true;
+        }
+      }
+      var out = ['HOSTS FILE', 'Entries: ' + entries, 'Unique hostnames: ' + Object.keys(hostnames).length, 'Issues: ' + issues.length, ''];
+      if (issues.length) out = out.concat(issues.map(function (x) { return '- ' + x; }));
+      else out.push('No common hosts-file issues found.');
+      out.push('', 'The system hosts file was not changed.');
+      show(out.join('\n'), issues.length ? 'Review the hosts-file findings.' : 'Hosts text parsed locally.');
+    }
+    function sample() {
+      $('input').value = '127.0.0.1 localhost\n::1 localhost ip6-localhost\nbad-ip example.test\n127.0.0.1 localhost';
+      run();
+    }
+
+    function clear() { clearFields(); if (typeof reset === 'function') reset(); show(emptyText, emptyStatus); }
+    $('run').addEventListener('click', run);
+    $('sample').addEventListener('click', sample);
+    $('clear').addEventListener('click', clear);
+    clear();
+  }
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', function () {
+      if (!document.getElementById('hosts-file-parser-root')) return;
+      init();
+    }, { once: true });
+  } else { init(); }
+})();
+</script>
+</section>
