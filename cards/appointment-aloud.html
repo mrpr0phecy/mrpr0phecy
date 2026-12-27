@@ -1,0 +1,119 @@
+<!-- added: 2026-12-23 -->
+<h2 id="appointment-aloud-title">📅 Appointment Aloud</h2>
+<div id="appointment-aloud-root">
+<p id="appointment-aloud-desc" class="desc">Fill in an appointment — what it is, the day, the time and where — and hear it said as one plain sentence you can check before you go. Made for anyone who wants to hear a plan read back rather than read it.</p>
+
+<div class="acc-grid">
+  <div class="acc-field acc-field-wide"><label for="appointment-aloud-WHAT">What is the appointment</label><input id="appointment-aloud-WHAT" type="text" maxlength="120" placeholder="e.g. Dentist check-up"></div>
+  <div class="acc-field"><label for="appointment-aloud-DAY">Day</label><input id="appointment-aloud-DAY" type="date"></div>
+  <div class="acc-field"><label for="appointment-aloud-TIME">Time</label><input id="appointment-aloud-TIME" type="time"></div>
+  <div class="acc-field acc-field-wide"><label for="appointment-aloud-PLACE">Where</label><input id="appointment-aloud-PLACE" type="text" maxlength="120" placeholder="e.g. 221B Baker Street"></div>
+</div>
+<div class="acc-actions">
+  <button type="button" id="appointment-aloud-SAY">🔊 Say the appointment</button>
+  <button type="button" id="appointment-aloud-COPY" class="secondary">Copy the sentence</button>
+  <button type="button" id="appointment-aloud-STOP" class="secondary danger">■ Stop</button>
+</div>
+<p id="appointment-aloud-STATUS" class="acc-status" role="status" aria-live="polite"></p>
+<div id="appointment-aloud-OUT" class="acc-out" aria-live="polite">The appointment will be said here.</div>
+<p class="acc-note">The sentence is built only from what you type into these boxes. It is read aloud and copied as text; nothing is stored or sent anywhere.</p>
+
+<style>
+#appointment-aloud-root .acc-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:10px;margin:12px 0;min-width:0}
+#appointment-aloud-root .acc-field{min-width:0;overflow-wrap:anywhere}
+#appointment-aloud-root .acc-field-wide{grid-column:1/-1;min-width:0}
+#appointment-aloud-root label{display:block;margin-bottom:5px;color:var(--accent);font-size:.78rem;font-weight:700}
+#appointment-aloud-root input,#appointment-aloud-root select,#appointment-aloud-root textarea{box-sizing:border-box;width:100%;padding:9px 10px;border:1px solid rgba(255,255,255,.2);border-radius:7px;background:rgba(0,0,0,.22);color:inherit;font:inherit;font-size:.9rem}
+#appointment-aloud-root textarea{min-height:96px;resize:vertical}
+#appointment-aloud-root input:focus,#appointment-aloud-root select:focus,#appointment-aloud-root textarea:focus,#appointment-aloud-root button:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+#appointment-aloud-root .acc-actions{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}
+#appointment-aloud-root button{padding:9px 13px;border:1px solid rgba(255,255,255,.28);border-radius:7px;background:rgba(255,255,255,.08);color:inherit;font:inherit;font-size:.82rem;font-weight:700;cursor:pointer}
+#appointment-aloud-root button:hover{background:rgba(255,255,255,.15)}
+#appointment-aloud-root button.secondary{background:transparent;border-color:rgba(255,255,255,.18)}
+#appointment-aloud-root button.danger{color:#ff9b8a;border-color:rgba(255,120,90,.4)}
+#appointment-aloud-root .acc-status{min-height:1.4em;margin:8px 0;color:var(--accent);font-size:.82rem;line-height:1.45}
+#appointment-aloud-root .acc-note{margin:14px 0 0;color:rgba(230,250,255,.55);font-size:.74rem;line-height:1.55}
+#appointment-aloud-root .acc-check{display:flex;align-items:center;gap:7px;margin:0 0 10px}
+#appointment-aloud-root .acc-check input{width:auto}
+#appointment-aloud-root .acc-check label{margin:0;color:inherit;font-size:.82rem;font-weight:400}
+#appointment-aloud-root .acc-out{margin-top:12px;padding:14px 16px;border:1px solid rgba(255,255,255,.12);border-radius:10px;background:rgba(0,0,0,.24);font-size:.95rem;line-height:1.7;white-space:pre-wrap;overflow-wrap:anywhere;min-height:2.4em}
+#appointment-aloud-root .acc-mark{background:#d4af37;color:#04070a;border-radius:3px;padding:0 2px}
+</style>
+<script>
+(function () {
+  'use strict';
+  var root = document.getElementById('appointment-aloud-root');
+  if (!root || root.getAttribute('data-ready') === 'true') return;
+  root.setAttribute('data-ready', 'true');
+  var $ = function (id) { return root.querySelector('#appointment-aloud-' + id); };
+  var STATUS = $('STATUS');
+  function status(msg) { if (STATUS) STATUS.textContent = msg || ''; }
+
+  /* One voice path. voice-boot.js always puts `window.VoiceSystem` on a tool
+     page, and its own fallback covers a failed engine load, so a card never
+     needs a second synthesis route of its own: that second route is how the
+     same utterance ends up labelled differently in two tools, and how a
+     fallback nobody audits quietly bypasses the one the visitor chose. */
+  function speak(text, opts) {
+    opts = opts || {};
+    if (!window.VoiceSystem || !window.VoiceSystem.speak) return;
+    window.VoiceSystem.speak(text, { lang: opts.lang || 'en-GB', rate: opts.rate, pitch: opts.pitch, volume: opts.volume });
+  }
+  function stopVoice() {
+    if (window.VoiceSystem && window.VoiceSystem.stop) window.VoiceSystem.stop();
+  }
+  function spokenForm(text) {
+    if (window.VoiceSystem && window.VoiceSystem.util && window.VoiceSystem.util.normalise) {
+      try { return window.VoiceSystem.util.normalise(text); } catch (e) {}
+    }
+    return text;
+  }
+  function showOut(text) {
+    var out = $('OUT');
+    if (out) out.textContent = text;
+  }
+
+
+  var whatEl = $('WHAT'), dayEl = $('DAY'), timeEl = $('TIME'), placeEl = $('PLACE');
+  function pad(n) { return (n < 10 ? '0' : '') + n; }
+  function sentence() {
+    var what = whatEl.value.trim();
+    if (!what) { status('Say what the appointment is first.'); whatEl.focus(); return null; }
+    var day = dayEl.value ? new Date(dayEl.value + 'T00:00:00').toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }) : '';
+    var time = timeEl.value || '';
+    var place = placeEl.value.trim();
+    var s = 'Your appointment is ' + what;
+    if (day) s += ' on ' + day;
+    if (time) s += ' at ' + time;
+    if (place) s += ', at ' + place;
+    return s + '.';
+  }
+  function say() {
+    var s = sentence();
+    if (!s) return;
+    showOut(s);
+    speak(s);
+    status('Said the appointment.');
+  }
+  function copy() {
+    var s = sentence();
+    if (!s) return;
+    showOut(s);
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(s).then(function () { status('Copied.'); }, function () { status('Copy failed — select the text instead.'); });
+    } else { status('Copy is not available in this browser.'); }
+  }
+  function init() {
+    $('SAY').addEventListener('click', say);
+    $('COPY').addEventListener('click', copy);
+    $('STOP').addEventListener('click', function () { stopVoice(); status('Stopped.'); });
+  }
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', init);
+  } else {
+    init();
+  }
+})();
+</script>
+</div>

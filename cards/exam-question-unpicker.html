@@ -1,0 +1,228 @@
+<!-- added: 2026-12-23 -->
+<h2 id="exam-question-unpicker-title">🎯 Exam Question Unpicker</h2>
+<div id="exam-question-unpicker-root">
+<p id="exam-question-unpicker-desc" class="desc">Paste a question and see exactly what it is asking. It finds the command word, explains what the examiner wants, and gives sentence starters and a shape to answer in — a study skill, not exam-board advice.</p>
+<div class="eq-field eq-field-wide"><label for="exam-question-unpicker-input">The question</label><textarea id="exam-question-unpicker-input" rows="4" maxlength="2000" placeholder="e.g. Evaluate the impact of the New Deal on the USA in the 1930s. (20 marks)"></textarea></div>
+<div class="eq-actions"><button type="button" id="exam-question-unpicker-go">Unpick the question</button><button type="button" id="exam-question-unpicker-example" class="secondary">Try an example</button></div>
+<p id="exam-question-unpicker-status" class="eq-status" role="status" aria-live="polite"></p>
+<div id="exam-question-unpicker-output" class="eq-output" aria-live="polite"></div>
+<div class="eq-bank">
+  <h3>Command word bank</h3>
+  <p class="eq-note">Tap a word to see what it wants. Command words tell you the shape of the answer — the subject words only tell you the topic.</p>
+  <div id="exam-question-unpicker-bank" class="eq-chips"></div>
+  <div id="exam-question-unpicker-bankdetail" class="eq-bankdetail" aria-live="polite"></div>
+</div>
+<style>
+#exam-question-unpicker-root .eq-field{margin:12px 0;min-width:0}
+#exam-question-unpicker-root label{display:block;margin-bottom:5px;color:var(--accent);font-size:.78rem;font-weight:700}
+#exam-question-unpicker-root textarea{box-sizing:border-box;width:100%;padding:11px;border:1px solid rgba(255,255,255,.2);border-radius:8px;background:rgba(0,0,0,.22);color:inherit;font:inherit;font-size:.95rem;resize:vertical}
+#exam-question-unpicker-root textarea:focus,#exam-question-unpicker-root button:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+#exam-question-unpicker-root .eq-actions{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0}
+#exam-question-unpicker-root button{padding:10px 14px;border:1px solid rgba(255,255,255,.28);border-radius:8px;background:rgba(255,255,255,.08);color:inherit;font:inherit;font-size:.85rem;font-weight:700;cursor:pointer}
+#exam-question-unpicker-root button:hover{background:rgba(255,255,255,.15)}
+#exam-question-unpicker-root button.secondary{background:transparent;border-color:rgba(255,255,255,.18)}
+#exam-question-unpicker-root .eq-status{min-height:1.4em;margin:8px 0;color:var(--accent);font-size:.84rem}
+#exam-question-unpicker-root .eq-output{display:grid;gap:12px;margin:12px 0}
+#exam-question-unpicker-root .eq-card{padding:14px;border:1px solid rgba(255,255,255,.14);border-radius:10px;background:rgba(0,0,0,.12)}
+#exam-question-unpicker-root .eq-card h3{margin:0 0 8px;color:var(--accent);font-size:.9rem;text-transform:uppercase;letter-spacing:.03em}
+#exam-question-unpicker-root .eq-card p{margin:6px 0;line-height:1.55;font-size:.9rem}
+#exam-question-unpicker-root .eq-q{font-size:1rem;line-height:1.6;padding:12px;border-left:3px solid var(--accent);background:rgba(255,215,0,.05);overflow-wrap:anywhere}
+#exam-question-unpicker-root .eq-word{display:inline-block;margin:0 4px 4px 0;padding:4px 10px;border:1px solid rgba(255,215,0,.4);border-radius:999px;color:var(--accent);font-weight:700;font-size:.85rem}
+#exam-question-unpicker-root .eq-starters{margin:8px 0 0;padding:0;list-style:none;display:grid;gap:5px}
+#exam-question-unpicker-root .eq-starters li{padding:7px 10px;border-radius:7px;background:rgba(255,255,255,.05);font-size:.86rem;line-height:1.45}
+#exam-question-unpicker-root .eq-shape{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+#exam-question-unpicker-root .eq-shape span{padding:5px 9px;border-radius:6px;background:rgba(255,255,255,.06);font-size:.78rem}
+#exam-question-unpicker-root .eq-bank{margin-top:20px;padding-top:14px;border-top:1px solid rgba(255,255,255,.14)}
+#exam-question-unpicker-root .eq-bank h3{margin:0 0 4px;color:var(--accent);font-size:.95rem}
+#exam-question-unpicker-root .eq-note{margin:6px 0 0;color:rgba(230,250,255,.6);font-size:.76rem;line-height:1.5}
+#exam-question-unpicker-root .eq-chips{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0}
+#exam-question-unpicker-root .eq-chip{padding:6px 10px;border:1px solid rgba(255,255,255,.18);border-radius:999px;background:rgba(255,255,255,.05);color:inherit;font:inherit;font-size:.78rem;cursor:pointer}
+#exam-question-unpicker-root .eq-chip:hover{background:rgba(255,255,255,.12)}
+#exam-question-unpicker-root .eq-chip[aria-pressed="true"]{border-color:var(--accent);color:var(--accent)}
+#exam-question-unpicker-root .eq-bankdetail{padding:11px 13px;border:1px solid rgba(255,255,255,.14);border-radius:9px;background:rgba(0,0,0,.12);font-size:.86rem;line-height:1.55}
+#exam-question-unpicker-root .eq-bankdetail strong{color:var(--accent)}
+#exam-question-unpicker-root .eq-bankdetail:empty{display:none}
+</style>
+<script>
+(function () {
+  'use strict';
+  function init() {
+    var root = document.getElementById('exam-question-unpicker-root');
+    if (!root || root.getAttribute('data-ready') === 'true') return;
+    root.setAttribute('data-ready', 'true');
+
+    var BANK = [
+      { w: 'define', wants: 'Give the exact meaning. One or two sentences is usually enough.', starters: ['… is defined as …', 'The meaning of … is …', 'Put simply, … means …'], trap: 'Do not describe examples — the examiner wants the meaning itself.' },
+      { w: 'name / state / give / list / identify / label', wants: 'Give the facts, short and factual. No explanation needed.', starters: ['The main ones are …', 'There are three: …', 'One is …'], trap: 'Short answers only. Writing a paragraph here wastes time.' },
+      { w: 'outline', wants: 'Give the main points in a clear order, with a little detail on each.', starters: ['The main points are …', 'Firstly, … Secondly, …', 'In outline, …'], trap: 'Do not go into deep detail — outline means the shape, not the whole story.' },
+      { w: 'describe', wants: 'Say what happened or what something is like, in detail. Facts and features.', starters: ['It involves …', 'The main features are …', 'During this, …'], trap: 'Describe is not explain. Do not add reasons or opinions unless they also ask.' },
+      { w: 'explain', wants: 'Give reasons. Say how or why something happens, not just what.', starters: ['This happens because …', 'One reason is …', 'As a result, …'], trap: 'Every point needs a because. If there is no reason, it is a description.' },
+      { w: 'suggest', wants: 'Give a possible answer. You may use outside knowledge, but it must fit the question.', starters: ['One possibility is …', 'This suggests that …', 'A likely reason is …'], trap: 'Do not just guess wildly — link your suggestion to the information given.' },
+      { w: 'compare', wants: 'Give similarities and differences. Both sides, in a balanced way.', starters: ['Both … and …', 'One difference is …', 'Similarly, … whereas …'], trap: 'A list of one thing and then a list of the other is not a comparison. Pair the points up.' },
+      { w: 'contrast', wants: 'Focus on the differences between two things.', starters: ['Unlike …, …', 'In contrast, …', 'Where … is …, … is …'], trap: 'Do not spend half the answer on what is the same.' },
+      { w: 'analyse', wants: 'Break it into parts and explain how they work together. Go deep, not wide.', starters: ['One part of this is …', 'This links to … because …', 'A closer look shows …'], trap: 'Do not list everything you know. Pick the important parts and examine them.' },
+      { w: 'evaluate', wants: 'Weigh up both sides and judge. Give arguments, evidence, and a conclusion.', starters: ['On the one hand …', 'However, it can also be argued …', 'Overall, the evidence suggests …'], trap: 'A judgement without reasons is just an opinion. Show the weighing up.' },
+      { w: 'assess', wants: 'Judge the importance or value of something, with reasons.', starters: ['The importance of … is …', 'This is significant because …', 'On balance, …'], trap: 'Say how important, not just whether it happened.' },
+      { w: 'discuss', wants: 'Give different sides of an argument and reach a conclusion.', starters: ['One view is …', 'Another view is …', 'Taking both into account, …'], trap: 'Both sides must be there. A one-sided answer loses the discussion marks.' },
+      { w: 'justify', wants: 'Give reasons and evidence that prove your answer.', starters: ['This is justified because …', 'The evidence for this is …', 'Therefore …'], trap: 'An answer with no evidence is a statement, not a justification.' },
+      { w: 'to what extent / how far', wants: 'Decide how much you agree. You can agree mostly, partly, or not at all — as long as you argue it.', starters: ['To a large extent …', 'It is partly true that …', 'However, this overlooks …'], trap: 'Sitting on the fence with no judgement is the trap. Make a call and defend it.' },
+      { w: 'do you agree / your view', wants: 'Give your opinion and back it with reasons and evidence.', starters: ['I agree that …', 'My view is … because …', 'Although some argue …, I think …'], trap: 'Opinion only, with no reasons, will not earn the higher marks.' },
+      { w: 'summarise', wants: 'Give the main points in a short, tidy form. Leave out the small details.', starters: ['In summary, …', 'The key points are …', 'Overall, …'], trap: 'A summary is shorter than the original. Do not copy whole sentences.' },
+      { w: 'calculate / work out / find / solve', wants: 'Show the working and give the answer with units.', starters: ['First, …', 'Using the formula, …', 'This gives …'], trap: 'Show every step. The working is often worth more marks than the final number.' },
+      { w: 'show', wants: 'Prove it by working through it. The answer alone is not enough.', starters: ['If … then …', 'This shows that …', 'Substituting … gives …'], trap: 'A bare answer with no working will lose marks.' },
+      { w: 'estimate', wants: 'Give a sensible rough answer, and say how you got it.', starters: ['A reasonable estimate is …', 'Rounding to … gives …', 'This is about … because …'], trap: 'An estimate needs a reason, not a random number.' },
+      { w: 'draw / sketch / plot / label', wants: 'Produce a diagram or graph with a title, labels and units.', starters: ['The x-axis shows …', 'The line rises because …', 'Label the …'], trap: 'An unlabelled diagram earns very few marks. Label everything.' },
+      { w: 'design / plan', wants: 'Set out a method or plan, step by step, with reasons for your choices.', starters: ['The first step is …', 'This is chosen because …', 'To make it fair, …'], trap: 'Say why you chose each step, not just what you would do.' },
+      { w: 'predict', wants: 'Say what will happen, using what you already know.', starters: ['I predict that …', 'This is likely because …', 'If … then …'], trap: 'A prediction must be based on evidence or a rule, not a guess.' },
+      { w: 'classify / sort / group', wants: 'Put things into categories and explain your categories.', starters: ['These can be grouped into …', 'One category is … because …', 'They belong together since …'], trap: 'Give the rule for each group, not just the groups.' },
+      { w: 'advantages / disadvantages', wants: 'Give both the good and the bad points, and say who they affect.', starters: ['One advantage is …', 'On the other hand, …', 'For … this is a disadvantage because …'], trap: 'Balance both sides unless the question says otherwise.' },
+      { w: 'cause / effect', wants: 'Give the reasons and the results. One cause can have several effects.', starters: ['The main cause is …', 'This led to …', 'As a consequence, …'], trap: 'Do not mix up which is the cause and which is the effect.' },
+      { w: 'difference / similarities', wants: 'Say how things are alike and how they are not.', starters: ['A difference is …', 'A similarity is …', 'Both share …'], trap: 'Cover both unless the question asks for one only.' },
+      { w: 'true or false', wants: 'Say whether the statement is right, then explain why.', starters: ['This is true/false because …', 'The reason is …', 'This is supported by …'], trap: 'The reason is the important half. Never leave it out.' },
+      { w: 'complete / fill in', wants: 'Finish the table, sentence or diagram accurately.', starters: ['The missing value is …', 'This completes the pattern because …', 'The gap should read …'], trap: 'Check units and spelling — small errors cost marks.' },
+      { w: 'match / order / sequence', wants: 'Put things in the right order or pair them correctly.', starters: ['The correct order is …', 'First … then …', '… matches … because …'], trap: 'Explain the rule if the question asks for it.' },
+      { w: 'use / apply', wants: 'Use what you know in a new situation.', starters: ['Applying … shows …', 'This can be used to …', 'Using the idea of …'], trap: 'Do not just repeat the definition — show it working.' },
+      { w: 'demonstrate / illustrate', wants: 'Show it clearly, usually with an example.', starters: ['For example, …', 'This illustrates …', 'A clear example is …'], trap: 'One good example beats three vague ones.' },
+      { w: 'review / reflect', wants: 'Look back over it and say what went well and what you would change.', starters: ['Looking back, …', 'One thing that worked was …', 'Next time I would …'], trap: 'Be honest about the problems, not only the successes.' },
+      { w: 'critique / criticise', wants: 'Judge the strengths and weaknesses of a method, argument or piece of work.', starters: ['A strength is …', 'A weakness is …', 'This could be improved by …'], trap: 'Criticise does not mean only complain. Give strengths too.' },
+      { w: 'argue', wants: 'Put forward a case with reasons and evidence.', starters: ['It can be argued that …', 'The evidence supports …', 'Therefore …'], trap: 'One side only. An argument needs a clear case.' },
+      { w: 'comment on', wants: 'Give your observations, with reasons.', starters: ['This shows …', 'It is interesting that …', 'This matters because …'], trap: 'Do not just describe. Add your own observation.' },
+      { w: 'examine / consider', wants: 'Look at it closely and give a balanced view.', starters: ['Looking closely, …', 'One aspect is …', 'It is worth considering that …'], trap: 'Go deeper than a first glance.' },
+      { w: 'interpret', wants: 'Explain what the data or source means.', starters: ['This suggests …', 'The data shows …', 'In other words, …'], trap: 'Do not just repeat the numbers or quote. Explain them.' },
+      { w: 'distinguish', wants: 'Say how two things are different.', starters: ['The difference is …', 'Unlike …, …', 'One is … while the other is …'], trap: 'Be precise about which is which.' },
+      { w: 'prove', wants: 'Show, step by step, that it must be true.', starters: ['Assume …', 'It follows that …', 'Therefore …'], trap: 'Every step must follow from the last. No jumps.' },
+      { w: 'translate / convert', wants: 'Change it into another form or unit accurately.', starters: ['To convert, …', 'This becomes …', 'In the new units, …'], trap: 'Include the units in your answer.' }
+    ];
+
+    var $ = function (id) { return root.querySelector('#exam-question-unpicker-' + id); };
+    var input = $('input'), output = $('output'), status = $('status');
+    var bank = $('bank'), bankDetail = $('bankdetail');
+
+    function make(tag, className, text) {
+      var node = document.createElement(tag);
+      if (className) node.className = className;
+      if (text !== undefined && text !== null) node.textContent = String(text);
+      return node;
+    }
+    function card(title) {
+      var node = make('div', 'eq-card');
+      node.appendChild(make('h3', '', title));
+      return node;
+    }
+    function renderBank() {
+      bank.textContent = '';
+      BANK.forEach(function (item) {
+        var chip = document.createElement('button');
+        chip.type = 'button';
+        chip.className = 'eq-chip';
+        chip.textContent = item.w;
+        chip.setAttribute('aria-pressed', 'false');
+        chip.addEventListener('click', function () {
+          bankDetail.textContent = '';
+          var strong = document.createElement('strong');
+          strong.textContent = item.w + ' — ';
+          bankDetail.appendChild(strong);
+          bankDetail.appendChild(document.createTextNode(item.wants + ' ' + item.trap));
+          Array.prototype.forEach.call(bank.querySelectorAll('.eq-chip'), function (other) {
+            other.setAttribute('aria-pressed', other === chip ? 'true' : 'false');
+          });
+        });
+        bank.appendChild(chip);
+      });
+    }
+    function findWords(text) {
+      var lower = ' ' + text.toLowerCase() + ' ';
+      var found = [];
+      BANK.forEach(function (item) {
+        var words = item.w.split('/');
+        for (var i = 0; i < words.length; i++) {
+          var word = words[i].trim();
+          var re = new RegExp('[^a-z]' + word.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '[^a-z]', 'i');
+          if (re.test(lower)) { found.push(item); break; }
+        }
+      });
+      return found;
+    }
+    function unpick() {
+      var text = input.value.trim();
+      output.textContent = '';
+      if (!text) { status.textContent = 'Paste a question first.'; input.focus(); return; }
+      var q = card('');
+      q.appendChild(make('h3', '', 'The question'));
+      q.appendChild(make('p', 'eq-q', text));
+      output.appendChild(q);
+
+      var found = findWords(text);
+      var marks = text.match(/\((\d{1,3})\s*marks?\)/i) || text.match(/(\d{1,3})\s*marks?/i);
+      var minutes = text.match(/\((\d{1,3})\s*(?:min|minutes?)\)/i);
+
+      var commandCard = card('Command word' + (found.length === 1 ? '' : 's'));
+      if (!found.length) {
+        commandCard.appendChild(make('p', '', 'No command word was spotted. Look for a word like explain, describe, compare, evaluate, calculate, outline or suggest — it usually comes first.'));
+      } else {
+        var chips = make('p');
+        found.forEach(function (item) { chips.appendChild(make('span', 'eq-word', item.w)); });
+        commandCard.appendChild(chips);
+        found.forEach(function (item) {
+          commandCard.appendChild(make('p', '', item.wants));
+          var list = make('ul', 'eq-starters');
+          item.starters.forEach(function (s) { list.appendChild(make('li', '', s)); });
+          commandCard.appendChild(list);
+          commandCard.appendChild(make('p', '', 'Watch out: ' + item.trap));
+        });
+      }
+      output.appendChild(commandCard);
+
+      var shape = card('A shape to answer in');
+      var shapeRow = make('div', 'eq-shape');
+      if (found.length) {
+        var names = found.map(function (item) { return item.w; }).join(', ');
+        if (/calculate|work out|solve|find|show|prove|convert|estimate/i.test(names)) {
+          ['Read it twice', 'Write down what you know', 'Show every step', 'Check the units'].forEach(function (s) { shapeRow.appendChild(make('span', '', s)); });
+        } else if (/evaluate|assess|discuss|to what extent|how far|argue|justify/i.test(names)) {
+          ['Intro: your line of argument', 'Point 1 with evidence', 'Point 2 with evidence', 'The other side', 'Conclusion: your judgement'].forEach(function (s) { shapeRow.appendChild(make('span', '', s)); });
+        } else if (/compare|contrast|difference|similarities|advantages|disadvantages/i.test(names)) {
+          ['Intro: the two things', 'Similarity or advantage', 'Difference or disadvantage', 'A balanced conclusion'].forEach(function (s) { shapeRow.appendChild(make('span', '', s)); });
+        } else {
+          ['Intro: what you will cover', 'Main point with detail', 'Another point with detail', 'A short conclusion'].forEach(function (s) { shapeRow.appendChild(make('span', '', s)); });
+        }
+      } else {
+        ['Intro', 'Main points', 'Conclusion'].forEach(function (s) { shapeRow.appendChild(make('span', '', s)); });
+      }
+      shape.appendChild(shapeRow);
+      if (marks) {
+        var m = Number(marks[1]);
+        var hint = m >= 15 ? 'Long answer: plan for ' + Math.round(m * 1.2) + '–' + Math.round(m * 1.5) + ' minutes if a mark is about a minute.' :
+                   m >= 6 ? 'Medium answer: a short plan, then ' + m + ' clear points or steps.' :
+                            'Short answer: keep it tight, about ' + m + ' clear point' + (m === 1 ? '' : 's') + '.';
+        shape.appendChild(make('p', '', hint));
+      } else if (minutes) {
+        shape.appendChild(make('p', '', 'About ' + minutes[1] + ' minutes: spend a minute planning, the rest writing, and the last minute checking.'));
+      }
+      output.appendChild(shape);
+
+      var trapCard = card('Before you start');
+      trapCard.appendChild(make('p', '', 'Underline the command word and the subject words. The command word tells you the shape; the subject words tell you what to write about. Then check the mark allocation — it tells you how much detail is wanted.'));
+      output.appendChild(trapCard);
+
+      status.textContent = found.length ? 'Found ' + found.length + ' command word' + (found.length === 1 ? '' : 's') + '.' : 'No command word found — check the bank below.';
+    }
+
+    $('go').addEventListener('click', unpick);
+    input.addEventListener('keydown', function (event) {
+      if (event.key === 'Enter' && (event.ctrlKey || event.metaKey)) { event.preventDefault(); unpick(); }
+    });
+    $('example').addEventListener('click', function () {
+      input.value = 'Evaluate the impact of the New Deal on the USA in the 1930s. (20 marks)';
+      unpick();
+    });
+    renderBank();
+  }
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', init);
+  } else {
+    init();
+  }
+})();
+</script>
+</div>

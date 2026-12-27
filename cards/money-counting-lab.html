@@ -1,0 +1,223 @@
+<!-- added: 2026-12-23 -->
+<h2 id="money-counting-lab-title">🪙 Money Lab: Coins, Totals &amp; Change</h2>
+<div id="money-counting-lab-root">
+<p id="money-counting-lab-desc" class="desc">Practise money without the panic. Count UK coins, make a chosen amount with real-sized coins, and work out change — the coins are drawn on screen and nothing is timed.</p>
+<div class="ml-tabs" role="tablist" aria-label="Money practice modes">
+  <button type="button" id="money-counting-lab-tab-make" class="ml-tab" role="tab" aria-selected="true" aria-controls="money-counting-lab-pane-make">Make an amount</button>
+  <button type="button" id="money-counting-lab-tab-change" class="ml-tab" role="tab" aria-selected="false" aria-controls="money-counting-lab-pane-change">Give change</button>
+</div>
+<div id="money-counting-lab-pane-make" class="ml-pane" role="tabpanel" aria-labelledby="money-counting-lab-tab-make">
+  <div class="ml-grid">
+    <div class="ml-field"><label for="money-counting-lab-target">Target amount (pence)</label><input id="money-counting-lab-target" type="number" min="1" max="500" step="1" value="235" inputmode="numeric"></div>
+    <div class="ml-field ml-field-actions"><button type="button" id="money-counting-lab-random">New target</button><button type="button" id="money-counting-lab-hint" class="secondary">Show the fewest coins</button></div>
+  </div>
+  <div id="money-counting-lab-palette" class="ml-palette" aria-label="Coin palette"></div>
+  <div class="ml-tillwrap">
+    <div class="ml-tilllabel">Your till <span id="money-counting-lab-total" class="ml-total">0p</span></div>
+    <div id="money-counting-lab-till" class="ml-till" aria-live="polite"></div>
+    <div class="ml-field-actions"><button type="button" id="money-counting-lab-check">Check my amount</button><button type="button" id="money-counting-lab-undo" class="secondary">Take one out</button><button type="button" id="money-counting-lab-clear" class="secondary">Empty the till</button></div>
+  </div>
+</div>
+<div id="money-counting-lab-pane-change" class="ml-pane" role="tabpanel" aria-labelledby="money-counting-lab-tab-change" hidden>
+  <div class="ml-grid">
+    <div class="ml-field"><label for="money-counting-lab-price">The item costs (pence)</label><input id="money-counting-lab-price" type="number" min="0" max="5000" step="1" value="145" inputmode="numeric"></div>
+    <div class="ml-field"><label for="money-counting-lab-paid">You hand over (pence)</label><input id="money-counting-lab-paid" type="number" min="0" max="10000" step="1" value="200" inputmode="numeric"></div>
+    <div class="ml-field ml-field-actions"><button type="button" id="money-counting-lab-changego">Work out the change</button></div>
+  </div>
+  <div id="money-counting-lab-changeout" class="ml-changeout" aria-live="polite"></div>
+</div>
+<p id="money-counting-lab-status" class="ml-status" role="status" aria-live="polite"></p>
+<style>
+#money-counting-lab-root .ml-tabs{display:flex;gap:6px;margin:12px 0;flex-wrap:wrap}
+#money-counting-lab-root .ml-tab{padding:9px 14px;border:1px solid rgba(255,255,255,.2);border-radius:999px;background:transparent;color:inherit;font:inherit;font-size:.82rem;font-weight:700;cursor:pointer}
+#money-counting-lab-root .ml-tab[aria-selected="true"]{background:rgba(255,215,0,.14);border-color:var(--accent);color:var(--accent)}
+#money-counting-lab-root .ml-pane{margin-top:6px}
+#money-counting-lab-root .ml-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:10px;margin:10px 0;min-width:0}
+#money-counting-lab-root .ml-field{min-width:0}
+#money-counting-lab-root label{display:block;margin-bottom:5px;color:var(--accent);font-size:.78rem;font-weight:700}
+#money-counting-lab-root input{box-sizing:border-box;width:100%;padding:10px;border:1px solid rgba(255,255,255,.2);border-radius:7px;background:rgba(0,0,0,.22);color:inherit;font:inherit;font-size:1rem}
+#money-counting-lab-root input:focus,#money-counting-lab-root button:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+#money-counting-lab-root .ml-field-actions{display:flex;align-items:flex-end;gap:8px;flex-wrap:wrap}
+#money-counting-lab-root button{padding:10px 14px;border:1px solid rgba(255,255,255,.28);border-radius:8px;background:rgba(255,255,255,.08);color:inherit;font:inherit;font-size:.82rem;font-weight:700;cursor:pointer}
+#money-counting-lab-root button:hover{background:rgba(255,255,255,.15)}
+#money-counting-lab-root button.secondary{background:transparent;border-color:rgba(255,255,255,.18)}
+#money-counting-lab-root .ml-palette{display:flex;flex-wrap:wrap;gap:12px;margin:14px 0;padding:12px;border:1px dashed rgba(255,255,255,.2);border-radius:10px}
+#money-counting-lab-root .ml-coin{display:flex;flex-direction:column;align-items:center;gap:5px;background:none;border:0;padding:4px;cursor:pointer}
+#money-counting-lab-root .ml-coin:hover .ml-coinface{transform:translateY(-2px)}
+#money-counting-lab-root .ml-coinface{display:flex;align-items:center;justify-content:center;border-radius:50%;font-weight:800;color:#1a1a1a;box-shadow:inset 0 0 0 2px rgba(255,255,255,.35),0 2px 6px rgba(0,0,0,.4);transition:transform .12s ease}
+#money-counting-lab-root .ml-coinlabel{font-size:.72rem;color:rgba(230,250,255,.7)}
+#money-counting-lab-root .ml-tillwrap{margin-top:8px}
+#money-counting-lab-root .ml-tilllabel{font-size:.85rem;color:rgba(230,250,255,.75);margin-bottom:6px}
+#money-counting-lab-root .ml-total{color:var(--accent);font-weight:800;margin-left:6px}
+#money-counting-lab-root .ml-till{display:flex;flex-wrap:wrap;gap:8px;min-height:64px;padding:12px;border:1px solid rgba(255,255,255,.16);border-radius:10px;background:rgba(0,0,0,.16)}
+#money-counting-lab-root .ml-till .ml-coinface{box-shadow:inset 0 0 0 2px rgba(255,255,255,.3)}
+#money-counting-lab-root .ml-status{min-height:1.4em;margin:12px 0 0;color:var(--accent);font-size:.85rem}
+#money-counting-lab-root .ml-changeout{margin-top:12px;padding:14px;border:1px solid rgba(255,255,255,.14);border-radius:10px;background:rgba(0,0,0,.12)}
+#money-counting-lab-root .ml-changeout h3{margin:0 0 8px;color:var(--accent);font-size:.9rem}
+#money-counting-lab-root .ml-coins{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
+#money-counting-lab-root .ml-changeout p{margin:6px 0;font-size:.9rem;line-height:1.5}
+#money-counting-lab-root .ml-big{font-size:1.5rem;font-weight:800;color:var(--accent)}
+@media(max-width:520px){#money-counting-lab-root .ml-grid{grid-template-columns:minmax(0,1fr)}}
+</style>
+<script>
+(function () {
+  'use strict';
+  function init() {
+    var root = document.getElementById('money-counting-lab-root');
+    if (!root || root.getAttribute('data-ready') === 'true') return;
+    root.setAttribute('data-ready', 'true');
+
+    var COINS = [
+      { v: 1, label: '1p', size: 20.3, color: '#b46a34' },
+      { v: 2, label: '2p', size: 25.9, color: '#b46a34' },
+      { v: 5, label: '5p', size: 18.0, color: '#c7cdd4' },
+      { v: 10, label: '10p', size: 24.5, color: '#c7cdd4' },
+      { v: 20, label: '20p', size: 21.4, color: '#c7cdd4' },
+      { v: 50, label: '50p', size: 27.3, color: '#c7cdd4' },
+      { v: 100, label: '£1', size: 23.4, color: '#d4af37' },
+      { v: 200, label: '£2', size: 28.4, color: '#e0c068' }
+    ];
+    var $ = function (id) { return root.querySelector('#money-counting-lab-' + id); };
+    var palette = $('palette'), till = $('till'), totalEl = $('total'), status = $('status');
+    var targetEl = $('target'), priceEl = $('price'), paidEl = $('paid');
+    var paneMake = $('pane-make'), paneChange = $('pane-change');
+    var tabMake = $('tab-make'), tabChange = $('tab-change');
+    var changeOut = $('changeout');
+    var coins = [];
+
+    function money(pence) {
+      var pounds = Math.floor(pence / 100), rest = pence % 100;
+      if (pounds && rest) return '£' + pounds + '.' + String(rest).padStart(2, '0');
+      if (pounds) return '£' + pounds;
+      return rest + 'p';
+    }
+    function setStatus(message) { status.textContent = message || ''; }
+    function coinFace(coin, scale) {
+      var px = Math.round(coin.size * (scale || 1.7));
+      var face = document.createElement('div');
+      face.className = 'ml-coinface';
+      face.style.width = px + 'px';
+      face.style.height = px + 'px';
+      face.style.background = coin.color;
+      face.style.fontSize = Math.max(9, Math.round(px / 4.2)) + 'px';
+      face.textContent = coin.label;
+      return face;
+    }
+    function renderPalette() {
+      palette.textContent = '';
+      COINS.forEach(function (coin) {
+        var button = document.createElement('button');
+        button.type = 'button';
+        button.className = 'ml-coin';
+        button.setAttribute('aria-label', 'Add a ' + coin.label + ' coin');
+        button.appendChild(coinFace(coin));
+        var label = document.createElement('span');
+        label.className = 'ml-coinlabel';
+        label.textContent = coin.label;
+        button.appendChild(label);
+        button.addEventListener('click', function () {
+          coins.push(coin.v);
+          renderTill();
+          setStatus('Added ' + coin.label + '. The till now holds ' + money(total()) + '.');
+        });
+        palette.appendChild(button);
+      });
+    }
+    function total() { return coins.reduce(function (sum, v) { return sum + v; }, 0); }
+    function renderTill() {
+      till.textContent = '';
+      totalEl.textContent = money(total());
+      coins.forEach(function (value, index) {
+        var coin = COINS.filter(function (c) { return c.v === value; })[0];
+        var item = document.createElement('div');
+        item.className = 'ml-tillcoin';
+        item.appendChild(coinFace(coin, 1.5));
+        till.appendChild(item);
+      });
+      if (!coins.length) till.appendChild(document.createTextNode('Empty — tap a coin above to start.'));
+    }
+    function fewest(pence) {
+      var left = pence, out = [];
+      var sorted = COINS.slice().sort(function (a, b) { return b.v - a.v; });
+      sorted.forEach(function (coin) {
+        while (left >= coin.v) { out.push(coin.v); left -= coin.v; }
+      });
+      return out;
+    }
+    function check() {
+      var target = Math.max(0, Math.floor(Number(targetEl.value) || 0));
+      var have = total();
+      if (!coins.length) { setStatus('Put some coins in the till first.'); return; }
+      if (have === target) {
+        setStatus('Exactly ' + money(target) + '. That is right — well done.');
+      } else if (have < target) {
+        setStatus(money(have) + ' is ' + money(target - have) + ' short. Add ' + money(target - have) + ' more.');
+      } else {
+        setStatus(money(have) + ' is ' + money(have - target) + ' too much. Take ' + money(have - target) + ' out.');
+      }
+    }
+    function hint() {
+      var target = Math.max(0, Math.floor(Number(targetEl.value) || 0));
+      if (!target) { setStatus('Set a target amount first.'); return; }
+      var list = fewest(target);
+      setStatus('The fewest coins for ' + money(target) + ' is ' + list.length + ': ' +
+        list.map(function (v) { return COINS.filter(function (c) { return c.v === v; })[0].label; }).join(' + ') + '.');
+    }
+    function makeChange() {
+      var price = Math.max(0, Math.floor(Number(priceEl.value) || 0));
+      var paid = Math.max(0, Math.floor(Number(paidEl.value) || 0));
+      changeOut.textContent = '';
+      if (paid < price) {
+        changeOut.appendChild(document.createTextNode('That is not enough — ' + money(price - paid) + ' more is needed.'));
+        setStatus('Not enough money yet.');
+        return;
+      }
+      var change = paid - price;
+      var list = fewest(change);
+      var title = document.createElement('h3');
+      title.textContent = 'Change due';
+      changeOut.appendChild(title);
+      var big = document.createElement('p');
+      big.className = 'ml-big';
+      big.textContent = money(change);
+      changeOut.appendChild(big);
+      changeOut.appendChild(document.createTextNode(money(paid) + ' handed over, ' + money(price) + ' for the item. ' + money(change) + ' comes back.'));
+      var coinWrap = document.createElement('div');
+      coinWrap.className = 'ml-coins';
+      list.forEach(function (value) {
+        var coin = COINS.filter(function (c) { return c.v === value; })[0];
+        coinWrap.appendChild(coinFace(coin, 1.5));
+      });
+      changeOut.appendChild(coinWrap);
+      setStatus(change === 0 ? 'No change needed — exact money.' : 'Change: ' + money(change) + '.');
+    }
+    function selectMode(change) {
+      tabMake.setAttribute('aria-selected', change ? 'false' : 'true');
+      tabChange.setAttribute('aria-selected', change ? 'true' : 'false');
+      paneMake.hidden = change;
+      paneChange.hidden = !change;
+      setStatus('');
+    }
+    tabMake.addEventListener('click', function () { selectMode(false); });
+    tabChange.addEventListener('click', function () { selectMode(true); });
+    $('random').addEventListener('click', function () {
+      targetEl.value = String(5 + Math.floor(Math.random() * 98) * 5);
+      coins = []; renderTill(); setStatus('New target: ' + money(Number(targetEl.value)) + '. Build it with the coins.');
+    });
+    $('check').addEventListener('click', check);
+    $('hint').addEventListener('click', hint);
+    $('undo').addEventListener('click', function () { coins.pop(); renderTill(); setStatus('One coin taken out. The till holds ' + money(total()) + '.'); });
+    $('clear').addEventListener('click', function () { coins = []; renderTill(); setStatus('Till emptied.'); });
+    $('changego').addEventListener('click', makeChange);
+
+    renderPalette();
+    renderTill();
+  }
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', init);
+  } else {
+    init();
+  }
+})();
+</script>
+</div>

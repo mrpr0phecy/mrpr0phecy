@@ -140,6 +140,7 @@ canvas{display:block;}
 .ti-txt{color:rgba(255,255,255,0.8);}
 .ti-sep{color:rgba(255,255,255,0.15);}
 </style>
+<script defer src="/voice-boot.js?v=53"></script>
 <script async src="https://www.googletagmanager.com/gtag/js?id=G-G058FVW6Z2"></script>
 <script>window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments);}
 gtag('js',new Date());gtag('config','G-G058FVW6Z2');</script>
@@ -605,9 +606,17 @@ function enqueue(text,onDone){
 }
 function drainQ(){
   if(!narrateQ.length||muteOn){ narrating=false; return; }
-  if(!('speechSynthesis' in window)){ narrating=false; return; }
   narrating=true;
   const {text,onDone}=narrateQ.shift();
+  const done=()=>{ isTalking=false; setEq(false); narrating=false; if(onDone) onDone(); drainQ(); };
+  // The site's voice system when it is there (better voices, one pipeline);
+  // this page's own utterance as the fallback when it is not.
+  if(window.VoiceSystem && window.VoiceSystem.speak){
+    isTalking=true; setEq(true);
+    window.VoiceSystem.speak(text,{rate:0.84,pitch:0.89,volume:0.96}).then(done,done);
+    return;
+  }
+  if(!('speechSynthesis' in window)){ narrating=false; return; }
   const u=new SpeechSynthesisUtterance(text);
   u.rate=0.84; u.pitch=0.89; u.volume=0.96;
   if(britishVoice) u.voice=britishVoice;
@@ -617,7 +626,7 @@ function drainQ(){
   speechSynthesis.speak(u);
 }
 function setEq(on){ document.querySelectorAll('.aeq').forEach(b=>b.classList.toggle('off',!on)); }
-function clearQ(){ narrateQ=[]; if(narrating){ speechSynthesis.cancel(); narrating=false; isTalking=false; setEq(false); } }
+function clearQ(){ narrateQ=[]; if(narrating){ if(window.VoiceSystem && window.VoiceSystem.stop) window.VoiceSystem.stop(); if('speechSynthesis' in window) speechSynthesis.cancel(); narrating=false; isTalking=false; setEq(false); } }
 
 window.toggleMute=function(){
   muteOn=!muteOn;
