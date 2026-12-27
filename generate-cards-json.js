@@ -2428,7 +2428,28 @@ const importedSalvageMap = {
   'utility-service-move-transfer-checklist': 'Productivity & Lifestyle',
   'community-event-volunteer-handover': 'Wellbeing & Community',
   'customer-complaint-escalation-timeline': 'Legal & Professional',
-  'public-consultation-evidence-submission-planner': 'Legal & Professional'
+  'public-consultation-evidence-submission-planner': 'Legal & Professional',
+  // 2026-12-18 — fifth practical follow-up: housing evidence, care handoffs and community operations.
+  'tenant-checkout-condition-record': 'Legal & Professional',
+  'rental-deposit-document-question-list': 'Legal & Professional',
+  'event-food-allergy-communication-plan': 'Culinary & Food Science',
+  'meeting-participation-agreement-planner': 'Wellbeing & Community',
+  'care-review-question-preparation-card': 'Health & Fitness',
+  'small-organization-web-content-review-queue': 'SaaS & Business Killers',
+  'neighbor-conversation-preparation-card': 'Wellbeing & Community',
+  'insurance-claim-fact-timeline': 'Legal & Professional',
+  'public-service-call-script-builder': 'Productivity & Lifestyle',
+  'family-care-coordination-board': 'Wellbeing & Community',
+  'community-donation-distribution-planner': 'Wellbeing & Community',
+  'grant-outcome-reporting-closeout': 'SaaS & Business Killers',
+  'home-service-visit-preparation-sheet': 'Home & DIY',
+  'school-transition-handover-pack': 'Education & Teaching',
+  'transport-assistance-request-planner': 'Accessibility & Assistive Tools',
+  'organizational-data-incident-first-notes': 'Algorithms & Computer Science',
+  'event-volunteer-accessibility-roles': 'Accessibility & Assistive Tools',
+  'personal-document-access-request-tracker': 'Legal & Professional',
+  'home-repair-work-completion-checklist': 'Home & DIY',
+  'shared-property-decision-record': 'Productivity & Lifestyle'
 };
 
 function getCategory(name) {
