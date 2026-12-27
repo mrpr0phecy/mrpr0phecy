@@ -18,7 +18,11 @@ const slugs = [
 test('ten sourced Sumerian-history cards are generated, listed, and runnable', () => {
   const catalogue = JSON.parse(fs.readFileSync(path.join(root, 'cards/cards.json'), 'utf8'));
   const lite = JSON.parse(fs.readFileSync(path.join(root, 'cards/cards-lite.json'), 'utf8'));
-  const liteRows = Array.isArray(lite) ? lite : lite.tools;
+  const liteRows = Array.isArray(lite) ? lite : (lite.tools || []).flatMap((group, categoryIndex) =>
+    Array.isArray(group) && group.some(Array.isArray)
+      ? group.map(row => [row[0], row[1], categoryIndex])
+      : group
+  );
   const index = JSON.parse(fs.readFileSync(path.join(root, 'tools-index.json'), 'utf8'));
   for (const slug of slugs) {
     const cardPath = path.join(root, 'cards', slug + '.html');

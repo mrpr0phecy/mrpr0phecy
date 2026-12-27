@@ -2804,11 +2804,14 @@ const serialized = JSON.stringify(manifest, null, 2);
 // gzip compression without changing any public title, slug or category.
 const liteCategories = [...new Set(manifest.map(m => m.category))].sort((a, b) => a.localeCompare(b));
 const liteCategoryIds = new Map(liteCategories.map((category, index) => [category, index]));
-const liteManifest = {
-  categories: liteCategories,
-  tools: manifest.map(m => [m.name, m.title, liteCategoryIds.get(m.category)])
-    .sort((a, b) => a[2] - b[2] || a[0].localeCompare(b[0]))
-};
+const liteGroups = liteCategories.map(() => []);
+const titleFromSlug = slug => slug.split('-').map(part => part ? part[0].toUpperCase() + part.slice(1) : '').join(' ');
+for (const m of manifest) {
+  const title = m.title === titleFromSlug(m.name) ? '' : m.title;
+  liteGroups[liteCategoryIds.get(m.category)].push([m.name, title]);
+}
+for (const group of liteGroups) group.sort((a, b) => a[0].localeCompare(b[0]));
+const liteManifest = { categories: liteCategories, tools: liteGroups };
 const liteSerialized = JSON.stringify(liteManifest);
 
 if (CHECK) {

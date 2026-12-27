@@ -178,7 +178,7 @@
   }
 
   /* ------------------------------------------------------------ tool lookup */
-  // cards-lite.json is about 208 KB and name/title/category only, so the panel
+  // cards-lite.json is about 171 KB and name/title/category only, so the panel
   // can name a saved tool without pulling the about 1.1 MB index.
   function lite() {
     if (byslug) return Promise.resolve(byslug);
@@ -199,12 +199,25 @@
         byslug = {};
         var categories = list && Array.isArray(list.categories) ? list.categories : null;
         var tools = list && Array.isArray(list.tools) ? list.tools : list;
-        (tools || []).forEach(function (t) {
-          if (!t) return;
-          if (!Array.isArray(t) || !t[0]) return;
-          var slug = t[0];
-          byslug[slug] = { name: slug, title: t[1] || slug, category: categories ? (categories[t[2]] || '') : (t[2] || '') };
-        });
+        // Version 2 stores rows grouped by category and omits titles that can
+        // be losslessly derived from their slug. Keep accepting the legacy
+        // flat [slug,title,categoryIndex] rows for cached/offline copies.
+        if (categories && tools.length === categories.length && tools.every(Array.isArray) && tools.some(function (group) { return group.length && Array.isArray(group[0]); })) {
+          tools.forEach(function (group, categoryIndex) {
+            (group || []).forEach(function (row) {
+              if (!Array.isArray(row) || !row[0]) return;
+              var slug = row[0];
+              var title = row[1] || slug.split('-').map(function (part) { return part ? part.charAt(0).toUpperCase() + part.slice(1) : ''; }).join(' ');
+              byslug[slug] = { name: slug, title: title, category: categories[categoryIndex] || '' };
+            });
+          });
+        } else {
+          (tools || []).forEach(function (t) {
+            if (!Array.isArray(t) || !t[0]) return;
+            var slug = t[0];
+            byslug[slug] = { name: slug, title: t[1] || slug, category: categories ? (categories[t[2]] || '') : (t[2] || '') };
+          });
+        }
         return byslug;
       })
       .catch(function () {

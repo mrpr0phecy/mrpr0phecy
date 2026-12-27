@@ -15,7 +15,9 @@ test('monetization keeps contribution optional and makes payment caveats clear',
 
 test('sponsor page uses current catalogue scale and preserves privacy rules', () => {
   const sponsor = read('sponsor.html');
-  assert.match(sponsor, /<b>44<\/b><span>Categories<\/span>/);
+  const catalogue = JSON.parse(read('cards/cards.json'));
+  const categories = new Set(catalogue.map(card => card.category));
+  assert.match(sponsor, new RegExp(`<b>${categories.size}<\\/b><span>Categories<\\/span>`));
   assert.doesNotMatch(sponsor, /all 98 Finance|all 40 Music/);
   assert.match(sponsor, /No third-party scripts/);
   assert.match(sponsor, /No pixels or beacons/);
@@ -24,8 +26,8 @@ test('sponsor page uses current catalogue scale and preserves privacy rules', ()
 
 test('support panel uses a direct, low-pressure sponsorship path without stale promises', () => {
   const home = read('index.html');
-  assert.match(home, /class="contribution-option premium" href="sponsor\.html"/);
-  assert.match(home, /Explore sponsorship/);
+  assert.match(home, /class="xp-sponsor"/);
+  assert.match(home, /<a href="sponsor\.html">Sponsor this list/);
   assert.doesNotMatch(home, /Your Legacy Tool|Built first, in 1-2 weeks|Support:<\/strong> Fixes and updates for 12 months|Usage Reporting/);
   assert.doesNotMatch(home, /premiumDetails|premiumSponsorship/);
 });
