@@ -2407,7 +2407,28 @@ const importedSalvageMap = {
   'public-space-observation-log': 'Field Investigation & Evidence',
   'professional-development-evidence-diary': 'Productivity & Lifestyle',
   'work-interruption-recovery-card': 'Productivity & Lifestyle',
-  'portfolio-project-story-builder': 'Writing & Language'
+  'portfolio-project-story-builder': 'Writing & Language',
+  // 2026-12-18 — fourth practical follow-up: transitions, community coordination and communication.
+  'home-first-week-priority-planner': 'Home & DIY',
+  'pet-travel-care-handover': 'Veterinary Practice',
+  'sensory-accessibility-outing-preflight': 'Accessibility & Assistive Tools',
+  'appointment-followup-action-sheet': 'Wellbeing & Community',
+  'rental-viewing-observation-ledger': 'Legal & Professional',
+  'volunteer-expense-reimbursement-log': 'Wellbeing & Community',
+  'community-project-succession-handover': 'Wellbeing & Community',
+  'exam-feedback-practice-planner': 'Reading & Learning',
+  'interview-evidence-story-bank': 'Productivity & Lifestyle',
+  'notification-batching-trial-planner': 'Productivity & Lifestyle',
+  'accessible-user-testing-session-planner': 'Accessibility & Assistive Tools',
+  'bilingual-terminology-approval-ledger': 'Writing & Language',
+  'creative-collaborator-attribution-agreement': 'Interactive Art & Living Worlds',
+  'volunteer-shift-cover-coordinator': 'Wellbeing & Community',
+  'shared-calendar-change-comms-plan': 'Productivity & Lifestyle',
+  'contractor-quote-scope-comparison': 'Home & DIY',
+  'utility-service-move-transfer-checklist': 'Productivity & Lifestyle',
+  'community-event-volunteer-handover': 'Wellbeing & Community',
+  'customer-complaint-escalation-timeline': 'Legal & Professional',
+  'public-consultation-evidence-submission-planner': 'Legal & Professional'
 };
 
 function getCategory(name) {
