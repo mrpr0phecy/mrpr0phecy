@@ -512,6 +512,10 @@ section('truthfulness — advertised tool count is real');
   const historical = new Set(['changelog.html']);
   for (const f of fs.readdirSync(ROOT).filter(f => f.endsWith('.html') && !historical.has(f))) {
     let txt = fs.readFileSync(path.join(ROOT, f), 'utf8');
+    /* Dated milestone timelines contain historical catalogue counts, not
+       present-tense marketing claims. Exclude only explicitly marked timeline
+       containers; current page copy remains subject to the exact-count gate. */
+    txt = txt.replace(/<ul\b[^>]*class=["'][^"']*\btimeline\b[^"']*["'][^>]*>[\s\S]*?<\/ul>/gi, ' ');
     /* Strip inline tags first: counts are routinely wrapped for emphasis, e.g.
        "all <strong>N</strong> tools". Without this the guard silently misses
        exactly the markup the real stale claims were written in. */

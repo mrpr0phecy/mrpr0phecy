@@ -1746,14 +1746,16 @@
                 if (!catalogueRes || !catalogueRes.ok) return;
                 try {
                     const data = await catalogueRes.json();
-                    if (!Array.isArray(data)) return;
-                    const match = data.find(entry => entry && (Array.isArray(entry) ? entry[0] === cardName : (entry.n || entry.name || entry.id) === cardName));
+                    const categoryNames = Array.isArray(data && data.categories) ? data.categories : null;
+                    const entries = data && Array.isArray(data.tools) ? data.tools : data;
+                    if (!Array.isArray(entries)) return;
+                    const match = entries.find(entry => entry && (Array.isArray(entry) ? entry[0] === cardName : (entry.n || entry.name || entry.id) === cardName));
                     if (!match) return;
                     const positional = Array.isArray(match);
                     currentMeta = {
                         name: positional ? match[0] : (match.n || match.name || match.id),
                         title: positional ? match[1] : (match.t || match.title || cardName),
-                        category: positional ? match[2] : (match.c || match.category || 'General Tool'),
+                        category: positional ? (categoryNames ? (categoryNames[match[2]] || 'General Tool') : match[2]) : (match.c || match.category || 'General Tool'),
                         description: positional ? '' : (match.description || '')
                     };
                     applyToolMetadata();

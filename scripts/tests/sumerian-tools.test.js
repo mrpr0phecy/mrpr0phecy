@@ -18,6 +18,7 @@ const slugs = [
 test('ten sourced Sumerian-history cards are generated, listed, and runnable', () => {
   const catalogue = JSON.parse(fs.readFileSync(path.join(root, 'cards/cards.json'), 'utf8'));
   const lite = JSON.parse(fs.readFileSync(path.join(root, 'cards/cards-lite.json'), 'utf8'));
+  const liteRows = Array.isArray(lite) ? lite : lite.tools;
   const index = JSON.parse(fs.readFileSync(path.join(root, 'tools-index.json'), 'utf8'));
   for (const slug of slugs) {
     const cardPath = path.join(root, 'cards', slug + '.html');
@@ -25,7 +26,7 @@ test('ten sourced Sumerian-history cards are generated, listed, and runnable', (
     const entry = catalogue.find(item => item.name === slug);
     assert.ok(entry, `${slug} is registered`);
     assert.equal(entry.category, 'Museum & Collection');
-    assert.ok(lite.some(item => Array.isArray(item) ? item[0] === slug : item.n === slug));
+    assert.ok(liteRows.some(item => Array.isArray(item) ? item[0] === slug : item.n === slug));
     assert.ok(index.tools.some(item => item.slug === slug), `${slug} is in the search index`);
     assert.ok(fs.existsSync(path.join(root, 'tool', slug + '.html')), `${slug} has a standalone page`);
     assert.ok(fs.readFileSync(path.join(root, 'new.html'), 'utf8').includes(`tool/${slug}.html`), `${slug} is in the new-tools archive`);

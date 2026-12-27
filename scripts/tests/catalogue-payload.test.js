@@ -26,6 +26,7 @@ test('search catalogue is compact JSON without losing tools or public metadata',
     assert.equal(tool.categoryName, card.category || 'General');
     assert.equal(tool.url, `tool/${card.name}.html`);
     assert(Array.isArray(tool.tags));
+    assert(tool.tags.length <= 3, `${card.name} keeps search tags compact; the full title, description and slug remain indexed`);
     assert.equal(typeof tool.popularity, 'number');
     assert.equal(typeof tool.featured, 'boolean');
     assert.equal(typeof tool.updated, 'string');

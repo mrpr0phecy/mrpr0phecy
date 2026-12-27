@@ -2469,8 +2469,13 @@ const serialized = JSON.stringify(manifest, null, 2);
 // The lite tier is a slug lookup, not an ordered feed. Grouping rows by
 // category keeps repeated category strings together and materially improves
 // gzip compression without changing any public title, slug or category.
-const liteManifest = manifest.map(m => [m.name, m.title, m.category])
-  .sort((a, b) => a[2].localeCompare(b[2]) || a[0].localeCompare(b[0]));
+const liteCategories = [...new Set(manifest.map(m => m.category))].sort((a, b) => a.localeCompare(b));
+const liteCategoryIds = new Map(liteCategories.map((category, index) => [category, index]));
+const liteManifest = {
+  categories: liteCategories,
+  tools: manifest.map(m => [m.name, m.title, liteCategoryIds.get(m.category)])
+    .sort((a, b) => a[2] - b[2] || a[0].localeCompare(b[0]))
+};
 const liteSerialized = JSON.stringify(liteManifest);
 
 if (CHECK) {

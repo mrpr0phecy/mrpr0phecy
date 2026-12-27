@@ -129,9 +129,10 @@ const FEATURED_SLUGS = new Set([
   'color-contrast-checker'
 ]);
 
-// The mobile wireless batch uses two curated tags per tool to keep the lazy
-// catalogue within its measured gzip budget. Titles and descriptions still
-// provide the full search text; existing tools keep the nine-tag default.
+// The lazy search catalogue keeps three short tag chips per tool. Tags are
+// drawn from the same slug, title, category and description already searched
+// in full, so fewer duplicate tokens keep the payload light without narrowing
+// search results. A few tools keep two deliberately curated labels.
 const CURATED_TAGS = {
   'mobile-wireless-xray': ['wireless', 'browser'],
   'mobile-bluetooth-lens': ['bluetooth', 'chooser'],
@@ -161,9 +162,9 @@ function extractTags(slug, title, desc, catName) {
   const combined = `${cleanSlug} ${cleanTitle} ${cleanCat} ${cleanDesc}`;
   const tokens = combined.split(/\s+/).filter(w => w.length > 2 && !STOP_WORDS.has(w));
   const unique = Array.from(new Set(tokens));
-  // Nine keywords retain useful search coverage without making the lazy
-  // catalogue grow past its measured gzip budget as tools are added.
-  return CURATED_TAGS[slug] || unique.slice(0, 9);
+  // Full text is indexed independently in explore.js; these are visual facets,
+  // not the only search vocabulary.
+  return CURATED_TAGS[slug] || unique.slice(0, 3);
 }
 
 function computePopularity(slug, index, total) {

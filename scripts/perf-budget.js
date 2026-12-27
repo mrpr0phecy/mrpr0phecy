@@ -104,6 +104,8 @@ const FILE_BUDGETS = {
     // sits under its 150 KB budget.
     'explore.js': 25 * 1024,
     'toolbox.js': 12 * 1024,
+    // File import is loaded only after the visitor chooses Import in their toolbox.
+    'toolbox-import.js': 2 * 1024,
     'fonts/inter-latin.woff2': 50 * 1024,
     // Ten additional comparison planners add roughly 1.2 KB compressed; keep the
     // catalogue lazy-loaded beyond the first screen and outside critical budgets.
