@@ -797,7 +797,7 @@
       '<p class="xp-desc">' + esc(row.desc) +
       '<span class="xp-preview-context">Browser-based. Check how it handles data before sensitive use.</span>' +
       '<span class="xp-meta">' + (row.updated ? '<span>updated ' + esc(row.updated) + '</span>' : '') + tags +
-      ' <a href="' + esc(row.url) + '" style="color:var(--xp-accent,#2dd4ff);">Open ' + esc(row.title) + ' →</a>' +
+      ' <a href="' + esc(row.url) + '" style="color:var(--xp-accent,#ffd700);">Open ' + esc(row.title) + ' →</a>' +
       '</span></p>' +
       '</li>';
   }
@@ -824,7 +824,7 @@
         '<button type="button" class="xp-btn" data-xp-suggest="calculator">calculator</button> ' +
         '<button type="button" class="xp-btn" data-xp-suggest="converter">converter</button> ' +
         '<button type="button" class="xp-btn" data-xp-suggest="timer">timer</button> ' +
-        'or <a href="tools-index.html" style="color:var(--xp-accent,#2dd4ff);">browse the directory</a>.' +
+        'or <a href="tools-index.html" style="color:var(--xp-accent,#ffd700);">browse the directory</a>.' +
         '</div></li>';
       resetCurrent();
       if (!list.length && state.q) loadSearchAssist(state.q);
@@ -1105,12 +1105,21 @@
     var rows = navigableRows();
     if (!rows.length) return;
     var next = Math.max(0, Math.min(rows.length - 1, state.current + delta));
-    if (currentElement === rows[next]) return;
-    if (currentElement) currentElement.classList.remove('xp-current');
+    var row = rows[next];
     state.current = next;
-    var row = rows[state.current];
-    currentElement = row;
-    row.classList.add('xp-current');
+    if (currentElement !== row) {
+      if (currentElement) currentElement.classList.remove('xp-current');
+      currentElement = row;
+      row.classList.add('xp-current');
+    }
+    // The gold row is a visual cue, but a screen reader needs to hear the
+    // actual link too. Move focus on keyboard navigation instead of leaving
+    // it on the filter or on the page body while j/k changes the selection.
+    var link = row.querySelector('[data-xp-open], a[href]');
+    if (link && typeof link.focus === 'function') {
+      try { link.focus({ preventScroll: true }); }
+      catch (e) { link.focus(); }
+    }
     // Instant. Smooth scrolling on every j/k press queues animations and
     // makes a launcher feel late.
     try { row.scrollIntoView({ block: 'nearest', behavior: 'auto' }); }
@@ -1337,7 +1346,7 @@
       empty.className = 'xp-empty';
       empty.hidden = true;
       empty.innerHTML = '<strong>No exact matches.</strong><br>Try a shorter or different phrase, or ' +
-        '<a href="index.html" style="color:var(--xp-accent,#2dd4ff);">search the whole catalogue</a>.';
+        '<a href="index.html" style="color:var(--xp-accent,#ffd700);">search the whole catalogue</a>.';
       container.parentNode.insertBefore(empty, container.nextSibling);
       els.empty = empty;
     }
@@ -1432,12 +1441,12 @@
         paintKey = '';
         paintCount = -1;
         bar.innerHTML = '<span class="xp-count">The full list could not load here. ' +
-          '<a href="tools-index.html" style="color:var(--xp-accent,#2dd4ff);">Open the plain directory →</a></span>';
+          '<a href="tools-index.html" style="color:var(--xp-accent,#ffd700);">Open the plain directory →</a></span>';
         if (els.list) {
           els.list.innerHTML = '<li class="xp-row"><div class="xp-empty">' +
             '<strong>The list could not load.</strong><br>Check your connection, then ' +
             '<button type="button" class="xp-btn" data-xp-retry>try again</button> or ' +
-            '<a href="tools-index.html" style="color:var(--xp-accent,#2dd4ff);">browse the plain directory</a>.' +
+            '<a href="tools-index.html" style="color:var(--xp-accent,#ffd700);">browse the plain directory</a>.' +
             '</div></li>';
         }
       }

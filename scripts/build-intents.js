@@ -48,7 +48,7 @@ const BASE = 'https://www.themostusefulsiteintheworld.com';
    UTC midnight, so `npm run verify:deep` reported it stale every morning on an
    untouched `main`. The routes are hand-written; their version should move when
    a human moves them. */
-const VERSION = '2026-10-23';
+const VERSION = '2026-12-23';
 
 // The engine's own caps (tool.html): a link that is not a link any more is
 // worse than no link, so the builder refuses to publish an intent whose
@@ -210,6 +210,127 @@ const INTENTS = [
     run: true,
     example: 'days between 2026-01-01 and 2026-03-01',
     note: 'Two ISO dates; the card does the calendar maths.'
+  },
+  {
+    id: 'discount-price',
+    card: 'discount',
+    title: 'Discount Calculator',
+    pattern: `^(?:discount\\s+)?${ASK}${NUM}\\s*(?:%|percent)\\s+off\\s+(?:a\\s+)?(£|\\$|€)\\s*${NUM}${END}$`,
+    fills: { 'dc-discount': '$1', 'dc-discount-input': '$1', 'dc-price': '$3', 'dc-currency': '$2' },
+    map: { 2: { '£': 'GBP', '$': 'USD', '€': 'EUR' } },
+    run: true,
+    example: '20% off £80',
+    note: 'A currency-symbol price becomes the discount card’s price and currency; tax keeps its own default.'
+  },
+  {
+    id: 'temperature-celsius',
+    card: 'celsius-fahrenheit-kelvin-converter',
+    title: 'Temperature Converter',
+    pattern: `^convert\\s+${NUM}\\s*(?:°\\s*)?(?:celsius|c)\\s+(?:in|to|into)\\s+(?:°\\s*)?(?:fahrenheit|f|kelvin|k)${END}$`,
+    fills: { 'tmpk-c': '$1' },
+    run: false,
+    example: 'convert 20 celsius to fahrenheit',
+    note: 'Celsius is the source; the card fills Fahrenheit and Kelvin and explains the conversion.'
+  },
+  {
+    id: 'temperature-fahrenheit',
+    card: 'celsius-fahrenheit-kelvin-converter',
+    title: 'Temperature Converter',
+    pattern: `^convert\\s+${NUM}\\s*(?:°\\s*)?(?:fahrenheit|f)\\s+(?:in|to|into)\\s+(?:°\\s*)?(?:celsius|c|kelvin|k)${END}$`,
+    fills: { 'tmpk-f': '$1' },
+    run: false,
+    example: 'convert 68 fahrenheit to celsius',
+    note: 'Fahrenheit is the source; the card calculates Celsius and Kelvin without a separate Calculate button.'
+  },
+  {
+    id: 'weight-kilograms',
+    card: 'stone-pounds-kg-weight-converter',
+    title: 'Weight Converter',
+    pattern: `^convert\\s+${NUM}\\s*(?:kg|kilograms?|kilos?)\\s+(?:in|to|into)\\s+(?:stone|stones|pounds?|lbs?|grams?)${END}$`,
+    fills: { 'stkg-kg': '$1' },
+    run: false,
+    example: 'convert 70 kg to stones',
+    note: 'Kilograms are the source; the card also shows total pounds, stone/pounds and grams.'
+  },
+  {
+    id: 'height-centimetres',
+    card: 'feet-inches-cm-height-converter',
+    title: 'Height Converter',
+    pattern: `^height\\s+${NUM}\\s*(?:cm|centimetres?|centimeters?)\\s+(?:in|to|into)\\s+(?:feet|foot|inches|m|metres?|meters?)${END}$`,
+    fills: { 'ftic-cm': '$1' },
+    run: false,
+    example: 'height 180 cm to feet',
+    note: 'Centimetres are the source; the card shows feet and inches as well as metres.'
+  },
+  {
+    id: 'plant-spacing',
+    card: 'garden-plant-spacing-calculator',
+    title: 'Plant Spacing Calculator',
+    pattern: `^(?:plant|plants|garden)\\s+(?:bed\\s+)?${NUM}\\s*(?:m|metres?|meters?)\\s+by\\s+${NUM}\\s*(?:m|metres?|meters?)\\s+(?:at|with)\\s+${NUM}\\s*(?:cm|centimetres?|centimeters?)\\s+(?:spacing|apart)${END}$`,
+    fills: { 'plsp-l': '$1', 'plsp-w': '$2', 'plsp-s': '$3' },
+    run: false,
+    example: 'plant bed 4 m by 1.2 m at 30 cm spacing',
+    note: 'Bed length, width and finished spacing; paths are excluded and the card compares square and triangular packing.'
+  },
+  {
+    id: 'solar-panels',
+    card: 'solar-panel-calculator',
+    title: 'Solar Panel Calculator',
+    pattern: `^solar\\s+${NUM}\\s*(?:wh|watthours)\\s*(?:/|per)\\s*day\\s+(?:with|and|at)\\s+${NUM}\\s*(?:hours?|h)\\s+(?:of\\s+)?sun\\s+(?:and|using)\\s+${NUM}\\s*(?:w|watts?)\\s+panels?${END}$`,
+    fills: { 'sp-daily-load': '$1', 'sp-sun-hours': '$2', 'sp-panel-wattage': '$3', 'sp-efficiency': '80', 'sp-safety-margin': '20' },
+    run: true,
+    example: 'solar 2500 Wh/day with 5 hours of sun and 300 W panels',
+    note: 'An estimate from daily Wh, sun hours and panel wattage, with the card’s 80% efficiency and 20% margin; not a quotation.'
+  },
+  {
+    id: 'energy-cost',
+    card: 'energy',
+    title: 'Energy Consumption Calculator',
+    pattern: `^energy\\s+${NUM}\\s*(?:w|watts?)\\s+appliance\\s+for\\s+${NUM}\\s+(?:hours?|h)\\s+(?:a|per)\\s+day\\s+at\\s+£\\s*${NUM}\\s*(?:/|per)\\s*kwh${END}$`,
+    fills: { 'eu-appliance-name': 'Appliance', 'eu-power-rating': '$1', 'eu-daily-hours': '$2', 'eu-days-week': '7', 'eu-electricity-price': '$3', 'eu-currency': 'GBP' },
+    run: true,
+    example: 'energy 2000 watt appliance for 3 hours a day at £0.30 per kWh',
+    note: 'Uses seven days a week and the stated £/kWh tariff; standing charges and gas are not included.'
+  },
+  {
+    id: 'hourly-pay',
+    card: 'hourly-to-annual-salary-converter',
+    title: 'Hourly Salary Converter',
+    pattern: `^hourly(?:\\s+rate)?\\s+(?:of\\s+)?£\\s*${NUM}\\s+for\\s+${NUM}\\s+hours?\\s+(?:a|per)\\s+week${END}$`,
+    fills: { 'hsal-hourly': '$1', 'hsal-hpw': '$2', 'hsal-wpy': '52' },
+    run: false,
+    example: 'hourly £20 for 37.5 hours a week',
+    note: 'Gross pay only, assuming 52 paid weeks; the card shows weekly, monthly, annual and hours per year.'
+  },
+  {
+    id: 'countdown',
+    card: 'countdown-date-timer',
+    title: 'Countdown Timer',
+    pattern: `^countdown\\s+to\\s+(\\d{4}-\\d{2}-\\d{2})\\s+at\\s+(\\d{2}:\\d{2})${END}$`,
+    fills: { 'gct-name': 'Countdown', 'gct-date': '$1', 'gct-time': '$2' },
+    run: false,
+    example: 'countdown to 2027-01-01 at 09:00',
+    note: 'Uses the visitor’s local time and does not save a countdown unless they choose to save it.'
+  },
+  {
+    id: 'password-length',
+    card: 'password',
+    title: 'Password Generator',
+    pattern: `^password\\s+${NUM}\\s+(?:characters?|chars?)\\s+with\\s+numbers\\s+and\\s+symbols${END}$`,
+    fills: { 'pw-length-slider': '$1', 'pw-length': '$1', 'pw-lowercase': '1', 'pw-uppercase': '1', 'pw-numbers': '1', 'pw-symbols': '1' },
+    run: false,
+    example: 'password 16 characters with numbers and symbols',
+    note: 'A local password with all four character sets; nothing typed or generated is sent anywhere.'
+  },
+  {
+    id: 'contrast',
+    card: 'color-contrast-checker',
+    title: 'WCAG Contrast Checker',
+    pattern: `^contrast\\s+(#[0-9a-f]{6})\\s+(?:on|against)\\s+(#[0-9a-f]{6})${END}$`,
+    fills: { 'wcag-fg-color': '$1', 'wcag-fg-hex': '$1', 'wcag-bg-color': '$2', 'wcag-bg-hex': '$2' },
+    run: false,
+    example: 'contrast #ffffff on #000000',
+    note: 'Two six-digit hex colours; the card calculates the WCAG ratio and shows colour-vision simulations.'
   }
 ];
 

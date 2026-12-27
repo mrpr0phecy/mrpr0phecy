@@ -47,7 +47,7 @@ function makeDom(fetch, options = {}) {
   const dom = new JSDOM(TOOL_HTML, {
     runScripts: 'dangerously',
     pretendToBeVisual: true,
-    url: 'https://www.themostusefulsiteintheworld.com/tool.html?card=bmi',
+    url: options.url || 'https://www.themostusefulsiteintheworld.com/tool.html?card=bmi',
     virtualConsole,
     beforeParse(window) {
       window.fetch = fetch;
@@ -183,6 +183,93 @@ test('early metadata still attaches its health notice when the slower card arriv
   } finally {
     dom.window.close();
   }
+});
+
+test('learning context uses safe DOM and a same-tool filled example', { skip }, async () => {
+  const formula = 'BMI = weight ÷ height²\nClassification: <18.5 <img src=x onerror=alert(1)>';
+  const { dom, errors } = makeDom(url => {
+    if (url === 'cards/bmi.html') return Promise.resolve(response(BMI_HTML));
+    if (url === 'api/tools/bmi.json') return Promise.resolve(response({
+      slug: 'bmi', title: 'BMI Calculator', categoryName: 'Health & Fitness',
+      formula,
+      prefill: { example: 'https://www.themostusefulsiteintheworld.com/tool.html?card=bmi&bmi-weight=70&run=1' }
+    }));
+    return Promise.resolve(response('', 404));
+  });
+  try {
+    const { document } = dom.window;
+    await waitFor(() => document.querySelector('#toolLearning .tp-learn'),
+      'the already-downloaded spec should enhance the mounted viewer');
+    assert.equal(document.getElementById('toolLearning').hidden, false);
+    assert.equal(document.querySelector('.tp-formula').textContent, formula,
+      'formula text, including deliberate line breaks, is preserved');
+    assert.equal(document.querySelector('.tp-formula img'), null,
+      'catalogue markup is text, never executable HTML');
+    const link = document.querySelector('.tp-example a');
+    const example = new URL(link.href);
+    assert.equal(example.origin, 'https://www.themostusefulsiteintheworld.com');
+    assert.equal(example.pathname, '/tool.html');
+    assert.equal(example.searchParams.get('card'), 'bmi');
+    assert.equal(example.searchParams.get('bmi-weight'), '70');
+    assert.equal(example.searchParams.get('run'), '1');
+    assert.deepEqual(errors, []);
+  } finally { dom.window.close(); }
+});
+
+test('learning context omits placeholders and unsafe or mismatched examples', { skip }, async () => {
+  const cases = [
+    { formula: 'Interactive card. Enter values above.', prefill: { example: 'javascript:alert(1)' } },
+    { prefill: { example: 'https://outside.example/tool.html?card=bmi' } },
+    { prefill: { example: 'https://www.themostusefulsiteintheworld.com/tool.html?card=other' } }
+  ];
+  for (const extra of cases) {
+    const { dom, errors } = makeDom(url => {
+      if (url === 'cards/bmi.html') return Promise.resolve(response(BMI_HTML));
+      if (url === 'api/tools/bmi.json') return Promise.resolve(response(Object.assign({
+        slug: 'bmi', title: 'BMI Calculator', categoryName: 'Health & Fitness'
+      }, extra)));
+      return Promise.resolve(response('', 404));
+    });
+    try {
+      const { document } = dom.window;
+      await waitFor(() => document.getElementById('categoryBadge').textContent === 'Health & Fitness');
+      assert.equal(document.getElementById('toolLearning').hidden, true);
+      assert.equal(document.querySelector('#toolLearning details'), null);
+      assert.deepEqual(errors, []);
+    } finally { dom.window.close(); }
+  }
+
+  const { dom } = makeDom(url => {
+    if (url === 'cards/bmi.html') return Promise.resolve(response(BMI_HTML));
+    if (url === 'api/tools/bmi.json') return Promise.resolve(response({
+      slug: 'bmi', title: 'BMI Calculator', categoryName: 'Health & Fitness', formula: 'BMI = kg ÷ m²',
+      prefill: { example: 'https://outside.example/tool.html?card=bmi' }
+    }));
+    return Promise.resolve(response('', 404));
+  });
+  try {
+    const { document } = dom.window;
+    await waitFor(() => document.querySelector('#toolLearning .tp-formula'));
+    assert.equal(document.querySelector('.tp-example'), null,
+      'a useful formula survives even when its example is not safe to link');
+  } finally { dom.window.close(); }
+});
+
+test('learning context stays out of embed mode', { skip }, async () => {
+  const { dom, errors } = makeDom(url => {
+    if (url === 'cards/bmi.html') return Promise.resolve(response(BMI_HTML));
+    if (url === 'api/tools/bmi.json') return Promise.resolve(response({
+      slug: 'bmi', title: 'BMI Calculator', categoryName: 'Health & Fitness', formula: 'BMI = kg ÷ m²'
+    }));
+    return Promise.resolve(response('', 404));
+  }, { url: 'https://www.themostusefulsiteintheworld.com/tool.html?card=bmi&embed=1' });
+  try {
+    const { document } = dom.window;
+    await waitFor(() => document.getElementById('categoryBadge').textContent === 'Health & Fitness');
+    assert.equal(document.getElementById('toolLearning').hidden, true);
+    assert.equal(document.querySelector('#toolLearning details'), null);
+    assert.deepEqual(errors, []);
+  } finally { dom.window.close(); }
 });
 
 test('the lite catalogue remains a fallback if a single-tool spec is missing', { skip }, async () => {
