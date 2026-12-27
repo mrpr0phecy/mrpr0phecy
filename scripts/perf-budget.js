@@ -64,7 +64,9 @@ const FIRST_PAINT = ['index.html', 'home.css', 'explore.css'];
 // (seasonal band, random-tool band) directly in the document so they paint
 // with no script at all. +8 KB on 2026-12-23 when integrating the latest
 // main's expanded discovery UI; the combined measured payload is 50.9 KB.
-const FIRST_PAINT_BUDGET = 51 * 1024;
+// +1 KB on 2026-12-23 for twenty dated legal/security cards in HOME-LATEST;
+// the measured combined first paint is 52,758 B (51.5 KB). The catalogue stays lazy.
+const FIRST_PAINT_BUDGET = 52 * 1024;
 
 // Everything a first-time visitor downloads for the first screen: the above,
 // plus the deferred stylesheet, the three scripts that make the page work, and
@@ -90,8 +92,9 @@ const FIRST_SCREEN_BUDGET = 158 * 1024;
 // arriving with 5 KB of new script has to be a decision.
 const FILE_BUDGETS = {
     // +8 KB on 2026-12-23 for the merged main discovery UI; measured 24.4 KB
-    // gzip in the combined tree. The catalogue is still fetched lazily.
-    'index.html': 25 * 1024,
+    // gzip in the combined tree. +0.1 KB for the twenty dated legal/security
+    // cards: measured 25,658 B gzip. The catalogue is still fetched lazily.
+    'index.html': 26000,
     // The random-tool band (00 / Random) replaced a canvas instrument that cost
     // 4.5 KB of CSS and a lazily fetched 19 KB script for the same job. This
     // ceiling did not move: the band it pays for is smaller than the dial it
