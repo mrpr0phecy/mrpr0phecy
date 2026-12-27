@@ -2,11 +2,11 @@
 """check-card-generators.py — the committed cards must be what the generators
 emit.
 
-Seventy-four cards in `cards/` are produced by seven scripts in `scripts/`:
+Ninety-four cards in `cards/` are produced by eight scripts in `scripts/`:
 the ten accessibility tools, the ten hard-times tools, the four
 condition-support tools, the ten Global AI Unison planning tools, the ten
-oncology-research operations tools, the ten flood-safety decision tools and
-the twenty maths-theory coaching tools. They were
+oncology-research operations tools, the ten flood-safety decision tools, the
+twenty maths-theory coaching tools and the twenty maths 3D visual tools. They were
 written as one-off scripts in a scratch directory, which meant that if the
 scratch directory went away, the only copy of the source of truth for those
 cards was the output. They now live in the repository, and this check proves
@@ -39,6 +39,7 @@ GENERATORS = [
     "generate-oncology-research-cards.py",
     "generate-flood-safety-cards.py",
     "generate-maths-theory-cards.py",
+    "generate-maths-3d-cards.py",
 ]
 
 
@@ -86,7 +87,7 @@ def main() -> int:
 
     if not problems:
         print(f"CARD GENERATORS OK — {len(produced)} cards in cards/ are "
-              f"byte-for-byte what the seven generators emit")
+              f"byte-for-byte what the eight generators emit")
         return 0
 
     print(f"CARD GENERATORS DRIFTED — {len(problems)} problem(s). A generated "
