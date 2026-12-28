@@ -215,7 +215,9 @@
 // navigationPreload enables in activate() with the full uncached budget.
 // v73: explore.js ranks a search by relevance (the best title match first)
 // until the visitor picks a sort. Old precached explore.js must be replaced.
-const CACHE_VERSION = 'v73-2026-12-19';
+// v74: the hero's two removed shortcuts (Start here, Most used) now sit in the
+// catalogue header, and the home stylesheet gains the matching .section-jumps rule.
+const CACHE_VERSION = 'v74-2026-12-19';
 const STATIC_CACHE = `static-${CACHE_VERSION}`;
 const CARDS_CACHE = `cards-${CACHE_VERSION}`;
 const RUNTIME_CACHE = `runtime-${CACHE_VERSION}`;
