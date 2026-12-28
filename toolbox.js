@@ -178,7 +178,7 @@
   }
 
   /* ------------------------------------------------------------ tool lookup */
-  // cards-lite.json is about 208 KB and name/title/category only, so the panel
+  // cards-lite.json is about 171 KB and name/title/category only, so the panel
   // can name a saved tool without pulling the about 1.1 MB index.
   function lite() {
     if (byslug) return Promise.resolve(byslug);
@@ -197,23 +197,27 @@
       .then(function (list) {
         if (timer) clearTimeout(timer);
         byslug = {};
-        (list || []).forEach(function (t) {
-          if (!t) return;
-          /* The shipped tier is the COMPACT shape — {n: slug, t: title,
-             c: category}, written by generate-cards-json.js and read that way
-             by tool.html. This file used to look for `t.name`, which is not a
-             field in that file: every entry was dropped, `byslug` stayed
-             empty and the panel named every saved tool by its raw slug
-             ("bmi-calculator") instead of its title, on every page, since the
-             tier went compact. The long-form keys are still accepted so a
-             page that reads the full cards.json shape keeps working, and the
-             test suite now drives a real compact payload rather than a fetch
-             that always fails. */
-          var positional = Array.isArray(t);
-          var slug = positional ? t[0] : (t.n || t.name);
-          if (!slug) return;
-          byslug[slug] = { name: slug, title: positional ? (t[1] || slug) : (t.t || t.title || slug), category: positional ? (t[2] || '') : (t.c || t.category || '') };
-        });
+        var categories = list && Array.isArray(list.categories) ? list.categories : null;
+        var tools = list && Array.isArray(list.tools) ? list.tools : list;
+        // Version 2 stores rows grouped by category and omits titles that can
+        // be losslessly derived from their slug. Keep accepting the legacy
+        // flat [slug,title,categoryIndex] rows for cached/offline copies.
+        if (categories && tools.length === categories.length && tools.every(Array.isArray) && tools.some(function (group) { return group.length && Array.isArray(group[0]); })) {
+          tools.forEach(function (group, categoryIndex) {
+            (group || []).forEach(function (row) {
+              if (!Array.isArray(row) || !row[0]) return;
+              var slug = row[0];
+              var title = row[1] || slug.split('-').map(function (part) { return part ? part.charAt(0).toUpperCase() + part.slice(1) : ''; }).join(' ');
+              byslug[slug] = { name: slug, title: title, category: categories[categoryIndex] || '' };
+            });
+          });
+        } else {
+          (tools || []).forEach(function (t) {
+            if (!Array.isArray(t) || !t[0]) return;
+            var slug = t[0];
+            byslug[slug] = { name: slug, title: t[1] || slug, category: categories ? (categories[t[2]] || '') : (t[2] || '') };
+          });
+        }
         return byslug;
       })
       .catch(function () {
@@ -378,25 +382,6 @@
     var counter = document.getElementById('toolboxCardCount');
     var countLabel = n === 1 ? '1 tool' : n + ' tools';
     if (counter && counter.textContent !== countLabel) counter.textContent = countLabel;
-  }
-
-  function copyText(text, okMsg) {
-    function fallback() {
-      var ta = document.createElement('textarea');
-      ta.value = text;
-      ta.setAttribute('readonly', '');
-      ta.style.position = 'fixed';
-      ta.style.top = '-1000px';
-      document.body.appendChild(ta);
-      ta.select();
-      try { document.execCommand('copy'); } catch (e) {}
-      document.body.removeChild(ta);
-    }
-    if (navigator.clipboard && navigator.clipboard.writeText) {
-      navigator.clipboard.writeText(text).then(function () { toast(okMsg || 'Copied'); }, function () {
-        fallback(); toast(okMsg || 'Copied');
-      });
-    } else { fallback(); toast(okMsg || 'Copied'); }
   }
 
   function shareUrl() {
@@ -609,21 +594,14 @@
           var tool = byslug && byslug[s];
           return '- ' + ((tool && tool.title) || s) + ' — ' + toolHref(s, 'https://www.themostusefulsiteintheworld.com/tool/');
         }).join('\n');
-        copyText(text, 'Toolbox copied as a list');
+        loadImporter('copy', text, 'Toolbox copied as a list');
       } else if (kind === 'share') {
         var url = shareUrl().url;
-        copyText(url, 'Share link copied');
+        loadImporter('copy', url, 'Share link copied');
       } else if (kind === 'export') {
-        var blob = JSON.stringify({ version: 1, saved: new Date().toISOString(), tools: slugs }, null, 2);
-        var a = document.createElement('a');
-        a.href = 'data:application/json;charset=utf-8,' + encodeURIComponent(blob);
-        a.download = 'my-toolbox.json';
-        document.body.appendChild(a);
-        a.click();
-        document.body.removeChild(a);
-        toast('Exported my-toolbox.json');
+        loadImporter('export');
       } else if (kind === 'import') {
-        importDialog();
+        loadImporter();
       } else if (kind === 'open-all') {
         if (slugs.length > 10 && !window.confirm('Open ' + slugs.length + ' tabs? Browsers may block them all.')) return;
         var base = panelBase();
@@ -642,34 +620,22 @@
     });
   }
 
-  function importDialog() {
-    var input = document.createElement('input');
-    input.type = 'file';
-    input.accept = '.json,application/json';
-    input.addEventListener('change', function () {
-      var file = input.files && input.files[0];
-      if (!file) return;
-      if (file.size > 1024 * 1024) { toast('Toolbox import must be under 1 MB'); return; }
-      var reader = new FileReader();
-      reader.onload = function () {
-        var list;
-        try {
-          var data = JSON.parse(String(reader.result));
-          if (Array.isArray(data)) list = data; else if (data && Array.isArray(data.tools)) list = data.tools;
-        } catch (e) { toast('That file is not a toolbox export'); return; }
-        if (!list) { toast('That file is not a toolbox export'); return; }
-        refresh();
-        var merged = slugs.slice();
-        list.forEach(function (s) { if (typeof s === 'string' && merged.indexOf(s) === -1) merged.push(s); });
-        var before = slugs.length;
-        replace(merged);
-        // replace() drops anything that is not a real slug, so count what
-        // actually landed rather than what the file claimed.
-        toast('Imported ' + (slugs.length - before) + ' tools');
-      };
-      reader.readAsText(file);
-    });
-    input.click();
+  function loadImporter(mode, value, message) {
+    if (window.mpToolboxImport) return window.mpToolboxImport(window.mpToolbox, mode, value, message);
+    var script = document.createElement('script');
+    script.src = '/toolbox-import.js';
+    script.onload = function () { if (window.mpToolboxImport) window.mpToolboxImport(window.mpToolbox, mode, value, message); };
+    script.onerror = function () { toast('Could not load toolbox import'); };
+    document.head.appendChild(script);
+  }
+
+  function mergeImport(list) {
+    refresh();
+    var merged = slugs.slice();
+    list.forEach(function (s) { if (typeof s === 'string' && merged.indexOf(s) === -1) merged.push(s); });
+    var before = slugs.length;
+    replace(merged);
+    toast('Imported ' + (slugs.length - before) + ' tools');
   }
 
   function esc(s) {
@@ -973,6 +939,7 @@
     open: open,
     close: hide,
     toast: toast,
+    importTools: mergeImport,
     // Resolves once the panel has been rendered, not merely once the lookup
     // data has arrived — "ready" is what a caller waits on before reading the
     // panel, and the render is the last thing that happens to it.

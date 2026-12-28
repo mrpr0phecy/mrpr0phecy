@@ -193,9 +193,9 @@ function extractTags(slug, title, desc, catName) {
   const combined = `${cleanSlug} ${cleanTitle} ${cleanCat} ${cleanDesc}`;
   const tokens = combined.split(/\s+/).filter(w => w.length > 2 && !STOP_WORDS.has(w));
   const unique = Array.from(new Set(tokens));
-  // Nine keywords retain useful search coverage without making the lazy
-  // catalogue grow past its measured gzip budget as tools are added.
-  return CURATED_TAGS[slug] || unique.slice(0, 9);
+  // Titles and full descriptions carry search language; compact tags are visual
+  // facets. Cap curated and generated rows alike to keep the lazy payload lean.
+  return (CURATED_TAGS[slug] || unique).slice(0, 1);
 }
 
 function computePopularity(slug, index, total) {

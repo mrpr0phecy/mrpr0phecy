@@ -190,9 +190,24 @@ def load_lite_tier() -> list[dict]:
     if not os.path.exists(CARDS_LITE_JSON):
         return []
     data = _load_json(CARDS_LITE_JSON)
-    # The shipped lite tier uses compact positional rows to stay within the
-    # payload budget. Normalize them for the Python catalogue checks while
-    # retaining support for older object-shaped fixtures and caches.
+    # The shipped lite tier uses compact category-grouped positional rows to
+    # stay within the payload budget. Normalize it for checks while retaining
+    # support for legacy flat rows and object-shaped fixtures.
+    if isinstance(data, dict) and isinstance(data.get("categories"), list) and isinstance(data.get("tools"), list):
+        categories = data["categories"]
+        groups = data["tools"]
+        if len(groups) == len(categories) and all(isinstance(group, list) for group in groups):
+            return [
+                {"n": row[0], "t": row[1] or " ".join(part[:1].upper() + part[1:] for part in row[0].split("-")), "c": categories[index]}
+                for index, group in enumerate(groups)
+                for row in group
+                if isinstance(row, list) and len(row) >= 2
+            ]
+        return [
+            {"n": row[0], "t": row[1], "c": categories[row[2]] if isinstance(row, list) and len(row) >= 3 and isinstance(row[2], int) else ""}
+            if isinstance(row, list) and row else row
+            for row in groups
+        ]
     return [
         {"n": row[0], "t": row[1], "c": row[2]} if isinstance(row, list) and len(row) >= 3 else row
         for row in data
