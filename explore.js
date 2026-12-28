@@ -654,15 +654,18 @@
     var q = norm(state.q).trim();
     var memo = visible.memo;
     if (memo && memo.rows === state.rows && memo.len === state.rows.length &&
-        memo.q === q && memo.cat === state.cat && memo.sort === state.sort) return memo.out;
+        memo.q === q && memo.cat === state.cat && memo.sort === state.sort &&
+        memo.extra === state.extra) return memo.out;
     var searchQ = canonicalQuery(q);
     var words = searchQ ? searchQ.split(/\s+/).filter(Boolean) : [];
     var cat = state.cat;
     var out = sorted(state.rows).filter(function (r) {
       if (cat && r.catName !== cat) return false;
+      if (state.extra && !state.extra(r)) return false;
       return matches(r, searchQ, words);
     });
-    visible.memo = { rows: state.rows, len: state.rows.length, q: q, cat: cat, sort: state.sort, out: out };
+    visible.memo = { rows: state.rows, len: state.rows.length, q: q, cat: cat, sort: state.sort,
+      extra: state.extra, out: out };
     return out;
   }
 
@@ -1075,7 +1078,7 @@
     // The featured list, trending list and category grid stay on the page
     // while you filter. Hiding them made search feel like the whole site had
     // collapsed to one box — the shelves are how people discover the other
-    // 2,392 tools they did not type.
+    // 2,452 tools they did not type.
   }
 
   function focusInput() {
@@ -1395,6 +1398,7 @@
         // Validate before touching any state: a truncated or malformed
         // response (a captive portal's HTML, a half-written cache entry) must
         // land in fail() with the page exactly as it was, not half-mounted.
+        if (state.catalogueTransform) data = state.catalogueTransform(data);
         if (!data || !Array.isArray(data.tools) || !data.tools.length || !Array.isArray(data.categories)) {
           throw new Error('catalogue payload is malformed');
         }
@@ -1463,7 +1467,7 @@
         var clearTimer = function () { if (timer) { clearTimeout(timer); timer = null; } };
         catalogueLoading = true;
         catalogueFailed = false;
-        loading = fetch('tools-index.json', ctrl ? { signal: ctrl.signal } : undefined)
+        loading = fetch(state.catalogueUrl || 'tools-index.json', ctrl ? { signal: ctrl.signal } : undefined)
           .then(function (r) { return r.ok ? r.json() : Promise.reject(new Error('HTTP ' + r.status)); })
           .then(function (data) { clearTimer(); finish(data); })
           .catch(function (err) {

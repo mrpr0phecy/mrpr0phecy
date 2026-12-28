@@ -141,14 +141,28 @@ const FILE_BUDGETS = {
     // Merging the latest main's expanded catalogue on 2026-12-23 brings the
     // combined measured payload to 287.8 KB gzip; the public fields and full
     // descriptions are retained, and the catalogue remains lazy-loaded.
-    'tools-index.json': 290 * 1024,
+    // +2 KB on 2026-12-23 for twenty practical planning cards: curated tags
+    // reduce the increase, but the measured payload is 291.4 KB gzip. Full
+    // descriptions and public fields stay intact; this remains lazy-loaded.
+    // +1 KB on 2026-12-23 for the second twenty practical, language and
+    // proofing cards: measured 293.1 KB gzip after curated tags. Lossless
+    // ordering tests did not meet the old ceiling; all fields stay intact.
+    // +2 KB on 2026-12-23 for the third twenty design, research and offline
+    // API-planning cards: measured 294.7 KB gzip (301,745 bytes at level 9)
+    // after curated tags. Full descriptions and public fields stay intact;
+    // this remains lazy-loaded and outside first paint and first screen.
+    'tools-index.json': 296 * 1024,
     // The lite catalogue stays lazy-loaded; this ceiling does not change
     // first-paint or first-screen budgets. +4 KB on 2026-12-23 for the ten
     // accessibility voice tools: about 0.1 KB of it is new catalogue text and
     // the rest is headroom, so the next shelf does not have to ask.
     // +7 KB on 2026-12-23 for the merged main's expanded catalogue; measured
-    // 60.2 KB gzip. The lite catalogue remains lazy-loaded.
-    'cards/cards-lite.json': 61 * 1024,
+    // 60.2 KB gzip. +1 KB on 2026-12-23 for twenty practical planning cards:
+    // measured 61.2 KB gzip. +1 KB on 2026-12-23 for the third twenty
+    // practical cards: measured 62.1 KB gzip (63,549 bytes at level 9). The
+    // lite catalogue remains lazy-loaded and outside first paint and first
+    // screen; titles and categories stay intact.
+    'cards/cards-lite.json': 63 * 1024,
 };
 
 // ---------------------------------------------------------------------------
@@ -169,10 +183,22 @@ function catalogueStaysLazy(problems) {
     }
 
     const explore = text('explore.js');
-    const fetches = (explore.match(/fetch\(\s*['"`]tools-index\.json/g) || []).length;
+    // There is still exactly one catalogue fetch call. Host pages can supply
+    // a source/transform through state, but the default remains the full
+    // payload and no second loading path is allowed.
+    const fetches = (explore.match(/fetch\(/g) || []).length;
     if (fetches !== 1) {
-        problems.push(`explore.js fetches tools-index.json in ${fetches} places — it must have exactly one ` +
+        problems.push(`explore.js has ${fetches} fetch call sites — catalogue loading must have exactly one ` +
                       'load path (loadCatalogue), or a second one can bypass the guards');
+    }
+    const workspace = text('workspace-catalogue.js');
+    if (!explore.includes("state.catalogueUrl || 'tools-index.json'") ||
+        !workspace.includes("low ? 'cards/cards-lite.json' : 'tools-index.json'") ||
+        !workspace.includes('state.catalogueTransform = low ? normalise : null')) {
+        problems.push('the catalogue must default to tools-index.json; cards/cards-lite.json and its transform must be opt-in in workspace-catalogue.js');
+    }
+    if (/workspace-(?:catalogue|tool-boot)\.js/.test(home)) {
+        problems.push('index.html references an optional workbench bootstrap — keep it off the ordinary home critical path');
     }
     // The regression that came back twice: a warm-up on idle or on `load`.
     // Both existed and both downloaded 210 KB before the visitor had asked

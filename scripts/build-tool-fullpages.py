@@ -523,6 +523,7 @@ def render_page(tool: dict, fragment: str, ctx: dict) -> str:
   <p class="tp-foot-note">No ads · no accounts · no sign-ups · no paywalls · this tool runs entirely in your browser</p>
 </footer>
 <script defer src="../risk-notices.js?v={v}"></script>
+<script defer src="../workspace-tool-boot.js?v={v}"></script>
 <script defer src="../toolbox.js?v={v}"></script>
 <!-- voice-boot.js is a ~6 KB shim plus the floating Listen button; it loads
      voice.js on demand, so the engine is never on a tool page's first screen. -->

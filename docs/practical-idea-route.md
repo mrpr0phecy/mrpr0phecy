@@ -1,0 +1,117 @@
+# Practical idea route
+
+Audited against the 100 supplied idea records on 2026-12-23. The Batch 1–4
+practical-card and workbench work is implemented in this release; completed
+batches must not be recreated. The generator and catalogue registrations are
+the implementation source of truth.
+
+## Built in the current local batches
+
+- **Batch 1:** ideas 29–32, 34–41, and 44–47, plus 50–53 (20 cards).
+- **Batch 2:** ideas 33, 42–43, 48–49, and 54–68 (20 cards). Together
+  Batches 1 and 2 cover every idea from **29 through 68 exactly once**.
+- **Batch 3:** ideas **69–88** (20 cards), in the order recorded by
+  `scripts/practical_planning_batch3.py`.
+- **Batch 4:** ideas **1–20**, routed as catalogue-wide local-first framework
+  work rather than 20 unrelated planning cards. The workbench is
+  `workspace.html`; its optional tool drawer is enabled with `?workspace=1`.
+
+The source-ID audit has no gaps or duplicates across the completed batches:
+1–20 in Batch 4, 29–88 in Batches 1–3, and 21–28 plus 89–100 still routed
+below.
+
+## Batch 4 implementation and boundaries
+
+| ID | Idea | Local route and honest boundary |
+| --- | --- | --- |
+| 1 | Tool Journey Builder | Two-to-five-step local recipes, optional output-to-input handoff, and shareable recipe links. |
+| 2 | Constraint Search | Time, effort, cost, device, privacy, accessibility, and offline filters. Time/effort are estimates from published inputs, not benchmarks. |
+| 3 | Reusable Input Presets | Named local presets, filled links, and preset-link import. Password, file, hidden, and disabled controls are excluded from capture. |
+| 4 | What-If Scenario Bench | Sequential same-origin local runs with a comparison table. Network-dependent tools are refused; this is not a simultaneous in-card bench. |
+| 5 | Input History & Rewind | Local input history, rewind controls, journals, and filled links. |
+| 6 | Result Receipt | Copy, print, download, and save inputs, outputs, assumptions, sources, and review/update information. Missing metadata is stated rather than invented. |
+| 7 | Calculation Explainer | Published method, inputs, outputs, sources, and derivation/unit trail; no formula is invented when none is published. |
+| 8 | Range & Uncertainty Mode | Numeric endpoint/sample scans and observed output ranges. These are endpoint observations, not statistical confidence intervals. |
+| 9 | Unit Chain Visualiser | Ordered input/method/output unit trail, using published derivation steps when available and warning when units are incomplete. |
+| 10 | Data Freshness Labels | Explicit source-review dates are separated from catalogue/spec update dates. The generated specs currently contain 188 visible review dates; other tools say review is not published. |
+| 11 | Offline Field Kits | Explicitly created, bounded Cache Storage kits from the saved toolbox; caching only happens after the user presses the button. |
+| 12 | Low-Bandwidth Mode | Opt-in lite catalogue payload plus reduced workbench animation and imagery. The ordinary home catalogue remains the full-payload default. |
+| 13 | Catalogue Command Palette | Keyboard-first tool and action search with focus return. |
+| 14 | Visual Tool Taxonomy | Interactive category map with an optional published relationship graph; the map remains usable if that graph is unavailable. |
+| 15 | Time-to-Outcome Insights | Private local open-to-export measurements; no analytics service or automatic capture event is treated as an outcome. |
+| 16 | Guided Tool Issue Reporter | Exportable local report with steps, captured inputs, observed/expected results, and browser details; review before sending. |
+| 17 | Review Reminders | Local recheck dates, due reminders, and completion state. |
+| 18 | Result Share Cards | Escaped text and self-contained static HTML cards with context, assumptions, sources where published, limitations, and freshness information. |
+| 19 | Cross-Tool Data Portability | JSON export/import for workbench records and the toolbox. Toolbox import is a separate explicit opt-in; nothing is uploaded. |
+| 20 | Offline Readiness Checker | Reviewed egress classification plus local kit-cache status. Offline-ready is not a guarantee that every third-party service remains available. |
+
+The generated capability manifest is `workspace-metadata.json`, built by
+`scripts/build-workspace-metadata.py`. It contains **2,452 tools**, with
+**2,428 classified offline-ready** and **24 network-dependent** entries. The
+manifest is workbench-only and is not added to the home page's critical path.
+
+## Validation for Batch 4
+
+- `npm test` — **797/797 tests passed**.
+- `npm run verify:deep` — **18/18 checks passed**, with one non-failing
+  service-worker behavioural note; the behavioural suites are included in
+  `npm test`.
+- `node scripts/perf-budget.js --verbose` passed. First screen **158.9 KB /
+  159.0 KB**; `index.html` **25.5 / 25.9 KB**; `explore.js` **24.9 / 25.0 KB**.
+  No budget was raised.
+- `python3 scripts/build-tool-fullpages.py --check` — **2,452 pages match the
+  cards**.
+- `node scripts/build-tool-specs.js --check` — **2,452 specs across 45
+  categories; content matches**.
+- `python3 scripts/build-workspace-metadata.py --check` — **2,452 tools**.
+- Native Chromium: workspace desktop/mobile and drawer checks **6/6**; lite
+  catalogue and constraint filtering passed with **2,428 of 2,452** visible
+  offline-ready rows; BMI samples were **19.6, 22.9, 26.1** with observed range
+  **19.6–26.1**.
+- Both corrected offline-kit harnesses cached **24 entries** and loaded the
+  full-page and shared-shell drawers online and offline.
+
+This release uses `v67-2026-12-23` cache/version constants and `?v=67` shared
+asset URLs. `scripts/sync-asset-versions.py` is the final build step that keeps
+those references together; a future release must move `CACHE_VERSION`,
+`home-core.js` `APP_VERSION`, and generated asset references together rather
+than hand-editing generated pages.
+
+## Remaining ideas — do not drop
+
+### Catalogue-wide features and framework work (ideas 21–28)
+
+These are not individual planning-card assignments. Route them through the
+relevant catalogue, cross-tool, accessibility, or developer framework rather
+than silently turning them into unrelated tools.
+
+| ID | Idea | Route |
+| --- | --- | --- |
+| 21 | Accessibility Preference Profile | Accessibility framework |
+| 22 | First-Visit Catalogue Tour | Catalogue onboarding feature |
+| 23 | Search by Units & Outputs | Catalogue discovery feature |
+| 24 | Tool Suitability Profiles | Catalogue metadata/framework |
+| 25 | Method Comparison | Calculation-tool framework |
+| 26 | Validation Explainer | Shared card/framework validation |
+| 27 | Tool Payload Label | Catalogue performance feature |
+| 28 | Tool Regression Test Builder | Developer tooling, not a catalogue card |
+
+### Remaining individual-card candidates (ideas 89–100)
+
+These remain unbuilt and are candidates for a later twenty-card batch:
+
+89. WebSocket Inspector
+90. OpenAPI Playground
+91. Schema Migration Dry-Run
+92. ER Diagram Studio
+93. Data Model Visualizer
+94. Architecture Diagram Studio
+95. Package Dependency Diff
+96. Release Train Planner
+97. Silent Brainstorm Timer
+98. Receipt & Warranty Archive
+99. Photo Metadata Viewer
+100. API Contract Diff
+
+Any future network-capable implementation must be explicitly scoped and
+reviewed. The Batch 3 HTTP, webhook, and GraphQL cards are offline aids only.

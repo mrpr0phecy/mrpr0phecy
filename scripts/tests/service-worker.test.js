@@ -163,6 +163,7 @@ function makeWorker() {
 const STATIC = `static-${CACHE_VERSION}`;
 const CARDS = `cards-${CACHE_VERSION}`;
 const RUNTIME = `runtime-${CACHE_VERSION}`;
+const KITS = 'mp-workspace-kits-v1';
 const body = (res) => res.text();
 
 (async () => {
@@ -930,6 +931,30 @@ const body = (res) => res.text();
     const rUnver = await w.dispatch('/home.css');
     assert.match(await body(rUnver), /^NET:/, 'unversioned PAGE_ASSET_PATHS must still revalidate via freshFast');
     console.log('  ok   ?v=-stamped shell and card stylesheets stay cache-first past the 10-minute window');
+  }
+
+  // ------------------------------------------------ explicit offline kits
+  {
+    const w = makeWorker();
+    const kitURL = '/tool/bmi.html?workspace=1&workspaceKit=1&kit=bmi';
+    const kitAsset = '/risk-notices.js?v=' + CACHE_VERSION.split('-')[0].replace(/^v/, '');
+    await w.put(KITS, kitURL, 'EXPLICIT KIT PAGE', 0);
+    await w.put(KITS, kitAsset, 'EXPLICIT KIT ASSET', 0);
+    w.setOnline(false);
+    w.setNetwork(() => { throw new Error('an offline kit must not use the network'); });
+    const page = await w.dispatch(kitURL, { mode: 'navigate' });
+    assert.strictEqual(await body(page), 'EXPLICIT KIT PAGE');
+    const asset = await w.dispatch(kitAsset);
+    assert.strictEqual(await body(asset), 'EXPLICIT KIT ASSET');
+    assert.deepStrictEqual(w.networkCalls, [], 'an offline kit fetched instead of using its explicit cache');
+    console.log('  ok   an explicitly cached kit serves its page and assets offline');
+
+    const missing = makeWorker();
+    missing.setOnline(false);
+    missing.setNetwork(() => { throw new Error('offline'); });
+    const response = await missing.dispatch('/tool/bmi.html?workspace=1&workspaceKit=1&kit=missing', { mode: 'navigate' });
+    assert.strictEqual(response.status, 504, 'a missing offline kit must fail honestly at its own URL');
+    console.log('  ok   a missing offline kit never substitutes the home page');
   }
 
   // ------------------------------------------------------------- discipline

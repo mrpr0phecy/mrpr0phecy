@@ -106,7 +106,7 @@ test('the manifest and the per-tool files are the same document', () => {
   // byte-identical to api/tools/<slug>.json, or an agent that fetches one and
   // an agent that fetches the other act on different contracts.
   const KEYS = ['slug', 'title', 'description', 'category', 'categoryName', 'url', 'embedUrl',
-    'standaloneUrl', 'inputs', 'outputs', 'prefill', 'formula', 'sources', 'tags',
+    'standaloneUrl', 'inputs', 'outputs', 'prefill', 'formula', 'sources', 'reviewed', 'tags',
     'popularity', 'featured', 'updated'];
   const problems = [];
   for (const spec of MANIFEST.tools) {
@@ -117,6 +117,25 @@ test('the manifest and the per-tool files are the same document', () => {
       }
     }
   }
+  assert.deepEqual(problems, [], problems.join('\n'));
+});
+
+test('visible source review dates are published separately from catalogue updates', () => {
+  const problems = [];
+  for (const spec of MANIFEST.tools) {
+    const file = path.join(CARDS, spec.slug + '.html');
+    if (!fs.existsSync(file)) continue;
+    const visible = fs.readFileSync(file, 'utf8')
+      .replace(/<script[\s\S]*?<\/script>/gi, ' ')
+      .replace(/<style[\s\S]*?<\/style>/gi, ' ')
+      .replace(/<[^>]*>/g, ' ');
+    const match = visible.match(/\bLast reviewed\s*:?\s*(\d{4}-\d{2}-\d{2})\b/i);
+    if (match && spec.reviewed !== match[1]) {
+      problems.push(`${spec.slug}: card says ${match[1]}, spec says ${spec.reviewed || 'missing'}`);
+    }
+    if (!match && spec.reviewed) problems.push(`${spec.slug}: spec has an unpublished review date`);
+  }
+  assert.ok(MANIFEST.tools.some(spec => spec.reviewed), 'expected reviewed cards in the catalogue');
   assert.deepEqual(problems, [], problems.join('\n'));
 });
 
