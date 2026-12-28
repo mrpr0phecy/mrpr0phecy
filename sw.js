@@ -213,7 +213,7 @@
 // throws TypeError (WebKit/Safari); ?v=-stamped shell assets serve cache-first
 // from STATIC_CACHE instead of revalidating all 9 files every 10 minutes; and
 // navigationPreload enables in activate() with the full uncached budget.
-const CACHE_VERSION = 'v71-2026-12-23';
+const CACHE_VERSION = 'v73-2026-12-23';
 const STATIC_CACHE = `static-${CACHE_VERSION}`;
 const CARDS_CACHE = `cards-${CACHE_VERSION}`;
 const RUNTIME_CACHE = `runtime-${CACHE_VERSION}`;
@@ -224,16 +224,15 @@ const KIT_CACHE = 'mp-workspace-kits-v1';
 const KIT_CACHE_LIMIT = 40;
 let activeKit = '';
 
-// Only what the fetch handler serves out of STATIC_CACHE: index.html (the
-// offline navigation fallback) and the lite catalogue (the grid). Anything
-// else cached here would never be read — the handler would keep serving the
-// RUNTIME_CACHE copy — and precaching it costs a second download per install.
-//
-// These two are fetched with cache:'reload', so they are always a fresh
-// download at install time.
+// Only index.html is precached: it is the offline navigation fallback. The
+// lite catalogue (cards/cards-lite.json, ~62 KB gzip) is NOT precached. Nothing
+// on a first visit needs it: toolbox.js fetches it only when the visitor opens
+// the toolbox, and tool.html fetches it only for fallback metadata. Once any
+// online fetch succeeds, the fetch handler keeps it in STATIC_CACHE, so later
+// offline use is unaffected. An offline first-ever visit shows raw slugs in the
+// toolbox until then.
 const PRECACHE_URLS = [
-    './index.html',
-    './cards/cards-lite.json'
+    './index.html'
 ];
 
 // The page's own code and stylesheets — the home sheets, risk notices, shared
