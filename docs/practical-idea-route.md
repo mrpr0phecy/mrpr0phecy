@@ -73,7 +73,7 @@ manifest is workbench-only and is not added to the home page's critical path.
   **2,762 of 2,786** visible offline-ready rows, BMI samples **19.6, 22.9, 26.1**
   (observed range **19.6–26.1**), and **24** cached offline-kit entries.
 
-This release uses `v75-2026-12-23` cache/version constants and `?v=75` shared
+This release uses `v76-2026-12-23` cache/version constants and `?v=76` shared
 asset URLs. `scripts/sync-asset-versions.py` is the final build step that keeps
 those references together; a future release must move `CACHE_VERSION`,
 `home-core.js` `APP_VERSION`, and generated asset references together rather
