@@ -222,7 +222,7 @@ def render_hero(total: int, cat_count: int) -> str:
         f'<div class="eyebrow">Complete index · {total} tools · {cat_count} categories</div>\n'
         "<h1>Every tool, filterable</h1>\n"
         f"<p>The full list of {total} free browser tools — open the category you need, "
-        "or jump straight to a specific tool. No sign-ups, display ads or accounts. "
+        "or jump straight to a specific tool. No sign-ups, tracking ads or accounts. "
         'Most calculations run locally; <a href="guides/learning-paths.html">learning paths</a> explain how to choose and check a result.</p>\n'
         "</div></header>"
     )
