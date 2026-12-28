@@ -607,7 +607,7 @@ footer a:hover{text-decoration:underline}
 </main>
 <footer>
   <div class="wrap">
-    <p>Free forever · no accounts · no display ads · most calculations run locally; check tool notices for network requests. <a href="index.html">Browse all ${count === 1 ? '' : ''}tools</a> · <a href="guides/learning-paths.html">Learning paths</a> · <a href="donate.html">Support the site</a></p>
+    <p>Free forever · no accounts · no tracking ads · most calculations run locally; check tool notices for network requests. <a href="index.html">Browse all ${count === 1 ? '' : ''}tools</a> · <a href="guides/learning-paths.html">Learning paths</a> · <a href="donate.html">Support the site</a></p>
   </div>
 </footer>
 </body>

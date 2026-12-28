@@ -654,7 +654,7 @@ footer{{border-top:1px solid var(--border-light);margin-top:50px;padding:24px 0;
 
 <div class="tools-block">
   <h2>🛠️ What this site gives you for {h.escape(guide["category"])}</h2>
-  <p style="color: var(--text-secondary); font-size: .94rem; margin: 0 0 12px;">Free browser tools related to this topic. No sign-ups or display ads. Most calculations run locally; network behavior is identified per tool.</p>
+  <p style="color: var(--text-secondary); font-size: .94rem; margin: 0 0 12px;">Free browser tools related to this topic. No sign-ups or tracking ads. Most calculations run locally; network behavior is identified per tool.</p>
   <div class="tools-grid">
     {tool_cards}
   </div>
