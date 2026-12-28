@@ -255,9 +255,9 @@ function extractTags(slug, title, desc, catName) {
   const combined = `${cleanSlug} ${cleanTitle} ${cleanCat} ${cleanDesc}`;
   const tokens = combined.split(/\s+/).filter(w => w.length > 2 && !STOP_WORDS.has(w));
   const unique = Array.from(new Set(tokens));
-  // Nine keywords retain useful search coverage without making the lazy
-  // catalogue grow past its measured gzip budget as tools are added.
-  return CURATED_TAGS[slug] || unique.slice(0, 9);
+  // Titles and full descriptions carry search language; compact tags are visual
+  // facets. Cap curated and generated rows alike to keep the lazy payload lean.
+  return (CURATED_TAGS[slug] || unique).slice(0, 1);
 }
 
 function computePopularity(slug, index, total) {
@@ -321,11 +321,11 @@ function build() {
     const popularity = computePopularity(slug, idx, rawCards.length);
     const featured = FEATURED_SLUGS.has(slug);
     // Every tool's browse URL is its own full page (tool/<slug>.html, built
-    // by scripts/build-tool-fullpages.py before this script runs — the order
-    // in package.json is load-bearing). The curated tools/<slug>.html guide
-    // pages stay reachable from the cards' own "explained" links and the
-    // sitemap; the browse surfaces all point at one shape of URL, so a tool
-    // opens the same kind of page no matter where it is clicked.
+    // later by scripts/build-tool-fullpages.py). The curated
+    // tools/<slug>.html guide pages stay reachable from the cards' own
+    // "explained" links and the sitemap; the browse surfaces all point at one
+    // shape of URL, so a tool opens the same kind of page no matter where it
+    // is clicked.
     // tool.html?card=<slug> is kept only for STATEFUL URLs (filled links,
     // &embed=1, jobs) that carry values a static page cannot answer.
     const url = `tool/${slug}.html`;

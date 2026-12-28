@@ -46,7 +46,7 @@ below.
 | 20 | Offline Readiness Checker | Reviewed egress classification plus local kit-cache status. Offline-ready is not a guarantee that every third-party service remains available. |
 
 The generated capability manifest is `workspace-metadata.json`, built by
-`scripts/build-workspace-metadata.py`. It contains **2,452 tools**, with
+`scripts/build-workspace-metadata.py`. It contains **2,786 tools**, with
 **2,428 classified offline-ready** and **24 network-dependent** entries. The
 manifest is workbench-only and is not added to the home page's critical path.
 
@@ -59,11 +59,11 @@ manifest is workbench-only and is not added to the home page's critical path.
 - `node scripts/perf-budget.js --verbose` passed. First screen **158.9 KB /
   159.0 KB**; `index.html` **25.5 / 25.9 KB**; `explore.js` **24.9 / 25.0 KB**.
   No budget was raised.
-- `python3 scripts/build-tool-fullpages.py --check` — **2,452 pages match the
+- `python3 scripts/build-tool-fullpages.py --check` — **2,786 pages match the
   cards**.
 - `node scripts/build-tool-specs.js --check` — **2,452 specs across 45
   categories; content matches**.
-- `python3 scripts/build-workspace-metadata.py --check` — **2,452 tools**.
+- `python3 scripts/build-workspace-metadata.py --check` — **2,786 tools**.
 - Native Chromium: workspace desktop/mobile and drawer checks **6/6**; lite
   catalogue and constraint filtering passed with **2,428 of 2,452** visible
   offline-ready rows; BMI samples were **19.6, 22.9, 26.1** with observed range

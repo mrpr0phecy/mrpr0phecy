@@ -1,0 +1,119 @@
+<section id="protobuf-field-number-linter-root" aria-labelledby="protobuf-field-number-linter-title">
+<style>
+#protobuf-field-number-linter-root{color:var(--text,#e6faff);font-family:var(--font-sans,system-ui,-apple-system,"Segoe UI",sans-serif);line-height:1.55;color-scheme:dark}
+#protobuf-field-number-linter-root *{box-sizing:border-box}
+#protobuf-field-number-linter-root h2{margin:0 0 8px;color:var(--accent,#ffd700);font-size:clamp(1.35rem,3vw,1.8rem)}
+#protobuf-field-number-linter-root .u-muted{color:var(--text-secondary,rgba(230,250,255,.7));font-size:.86rem}
+#protobuf-field-number-linter-root .u-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin:12px 0}
+#protobuf-field-number-linter-root .u-field{min-width:0;max-width:100%}
+#protobuf-field-number-linter-root label{display:block;margin-bottom:5px;color:var(--text-secondary,rgba(230,250,255,.7));font-size:.8rem;font-weight:650}
+#protobuf-field-number-linter-root input,#protobuf-field-number-linter-root textarea,#protobuf-field-number-linter-root select{width:100%;min-width:0;max-width:100%;min-height:44px;padding:10px 12px;border:1px solid var(--border-light,rgba(255,255,255,.14));border-radius:8px;background:#070f18;color:var(--text,#e6faff);font:inherit;font-size:.84rem}
+#protobuf-field-number-linter-root textarea{min-height:120px;resize:vertical;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:.8rem;line-height:1.5}
+#protobuf-field-number-linter-root input[type="file"]{padding:8px}
+#protobuf-field-number-linter-root input:focus-visible,#protobuf-field-number-linter-root textarea:focus-visible,#protobuf-field-number-linter-root select:focus-visible,#protobuf-field-number-linter-root button:focus-visible{outline:2px solid var(--accent,#ffd700);outline-offset:3px}
+#protobuf-field-number-linter-root .u-actions{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}
+#protobuf-field-number-linter-root button{min-height:44px;padding:9px 14px;border:1px solid var(--accent,#ffd700);border-radius:8px;background:rgba(255,255,255,.05);color:var(--accent,#ffd700);font:inherit;font-size:.82rem;font-weight:750;cursor:pointer}
+#protobuf-field-number-linter-root button.u-secondary{border-color:var(--border-light,rgba(255,255,255,.18));background:rgba(255,255,255,.04);color:var(--text,#e6faff)}
+#protobuf-field-number-linter-root .u-status{min-height:1.5em;margin:8px 0;color:var(--text-secondary,rgba(230,250,255,.7));font-size:.82rem}
+#protobuf-field-number-linter-root .u-output{max-height:440px;margin:10px 0 0;padding:13px;overflow:auto;border:1px solid var(--border-light,rgba(255,255,255,.14));border-radius:9px;background:#070f18;color:var(--text,#e6faff);white-space:pre-wrap;overflow-wrap:anywhere;font:.78rem/1.55 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
+#protobuf-field-number-linter-root .u-note{padding:10px 12px;margin:12px 0;border-left:3px solid var(--accent,#ffd700);border-radius:0 8px 8px 0;background:rgba(255,255,255,.035);color:var(--text-secondary,rgba(230,250,255,.7));font-size:.82rem}
+@media(max-width:640px){#protobuf-field-number-linter-root .u-grid{grid-template-columns:1fr}}
+@media(prefers-reduced-motion:reduce){#protobuf-field-number-linter-root *{scroll-behavior:auto!important;transition:none!important;animation:none!important}}
+</style>
+<h2 id="protobuf-field-number-linter-title">📦 Protobuf Field Number Linter</h2>
+<p id="protobuf-field-number-linter-desc" class="u-muted desc">Check simple protobuf message blocks for duplicate field names and numbers, invalid field numbers and malformed field declarations. No compiler or network service is used.</p>
+<div class="u-grid"><div class="u-field"><label for="protobuf-field-number-linter-input">Protobuf source</label><textarea id="protobuf-field-number-linter-input" data-clear spellcheck="false" placeholder="Paste a .proto message definition." ></textarea></div></div>
+<p class="u-note">This is a lightweight structural lint, not protoc. Advanced options, nested messages and complex protobuf syntax may require a protobuf-aware compiler.</p>
+<div class="u-actions">
+  <button type="button" id="protobuf-field-number-linter-run">Lint fields</button>
+  <button type="button" class="u-secondary" id="protobuf-field-number-linter-sample">Load sample</button>
+  <button type="button" class="u-secondary" id="protobuf-field-number-linter-clear">Clear</button>
+</div>
+<p id="protobuf-field-number-linter-status" class="u-status" role="status" aria-live="polite">Paste protobuf source, then choose Lint fields.</p>
+<pre id="protobuf-field-number-linter-output" class="u-output" tabindex="0" aria-label="Result">Run the linter to see field and message findings.</pre>
+<script>
+(function () {
+  'use strict';
+  function init() {
+    var root = document.getElementById('protobuf-field-number-linter-root');
+    if (!root || root.getAttribute('data-protobuf-field-number-linter-ready') === 'true') return;
+    root.setAttribute('data-protobuf-field-number-linter-ready', 'true');
+    var $ = function (name) { return root.querySelector('#protobuf-field-number-linter-' + name); };
+    var output = $('output'), status = $('status');
+    var emptyText = "Run the linter to see field and message findings.";
+    var emptyStatus = "Paste protobuf source, then choose Lint fields.";
+    function show(text, message) { output.textContent = text; status.textContent = message; }
+    function clearFields() {
+      var fields = root.querySelectorAll('[data-clear]');
+      for (var i = 0; i < fields.length; i++) {
+        var field = fields[i], fallback = field.getAttribute('data-default');
+        if (field.type === 'checkbox' || field.type === 'radio') field.checked = fallback === 'true';
+        else if (field.tagName === 'SELECT') {
+          if (fallback !== null) field.value = fallback;
+          else field.selectedIndex = 0;
+        } else field.value = fallback === null ? '' : fallback;
+      }
+    }
+
+    function maskComments(raw) {
+      var chars = raw.split(''), quote = false, escaped = false, line = false, block = false;
+      for (var i = 0; i < chars.length; i++) {
+        var c = raw.charAt(i), next = raw.charAt(i + 1);
+        if (line) { if (c === '\n') line = false; else chars[i] = ' '; continue; }
+        if (block) { if (c === '*' && next === '/') { chars[i] = chars[i + 1] = ' '; i++; block = false; } else if (c !== '\n') chars[i] = ' '; continue; }
+        if (quote) { if (escaped) escaped = false; else if (c === '\\') escaped = true; else if (c === '"' || c === "'") quote = false; if (c !== '\n') chars[i] = ' '; continue; }
+        if (c === '/' && next === '/') { chars[i] = chars[i + 1] = ' '; i++; line = true; continue; }
+        if (c === '/' && next === '*') { chars[i] = chars[i + 1] = ' '; i++; block = true; continue; }
+        if (c === '"' || c === "'") { quote = true; chars[i] = ' '; }
+      }
+      return chars.join('');
+    }
+    function depthAt(text, end) { var depth = 0; for (var i = 0; i < end; i++) { if (text.charAt(i) === '{') depth++; else if (text.charAt(i) === '}') depth--; } return depth; }
+    function run() {
+      var raw = $('input').value;
+      if (!raw.trim()) { show('Paste protobuf source to lint.', 'Protobuf source is required.'); return; }
+      var masked = maskComments(raw), messages = [], issues = [], fieldCount = 0, re = /\bmessage\s+([A-Za-z_][A-Za-z0-9_]*)\s*\{/g, match;
+      while ((match = re.exec(masked))) {
+        var open = re.lastIndex - 1, depth = 1, close = open + 1;
+        for (; close < masked.length && depth; close++) { if (masked.charAt(close) === '{') depth++; else if (masked.charAt(close) === '}') depth--; }
+        if (depth) { issues.push('message ' + match[1] + ': unclosed brace'); continue; }
+        messages.push({ name: match[1], start: open + 1, end: close - 1 });
+        re.lastIndex = close;
+      }
+      messages.forEach(function (message) {
+        var body = masked.slice(message.start, message.end), names = {}, numbers = {}, fieldRe = /(?:^|\n)\s*(?:(?:optional|required|repeated)\s+)?[A-Za-z_][A-Za-z0-9_.]*\s+([A-Za-z_][A-Za-z0-9_]*)\s*=\s*(\d+)\s*;/g, field;
+        while ((field = fieldRe.exec(body))) {
+          if (depthAt(masked, message.start + field.index) !== 1) continue;
+          var name = field[1], number = Number(field[2]); fieldCount++;
+          if (names[name]) issues.push('message ' + message.name + ': duplicate field name: ' + name);
+          if (numbers[number]) issues.push('message ' + message.name + ': duplicate field number: ' + number);
+          if (number < 1 || number > 536870911) issues.push('message ' + message.name + ': invalid field number: ' + number);
+          names[name] = true; numbers[number] = true;
+        }
+      });
+      if (!messages.length) issues.push('no message blocks found');
+      var out = ['PROTOBUF FIELD LINT', 'Messages: ' + messages.length, 'Fields checked: ' + fieldCount, 'Issues: ' + issues.length, ''];
+      if (issues.length) out = out.concat(issues.map(function (x) { return '- ' + x; }));
+      else out.push('No common protobuf field issues found.');
+      show(out.join('\n'), issues.length ? 'Review the protobuf findings.' : 'Protobuf structure checked locally.');
+    }
+    function sample() {
+      $('input').value = 'message User {\n  string name = 1;\n  string name = 2;\n  int32 id = 1;\n}';
+      run();
+    }
+
+    function clear() { clearFields(); if (typeof reset === 'function') reset(); show(emptyText, emptyStatus); }
+    $('run').addEventListener('click', run);
+    $('sample').addEventListener('click', sample);
+    $('clear').addEventListener('click', clear);
+    clear();
+  }
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', function () {
+      if (!document.getElementById('protobuf-field-number-linter-root')) return;
+      init();
+    }, { once: true });
+  } else { init(); }
+})();
+</script>
+</section>

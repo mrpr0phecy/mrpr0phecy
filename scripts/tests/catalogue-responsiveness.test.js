@@ -13,7 +13,7 @@ const tools = Array.from({ length: 130 }, (_, i) => ({
   slug: `fixture-${i}`, title: `${i < 65 ? 'Alpha' : 'Beta'} Tool ${String(i % 65).padStart(3, '0')}`,
   description: 'Fixture description', categoryName: 'Fixtures', category: 'fixtures', tags: []
 }));
-const lite = tools.map(t => ({ n: t.slug, t: t.title, c: 'Fixtures' }));
+const lite = { categories: ['Fixtures'], tools: tools.map(t => [t.slug, t.title, 0]) };
 const row = t => `<li class="xp-row" data-slug="${t.slug}"><a href="tool/${t.slug}.html" data-xp-open><span class="xp-title">${t.title}</span></a><p class="xp-desc">${t.description}</p></li>`;
 const staticHTML = [tools.slice(0, 65), tools.slice(65)].map((items, i) =>
   `<section data-xp-group="Group ${i}"><ul>${items.slice().reverse().map(row).join('')}</ul></section>`).join('');

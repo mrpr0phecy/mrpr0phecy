@@ -26,6 +26,9 @@ const NEW_SLUGS = [
   'field-kit-custom-checklist', 'field-record-quality-checker',
   // Added by the latest main catalogue cohort.
   'coastal-transect-survey-effort-summary', 'oral-history-recording-session-log',
+  // Practical fieldwork additions from gap batches 06 and 07.
+  'land-access-permission-and-condition-log', 'photo-consent-release-process-check',
+  'public-space-observation-log',
 ];
 
 function mount(slug) {

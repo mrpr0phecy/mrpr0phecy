@@ -24,9 +24,16 @@ const litePayload = [
   ['bmi', 'BMI Calculator', 'Health & Fitness'],
   { n: 'loan', t: 'Loan Calculator', c: 'Finance & Money' },
 ];
+const groupedLitePayload = {
+  categories: ['Health & Fitness', 'Finance & Money'],
+  tools: [
+    [['body-mass-index', ''], ['bmi-advanced', 'Advanced BMI']],
+    [['loan', 'Loan Calculator']],
+  ],
+};
 const settle = (ms = 60) => new Promise((resolve) => setTimeout(resolve, ms));
 
-async function boot({ adapter = true } = {}) {
+async function boot({ adapter = true, lite = litePayload } = {}) {
   const dom = new JSDOM(
     '<!doctype html><html><body><main><div id="explore" data-explore="json"></div></main></body></html>',
     { url: 'https://catalogue.test/workspace.html', runScripts: 'outside-only', pretendToBeVisual: true },
@@ -43,7 +50,7 @@ async function boot({ adapter = true } = {}) {
   w.fetch = async (url) => {
     const value = String(url);
     requests.push(value);
-    if (value.includes('cards/cards-lite.json')) return { ok: true, status: 200, json: async () => litePayload };
+    if (value.includes('cards/cards-lite.json')) return { ok: true, status: 200, json: async () => lite };
     if (value.includes('tools-index.json')) return { ok: true, status: 200, json: async () => fullPayload };
     return { ok: false, status: 404, json: async () => ({}) };
   };
@@ -75,9 +82,29 @@ test('the workbench lite adapter normalises positional and object rows', async (
     await settle();
     assert.equal(w.mpExplore.ready(), true);
     assert.deepEqual(requests, ['cards/cards-lite.json']);
-    assert.deepEqual(w.mpExplore.state.rows.map((row) => row.slug), ['bmi', 'loan']);
+    assert.deepEqual(Array.from(w.mpExplore.state.rows, (row) => row.slug), ['bmi', 'loan']);
     assert.equal(w.mpExplore.state.rows[0].catName, 'Health & Fitness');
     assert.equal(w.mpExplore.state.rows[1].title, 'Loan Calculator');
+  } finally { dom.window.close(); }
+});
+
+test('the workbench lite adapter reads grouped rows and derives omitted titles', async () => {
+  const { dom, w } = await boot({ lite: groupedLitePayload });
+  try {
+    w.mpExplore.setLowBandwidth(true);
+    await w.mpExplore.warm();
+    await settle();
+    assert.equal(w.mpExplore.ready(), true);
+    assert.deepEqual(Array.from(w.mpExplore.state.rows, (row) => row.slug), [
+      'body-mass-index', 'bmi-advanced', 'loan',
+    ]);
+    assert.deepEqual(Array.from(w.mpExplore.state.rows, (row) => row.title), [
+      'Body Mass Index', 'Advanced BMI', 'Loan Calculator',
+    ]);
+    assert.deepEqual(Array.from(w.mpExplore.state.rows, (row) => row.catName), [
+      'Health & Fitness', 'Health & Fitness', 'Finance & Money',
+    ]);
+    assert.equal(w.mpExplore.state.rows[0].url, 'tool/body-mass-index.html');
   } finally { dom.window.close(); }
 });
 
@@ -88,7 +115,7 @@ test('constraint predicates filter visible rows without replacing the catalogue 
     await w.mpExplore.warm();
     await settle();
     w.mpExplore.setExtra((row) => row.slug === 'bmi');
-    assert.deepEqual(w.mpExplore.rows().map((row) => row.slug), ['bmi']);
+    assert.deepEqual(Array.from(w.mpExplore.rows(), (row) => row.slug), ['bmi']);
     assert.equal(w.mpExplore.state.rows.length, 2);
     w.mpExplore.setExtra(null);
     assert.equal(w.mpExplore.rows().length, 2);

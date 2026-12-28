@@ -1,0 +1,105 @@
+<section id="email-attachment-size-estimator-root" aria-labelledby="email-attachment-size-estimator-title">
+<style>
+#email-attachment-size-estimator-root{color:var(--text,#e6faff);font-family:var(--font-sans,system-ui,-apple-system,"Segoe UI",sans-serif);line-height:1.55;color-scheme:dark}
+#email-attachment-size-estimator-root *{box-sizing:border-box}
+#email-attachment-size-estimator-root h2{margin:0 0 8px;color:var(--accent,#ffd700);font-size:clamp(1.35rem,3vw,1.8rem)}
+#email-attachment-size-estimator-root .u-muted{color:var(--text-secondary,rgba(230,250,255,.7));font-size:.86rem}
+#email-attachment-size-estimator-root .u-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin:12px 0}
+#email-attachment-size-estimator-root .u-field{min-width:0;max-width:100%}
+#email-attachment-size-estimator-root label{display:block;margin-bottom:5px;color:var(--text-secondary,rgba(230,250,255,.7));font-size:.8rem;font-weight:650}
+#email-attachment-size-estimator-root input,#email-attachment-size-estimator-root textarea,#email-attachment-size-estimator-root select{width:100%;min-width:0;max-width:100%;min-height:44px;padding:10px 12px;border:1px solid var(--border-light,rgba(255,255,255,.14));border-radius:8px;background:#070f18;color:var(--text,#e6faff);font:inherit;font-size:.84rem}
+#email-attachment-size-estimator-root textarea{min-height:120px;resize:vertical;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:.8rem;line-height:1.5}
+#email-attachment-size-estimator-root input:focus-visible,#email-attachment-size-estimator-root textarea:focus-visible,#email-attachment-size-estimator-root select:focus-visible,#email-attachment-size-estimator-root button:focus-visible{outline:2px solid var(--accent,#ffd700);outline-offset:3px}
+#email-attachment-size-estimator-root .u-actions{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}
+#email-attachment-size-estimator-root button{min-height:44px;padding:9px 14px;border:1px solid var(--accent,#ffd700);border-radius:8px;background:rgba(255,255,255,.05);color:var(--accent,#ffd700);font:inherit;font-size:.82rem;font-weight:750;cursor:pointer}
+#email-attachment-size-estimator-root button.u-secondary{border-color:var(--border-light,rgba(255,255,255,.18));background:rgba(255,255,255,.04);color:var(--text,#e6faff)}
+#email-attachment-size-estimator-root .u-status{min-height:1.5em;margin:8px 0;color:var(--text-secondary,rgba(230,250,255,.7));font-size:.82rem}
+#email-attachment-size-estimator-root .u-output{max-height:440px;margin:10px 0 0;padding:13px;overflow:auto;border:1px solid var(--border-light,rgba(255,255,255,.14));border-radius:9px;background:#070f18;color:var(--text,#e6faff);white-space:pre-wrap;overflow-wrap:anywhere;font:.78rem/1.55 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
+#email-attachment-size-estimator-root .u-note{padding:10px 12px;margin:12px 0;border-left:3px solid var(--accent,#ffd700);border-radius:0 8px 8px 0;background:rgba(255,255,255,.035);color:var(--text-secondary,rgba(230,250,255,.7));font-size:.82rem}
+@media(max-width:640px){#email-attachment-size-estimator-root .u-grid{grid-template-columns:1fr}}
+@media(prefers-reduced-motion:reduce){#email-attachment-size-estimator-root *{scroll-behavior:auto!important;transition:none!important;animation:none!important}}
+</style>
+<h2 id="email-attachment-size-estimator-title">📎 Email Attachment Size Estimator</h2>
+<p id="email-attachment-size-estimator-desc" class="u-muted desc">Estimate decoded attachment size from a base64 value or base64 data URL. The attachment is not uploaded, opened, or reproduced in the report.</p>
+<div class="u-grid">
+  <div class="u-field"><label for="email-attachment-size-estimator-name">Attachment name (optional)</label><input id="email-attachment-size-estimator-name" data-clear type="text" maxlength="255" placeholder="project-notes.txt"></div>
+  <div class="u-field"><label for="email-attachment-size-estimator-input">Base64 or base64 data URL</label><textarea id="email-attachment-size-estimator-input" data-clear rows="7" maxlength="200000" spellcheck="false" placeholder="SGVsbG8sIHdvcmxkIQ=="></textarea></div>
+</div>
+<p class="u-note">This calculates size from the supplied text; it does not verify file contents, malware, or a recipient’s mail-provider limits. Remove real attachment data before sharing a screenshot or report.</p>
+<div class="u-actions">
+  <button type="button" id="email-attachment-size-estimator-run">Estimate size</button>
+  <button type="button" class="u-secondary" id="email-attachment-size-estimator-sample">Load sample</button>
+  <button type="button" class="u-secondary" id="email-attachment-size-estimator-clear">Clear</button>
+</div>
+<p id="email-attachment-size-estimator-status" class="u-status" role="status" aria-live="polite">Paste base64 attachment data, then choose Estimate size.</p>
+<pre id="email-attachment-size-estimator-output" class="u-output" tabindex="0" aria-label="Result">Run the estimator to see decoded size.</pre>
+<script>
+(function () {
+  'use strict';
+  function init() {
+    var root = document.getElementById('email-attachment-size-estimator-root');
+    if (!root || root.getAttribute('data-email-attachment-size-estimator-ready') === 'true') return;
+    root.setAttribute('data-email-attachment-size-estimator-ready', 'true');
+    var $ = function (name) { return root.querySelector('#email-attachment-size-estimator-' + name); };
+    var output = $('output'), status = $('status');
+    var emptyText = "Run the estimator to see decoded size.";
+    var emptyStatus = "Paste base64 attachment data, then choose Estimate size.";
+    function show(text, message) { output.textContent = text; status.textContent = message; }
+    function clearFields() {
+      var fields = root.querySelectorAll('[data-clear]');
+      for (var i = 0; i < fields.length; i++) {
+        var field = fields[i], fallback = field.getAttribute('data-default');
+        if (field.tagName === 'SELECT') {
+          if (fallback !== null) field.value = fallback;
+          else field.selectedIndex = 0;
+        } else field.value = fallback === null ? '' : fallback;
+      }
+    }
+
+    function formatBytes(bytes) {
+      if (bytes < 1024) return bytes + ' B';
+      if (bytes < 1024 * 1024) return (bytes / 1024).toFixed(1) + ' KB';
+      return (bytes / (1024 * 1024)).toFixed(2) + ' MB';
+    }
+    function run() {
+      var raw = $('input').value.trim(), mime = 'application/octet-stream', data = raw, dataUrl = false;
+      if (!raw) { show('Paste a base64 value or data URL.', 'Attachment data is required.'); return; }
+      var match = raw.match(/^data:([^;,]+)?(?:;[^,]*)?;base64,([\s\S]+)$/i);
+      if (match) { mime = match[1] || mime; data = match[2]; dataUrl = true; }
+      else if (/^data:/i.test(raw)) { show('This data URL is not base64-encoded.', 'Use a base64 data URL or paste base64 text.'); return; }
+      data = data.replace(/\s/g, '');
+      if (!data) { show('The base64 value is empty.', 'Paste at least one encoded character.'); return; }
+      if (!/^[A-Za-z0-9+/]*={0,2}$/.test(data) || data.length % 4 === 1 || (data.indexOf('=') !== -1 && data.length % 4 !== 0)) {
+        show('The base64 value is malformed.', 'Check padding and characters; whitespace is ignored.'); return;
+      }
+      var paddingMatch = data.match(/=+$/), padding = paddingMatch ? paddingMatch[0].length : 0;
+      var bytes = Math.floor(data.length * 3 / 4) - padding;
+      if (bytes < 0) { show('The base64 value is malformed.', 'Check the padding and try again.'); return; }
+      var name = $('name').value.trim() || 'attachment.bin';
+      var lines = ['ATTACHMENT SIZE ESTIMATE', 'Name: ' + name, 'MIME type: ' + mime,
+        'Encoded characters: ' + data.length, 'Padding characters: ' + padding,
+        'Decoded size: ' + bytes + ' bytes (' + formatBytes(bytes) + ')', 'Data URL input: ' + (dataUrl ? 'yes' : 'no'), '',
+        'This is an estimate from base64 length, not a content or safety check.'];
+      show(lines.join('\n'), 'Size calculated locally; no attachment was uploaded.');
+    }
+    function sample() {
+      $('name').value = 'hello.txt';
+      $('input').value = 'data:text/plain;base64,SGVsbG8sIHdvcmxkIQ==';
+      run();
+    }
+
+    function clear() { clearFields(); if (typeof reset === 'function') reset(); show(emptyText, emptyStatus); }
+    $('run').addEventListener('click', run);
+    $('sample').addEventListener('click', sample);
+    $('clear').addEventListener('click', clear);
+    clear();
+  }
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', function () {
+      if (!document.getElementById('email-attachment-size-estimator-root')) return;
+      init();
+    }, { once: true });
+  } else { init(); }
+})();
+</script>
+</section>

@@ -1,0 +1,74 @@
+<section id="rbx-color-root">
+<style>
+#rbx-color-root{color:var(--text,#d6d6d6);font-family:var(--font-sans,system-ui,sans-serif);line-height:1.55}
+#rbx-color-root *{box-sizing:border-box}
+#rbx-color-root .rbx-color-panel{padding:18px;border:1px solid rgba(212,175,55,.28);border-radius:16px;background:linear-gradient(145deg,rgba(255,255,255,.045),rgba(255,255,255,.015))}
+#rbx-color-root .rbx-color-controls{display:flex;flex-wrap:wrap;gap:12px;align-items:end}
+#rbx-color-root .rbx-color-field{flex:1 1 180px;min-width:0}
+#rbx-color-root label{display:block;margin-bottom:5px;color:var(--text-secondary,#a3a3a3);font-size:.78rem}
+#rbx-color-root input{width:100%;min-width:0;padding:9px;border:1px solid rgba(255,255,255,.18);border-radius:9px;background:rgba(0,0,0,.32);color:var(--text,#f8fafc);font:inherit}
+#rbx-color-root input[type=color]{height:42px;padding:3px;cursor:pointer}
+#rbx-color-root input:focus-visible{outline:3px solid var(--accent,#ffd700);outline-offset:2px}
+#rbx-color-root .rbx-color-swatch{width:54px;height:42px;flex:0 0 54px;border:1px solid rgba(255,255,255,.25);border-radius:9px;background:#ffd700}
+#rbx-color-root .rbx-color-output{margin:14px 0 0;padding:14px;border-left:3px solid var(--accent,#ffd700);border-radius:0 10px 10px 0;background:rgba(212,175,55,.07);white-space:pre-wrap;overflow-wrap:anywhere;font:.82rem/1.7 ui-monospace,SFMono-Regular,Menlo,monospace}
+@media(max-width:400px){#rbx-color-root .rbx-color-panel{padding:14px}}
+</style>
+<h2 id="roblox-color3-converter-title">Roblox Color3 Converter</h2>
+<p id="roblox-color3-converter-desc" class="desc">Convert hex or RGB colours to Roblox Color3 and Lua.</p>
+<div class="rbx-color-panel">
+  <div class="rbx-color-controls">
+    <div class="rbx-color-field"><label for="rbx-color-value">Hex or RGB</label><input id="rbx-color-value" type="text" value="#FFD700" maxlength="40" spellcheck="false"></div>
+    <div><label for="rbx-color-picker">Pick a colour</label><input id="rbx-color-picker" type="color" value="#ffd700" aria-label="Pick a colour"></div>
+    <div id="rbx-color-swatch" class="rbx-color-swatch" role="img" aria-label="Selected colour preview"></div>
+  </div>
+  <pre id="rbx-color-output" class="rbx-color-output" aria-live="polite">Hex: #FFD700
+RGB: 255, 215, 0
+part.Color = Color3.fromRGB(255, 215, 0)</pre>
+  <p class="small">Enter #RRGGBB, #RGB, or three RGB values such as 255, 215, 0.</p>
+</div>
+<script>
+(function () {
+  'use strict';
+  function init() {
+    var root = document.getElementById('rbx-color-root');
+    if (!root || root.getAttribute('data-ready')) return;
+    root.setAttribute('data-ready', 'true');
+    var $ = function (id) { return root.querySelector('#' + id); };
+    function parse(raw) {
+      var text = raw.trim(), match = text.match(/^#?([0-9a-f]{3}|[0-9a-f]{6})$/i), hex, parts;
+      if (match) {
+        hex = match[1];
+        if (hex.length === 3) hex = hex.charAt(0) + hex.charAt(0) + hex.charAt(1) + hex.charAt(1) + hex.charAt(2) + hex.charAt(2);
+        return [parseInt(hex.slice(0, 2), 16), parseInt(hex.slice(2, 4), 16), parseInt(hex.slice(4, 6), 16)];
+      }
+      parts = text.split(/[\s,]+/).filter(function (part) { return part !== ''; });
+      if (parts.length === 3 && parts.every(function (part) { return /^\d{1,3}$/.test(part) && Number(part) <= 255; })) {
+        return parts.map(Number);
+      }
+      throw new Error('Use #RRGGBB, #RGB, or RGB values from 0 to 255.');
+    }
+    function format(value) { return String(Math.round(value * 1000000) / 1000000); }
+    function update() {
+      try {
+        var rgb = parse($('rbx-color-value').value), hex = rgb.map(function (value) { return value.toString(16).padStart(2, '0'); }).join('').toUpperCase();
+        $('rbx-color-swatch').style.backgroundColor = '#' + hex.toLowerCase();
+        $('rbx-color-swatch').setAttribute('aria-label', 'Selected colour #' + hex);
+        $('rbx-color-output').textContent = 'Hex: #' + hex + '\nRGB: ' + rgb.join(', ') + '\n' +
+          'Color3.fromRGB(' + rgb.join(', ') + ')\nColor3.new(' + rgb.map(function (value) { return format(value / 255); }).join(', ') + ')\n\n' +
+          '-- Apply to a Part or GuiObject\npart.Color = Color3.fromRGB(' + rgb.join(', ') + ')';
+      } catch (error) {
+        $('rbx-color-output').textContent = error.message;
+      }
+    }
+    $('rbx-color-value').addEventListener('input', update);
+    $('rbx-color-picker').addEventListener('input', function () { $('rbx-color-value').value = this.value; update(); });
+    update();
+  }
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', init, { once: true });
+  } else {
+    init();
+  }
+})();
+</script>
+</section>

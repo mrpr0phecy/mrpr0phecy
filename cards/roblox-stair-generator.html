@@ -1,0 +1,78 @@
+<section id="rbx-stair-root">
+<style>
+#rbx-stair-root{color:var(--text,#d6d6d6);font-family:var(--font-sans,system-ui,sans-serif);line-height:1.55}
+#rbx-stair-root *{box-sizing:border-box}
+#rbx-stair-root h2{margin:0 0 8px;color:var(--text,#f8fafc);font-size:clamp(1.35rem,3vw,1.8rem)}
+#rbx-stair-root .panel{padding:18px;border:1px solid rgba(212,175,55,.28);border-radius:16px;background:linear-gradient(145deg,rgba(255,255,255,.045),rgba(255,255,255,.015))}
+#rbx-stair-root .controls{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px}
+#rbx-stair-root label{display:block;color:var(--text-secondary,#a3a3a3);font-size:.76rem}
+#rbx-stair-root input{width:100%;min-width:0;margin-top:4px;padding:9px;border:1px solid rgba(255,255,255,.18);border-radius:9px;background:rgba(0,0,0,.32);color:var(--text,#f8fafc);font:inherit}
+#rbx-stair-root button{margin-top:12px;padding:9px 13px;border:1px solid rgba(255,215,0,.45);border-radius:9px;background:rgba(255,215,0,.1);color:var(--accent,#ffd700);font:700 .78rem inherit;cursor:pointer}
+#rbx-stair-root input:focus-visible,#rbx-stair-root button:focus-visible{outline:3px solid var(--accent,#ffd700);outline-offset:2px}
+#rbx-stair-root pre{max-height:430px;margin:14px 0 0;padding:14px;overflow:auto;border:1px solid rgba(255,255,255,.1);border-radius:10px;background:rgba(0,0,0,.3);color:var(--accent,#ffd700);white-space:pre-wrap;overflow-wrap:anywhere;font:.76rem/1.55 ui-monospace,monospace}
+#rbx-stair-root .status{margin:10px 0 0;color:var(--text-secondary,#a3a3a3);font-size:.8rem}
+#rbx-stair-root .note{margin:10px 0 0;color:var(--text-secondary,#a3a3a3);font-size:.78rem}
+@media(max-width:400px){#rbx-stair-root .panel{padding:14px}#rbx-stair-root .controls{grid-template-columns:repeat(2,minmax(0,1fr))}}
+</style>
+<h2 id="roblox-stair-generator-title">Roblox Studio Stair Generator</h2>
+<p id="roblox-stair-generator-desc" class="desc">Stairs: rise, run and width.</p>
+<div class="panel">
+  <div class="controls">
+    <div><label for="rbx-stair-steps">Steps</label><input id="rbx-stair-steps" type="number" value="6" min="1" max="100" step="1"></div>
+    <div><label for="rbx-stair-rise">Rise per step (studs)</label><input id="rbx-stair-rise" type="number" value="1" min="0.1" step="any"></div>
+    <div><label for="rbx-stair-run">Run per step (studs)</label><input id="rbx-stair-run" type="number" value="1" min="0.1" step="any"></div>
+    <div><label for="rbx-stair-width">Width (studs)</label><input id="rbx-stair-width" type="number" value="4" min="0.1" step="any"></div>
+    <div><label for="rbx-stair-name">Part name prefix</label><input id="rbx-stair-name" type="text" value="StairStep" maxlength="60"></div>
+  </div>
+  <button type="button" id="rbx-stair-generate">Generate Stairs</button>
+  <p class="status" id="rbx-stair-status" role="status">Six solid steps will be created.</p>
+  <pre id="rbx-stair-output" aria-live="polite">-- Generate stairs to see the Studio Lua.</pre>
+  <p class="note">Each step is a solid part from the ground up. Review the generated parts and collision in Studio before publishing.</p>
+</div>
+<script>
+(function () {
+  'use strict';
+  function init() {
+    var root = document.getElementById('rbx-stair-root');
+    if (!root || root.getAttribute('data-ready')) return;
+    root.setAttribute('data-ready', 'true');
+    var $ = function (id) { return root.querySelector('#' + id); };
+    function quote(value) { return '"' + String(value).replace(/\\/g, '\\\\').replace(/"/g, '\\"') + '"'; }
+    function number(id) {
+      var raw = $(id).value.trim(), value = Number(raw);
+      if (!raw || !isFinite(value)) throw new Error('Enter valid numbers for every stair dimension.');
+      return value;
+    }
+    function generate() {
+      try {
+        var steps = number('rbx-stair-steps'), rise = number('rbx-stair-rise'), run = number('rbx-stair-run'), width = number('rbx-stair-width');
+        if (Math.round(steps) !== steps || steps < 1 || steps > 100) throw new Error('Use a whole number of steps from 1 to 100.');
+        if (rise <= 0 || run <= 0 || width <= 0) throw new Error('Rise, run and width must be positive.');
+        var name = $('rbx-stair-name').value.trim() || 'StairStep';
+        var code = 'local folder = Instance.new("Folder")\nfolder.Name = "Stairs"\nfolder.Parent = workspace\n\n' +
+          'local steps = ' + steps + '\nlocal rise = ' + rise + '\nlocal run = ' + run + '\nlocal width = ' + width + '\n\n' +
+          'for index = 0, steps - 1 do\n' +
+          '  local step = Instance.new("Part")\n' +
+          '  step.Name = ' + quote(name) + ' .. "_" .. index\n' +
+          '  local height = (index + 1) * rise\n' +
+          '  step.Size = Vector3.new(width, height, run)\n' +
+          '  step.Position = Vector3.new(0, height / 2, index * run + run / 2)\n' +
+          '  step.Anchored = true\n  step.Parent = folder\nend';
+        $('rbx-stair-output').textContent = code;
+        $('rbx-stair-status').textContent = steps + ' steps · ' + (steps * rise) + ' studs total rise (' + (steps * rise * 28) + ' cm) · ' + (steps * run) + ' studs total run.';
+      } catch (error) {
+        $('rbx-stair-status').textContent = error.message;
+        $('rbx-stair-output').textContent = '-- Fix the inputs, then generate again.';
+      }
+    }
+    $('rbx-stair-generate').addEventListener('click', generate);
+    generate();
+  }
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', init, { once: true });
+  } else {
+    init();
+  }
+})();
+</script>
+</section>

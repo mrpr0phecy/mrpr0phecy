@@ -1,0 +1,146 @@
+<section id="dns-record-builder-root" aria-labelledby="dns-record-builder-title">
+<style>
+#dns-record-builder-root{color:var(--text,#e6faff);font-family:var(--font-sans,system-ui,-apple-system,"Segoe UI",sans-serif);line-height:1.55;color-scheme:dark}
+#dns-record-builder-root *{box-sizing:border-box}
+#dns-record-builder-root h2{margin:0 0 8px;color:var(--accent,#ffd700);font-size:clamp(1.35rem,3vw,1.8rem)}
+#dns-record-builder-root .u-muted{color:var(--text-secondary,rgba(230,250,255,.7));font-size:.86rem}
+#dns-record-builder-root .u-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin:12px 0}
+#dns-record-builder-root .u-field{min-width:0;max-width:100%}
+#dns-record-builder-root label{display:block;margin-bottom:5px;color:var(--text-secondary,rgba(230,250,255,.7));font-size:.8rem;font-weight:650}
+#dns-record-builder-root input,#dns-record-builder-root textarea,#dns-record-builder-root select{width:100%;min-width:0;max-width:100%;min-height:44px;padding:10px 12px;border:1px solid var(--border-light,rgba(255,255,255,.14));border-radius:8px;background:#070f18;color:var(--text,#e6faff);font:inherit;font-size:.84rem}
+#dns-record-builder-root textarea{min-height:120px;resize:vertical;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:.8rem;line-height:1.5}
+#dns-record-builder-root input:focus-visible,#dns-record-builder-root textarea:focus-visible,#dns-record-builder-root select:focus-visible,#dns-record-builder-root button:focus-visible{outline:2px solid var(--accent,#ffd700);outline-offset:3px}
+#dns-record-builder-root .u-actions{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}
+#dns-record-builder-root button{min-height:44px;padding:9px 14px;border:1px solid var(--accent,#ffd700);border-radius:8px;background:rgba(255,255,255,.05);color:var(--accent,#ffd700);font:inherit;font-size:.82rem;font-weight:750;cursor:pointer}
+#dns-record-builder-root button.u-secondary{border-color:var(--border-light,rgba(255,255,255,.18));background:rgba(255,255,255,.04);color:var(--text,#e6faff)}
+#dns-record-builder-root .u-status{min-height:1.5em;margin:8px 0;color:var(--text-secondary,rgba(230,250,255,.7));font-size:.82rem}
+#dns-record-builder-root .u-output{max-height:440px;margin:10px 0 0;padding:13px;overflow:auto;border:1px solid var(--border-light,rgba(255,255,255,.14));border-radius:9px;background:#070f18;color:var(--text,#e6faff);white-space:pre-wrap;overflow-wrap:anywhere;font:.78rem/1.55 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
+#dns-record-builder-root .u-note{padding:10px 12px;margin:12px 0;border-left:3px solid var(--accent,#ffd700);border-radius:0 8px 8px 0;background:rgba(255,255,255,.035);color:var(--text-secondary,rgba(230,250,255,.7));font-size:.82rem}
+@media(max-width:640px){#dns-record-builder-root .u-grid{grid-template-columns:1fr}}
+@media(prefers-reduced-motion:reduce){#dns-record-builder-root *{scroll-behavior:auto!important;transition:none!important;animation:none!important}}
+</style>
+<h2 id="dns-record-builder-title">🗂️ DNS Record Builder</h2>
+<p id="dns-record-builder-desc" class="u-muted desc">Build validated A, AAAA, CNAME, MX, and TXT zone-file records locally. Include TTL, priority, and TXT chunking without making a DNS query.</p>
+<div class="u-grid">
+  <div class="u-field"><label for="dns-record-builder-type">Record type</label><select id="dns-record-builder-type" data-clear data-default="A"><option value="A">A</option><option value="AAAA">AAAA</option><option value="CNAME">CNAME</option><option value="MX">MX</option><option value="TXT">TXT</option></select></div>
+  <div class="u-field"><label for="dns-record-builder-ttl">TTL (seconds, 0–86400)</label><input id="dns-record-builder-ttl" data-clear data-default="3600" type="number" min="0" max="86400" step="1"></div>
+  <div class="u-field"><label for="dns-record-builder-name">Name (@ or domain)</label><input id="dns-record-builder-name" data-clear type="text" maxlength="255" placeholder="@"></div>
+  <div class="u-field"><label for="dns-record-builder-value">Value / target</label><input id="dns-record-builder-value" data-clear type="text" maxlength="2000" placeholder="mail.example.com"></div>
+  <div class="u-field"><label for="dns-record-builder-priority">MX priority (0–65535)</label><input id="dns-record-builder-priority" data-clear data-default="10" type="number" min="0" max="65535" step="1"></div>
+</div>
+<p class="u-note">The generated line is a starting point for your DNS provider. TXT chunks are limited to 255 UTF-8 bytes; no DNS lookup or provider validation occurs.</p>
+<div class="u-actions">
+  <button type="button" id="dns-record-builder-run">Build DNS record</button>
+  <button type="button" class="u-secondary" id="dns-record-builder-sample">Load sample</button>
+  <button type="button" class="u-secondary" id="dns-record-builder-clear">Clear</button>
+</div>
+<p id="dns-record-builder-status" class="u-status" role="status" aria-live="polite">Complete the DNS fields, then choose Build DNS record.</p>
+<pre id="dns-record-builder-output" class="u-output" tabindex="0" aria-label="Result">Run the builder to see a zone-file record.</pre>
+<script>
+(function () {
+  'use strict';
+  function init() {
+    var root = document.getElementById('dns-record-builder-root');
+    if (!root || root.getAttribute('data-dns-record-builder-ready') === 'true') return;
+    root.setAttribute('data-dns-record-builder-ready', 'true');
+    var $ = function (name) { return root.querySelector('#dns-record-builder-' + name); };
+    var output = $('output'), status = $('status');
+    var emptyText = "Run the builder to see a zone-file record.";
+    var emptyStatus = "Complete the DNS fields, then choose Build DNS record.";
+    function show(text, message) { output.textContent = text; status.textContent = message; }
+    function clearFields() {
+      var fields = root.querySelectorAll('[data-clear]');
+      for (var i = 0; i < fields.length; i++) {
+        var field = fields[i], fallback = field.getAttribute('data-default');
+        if (field.tagName === 'SELECT') {
+          if (fallback !== null) field.value = fallback;
+          else field.selectedIndex = 0;
+        } else field.value = fallback === null ? '' : fallback;
+      }
+    }
+
+    function validIPv4(value) {
+      var parts = value.split('.');
+      if (parts.length !== 4) return false;
+      for (var i = 0; i < parts.length; i++) {
+        if (!/^\d{1,3}$/.test(parts[i]) || (parts[i].length > 1 && parts[i].charAt(0) === '0')) return false;
+        if (Number(parts[i]) > 255) return false;
+      }
+      return true;
+    }
+    function validIPv6(value) {
+      var normalized = value, lastColon = value.lastIndexOf(':'), tail = value.slice(lastColon + 1);
+      if (tail.indexOf('.') !== -1) {
+        if (!validIPv4(tail)) return false;
+        var octets = tail.split('.').map(Number), high = ((octets[0] << 8) | octets[1]).toString(16), low = ((octets[2] << 8) | octets[3]).toString(16);
+        normalized = value.slice(0, lastColon + 1) + high + ':' + low;
+      }
+      var halves = normalized.split('::'); if (halves.length > 2) return false;
+      function groups(part) {
+        if (!part) return [];
+        var list = part.split(':');
+        for (var i = 0; i < list.length; i++) if (!/^[0-9a-f]{1,4}$/i.test(list[i])) return null;
+        return list;
+      }
+      var left = groups(halves[0]), right = groups(halves.length === 2 ? halves[1] : '');
+      if (!left || !right) return false;
+      return halves.length === 1 ? left.length === 8 : left.length + right.length < 8;
+    }
+    function validHost(value, allowAt) {
+      var host = value.trim().replace(/\.$/, '');
+      if (host === '@' && allowAt) return true;
+      if (host.indexOf('*.') === 0) host = host.slice(2);
+      var labels = host.split('.');
+      if (labels.length < 2 || host.length > 253) return false;
+      for (var i = 0; i < labels.length; i++) if (labels[i].length > 63 || !/^[a-z0-9](?:[a-z0-9-]*[a-z0-9])?$/i.test(labels[i])) return false;
+      return true;
+    }
+    var utf8 = new TextEncoder();
+    function byteLength(value) { return utf8.encode(value).length; }
+    function txtChunks(value) {
+      var chunks = [], current = '', bytes = 0, chars = Array.from(value);
+      for (var i = 0; i < chars.length; i++) {
+        var size = byteLength(chars[i]);
+        if (current && bytes + size > 255) { chunks.push(current); current = ''; bytes = 0; }
+        current += chars[i]; bytes += size;
+      }
+      if (current || !chunks.length) chunks.push(current);
+      return chunks;
+    }
+    function quoteTxt(value) { return '"' + value.replace(/\\/g, '\\\\').replace(/"/g, '\\"') + '"'; }
+    function run() {
+      var type = $('type').value, name = $('name').value.trim(), value = $('value').value.trim();
+      var ttl = Number($('ttl').value), priority = Number($('priority').value), problem = '';
+      if (!validHost(name, true)) problem = 'Enter @ or a valid domain name.';
+      else if (!Number.isInteger(ttl) || ttl < 0 || ttl > 86400) problem = 'TTL must be a whole number from 0 to 86400.';
+      else if (type === 'A' && !validIPv4(value)) problem = 'Enter a valid IPv4 address.';
+      else if (type === 'AAAA' && !validIPv6(value)) problem = 'Enter a valid IPv6 address.';
+      else if (type === 'CNAME' && (!validHost(value, false) || value.indexOf('*.') === 0)) problem = 'Enter a valid CNAME target.';
+      else if (type === 'MX' && (!validHost(value, false) || !Number.isInteger(priority) || priority < 0 || priority > 65535)) problem = 'Enter a valid MX target and priority from 0 to 65535.';
+      else if (type === 'TXT' && !value) problem = 'Enter a TXT value.';
+      if (problem) { show('The record could not be built.', problem); return; }
+      var recordValue = value;
+      if (type === 'MX') recordValue = priority + ' ' + value;
+      if (type === 'TXT') recordValue = txtChunks(value).map(quoteTxt).join(' ');
+      var record = name + ' ' + ttl + ' IN ' + type + ' ' + recordValue;
+      show('DNS ZONE RECORD\n' + record + '\n\nNo DNS query was made. Confirm the record with your DNS provider before publishing.', 'Record built locally; review it before publishing.');
+    }
+    function sample() {
+      $('type').value = 'MX'; $('name').value = '@'; $('value').value = 'mail.example.com'; $('ttl').value = '3600'; $('priority').value = '10'; run();
+    }
+
+    function clear() { clearFields(); if (typeof reset === 'function') reset(); show(emptyText, emptyStatus); }
+    $('run').addEventListener('click', run);
+    $('sample').addEventListener('click', sample);
+    $('clear').addEventListener('click', clear);
+    clear();
+  }
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', function () {
+      if (!document.getElementById('dns-record-builder-root')) return;
+      init();
+    }, { once: true });
+  } else { init(); }
+})();
+</script>
+</section>

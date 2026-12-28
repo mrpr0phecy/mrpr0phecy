@@ -62,6 +62,7 @@
   var LITE_TIMEOUT_MS = 12000;
   var listeners = [];
   var groupState = {};               // category → open? remembered for this visit
+  var lastToolboxOpener = null;      // restored when a dialog closes
   var toolboxQuery = '';              // saved-tool search survives panel rerenders
   var lastFilterQuery = '';
   var preSearchGroupState = null;
@@ -177,7 +178,7 @@
   }
 
   /* ------------------------------------------------------------ tool lookup */
-  // cards-lite.json is about 208 KB and name/title/category only, so the panel
+  // cards-lite.json is about 171 KB and name/title/category only, so the panel
   // can name a saved tool without pulling the about 1.1 MB index.
   function lite() {
     if (byslug) return Promise.resolve(byslug);
@@ -196,23 +197,27 @@
       .then(function (list) {
         if (timer) clearTimeout(timer);
         byslug = {};
-        (list || []).forEach(function (t) {
-          if (!t) return;
-          /* The shipped tier is the COMPACT shape — {n: slug, t: title,
-             c: category}, written by generate-cards-json.js and read that way
-             by tool.html. This file used to look for `t.name`, which is not a
-             field in that file: every entry was dropped, `byslug` stayed
-             empty and the panel named every saved tool by its raw slug
-             ("bmi-calculator") instead of its title, on every page, since the
-             tier went compact. The long-form keys are still accepted so a
-             page that reads the full cards.json shape keeps working, and the
-             test suite now drives a real compact payload rather than a fetch
-             that always fails. */
-          var positional = Array.isArray(t);
-          var slug = positional ? t[0] : (t.n || t.name);
-          if (!slug) return;
-          byslug[slug] = { name: slug, title: positional ? (t[1] || slug) : (t.t || t.title || slug), category: positional ? (t[2] || '') : (t.c || t.category || '') };
-        });
+        var categories = list && Array.isArray(list.categories) ? list.categories : null;
+        var tools = list && Array.isArray(list.tools) ? list.tools : list;
+        // Version 2 stores rows grouped by category and omits titles that can
+        // be losslessly derived from their slug. Keep accepting the legacy
+        // flat [slug,title,categoryIndex] rows for cached/offline copies.
+        if (categories && tools.length === categories.length && tools.every(Array.isArray) && tools.some(function (group) { return group.length && Array.isArray(group[0]); })) {
+          tools.forEach(function (group, categoryIndex) {
+            (group || []).forEach(function (row) {
+              if (!Array.isArray(row) || !row[0]) return;
+              var slug = row[0];
+              var title = row[1] || slug.split('-').map(function (part) { return part ? part.charAt(0).toUpperCase() + part.slice(1) : ''; }).join(' ');
+              byslug[slug] = { name: slug, title: title, category: categories[categoryIndex] || '' };
+            });
+          });
+        } else {
+          (tools || []).forEach(function (t) {
+            if (!Array.isArray(t) || !t[0]) return;
+            var slug = t[0];
+            byslug[slug] = { name: slug, title: t[1] || slug, category: categories ? (categories[t[2]] || '') : (t[2] || '') };
+          });
+        }
         return byslug;
       })
       .catch(function () {
@@ -253,33 +258,92 @@
     // slug → tool map, which is what mpToolbox.ready() promises its callers.
     return lite().then(function (map) { renderPanel(); return map; });
   }
-  var OPENER = '[popovertarget="toolbox"], [data-toolbox-toggle], [data-xp-toolbox], a[href="#toolbox"]';
+  var OPENER = '[popovertarget="toolbox"], [data-toolbox-toggle], [data-xp-toolbox], [data-tb-open], a[href="#toolbox"]';
+  var OPENER_STATE = '[popovertarget="toolbox"], [data-toolbox-toggle], [data-xp-toolbox], [data-tb-open]';
+
+  function syncOpeners(open) {
+    if (typeof document.querySelectorAll !== 'function') return;
+    document.querySelectorAll(OPENER_STATE).forEach(function (toggle) {
+      toggle.setAttribute('aria-expanded', String(open));
+      if (!toggle.getAttribute('aria-controls')) toggle.setAttribute('aria-controls', PANEL_ID);
+      toggle.classList.toggle('xp-open', open);
+    });
+  }
+
+  function rememberOpener(target) {
+    if (!target || !target.closest) return;
+    var opener = target.closest(OPENER_STATE);
+    if (opener) lastToolboxOpener = opener;
+  }
+
+  function restoreOpener() {
+    var target = lastToolboxOpener;
+    lastToolboxOpener = null;
+    if ((!target || target.isConnected === false) && typeof document.querySelector === 'function') {
+      target = document.querySelector(OPENER_STATE);
+    }
+    if (!target || typeof target.focus !== 'function') return;
+    try { target.focus({ preventScroll: true }); }
+    catch (e) { try { target.focus(); } catch (e2) {} }
+  }
+
+  function panelIsOpen(panel) {
+    if (!panel) return false;
+    if (typeof panel.matches === 'function') {
+      try { if (panel.matches(':popover-open')) return true; } catch (e) {}
+    }
+    if (panel.classList && panel.classList.contains('open')) return true;
+    // A closed native popover can briefly retain aria-hidden=false while the
+    // browser dispatches its toggle event. Do not mistake that for an open
+    // dialog; generated non-popover panels use hidden/aria-hidden instead.
+    if (panel.hasAttribute && panel.hasAttribute('popover')) return false;
+    if (panel.hasAttribute && panel.hasAttribute('hidden')) return false;
+    return !!(panel.getAttribute && panel.getAttribute('aria-hidden') === 'false' &&
+      (!panel.style || panel.style.display !== 'none'));
+  }
+
+  function closeOtherPanels() {
+    ['palettePanel', 'contributionsPanel'].forEach(function (id) {
+      var other = document.getElementById(id);
+      if (!other) return;
+      if (typeof other.hidePopover === 'function' && other.hasAttribute('popover')) {
+        try { other.hidePopover(); } catch (e) {}
+      } else {
+        other.classList.remove('open');
+        other.setAttribute('aria-hidden', 'true');
+      }
+    });
+  }
+
   function watchForIntent() {
     // Capture phase, because pointerenter does not bubble — a capture listener
     // on the document still sees it on the way down to the button.
     ['pointerenter', 'pointerdown', 'focusin'].forEach(function (type) {
       document.addEventListener(type, function (e) {
         var t = e.target;
-        if (t && t.closest && t.closest(OPENER)) warm();
+        if (t && t.closest && t.closest(OPENER)) {
+          rememberOpener(t);
+          warm();
+        }
       }, true);
     });
     var panel = document.getElementById(PANEL_ID);
     if (!panel) return;
+    syncOpeners(panelIsOpen(panel));
     // The home page's panel is opened natively by popovertarget, which never
-    // runs open() — the panel announces itself instead. Kept alongside the
-    // intent listeners so a browser that opens it some third way still gets
-    // names rather than slugs.
+    // runs open() — the panel announces itself instead. Keep opener state and
+    // focus restoration in one place for native, programmatic and fallback opens.
     panel.addEventListener('toggle', function (e) {
-      var opened = typeof e.newState === 'string' ? e.newState === 'open' : false;
-      if (typeof e.newState !== 'string' && panel.matches) {
-        try { opened = panel.matches(':popover-open'); } catch (err) {}
+      var open = e.newState ? e.newState === 'open' : panelIsOpen(panel);
+      panel.setAttribute('aria-hidden', String(!open));
+      syncOpeners(open);
+      if (open) {
+        closeOtherPanels();
+        rememberOpener(document.activeElement);
+        warm();
+      } else if (lastToolboxOpener) {
+        restoreOpener();
       }
-      var toggle = document.querySelector('[data-toolbox-toggle]') || document.querySelector('[data-xp-toolbox]');
-      if (toggle) {
-        toggle.setAttribute('aria-expanded', String(opened));
-        toggle.classList.toggle('xp-open', opened);
-      }
-      if (opened) warm();
     });
   }
 
@@ -318,25 +382,6 @@
     var counter = document.getElementById('toolboxCardCount');
     var countLabel = n === 1 ? '1 tool' : n + ' tools';
     if (counter && counter.textContent !== countLabel) counter.textContent = countLabel;
-  }
-
-  function copyText(text, okMsg) {
-    function fallback() {
-      var ta = document.createElement('textarea');
-      ta.value = text;
-      ta.setAttribute('readonly', '');
-      ta.style.position = 'fixed';
-      ta.style.top = '-1000px';
-      document.body.appendChild(ta);
-      ta.select();
-      try { document.execCommand('copy'); } catch (e) {}
-      document.body.removeChild(ta);
-    }
-    if (navigator.clipboard && navigator.clipboard.writeText) {
-      navigator.clipboard.writeText(text).then(function () { toast(okMsg || 'Copied'); }, function () {
-        fallback(); toast(okMsg || 'Copied');
-      });
-    } else { fallback(); toast(okMsg || 'Copied'); }
   }
 
   function shareUrl() {
@@ -549,21 +594,14 @@
           var tool = byslug && byslug[s];
           return '- ' + ((tool && tool.title) || s) + ' — ' + toolHref(s, 'https://www.themostusefulsiteintheworld.com/tool/');
         }).join('\n');
-        copyText(text, 'Toolbox copied as a list');
+        loadImporter('copy', text, 'Toolbox copied as a list');
       } else if (kind === 'share') {
         var url = shareUrl().url;
-        copyText(url, 'Share link copied');
+        loadImporter('copy', url, 'Share link copied');
       } else if (kind === 'export') {
-        var blob = JSON.stringify({ version: 1, saved: new Date().toISOString(), tools: slugs }, null, 2);
-        var a = document.createElement('a');
-        a.href = 'data:application/json;charset=utf-8,' + encodeURIComponent(blob);
-        a.download = 'my-toolbox.json';
-        document.body.appendChild(a);
-        a.click();
-        document.body.removeChild(a);
-        toast('Exported my-toolbox.json');
+        loadImporter('export');
       } else if (kind === 'import') {
-        importDialog();
+        loadImporter();
       } else if (kind === 'open-all') {
         if (slugs.length > 10 && !window.confirm('Open ' + slugs.length + ' tabs? Browsers may block them all.')) return;
         var base = panelBase();
@@ -582,34 +620,22 @@
     });
   }
 
-  function importDialog() {
-    var input = document.createElement('input');
-    input.type = 'file';
-    input.accept = '.json,application/json';
-    input.addEventListener('change', function () {
-      var file = input.files && input.files[0];
-      if (!file) return;
-      if (file.size > 1024 * 1024) { toast('Toolbox import must be under 1 MB'); return; }
-      var reader = new FileReader();
-      reader.onload = function () {
-        var list;
-        try {
-          var data = JSON.parse(String(reader.result));
-          if (Array.isArray(data)) list = data; else if (data && Array.isArray(data.tools)) list = data.tools;
-        } catch (e) { toast('That file is not a toolbox export'); return; }
-        if (!list) { toast('That file is not a toolbox export'); return; }
-        refresh();
-        var merged = slugs.slice();
-        list.forEach(function (s) { if (typeof s === 'string' && merged.indexOf(s) === -1) merged.push(s); });
-        var before = slugs.length;
-        replace(merged);
-        // replace() drops anything that is not a real slug, so count what
-        // actually landed rather than what the file claimed.
-        toast('Imported ' + (slugs.length - before) + ' tools');
-      };
-      reader.readAsText(file);
-    });
-    input.click();
+  function loadImporter(mode, value, message) {
+    if (window.mpToolboxImport) return window.mpToolboxImport(window.mpToolbox, mode, value, message);
+    var script = document.createElement('script');
+    script.src = '/toolbox-import.js';
+    script.onload = function () { if (window.mpToolboxImport) window.mpToolboxImport(window.mpToolbox, mode, value, message); };
+    script.onerror = function () { toast('Could not load toolbox import'); };
+    document.head.appendChild(script);
+  }
+
+  function mergeImport(list) {
+    refresh();
+    var merged = slugs.slice();
+    list.forEach(function (s) { if (typeof s === 'string' && merged.indexOf(s) === -1) merged.push(s); });
+    var before = slugs.length;
+    replace(merged);
+    toast('Imported ' + (slugs.length - before) + ' tools');
   }
 
   function esc(s) {
@@ -686,24 +712,35 @@
     ensureChrome();
     var panel = document.getElementById(PANEL_ID);
     if (!panel) return;
+    rememberOpener(document.activeElement);
+    closeOtherPanels();
+    if (panelIsOpen(panel)) {
+      syncOpeners(true);
+      warm();
+      return;
+    }
+    var opened = false;
     panel.removeAttribute('hidden');
     panel.style.display = '';
-    panel.setAttribute('aria-hidden', 'false');
     if (typeof panel.showPopover === 'function' && panel.hasAttribute('popover')) {
-      try { panel.showPopover(); } catch (e) {}
+      try { panel.showPopover(); opened = true; } catch (e) {}
     } else if (panel.hasAttribute('data-popover-fallback')) {
-      // Pre-popover browsers: the .open class is the mechanism (home-core.js
-      // wires the toggle buttons the same way).
+      // Pre-popover browsers: the .open class is the mechanism.
       panel.classList.add('open');
-    } else if (typeof panel.showPopover !== 'function') {
-      panel.setAttribute('data-open', 'true');
+      opened = true;
+    } else {
+      // toolbox.js-created panels predate native popovers and have no popover
+      // attribute. They were already made visible by removing hidden above.
       panel.style.display = 'block';
+      opened = true;
     }
-    var toggle = document.querySelector('[data-toolbox-toggle], [data-xp-toolbox], [popovertarget="toolbox"]');
-    if (toggle) {
-      toggle.setAttribute('aria-expanded', 'true');
-      toggle.classList.add('xp-open');
+    if (!opened) {
+      panel.setAttribute('aria-hidden', 'true');
+      syncOpeners(false);
+      return;
     }
+    panel.setAttribute('aria-hidden', 'false');
+    syncOpeners(true);
     warm();
   }
 
@@ -734,12 +771,18 @@
       open();
     });
     var close = document.getElementById('toolboxClose');
-    if (close) close.addEventListener('click', function () {
-      hide();
-      var opener = document.querySelector('[data-toolbox-toggle], [data-xp-toolbox], [popovertarget="toolbox"]');
-      if (opener) opener.focus();
-    });
+    if (close) close.addEventListener('click', function () { hide(); });
     document.addEventListener('keydown', function (e) {
+      // A manual popover does not light-dismiss on Escape. The home page's
+      // toolbox uses one, so handle it here rather than relying on the browser.
+      // Consume the event only while this dialog is actually open; search and
+      // row Escape behavior must continue to work everywhere else.
+      if (e.key === 'Escape' && panelIsOpen(document.getElementById(PANEL_ID))) {
+        e.preventDefault();
+        if (e.stopImmediatePropagation) e.stopImmediatePropagation();
+        hide();
+        return;
+      }
       if (e.ctrlKey || e.metaKey || e.altKey) return;
       var t = e.target;
       if (t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.tagName === 'SELECT' || t.isContentEditable)) return;
@@ -832,9 +875,10 @@
     });
   }
 
-  function hide() {
+  function hide(restoreFocus) {
     var panel = document.getElementById(PANEL_ID);
     if (!panel) return;
+    var wasOpen = panelIsOpen(panel);
     if (typeof panel.hidePopover === 'function' && panel.hasAttribute('popover')) {
       try { panel.hidePopover(); } catch (e) {}
       panel.setAttribute('aria-hidden', 'true');
@@ -844,12 +888,11 @@
     } else {
       panel.setAttribute('hidden', '');
       panel.style.display = 'none';
+      panel.setAttribute('aria-hidden', 'true');
     }
-    var toggle = document.querySelector('[data-toolbox-toggle], [data-xp-toolbox], [popovertarget="toolbox"]');
-    if (toggle) {
-      toggle.setAttribute('aria-expanded', 'false');
-      toggle.classList.remove('xp-open');
-    }
+    syncOpeners(false);
+    if (wasOpen && restoreFocus !== false) restoreOpener();
+    else if (restoreFocus === false) lastToolboxOpener = null;
     if (location.hash === '#' + PANEL_ID) {
       try { history.replaceState(null, '', location.pathname + location.search); } catch (e) {}
     }
@@ -896,6 +939,7 @@
     open: open,
     close: hide,
     toast: toast,
+    importTools: mergeImport,
     // Resolves once the panel has been rendered, not merely once the lookup
     // data has arrived — "ready" is what a caller waits on before reading the
     // panel, and the render is the last thing that happens to it.

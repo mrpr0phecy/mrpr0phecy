@@ -12,7 +12,7 @@ One GitHub Pages site serving **two unrelated products** from one domain:
 
 | | Product | Entry point |
 |---|---|---|
-| **A** | **The Most Useful Site In The World** — 2452 self-contained browser tools | `index.html` |
+| **A** | **The Most Useful Site In The World** — 2786 self-contained browser tools | `index.html` |
 | **B** | **MrProphecy** — the owner's music project | `listen.html` |
 
 **They are kept separate deliberately** (owner instruction): no music players,
@@ -47,7 +47,7 @@ scripts/train-voice/    the fine-tune/export recipe, the artefact checker, the
                         making the voice genuinely ours
 cards/
   cards-lite.json       generated critical-path tier: [name, title, category]
-  cards.json            generated full index of all 2452 tools (descriptions feed search)
+  cards.json            generated full index of all 2786 tools (descriptions feed search)
   <tool>.html           1312 fragments — NOT full documents
 generate-cards-json.js  rebuilds cards.json + cards-lite.json from cards/
 ai.html                 Lantern: standalone on-device AI (own name, mark, palette; no
@@ -101,7 +101,7 @@ tool (half-drawn cards, clicks landing before listeners exist, phones out of
 memory), and each way lost a visitor. What is left is a page that links:
 
 - first paint waits for nothing but its own chrome;
-- `tool.html` fails the same way for all 2,452 tools, and
+- `tool.html` fails the same way for all 2,786 tools, and
   `scripts/check-tool-graph.py` proves every link into it lands on a real tool;
 - filtering, sorting, keyboard nav, density and the toolbox are properties of a
   *list*, and were impossible while the catalogue's first job was executing;
@@ -360,7 +360,7 @@ A card is an **HTML fragment** — no `<!doctype>`, `<html>`, `<head>` or `<body
 ```
 
 1. **Fragment only.** A nested full document breaks the shell's layout.
-2. **IDs must be globally unique across all 2452 cards** (one shared DOM). Use a
+2. **IDs must be globally unique across all 2786 cards** (one shared DOM). Use a
    short per-tool prefix (`b3js-`, `cwf-`, `mytl-`) on every element — a
    collision silently makes another tool misbehave.
 3. **Inline styles** plus the CSS variables in §5; there is no per-card stylesheet.
@@ -405,37 +405,37 @@ reads `tools-index.json` for the category hub links it writes into `index.html`.
 `title` and `description` are scraped from `#<prefix>-title` and
 `#<prefix>-desc`; a card missing them shows up blank in the catalogue.
 
-### Categories (2452 tools)
+### Categories (2786 tools)
 
 Derived from `cards/cards.json` — regenerate rather than hand-edit.
 
 | Count | Category | | Count | Category |
 |---|---|---|---|---|
-| 253 | Productivity & Lifestyle | | 22 | Field Investigation & Evidence |
-| 222 | Science & Engineering | | 22 | Halloween |
-| 146 | Wellbeing & Community | | 21 | Aquatics & Fishkeeping |
-| 127 | Mathematics | | 21 | Education & Teaching |
-| 125 | Finance & Money | | 20 | Birdwatching & Ornithology |
-| 121 | Writing & Language | | 20 | Trucking & Freight |
-| 115 | Algorithms & Computer Science | | 17 | Mind-Blowing Demos |
-| 102 | Museum & Collection | | 17 | Reading & Learning |
-| 100 | Interactive Art & Living Worlds | | 15 | Anime & Otaku Culture |
-| 96 | SaaS & Business Killers | | 15 | Cats & Feline Care |
-| 94 | AI & Autonomous Agents | | 15 | Natural Remedies & Herbs |
-| 82 | Health & Fitness | | 13 | Lucid Dreaming & Sleep |
-| 73 | Survival & Emergency Readiness | | 11 | Dogs & Canine Care |
-| 70 | Home & DIY | | 11 | RF Evidence Lab |
-| 65 | Music & Audio | | 10 | Christmas Kitchen |
-| 57 | Sports | | 10 | Fire & Rescue Service |
-| 50 | Astronomy & Space | | 10 | Hairdressing & Barbering |
-| 49 | Legal & Professional | | 10 | Horror & Paranormal |
-| 46 | Culinary & Food Science | | 10 | Mobile Wireless Lab |
-| 41 | Virtual Worlds & Gaming | | 10 | Plumbing & Drainage |
+| 301 | Productivity & Lifestyle | | 32 | Intelligence & Security |
+| 225 | Science & Engineering | | 25 | Field Investigation & Evidence |
+| 186 | Algorithms & Computer Science | | 23 | Reading & Learning |
+| 186 | Wellbeing & Community | | 22 | Halloween |
+| 140 | Finance & Money | | 22 | Trucking & Freight |
+| 129 | Writing & Language | | 21 | Aquatics & Fishkeeping |
+| 127 | Mathematics | | 20 | Birdwatching & Ornithology |
+| 104 | Museum & Collection | | 17 | Mind-Blowing Demos |
+| 103 | SaaS & Business Killers | | 15 | Anime & Otaku Culture |
+| 102 | Interactive Art & Living Worlds | | 15 | Cats & Feline Care |
+| 99 | Home & DIY | | 15 | Natural Remedies & Herbs |
+| 94 | AI & Autonomous Agents | | 13 | Lucid Dreaming & Sleep |
+| 86 | Health & Fitness | | 12 | Veterinary Practice |
+| 75 | Survival & Emergency Readiness | | 11 | Dogs & Canine Care |
+| 70 | Virtual Worlds & Gaming | | 11 | RF Evidence Lab |
+| 68 | Music & Audio | | 10 | Christmas Kitchen |
+| 68 | Sports | | 10 | Fire & Rescue Service |
+| 62 | Legal & Professional | | 10 | Hairdressing & Barbering |
+| 53 | Culinary & Food Science | | 10 | Horror & Paranormal |
+| 50 | Astronomy & Space | | 10 | Mobile Wireless Lab |
+| 43 | Accessibility & Assistive Tools | | 10 | Plumbing & Drainage |
 | 37 | Arcade | | 10 | Rocketry & Propulsion |
-| 32 | Intelligence & Security | | 10 | Veterinary Practice |
-| 29 | Accessibility & Assistive Tools | | | |
+| 34 | Education & Teaching | | | |
 
-Total: 2452 tools in 45 categories.
+Total: 2786 tools in 45 categories.
 
 ## 4. Product B — MrProphecy music
 
@@ -656,7 +656,7 @@ The 12 language pages are an **hreflang cluster**: each lists all twelve
 siblings plus `en` and `x-default` → `listen.html`. Add a language in all
 thirteen pages or Google treats them as duplicates competing with each other.
 
-`sitemap.xml` lists all indexable pages (2,452 cards included) and is built by
+`sitemap.xml` lists all indexable pages (2,786 cards included) and is built by
 `python3 scripts/build-sitemap.py` **from git, not the working tree**, so a
 sparse checkout cannot silently drop the card pages. URLs are percent-encoded —
 some `images/` filenames contain spaces. `scan-seo.py` scans every root `*.html`;
@@ -839,7 +839,7 @@ for about a minute) and every six hours; failure modes are pinned by
 
 ## 9. Current state
 
-2452 tools in `cards/` across 45 categories, one shared DOM, every derived
+2786 tools in `cards/` across 45 categories, one shared DOM, every derived
 surface regenerated by `npm run build`. Gate: `npm run verify`; `verify:deep`
 for shared infrastructure. CI runs the fast gate on PRs and pushes, and the deep
 gate on `main` (the deploy) and nightly. Local validation: AGENTS.md §1.
@@ -909,7 +909,7 @@ are missing. Run it before and after anything that touches the first screen.
 
 The home page's first section is one button: *Pick a random tool*. It replaced a
 fidget-spinner dial on 2026-10-23 at the owner's request. The dial's angle was
-the catalogue index (one turn walked all 2,452 tools), and that idea was the
+the catalogue index (one turn walked all 2,786 tools), and that idea was the
 reason it cost what it did: a 19 KB canvas instrument fetched on intent, 4.5 KB
 of CSS and a resting SVG, all to answer "give me something I did not come for".
 

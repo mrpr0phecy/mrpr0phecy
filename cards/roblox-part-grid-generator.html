@@ -1,0 +1,91 @@
+<section id="rbx-grid-root">
+<style>
+#rbx-grid-root{color:var(--text,#d6d6d6);font-family:var(--font-sans,system-ui,sans-serif);line-height:1.55}
+#rbx-grid-root *{box-sizing:border-box}
+#rbx-grid-root .rbx-grid-panel{padding:18px;border:1px solid rgba(212,175,55,.28);border-radius:16px;background:linear-gradient(145deg,rgba(255,255,255,.045),rgba(255,255,255,.015))}
+#rbx-grid-root .rbx-grid-controls{display:grid;grid-template-columns:repeat(auto-fit,minmax(125px,1fr));gap:10px}
+#rbx-grid-root label{display:block;margin-bottom:5px;color:var(--text-secondary,#a3a3a3);font-size:.76rem}
+#rbx-grid-root input{width:100%;min-width:0;padding:9px;border:1px solid rgba(255,255,255,.18);border-radius:9px;background:rgba(0,0,0,.32);color:var(--text,#f8fafc);font:inherit}
+#rbx-grid-root input:focus-visible,#rbx-grid-root button:focus-visible{outline:3px solid var(--accent,#ffd700);outline-offset:2px}
+#rbx-grid-root button{margin-top:12px;padding:9px 13px;border:1px solid rgba(255,215,0,.45);border-radius:9px;background:rgba(255,215,0,.1);color:var(--accent,#ffd700);font:700 .78rem inherit;cursor:pointer}
+#rbx-grid-root .rbx-grid-output{max-height:430px;margin:14px 0 0;padding:14px;overflow:auto;border:1px solid rgba(255,255,255,.1);border-radius:10px;background:rgba(0,0,0,.3);color:var(--accent,#ffd700);white-space:pre-wrap;overflow-wrap:anywhere;font:.76rem/1.55 ui-monospace,SFMono-Regular,Menlo,monospace}
+#rbx-grid-root .rbx-grid-status{margin:10px 0 0;color:var(--text-secondary,#a3a3a3);font-size:.8rem}
+@media(max-width:400px){#rbx-grid-root .rbx-grid-panel{padding:14px}#rbx-grid-root .rbx-grid-controls{grid-template-columns:repeat(2,minmax(0,1fr))}}
+</style>
+<h2 id="roblox-part-grid-generator-title">Roblox Part Grid Generator</h2>
+<p id="roblox-part-grid-generator-desc" class="desc">Generate anchored Roblox part grids with custom dimensions, spacing and names, plus ready-to-review Lua for Roblox Studio.</p>
+<div class="rbx-grid-panel">
+  <div class="rbx-grid-controls">
+    <div><label for="rbx-grid-rows">Rows</label><input id="rbx-grid-rows" type="number" value="3" min="1" max="20" step="1"></div>
+    <div><label for="rbx-grid-columns">Columns</label><input id="rbx-grid-columns" type="number" value="4" min="1" max="20" step="1"></div>
+    <div><label for="rbx-grid-width">Width · X (studs)</label><input id="rbx-grid-width" type="number" value="4" min="0.1" step="any"></div>
+    <div><label for="rbx-grid-height">Height · Y (studs)</label><input id="rbx-grid-height" type="number" value="1" min="0.1" step="any"></div>
+    <div><label for="rbx-grid-depth">Depth · Z (studs)</label><input id="rbx-grid-depth" type="number" value="2" min="0.1" step="any"></div>
+    <div><label for="rbx-grid-gap">Gap (studs)</label><input id="rbx-grid-gap" type="number" value="0" min="0" step="any"></div>
+    <div style="grid-column:1/-1"><label for="rbx-grid-name">Part name prefix</label><input id="rbx-grid-name" type="text" value="GridPart" maxlength="60"></div>
+  </div>
+  <button type="button" id="rbx-grid-generate">Generate Lua</button>
+  <p id="rbx-grid-status" class="rbx-grid-status" role="status">12 parts will be created.</p>
+  <pre id="rbx-grid-output" class="rbx-grid-output" aria-live="polite">local folder = Instance.new(&quot;Folder&quot;)
+folder.Name = &quot;RobloxGrid&quot;
+folder.Parent = workspace
+
+-- Generate Lua to create the grid.</pre>
+</div>
+<script>
+(function () {
+  'use strict';
+  function init() {
+    var root = document.getElementById('rbx-grid-root');
+    if (!root || root.getAttribute('data-ready')) return;
+    root.setAttribute('data-ready', 'true');
+    var $ = function (id) { return root.querySelector('#' + id); };
+    function luaQuote(value) {
+      return '"' + String(value).replace(/\\/g, '\\\\').replace(/"/g, '\\"').replace(/\r/g, '\\r').replace(/\n/g, '\\n') + '"';
+    }
+    function number(id, fallback) {
+      var raw = $(id).value.trim(), value = Number(raw);
+      if (!raw || !isFinite(value)) throw new Error('Enter valid numbers for every dimension.');
+      return value;
+    }
+    function integer(id, min, max) {
+      var value = number(id), rounded = Math.round(value);
+      if (rounded !== value || rounded < min || rounded > max) throw new Error('Rows and columns must be whole numbers from 1 to 20.');
+      return rounded;
+    }
+    function generate() {
+      try {
+        var rows = integer('rbx-grid-rows', 1, 20), columns = integer('rbx-grid-columns', 1, 20);
+        var width = number('rbx-grid-width'), height = number('rbx-grid-height'), depth = number('rbx-grid-depth'), gap = number('rbx-grid-gap');
+        if (width <= 0 || height <= 0 || depth <= 0 || gap < 0) throw new Error('Dimensions must be positive and the gap cannot be negative.');
+        var name = $('rbx-grid-name').value.trim() || 'GridPart';
+        var code = 'local folder = Instance.new("Folder")\n' +
+          'folder.Name = "RobloxGrid"\nfolder.Parent = workspace\n\n' +
+          'local rows = ' + rows + '\nlocal columns = ' + columns + '\n' +
+          'local size = Vector3.new(' + width + ', ' + height + ', ' + depth + ')\n' +
+          'local gap = ' + gap + '\n\n' +
+          'for row = 0, rows - 1 do\n  for column = 0, columns - 1 do\n' +
+          '    local part = Instance.new("Part")\n' +
+          '    part.Name = ' + luaQuote(name) + ' .. "_" .. row .. "_" .. column\n' +
+          '    part.Size = size\n' +
+          '    part.Position = Vector3.new(\n' +
+          '      column * (size.X + gap),\n      size.Y / 2,\n      row * (size.Z + gap)\n    )\n' +
+          '    part.Anchored = true\n    part.Parent = folder\n  end\nend';
+        $('rbx-grid-output').textContent = code;
+        $('rbx-grid-status').textContent = (rows * columns) + ' parts · footprint ' + (columns * width + (columns - 1) * gap) + ' × ' + (rows * depth + (rows - 1) * gap) + ' studs.';
+      } catch (error) {
+        $('rbx-grid-status').textContent = error.message;
+        $('rbx-grid-output').textContent = '-- Fix the inputs, then generate again.';
+      }
+    }
+    $('rbx-grid-generate').addEventListener('click', generate);
+    generate();
+  }
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', init, { once: true });
+  } else {
+    init();
+  }
+})();
+</script>
+</section>

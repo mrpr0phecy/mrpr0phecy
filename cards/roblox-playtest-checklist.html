@@ -1,0 +1,80 @@
+<section id="rbx-playtest-root">
+<style>
+#rbx-playtest-root{color:var(--text,#d6d6d6);font-family:var(--font-sans,system-ui,sans-serif);line-height:1.55}
+#rbx-playtest-root *{box-sizing:border-box}
+#rbx-playtest-root h2{margin:0 0 8px;color:var(--text,#f8fafc);font-size:clamp(1.35rem,3vw,1.8rem)}
+#rbx-playtest-root .panel{padding:18px;border:1px solid rgba(212,175,55,.28);border-radius:16px;background:linear-gradient(145deg,rgba(255,255,255,.045),rgba(255,255,255,.015))}
+#rbx-playtest-root label{display:block;color:var(--text-secondary,#a3a3a3);font-size:.78rem}
+#rbx-playtest-root input[type=text]{width:100%;min-width:0;margin-top:4px;padding:9px;border:1px solid rgba(255,255,255,.18);border-radius:9px;background:rgba(0,0,0,.32);color:var(--text,#f8fafc);font:inherit}
+#rbx-playtest-root .checks{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:9px;margin:14px 0}
+#rbx-playtest-root .checks label{display:flex;align-items:flex-start;gap:8px;color:var(--text,#d6d6d6);font-size:.82rem}
+#rbx-playtest-root input[type=checkbox]{margin-top:3px;accent-color:var(--accent,#ffd700)}
+#rbx-playtest-root button{margin-top:4px;padding:9px 13px;border:1px solid rgba(255,215,0,.45);border-radius:9px;background:rgba(255,215,0,.1);color:var(--accent,#ffd700);font:700 .78rem inherit;cursor:pointer}
+#rbx-playtest-root input:focus-visible,#rbx-playtest-root button:focus-visible{outline:3px solid var(--accent,#ffd700);outline-offset:2px}
+#rbx-playtest-root pre{max-height:430px;margin:14px 0 0;padding:14px;overflow:auto;border:1px solid rgba(255,255,255,.1);border-radius:10px;background:rgba(0,0,0,.3);color:var(--accent,#ffd700);white-space:pre-wrap;overflow-wrap:anywhere;font:.76rem/1.55 ui-monospace,monospace}
+#rbx-playtest-root .status,#rbx-playtest-root .note{margin:10px 0 0;color:var(--text-secondary,#a3a3a3);font-size:.8rem}
+@media(max-width:400px){#rbx-playtest-root .panel{padding:14px}#rbx-playtest-root .checks{grid-template-columns:1fr}}
+</style>
+<h2 id="roblox-playtest-checklist-title">Roblox Studio Playtest Checklist</h2>
+<p id="roblox-playtest-checklist-desc" class="desc">Offline playtest checklist.</p>
+<div class="panel">
+  <label for="rbx-playtest-name">Level or playtest name</label>
+  <input id="rbx-playtest-name" type="text" value="My Roblox level" maxlength="80">
+  <div class="checks">
+    <label><input id="rbx-playtest-anchor" type="checkbox"> Build parts are anchored intentionally</label>
+    <label><input id="rbx-playtest-collision" type="checkbox"> Collision and walls match the intended route</label>
+    <label><input id="rbx-playtest-spawn" type="checkbox"> Spawn points are safe and reachable</label>
+    <label><input id="rbx-playtest-respawn" type="checkbox"> Checkpoints and respawn behavior work</label>
+    <label><input id="rbx-playtest-scripts" type="checkbox"> Scripts and RemoteEvents are tested</label>
+    <label><input id="rbx-playtest-lighting" type="checkbox"> Lighting keeps routes readable</label>
+    <label><input id="rbx-playtest-performance" type="checkbox"> Physics and draw calls are acceptable</label>
+    <label><input id="rbx-playtest-save" type="checkbox"> Save, publish and test a new session</label>
+  </div>
+  <button type="button" id="rbx-playtest-review">Run Playtest Review</button>
+  <button type="button" id="rbx-playtest-reset">Clear Checks</button>
+  <p class="status" id="rbx-playtest-status" role="status">0 of 8 checks complete.</p>
+  <pre id="rbx-playtest-output" aria-live="polite">Your playtest notes will appear here.</pre>
+  <p class="note">This checklist does not replace testing in Roblox Studio. Use Play Solo for the actual player experience.</p>
+</div>
+<script>
+(function () {
+  'use strict';
+  function init() {
+    var root = document.getElementById('rbx-playtest-root');
+    if (!root || root.getAttribute('data-ready')) return;
+    root.setAttribute('data-ready', 'true');
+    var $ = function (id) { return root.querySelector('#' + id); };
+    var ids = ['rbx-playtest-anchor', 'rbx-playtest-collision', 'rbx-playtest-spawn', 'rbx-playtest-respawn', 'rbx-playtest-scripts', 'rbx-playtest-lighting', 'rbx-playtest-performance', 'rbx-playtest-save'];
+    var labels = ['Anchoring', 'Collision', 'Spawn safety', 'Checkpoints/respawn', 'Scripts', 'Lighting', 'Performance', 'Save/publish'];
+    function update() {
+      var complete = ids.filter(function (id) { return $(id).checked; }).length;
+      $('rbx-playtest-status').textContent = complete + ' of 8 checks complete.';
+    }
+    function review() {
+      var name = $('rbx-playtest-name').value.trim() || 'Untitled level';
+      var lines = ['Playtest review: ' + name, ''];
+      ids.forEach(function (id, index) {
+        lines.push(( $(id).checked ? '[x] ' : '[ ] ') + labels[index]);
+      });
+      var complete = ids.filter(function (id) { return $(id).checked; }).length;
+      lines.push('', complete === 8 ? 'All checklist items reviewed. Continue with an in-Studio playtest.' : (8 - complete) + ' review item(s) still need attention.');
+      $('rbx-playtest-output').textContent = lines.join('\n');
+      $('rbx-playtest-status').textContent = complete + ' of 8 checks complete · review ready.';
+    }
+    ids.forEach(function (id) { $(id).addEventListener('change', update); });
+    $('rbx-playtest-review').addEventListener('click', review);
+    $('rbx-playtest-reset').addEventListener('click', function () {
+      ids.forEach(function (id) { $(id).checked = false; });
+      $('rbx-playtest-output').textContent = 'Your playtest notes will appear here.';
+      update();
+    });
+    update();
+  }
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', init, { once: true });
+  } else {
+    init();
+  }
+})();
+</script>
+</section>

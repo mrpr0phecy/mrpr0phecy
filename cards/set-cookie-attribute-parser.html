@@ -1,0 +1,125 @@
+<section id="set-cookie-attribute-parser-root" aria-labelledby="set-cookie-attribute-parser-title">
+<style>
+#set-cookie-attribute-parser-root{color:var(--text,#e6faff);font-family:var(--font-sans,system-ui,-apple-system,"Segoe UI",sans-serif);line-height:1.55;color-scheme:dark}
+#set-cookie-attribute-parser-root *{box-sizing:border-box}
+#set-cookie-attribute-parser-root h2{margin:0 0 8px;color:var(--accent,#ffd700);font-size:clamp(1.35rem,3vw,1.8rem)}
+#set-cookie-attribute-parser-root .u-muted{color:var(--text-secondary,rgba(230,250,255,.7));font-size:.86rem}
+#set-cookie-attribute-parser-root .u-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin:12px 0}
+#set-cookie-attribute-parser-root .u-field{min-width:0;max-width:100%}
+#set-cookie-attribute-parser-root label{display:block;margin-bottom:5px;color:var(--text-secondary,rgba(230,250,255,.7));font-size:.8rem;font-weight:650}
+#set-cookie-attribute-parser-root input,#set-cookie-attribute-parser-root textarea,#set-cookie-attribute-parser-root select{width:100%;min-width:0;max-width:100%;min-height:44px;padding:10px 12px;border:1px solid var(--border-light,rgba(255,255,255,.14));border-radius:8px;background:#070f18;color:var(--text,#e6faff);font:inherit;font-size:.84rem}
+#set-cookie-attribute-parser-root textarea{min-height:120px;resize:vertical;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:.8rem;line-height:1.5}
+#set-cookie-attribute-parser-root input[type="file"]{padding:8px}
+#set-cookie-attribute-parser-root input:focus-visible,#set-cookie-attribute-parser-root textarea:focus-visible,#set-cookie-attribute-parser-root select:focus-visible,#set-cookie-attribute-parser-root button:focus-visible{outline:2px solid var(--accent,#ffd700);outline-offset:3px}
+#set-cookie-attribute-parser-root .u-actions{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}
+#set-cookie-attribute-parser-root button{min-height:44px;padding:9px 14px;border:1px solid var(--accent,#ffd700);border-radius:8px;background:rgba(255,255,255,.05);color:var(--accent,#ffd700);font:inherit;font-size:.82rem;font-weight:750;cursor:pointer}
+#set-cookie-attribute-parser-root button.u-secondary{border-color:var(--border-light,rgba(255,255,255,.18));background:rgba(255,255,255,.04);color:var(--text,#e6faff)}
+#set-cookie-attribute-parser-root .u-status{min-height:1.5em;margin:8px 0;color:var(--text-secondary,rgba(230,250,255,.7));font-size:.82rem}
+#set-cookie-attribute-parser-root .u-output{max-height:440px;margin:10px 0 0;padding:13px;overflow:auto;border:1px solid var(--border-light,rgba(255,255,255,.14));border-radius:9px;background:#070f18;color:var(--text,#e6faff);white-space:pre-wrap;overflow-wrap:anywhere;font:.78rem/1.55 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
+#set-cookie-attribute-parser-root .u-note{padding:10px 12px;margin:12px 0;border-left:3px solid var(--accent,#ffd700);border-radius:0 8px 8px 0;background:rgba(255,255,255,.035);color:var(--text-secondary,rgba(230,250,255,.7));font-size:.82rem}
+@media(max-width:640px){#set-cookie-attribute-parser-root .u-grid{grid-template-columns:1fr}}
+@media(prefers-reduced-motion:reduce){#set-cookie-attribute-parser-root *{scroll-behavior:auto!important;transition:none!important;animation:none!important}}
+</style>
+<h2 id="set-cookie-attribute-parser-title">🍪 Set-Cookie Attribute Parser</h2>
+<p id="set-cookie-attribute-parser-desc" class="u-muted desc">Read Set-Cookie header text and summarize names, flags, Path, Domain, SameSite, Max-Age and Expires. It parses text only and never writes a browser cookie.</p>
+<div class="u-grid"><div class="u-field"><label for="set-cookie-attribute-parser-input">Set-Cookie header text</label><textarea id="set-cookie-attribute-parser-input" data-clear spellcheck="false" placeholder="Paste one or more Set-Cookie header lines." ></textarea></div></div>
+<p class="u-note">Cookie values are not reproduced in the report. This is a syntax and attribute review, not a check of cookie security policy or browser storage.</p>
+<div class="u-actions">
+  <button type="button" id="set-cookie-attribute-parser-run">Parse cookies</button>
+  <button type="button" class="u-secondary" id="set-cookie-attribute-parser-sample">Load sample</button>
+  <button type="button" class="u-secondary" id="set-cookie-attribute-parser-clear">Clear</button>
+</div>
+<p id="set-cookie-attribute-parser-status" class="u-status" role="status" aria-live="polite">Paste Set-Cookie text, then choose Parse cookies.</p>
+<pre id="set-cookie-attribute-parser-output" class="u-output" tabindex="0" aria-label="Result">Run the parser to see cookie attributes and findings.</pre>
+<script>
+(function () {
+  'use strict';
+  function init() {
+    var root = document.getElementById('set-cookie-attribute-parser-root');
+    if (!root || root.getAttribute('data-set-cookie-attribute-parser-ready') === 'true') return;
+    root.setAttribute('data-set-cookie-attribute-parser-ready', 'true');
+    var $ = function (name) { return root.querySelector('#set-cookie-attribute-parser-' + name); };
+    var output = $('output'), status = $('status');
+    var emptyText = "Run the parser to see cookie attributes and findings.";
+    var emptyStatus = "Paste Set-Cookie text, then choose Parse cookies.";
+    function show(text, message) { output.textContent = text; status.textContent = message; }
+    function clearFields() {
+      var fields = root.querySelectorAll('[data-clear]');
+      for (var i = 0; i < fields.length; i++) {
+        var field = fields[i], fallback = field.getAttribute('data-default');
+        if (field.type === 'checkbox' || field.type === 'radio') field.checked = fallback === 'true';
+        else if (field.tagName === 'SELECT') {
+          if (fallback !== null) field.value = fallback;
+          else field.selectedIndex = 0;
+        } else field.value = fallback === null ? '' : fallback;
+      }
+    }
+
+    function run() {
+      var raw = $('input').value;
+      if (!raw.trim()) { show('Paste Set-Cookie header text to parse.', 'Header text is required.'); return; }
+      var lines = raw.replace(/\r\n?/g, '\n').split('\n'), cookies = [], issues = [];
+      for (var i = 0; i < lines.length; i++) {
+        var line = lines[i].trim();
+        if (!line) continue;
+        var pieces = line.split(';'), pair = pieces.shift(), eq = pair.indexOf('='), name = eq < 0 ? pair.trim() : pair.slice(0, eq).trim();
+        var attrs = {}, unknown = [], localIssues = [];
+        if (!/^[!#$%&'*+.^_`|~0-9A-Za-z-]+$/.test(name)) localIssues.push('invalid cookie name');
+        for (var j = 0; j < pieces.length; j++) {
+          var piece = pieces[j].trim(); if (!piece) continue;
+          var at = piece.indexOf('='), key = (at < 0 ? piece : piece.slice(0, at)).trim().toLowerCase(), value = at < 0 ? '' : piece.slice(at + 1).trim();
+          if (key === 'secure' || key === 'httponly' || key === 'partitioned') attrs[key] = true;
+          else if (key === 'samesite') {
+            attrs.samesite = value;
+            if (!/^(?:Strict|Lax|None)$/i.test(value)) localIssues.push('invalid SameSite value: ' + value);
+          } else if (key === 'max-age') {
+            attrs['max-age'] = value;
+            if (!/^-?\d+$/.test(value)) localIssues.push('invalid Max-Age value');
+          } else if (key === 'expires') {
+            attrs.expires = value;
+            if (isNaN(Date.parse(value))) localIssues.push('invalid Expires date');
+          } else if (key === 'path' || key === 'domain') attrs[key] = value;
+          else unknown.push(key || piece);
+        }
+        cookies.push({ name: name || '(unnamed)', attrs: attrs, unknown: unknown, issues: localIssues });
+        for (var k = 0; k < localIssues.length; k++) issues.push('line ' + (i + 1) + ': ' + localIssues[k]);
+      }
+      if (!cookies.length) { show('No Set-Cookie lines were found.', 'Add at least one header line.'); return; }
+      var out = ['SET-COOKIE ATTRIBUTES', 'Cookies: ' + cookies.length, 'Issues: ' + issues.length, ''];
+      cookies.forEach(function (cookie, index) {
+        var a = cookie.attrs, bits = ['Cookie ' + (index + 1) + ': ' + cookie.name];
+        if (a.path) bits.push('Path: ' + a.path);
+        if (a.domain) bits.push('Domain: ' + a.domain);
+        if (a.samesite) bits.push('SameSite: ' + a.samesite);
+        if (a['max-age']) bits.push('Max-Age: ' + a['max-age'] + ' seconds');
+        if (a.expires) bits.push('Expires: ' + a.expires);
+        if (a.secure) bits.push('Secure: yes');
+        if (a.httponly) bits.push('HttpOnly: yes');
+        if (a.partitioned) bits.push('Partitioned: yes');
+        if (cookie.unknown.length) bits.push('Unknown attributes: ' + cookie.unknown.join(', '));
+        if (cookie.issues.length) bits.push('Issues: ' + cookie.issues.join('; '));
+        out.push(bits.join(' | '));
+      });
+      if (issues.length) out.push('', issues.map(function (x) { return '- ' + x; }).join('\n'));
+      show(out.join('\n'), issues.length ? 'Review the cookie syntax findings.' : 'Cookie attributes parsed locally.');
+    }
+    function sample() {
+      $('input').value = 'session=abc123; Path=/; HttpOnly; Secure; SameSite=Strict; Max-Age=3600\nbad cookie; SameSite=Maybe';
+      run();
+    }
+
+    function clear() { clearFields(); if (typeof reset === 'function') reset(); show(emptyText, emptyStatus); }
+    $('run').addEventListener('click', run);
+    $('sample').addEventListener('click', sample);
+    $('clear').addEventListener('click', clear);
+    clear();
+  }
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', function () {
+      if (!document.getElementById('set-cookie-attribute-parser-root')) return;
+      init();
+    }, { once: true });
+  } else { init(); }
+})();
+</script>
+</section>
