@@ -26,6 +26,7 @@ ASSETS = (
     "home.css", "home-deferred.css", "explore.css", "explore.js",
     "toolbox.css", "toolbox.js", "home-core.js", "risk-notices.js",
     "answer-desk.js", "start-shelf.js", "start-shelf.css",
+    "catalogue-tour.js", "catalogue-tour.css",
     "intent-finder.js", "intent-finder.css", "search-assist.js",
     "search-assist.css", "compare-tools.js", "compare-tools.css",
     "tool-page.css", "tool-learning.css", "card.css", "voice-boot.js",

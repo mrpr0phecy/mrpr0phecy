@@ -754,28 +754,29 @@ const body = (res) => res.text();
   // anything, so nothing had stored them: the next visit offline served the
   // cached index.html and then 503'd its own stylesheet and script — an
   // unstyled page with no cards. They are precached into the store the handler
-  // serves them from, and an offline request must find them there.
+  // serves them from, and an offline request must find them there. The small
+  // optional tour assets follow the same versioned home-shell contract.
   {
     const version = CACHE_VERSION.split('-')[0].replace(/^v/, '');
     const w = makeWorker();
-    for (const [name, text] of [['/home.css', 'CACHED CSS'], ['/home-deferred.css', 'CACHED DEFERRED CSS'],
-                                ['/risk-notices.js', 'CACHED NOTICES'], ['/explore.css', 'CACHED LIST CSS'],
-                                ['/toolbox.css', 'CACHED TOOLBOX CSS'],
-                                ['/explore.js', 'CACHED LIST'], ['/toolbox.js', 'CACHED TOOLBOX'],
-                                ['/home-core.js', 'CACHED CORE'], ['/tool-page.css', 'CACHED TOOL FRAME']]) {
+    const pageAssets = [
+      ['/home.css', 'CACHED CSS'], ['/home-deferred.css', 'CACHED DEFERRED CSS'],
+      ['/risk-notices.js', 'CACHED NOTICES'], ['/explore.css', 'CACHED LIST CSS'],
+      ['/toolbox.css', 'CACHED TOOLBOX CSS'], ['/explore.js', 'CACHED LIST'],
+      ['/toolbox.js', 'CACHED TOOLBOX'], ['/home-core.js', 'CACHED CORE'],
+      ['/tool-page.css', 'CACHED TOOL FRAME'], ['/catalogue-tour.js', 'CACHED TOUR'],
+      ['/catalogue-tour.css', 'CACHED TOUR CSS'],
+    ];
+    for (const [name, text] of pageAssets) {
       await w.put(STATIC, `${name}?v=${version}`, text, 0);
     }
     w.setNetwork(() => Promise.reject(new Error('offline')));
-    for (const [name, text] of [['/home.css', 'CACHED CSS'], ['/home-deferred.css', 'CACHED DEFERRED CSS'],
-                                ['/risk-notices.js', 'CACHED NOTICES'], ['/explore.css', 'CACHED LIST CSS'],
-                                ['/toolbox.css', 'CACHED TOOLBOX CSS'],
-                                ['/explore.js', 'CACHED LIST'], ['/toolbox.js', 'CACHED TOOLBOX'],
-                                ['/home-core.js', 'CACHED CORE'], ['/tool-page.css', 'CACHED TOOL FRAME']]) {
+    for (const [name, text] of pageAssets) {
       const res = await w.dispatch(`${name}?v=${version}`);
       assert.strictEqual(res.status, 200, `${name} must be served offline from the precache`);
       assert.strictEqual(await body(res), text, `${name} offline body came from the wrong store`);
     }
-    console.log('  ok   offline: the page\'s own CSS and scripts come from the precache');
+    console.log('  ok   offline: the page\'s own CSS, scripts and tour come from the precache');
   }
 
   // The precache list and the route must stay in step: every pathname in
@@ -786,8 +787,8 @@ const body = (res) => res.text();
       .matchAll(/'([^']+)'/g)].map((m) => m[1]);
     // The home assets plus the shared tool-page frame: warm its stylesheet
     // at install/idle, and prove that offline tool visits use the same store.
-    // The Answer desk enhancement is the eighteenth page asset.
-    assert.strictEqual(paths.length, 18, `expected 18 page assets, found ${paths.length}`);
+    // The Answer desk and optional catalogue-tour assets are page assets too.
+    assert.strictEqual(paths.length, 20, `expected 20 page assets, found ${paths.length}`);
     assert.ok(SRC.includes("const PAGE_VERSION = CACHE_VERSION.split('-')[0]"),
       'PAGE_VERSION must be derived from CACHE_VERSION, or a deploy serves the old version');
     for (const name of paths) {

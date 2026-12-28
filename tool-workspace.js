@@ -213,7 +213,7 @@
     if (!global.document) return;
     try { var prefs = JSON.parse(global.localStorage.getItem('mp.workspace.preferences.v1') || '{}') || {}; global.document.documentElement.classList.toggle('tw-low-data', prefs.lowBandwidth === true); } catch (e) {}
     if (global.document.getElementById('tool-workspace-style')) return;
-    var link = el('link', { id: 'tool-workspace-style', rel: 'stylesheet', href: base() + 'tool-workspace.css?v=74' });
+    var link = el('link', { id: 'tool-workspace-style', rel: 'stylesheet', href: base() + 'tool-workspace.css?v=75' });
     try {
       var params = new URLSearchParams(global.location.search);
       if (params.get('workspaceKit') === '1' && params.get('kit')) { link.href += '&workspaceKit=1&kit=' + encodeURIComponent(params.get('kit')); }

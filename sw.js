@@ -213,7 +213,7 @@
 // throws TypeError (WebKit/Safari); ?v=-stamped shell assets serve cache-first
 // from STATIC_CACHE instead of revalidating all 9 files every 10 minutes; and
 // navigationPreload enables in activate() with the full uncached budget.
-const CACHE_VERSION = 'v74-2026-12-23';
+const CACHE_VERSION = 'v75-2026-12-23';
 const STATIC_CACHE = `static-${CACHE_VERSION}`;
 const CARDS_CACHE = `cards-${CACHE_VERSION}`;
 const RUNTIME_CACHE = `runtime-${CACHE_VERSION}`;
@@ -265,6 +265,8 @@ const PRECACHE_ASSETS = [
     `./intent-finder.js?v=${PAGE_VERSION}`,
     `./start-shelf.js?v=${PAGE_VERSION}`,
     `./start-shelf.css?v=${PAGE_VERSION}`,
+    `./catalogue-tour.js?v=${PAGE_VERSION}`,
+    `./catalogue-tour.css?v=${PAGE_VERSION}`,
     `./intent-finder.css?v=${PAGE_VERSION}`,
     `./search-assist.js?v=${PAGE_VERSION}`,
     `./search-assist.css?v=${PAGE_VERSION}`,
@@ -277,6 +279,7 @@ const PRECACHE_ASSETS = [
 const PAGE_ASSET_PATHS = ['/home.css', '/home-deferred.css', '/risk-notices.js',
                           '/explore.css', '/toolbox.css', '/explore.js', '/toolbox.js', '/home-core.js', '/answer-desk.js',
                           '/intent-finder.js', '/start-shelf.js', '/start-shelf.css', '/intent-finder.css',
+                          '/catalogue-tour.js', '/catalogue-tour.css',
                           '/search-assist.js', '/search-assist.css', '/compare-tools.js',
                           '/compare-tools.css', '/tool-page.css'];
 
