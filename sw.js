@@ -220,7 +220,9 @@
 // v75: the 'no ads' claims now read 'no tracking ads' (ad-free means no tracking
 // ads, since the homepage sponsor slot is labelled and carries no tracking scripts);
 // where analytics loads, 'no display ads' avoids the banned 'no tracking' phrase.
-const CACHE_VERSION = 'v75-2026-12-19';
+// v76: the hero facts line keeps each fact whole (non-breaking spaces), so the
+// trust strip no longer strands single words on a line of its own.
+const CACHE_VERSION = 'v76-2026-12-19';
 const STATIC_CACHE = `static-${CACHE_VERSION}`;
 const CARDS_CACHE = `cards-${CACHE_VERSION}`;
 const RUNTIME_CACHE = `runtime-${CACHE_VERSION}`;
