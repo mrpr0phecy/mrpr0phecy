@@ -39,7 +39,7 @@ function extract(name) {
   return SOURCE.slice(start, end);
 }
 
-const state = { q: '', cat: '', sort: 'az', shown: 60, rows: [] };
+const state = { q: '', cat: '', sort: 'az', sortChosen: false, shown: 60, rows: [] };
 const sandbox = {
   state,
   console,
@@ -55,7 +55,7 @@ const sandbox = {
 sandbox.window = sandbox;
 vm.createContext(sandbox);
 const code = [extract('esc'), extract('norm'), extract('canonicalQuery'), extract('highlight'), extract('displayTitle'), extract('sortTitle'), extract('byTitle'),
-  extract('matches'), extract('sorted'), extract('visible')].join('\n');
+  extract('matches'), extract('sorted'), extract('relevanceScore'), extract('visible')].join('\n');
 vm.runInContext(code + '\nthis.api = { esc, norm, highlight, displayTitle, matches, sorted, visible };', sandbox, { filename: 'explore-filters.js' });
 const { esc, norm, highlight, displayTitle, matches, sorted, visible } = sandbox.api;
 
@@ -67,6 +67,27 @@ const rows = [
   { slug: 'alcohol', title: 'Alcohol & ABV Calculator', desc: 'Dilution and proof for home distilling.', catName: 'Culinary & Food Science', tags: ['drink'], pop: 500, updated: '2026-07-15' }
 ];
 state.rows = rows;
+
+/* ---------------------------------------------- 0. RANKING: relevance vs sort */
+{
+  // With no sort chosen, a search puts the tool whose title matches first.
+  // "calculator" is in three titles; the shortest title (BMI Calculator)
+  // comes first, not the alphabetically first one (Alcohol & ABV Calculator).
+  state.q = 'calculator';
+  state.sort = 'az';
+  state.sortChosen = false;
+  assert.strictEqual(visible()[0].slug, 'bmi', 'with no sort chosen, the best title match is first');
+
+  // Once the visitor chooses a sort, that order wins, and the memo must not
+  // hand back the relevance order from before the choice.
+  state.sortChosen = true;
+  assert.strictEqual(visible()[0].slug, 'alcohol', 'a chosen A–Z sort is kept during a search');
+
+  // An empty search is never ranked: the list keeps its order.
+  state.sortChosen = false;
+  state.q = '';
+  assert.strictEqual(visible().length, 4, 'an empty search shows everything');
+}
 
 /* ------------------------------------------------- 1. DRIVEN: how it filters */
 {

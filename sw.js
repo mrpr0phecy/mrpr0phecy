@@ -213,7 +213,11 @@
 // throws TypeError (WebKit/Safari); ?v=-stamped shell assets serve cache-first
 // from STATIC_CACHE instead of revalidating all 9 files every 10 minutes; and
 // navigationPreload enables in activate() with the full uncached budget.
-const CACHE_VERSION = 'v72-2026-12-19';
+// v73: explore.js ranks a search by relevance (the best title match first)
+// until the visitor picks a sort. Old precached explore.js must be replaced.
+// v74: the hero's two removed shortcuts (Start here, Most used) now sit in the
+// catalogue header, and the home stylesheet gains the matching .section-jumps rule.
+const CACHE_VERSION = 'v74-2026-12-19';
 const STATIC_CACHE = `static-${CACHE_VERSION}`;
 const CARDS_CACHE = `cards-${CACHE_VERSION}`;
 const RUNTIME_CACHE = `runtime-${CACHE_VERSION}`;
