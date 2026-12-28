@@ -522,7 +522,7 @@ def render_page(tool: dict, fragment: str, ctx: dict) -> str:
 </main>
 <footer class="tp-foot">
   <p class="tp-foot-links">{FOOT_LINKS.replace('__COUNT__', str(ctx['count']))}</p>
-  <p class="tp-foot-note">No ads · no accounts · no sign-ups · no paywalls · <a href="../help.html#privacy">Privacy &amp; network behaviour</a> · <a href="../guides/learning-paths.html">Learning paths</a></p>
+  <p class="tp-foot-note">No tracking ads · no accounts · no sign-ups · no paywalls · <a href="../help.html#privacy">Privacy &amp; network behaviour</a> · <a href="../guides/learning-paths.html">Learning paths</a></p>
 </footer>
 <script defer src="../risk-notices.js?v={v}"></script>
 <script defer src="../workspace-tool-boot.js?v={v}"></script>

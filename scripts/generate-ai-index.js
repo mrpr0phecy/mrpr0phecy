@@ -336,7 +336,7 @@ ${sections.join('\n\n')}
     }).join('\n');
     // One honest line per category: turns the directory from a link farm
     // into 28 genuinely useful hub sections. Counts stay dynamic.
-    const blurb = CAT_BLURB[cat] || 'Free browser tools. No sign-up, no ads.';
+    const blurb = CAT_BLURB[cat] || 'Free browser tools. No sign-up, no tracking ads.';
     return `    <section class="cat-block" id="${slugCat(cat)}" data-xp-group="${esc(cat)}">\n` +
       `      <h2>${emojiFor(cat)} ${esc(cat)} <span class="count">${byCat.get(cat).length} tools</span></h2>\n` +
       `      <p class="cat-blurb">${esc(blurb)}</p>\n` +
@@ -446,7 +446,7 @@ ${sections.join('\n\n')}
   <main>
     <div class="hero">
       <h1>Every tool, <span>plain and simple</span></h1>
-      <p class="sub">The complete directory of all <strong>${total}</strong> free tools on The Most Useful Site in the World — ${ordered.length} categories, every tool one click away, no sign-up and no ads.</p>
+      <p class="sub">The complete directory of all <strong>${total}</strong> free tools on The Most Useful Site in the World — ${ordered.length} categories, every tool one click away, no sign-up and no tracking ads.</p>
       <p class="metaline">This page works with scripting switched off: every tool below is a plain link, and your browser's own find (<kbd>Ctrl</kbd>+<kbd>F</kbd>) searches all ${total} of them. With scripting on you also get the filter box, sorting, the <kbd>/</kbd> keyboard shortcut and the <strong>＋</strong> that saves a tool into your toolbox. <a href="tools.html">Prefer the full filterable index →</a> · <a href="guides/learning-paths.html">Learning paths →</a></p>
     </div>
 
@@ -477,7 +477,7 @@ ${sectionsHtml}
     </div>
 
     <p class="back"><a href="index.html">← Back to the full interactive site</a></p>
-    <footer>The Most Useful Site in the World · free forever · no ads · no sign-ups · most calculations stay in your browser; network behavior is identified per tool · <a href="guides/learning-paths.html">Learning paths</a> · generated ${today}</footer>
+    <footer>The Most Useful Site in the World · free forever · no tracking ads · no sign-ups · most calculations stay in your browser; network behavior is identified per tool · <a href="guides/learning-paths.html">Learning paths</a> · generated ${today}</footer>
   </main>
 </body>
 </html>

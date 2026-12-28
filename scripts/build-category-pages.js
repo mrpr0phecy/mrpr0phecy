@@ -116,7 +116,7 @@ function renderCategoryPage(cat, allCategories, tools, totalSiteTools) {
   const catTools = tools.filter(t => t.category === cat.slug || t.categoryName === cat.name);
   const blurb = CAT_BLURBS[cat.name] || 'Explore this collection of free browser tools. Most calculations run locally; network behavior is identified per tool.';
   const pageTitle = `${catTools.length} Free ${cat.name} Tools — The Most Useful Site in the World`;
-  const metaDesc = `Explore ${catTools.length} free ${cat.name} tools, calculators, generators and simulators. Most calculations run locally; network behavior is identified per tool. No sign-ups or display ads.`;
+  const metaDesc = `Explore ${catTools.length} free ${cat.name} tools, calculators, generators and simulators. Most calculations run locally; network behavior is identified per tool. No sign-ups or tracking ads.`;
   const canonical = `${SITE}/categories/${cat.slug}.html`;
   const guide = CAT_GUIDES[cat.name];
   const guideHtml = guide ? `<a href="../guides/${esc(guide.slug)}.html" class="search-hint">

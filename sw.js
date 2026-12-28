@@ -224,13 +224,12 @@ const KIT_CACHE = 'mp-workspace-kits-v1';
 const KIT_CACHE_LIMIT = 40;
 let activeKit = '';
 
-// Only index.html is precached: it is the offline navigation fallback. The
-// lite catalogue (cards/cards-lite.json, ~62 KB gzip) is NOT precached. Nothing
-// on a first visit needs it: toolbox.js fetches it only when the visitor opens
-// the toolbox, and tool.html fetches it only for fallback metadata. Once any
-// online fetch succeeds, the fetch handler keeps it in STATIC_CACHE, so later
-// offline use is unaffected. An offline first-ever visit shows raw slugs in the
-// toolbox until then.
+// Only what the fetch handler must have before it can control the page:
+// index.html, the offline navigation fallback. The lite catalogue is fetched
+// only when the toolbox is opened and is then cached by freshFast(); fetching
+// it here adds 62 KB to every first visit for a feature most visitors do not
+// use. It remains current and available offline after its first successful load.
+// This URL is fetched with cache:'reload', so the fallback is fresh at install.
 const PRECACHE_URLS = [
     './index.html'
 ];

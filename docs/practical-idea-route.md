@@ -52,13 +52,13 @@ manifest is workbench-only and is not added to the home page's critical path.
 
 ## Validation for the current release
 
-- `npm test` — **869/869 tests passed**.
+- `npm test` — **871/871 tests passed**.
 - `npm run verify:deep` — **18 checks passed**; `VERIFY PASSED` with one
   service-worker behavioural-test note. The behavioural suites are included
   in `npm test`.
 - `node scripts/perf-budget.js --verbose` passed. First paint **41.3 KB**, first
-  screen **150.6 KB**; `index.html` **14.0 / 25.9 KB**, `explore.js`
-  **25.9 / 26.0 KB**, and `toolbox.js` **13.9 / 14.0 KB**. The lite-catalogue
+  screen **151.1 KB**; `index.html` **14.0 / 25.9 KB**, `explore.js`
+  **26.4 / 26.5 KB**, and `toolbox.js` **13.9 / 14.0 KB**. The lite-catalogue
   budget is **65 KiB**, based on its measured **63.5 KB gzip** payload.
 - `python3 scripts/build-tool-fullpages.py --check` — **2,786 pages match the
   cards**.

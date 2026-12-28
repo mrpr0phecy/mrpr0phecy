@@ -17,6 +17,7 @@ import sys
 ROOT = Path(__file__).resolve().parent.parent
 PAGE = ROOT / "new.html"
 CARDS = ROOT / "cards" / "cards.json"
+SW = ROOT / "sw.js"
 SITE = "https://www.themostusefulsiteintheworld.com"
 
 
@@ -25,6 +26,12 @@ def esc(value) -> str:
 
 
 def build(source: str, cards: list[dict]) -> str:
+    sw = SW.read_text(encoding="utf-8")
+    version_match = re.search(r"CACHE_VERSION\s*=\s*'v(\d+)-", sw)
+    if not version_match:
+        raise SystemExit("build-new-page.py: sw.js has no CACHE_VERSION = 'vN-date'")
+    asset_version = version_match.group(1)
+    source = re.sub(r"((?:explore\.css|toolbox\.css|toolbox\.js)\?v=)\d+", rf"\g<1>{asset_version}", source)
     dated = [c for c in cards if c.get("added")]
     dated.sort(key=lambda c: (str(c["added"]), c["name"]), reverse=True)
     if not dated:

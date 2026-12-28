@@ -1,6 +1,6 @@
 # The Most Useful Site in the World + MrProphecy
 
-**2,786 free tools that run entirely in your browser — no backend, no signup, no ads, and no tracking on the tool pages.**
+**2,786 free tools that run entirely in your browser — no backend, no signup, no tracking ads, and no tracking on the tool pages.**
 
 Live: **<https://www.themostusefulsiteintheworld.com>** — one static domain, two deliberately separate products that never cross-promote.
 

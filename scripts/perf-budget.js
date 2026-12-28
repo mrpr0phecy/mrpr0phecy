@@ -118,7 +118,11 @@ const FILE_BUDGETS = {
     // sits under its 150 KB budget.
     // The combined list engine retains the branch's overflow cues and quiet
     // filtering alongside main's intent support; measured 25.5 KB gzip.
-    'explore.js': 26 * 1024,
+    // +0.5 KB on 2026-12-19 for search relevance: a query now puts the best
+    // title match first ("age calculator" used to list 67 matches in alphabetical
+    // order) until the visitor picks a sort. Measured 26.3 KB gzip; the
+    // remaining budget is kept small so the next addition has to earn its place.
+    'explore.js': 26.5 * 1024,
     // +1 KB on 2026-12-23 for the merged main toolbox controls; measured
     // 12.6 KB gzip. This remains deferred and outside first paint.
     // Saved-tool search plus the branch's opener/focus restoration measured

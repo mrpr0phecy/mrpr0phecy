@@ -35,3 +35,32 @@ test('search catalogue is compact JSON without losing tools or public metadata',
   assert(Buffer.byteLength(payload) < Buffer.byteLength(pretty));
   assert(gzipSync(payload).length < gzipSync(pretty).length, 'compaction must also save compressed bytes');
 });
+
+test('homepage lite catalogue round-trips every title and category inside its gzip budget', () => {
+  const file = path.join(root, 'cards/cards-lite.json');
+  const payload = fs.readFileSync(file);
+  const lite = JSON.parse(payload.toString('utf8'));
+  const cards = JSON.parse(fs.readFileSync(path.join(root, 'cards/cards.json'), 'utf8'));
+  assert.deepEqual(lite.categories, [...new Set(cards.map(card => card.category))].sort((a, b) => a.localeCompare(b)));
+  assert.equal(lite.tools.length, lite.categories.length, 'rows are grouped by category to omit repeated category IDs');
+  const byName = new Map();
+  for (const [categoryIndex, group] of lite.tools.entries()) {
+    assert(Array.isArray(group));
+    for (const row of group) {
+      assert(Array.isArray(row) && row.length === 2);
+      const [name, compactTitle] = row;
+      const derivedTitle = name.split('-').map(part => part ? part[0].toUpperCase() + part.slice(1) : '').join(' ');
+      byName.set(name, { title: compactTitle || derivedTitle, category: lite.categories[categoryIndex] });
+    }
+  }
+  assert.equal(byName.size, cards.length, 'every catalogue slug appears exactly once in the grouped lite tier');
+  for (const card of cards) {
+    const actual = byName.get(card.name);
+    assert(actual, `missing ${card.name}`);
+    assert.equal(actual.title, card.title || card.name, `title preserved for ${card.name}`);
+    assert.equal(actual.category, card.category || 'General', `category preserved for ${card.name}`);
+  }
+  // Keep the reviewed ceiling from scripts/perf-budget.js. The combined
+  // 2,786-card positional catalogue measures about 63.5 KiB gzip.
+  assert(gzipSync(payload).byteLength <= 65 * 1024, 'the lite catalogue stays inside its 65 KiB gzip budget');
+});

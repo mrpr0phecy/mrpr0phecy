@@ -52,6 +52,8 @@
     q: '',
     cat: '',
     sort: 'az',
+    // Set once the visitor picks a sort; until then a search is ranked by relevance.
+    sortChosen: false,
     shown: PAGE_SIZE,
     // Category hubs are already complete static pages. They opt out of the
     // 60-row progressive reveal used by the two very large directories, so a
@@ -684,6 +686,22 @@
     return out.slice();
   }
 
+  /* Search order, used only until a sort is chosen: a whole-phrase title match
+     first, then whole words in the name over fragments, then tags. */
+  function relevanceScore(row, q, words) {
+    var tokens = (norm(row.title) + ' ' + norm(String(row.slug || '').replace(/-/g, ' '))).split(/[^a-z0-9]+/).filter(Boolean);
+    var named = ' ' + tokens.join(' ') + ' ', tags = norm((row.tags || []).join(' ')), score = 0, all = true;
+    if (named.indexOf(' ' + q.split(/[^a-z0-9]+/).filter(Boolean).join(' ') + ' ') !== -1) score += 300;
+    for (var i = 0; i < words.length; i++) {
+      var w = words[i];
+      if (tokens.indexOf(w) !== -1) score += 20;
+      else if (named.indexOf(w) !== -1) score += 8;
+      else all = false;
+      if (tags.indexOf(w) !== -1) score += 6;
+    }
+    return all ? score + 150 : score;
+  }
+
   function visible() {
     /* Memoised on everything the answer depends on. One keystroke used to
        compute this three times (the zero-result log, the render, and the hero
@@ -692,7 +710,7 @@
     var memo = visible.memo;
     if (memo && memo.rows === state.rows && memo.len === state.rows.length &&
         memo.q === q && memo.cat === state.cat && memo.sort === state.sort &&
-        memo.extra === state.extra) return memo.out;
+        memo.extra === state.extra && memo.chosen === state.sortChosen) return memo.out;
     var searchQ = canonicalQuery(q);
     var words = searchQ ? searchQ.split(/\s+/).filter(Boolean) : [];
     var cat = state.cat;
@@ -701,8 +719,14 @@
       if (state.extra && !state.extra(r)) return false;
       return matches(r, searchQ, words);
     });
+    if (searchQ && !state.sortChosen) {
+      out = out.map(function (row, idx) {
+        return { row: row, idx: idx, score: relevanceScore(row, searchQ, words), len: (row.title || '').length };
+      }).sort(function (a, b) { return (b.score - a.score) || (a.len - b.len) || (a.idx - b.idx); })
+        .map(function (x) { return x.row; });
+    }
     visible.memo = { rows: state.rows, len: state.rows.length, q: q, cat: cat, sort: state.sort,
-      extra: state.extra, out: out };
+      extra: state.extra, chosen: state.sortChosen, out: out };
     return out;
   }
 
@@ -1028,7 +1052,7 @@
       var params = new URLSearchParams(location.search);
       if (params.get('q')) state.q = params.get('q');
       if (params.get('cat')) state.cat = resolveCategory(params.get('cat'));
-      if (params.get('sort') && SORTS[params.get('sort')]) state.sort = params.get('sort');
+      if (params.get('sort') && SORTS[params.get('sort')]) { state.sort = params.get('sort'); state.sortChosen = true; }
     } catch (e) {}
   }
 
@@ -1261,7 +1285,7 @@
       setQuery(e.target.value);
     });
     els.bar.addEventListener('change', function (e) {
-      if (e.target.id === 'xp-sort') { state.sort = e.target.value; resetShown(); render(); pushState(); }
+      if (e.target.id === 'xp-sort') { state.sort = e.target.value; state.sortChosen = true; resetShown(); render(); pushState(); }
       if (e.target.id === 'xp-cat') { setCategory(e.target.value); }
     });
     els.bar.addEventListener('click', function (e) {

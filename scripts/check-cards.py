@@ -11,7 +11,7 @@ Failures (exit 1 if any):
   * sitemap.xml missing any card path
 
 Warnings (never fail):
-  * duplicate element IDs across cards (cards share one DOM)
+  * duplicate element IDs inside one card fragment (template scripts and comments excluded)
   * JSON entries whose category isn't in the known category set
 
 Works on a sparse checkout (only reads cards/, cards/cards.json, index.html,
@@ -53,6 +53,7 @@ KNOWN_CATEGORIES = {
     "Mobile Wireless Lab",
     "RF Evidence Lab",
     "Intelligence & Security",
+    "Accessibility & Assistive Tools",
 }
 
 fails: list[str] = []
@@ -122,25 +123,27 @@ for f in sorted(on_disk):
                      f"— cards must be fragments")
 
 # ---------------------------------------------------------------- 4. ID scope
-# Only real id attributes count: data-* attributes (data-id) are scoped by
-# convention, and ${...} template literals never appear in the DOM -
-# flagging either buries genuine static duplicates in noise.
+# Cards are fragments shown one at a time in the tool shell, so repeated ids
+# across different files are harmless. Catch duplicates in the same rendered
+# fragment; ignore script templates and comments because they are not DOM.
 id_re = re.compile(r'(?<![\w-])id=["\']([^"\']+)["\']', re.I)
-seen: dict[str, str] = {}
 for f in sorted(on_disk):
     try:
         with open(os.path.join(CARDS, f), encoding="utf-8", errors="replace") as fh:
             text = fh.read()
     except OSError:
         continue
+    text = re.sub(r"(?is)<script\b.*?</script>", "", text)
+    text = re.sub(r"(?is)<!--.*?-->", "", text)
+    seen_in_card: set[str] = set()
     for m in id_re.finditer(text):
         iid = m.group(1)
         if '${' in iid:
             continue
-        if iid in seen and seen[iid] != f:
-            warns.append(f"duplicate id '{iid}' in {seen[iid]} and {f}")
+        if iid in seen_in_card:
+            warns.append(f"duplicate id '{iid}' within {f}")
         else:
-            seen.setdefault(iid, f)
+            seen_in_card.add(iid)
 
 # ---------------------------------------------------------------- 5. counts
 count_claim = None

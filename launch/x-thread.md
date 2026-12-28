@@ -14,7 +14,7 @@
 >
 > Mortgage calculator. BMI. Compound interest. Password generator. BPM tapper. JSON formatter. Eyepiece calculator. Invoice generator. Sleep cycle planner. Colour contrast checker.
 >
-> 1,200+ more. All free. All in the browser. No accounts, no display ads, no upsell.
+> 1,200+ more. All free. All in the browser. No accounts, no tracking ads, no upsell.
 >
 > Here\'s how ↓
 >
@@ -87,7 +87,7 @@
 
 ## Tweaks for Bluesky
 
-Bluesky\'s character limit is the same as X (300), so the thread works as-is. The tone is already technical and link-friendly. One change: Bluesky audiences skew more toward open-source and indie-web, so lead with the "no display ads" or the "open source" tweet if you want to pick a different tweet #1.
+Bluesky\'s character limit is the same as X (300), so the thread works as-is. The tone is already technical and link-friendly. One change: Bluesky audiences skew more toward open-source and indie-web, so lead with the "no tracking ads" or the "open source" tweet if you want to pick a different tweet #1.
 
 ## Tweaks for Mastodon
 

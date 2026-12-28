@@ -8,22 +8,22 @@
 
 ## Tagline (60 characters max — this is the most important line)
 
-**Primary:** `2,786 free browser tools. No accounts, no display ads. Open source.`
+**Primary:** `2,786 free browser tools. No accounts, no tracking ads. Open source.`
 
 **Alternates:**
-- `2,786 free browser tools. No accounts, no display ads. Open source.`
+- `2,786 free browser tools. No accounts, no tracking ads. Open source.`
 - `2,786 free, private, browser-side tools. Open source.`
 - `The most useful site in the world. 2,786 tools. Free.`
 
 ## Short description (260 characters max)
 
-> A non-commercial catalogue of 2,786 free, browser-side tools. Mortgage calculator, BMI, compound interest, password generator, BPM tapper, JSON formatter, colour contrast checker, invoice generator, and 1,200+ more. No accounts, no display ads. Open source. One person, built in two years, in Luton, UK.
+> A non-commercial catalogue of 2,786 free, browser-side tools. Mortgage calculator, BMI, compound interest, password generator, BPM tapper, JSON formatter, colour contrast checker, invoice generator, and 1,200+ more. No accounts, no tracking ads. Open source. One person, built in two years, in Luton, UK.
 
 ## Long description
 
 > **The Most Useful Site in the World** is a non-commercial project I\'ve been building for two years.
 >
-> The whole site is 2,786 free, browser-side tools. Every one of them runs in your browser, with no account, no email, no display ads, no upsell.
+> The whole site is 2,786 free, browser-side tools. Every one of them runs in your browser, with no account, no email, no tracking ads, no upsell.
 >
 > The catalogue includes:
 > - **Finance:** mortgage, compound interest, debt payoff, salary, lease vs buy, stamp duty, affordability, investment, unit-price comparator, credit card
