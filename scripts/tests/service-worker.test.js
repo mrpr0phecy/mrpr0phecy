@@ -810,7 +810,7 @@ const body = (res) => res.text();
     const list = (SRC.match(/const PRECACHE_URLS = \[([\s\S]*?)\];/) || [])[1] || '';
     const urls = [...list.matchAll(/'([^']+)'/g)].map((m) => m[1]);
     assert.ok(urls.length > 0, 'PRECACHE_URLS is empty');
-    const allowed = new Set(['./index.html', './cards/cards-lite.json']);
+    const allowed = new Set(['./index.html']);
     for (const u of urls) {
       assert.ok(allowed.has(u),
         `${u} is precached but served from RUNTIME_CACHE/CARDS_CACHE — remove it or route it here`);

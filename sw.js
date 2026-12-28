@@ -213,21 +213,23 @@
 // throws TypeError (WebKit/Safari); ?v=-stamped shell assets serve cache-first
 // from STATIC_CACHE instead of revalidating all 9 files every 10 minutes; and
 // navigationPreload enables in activate() with the full uncached budget.
-const CACHE_VERSION = 'v69-2026-12-19';
+// v70: the homepage no longer precaches cards-lite.json during installation.
+// It is only needed when a visitor opens the saved-tools toolbox, so freshFast
+// caches it on demand. This removes a 62 KB second transfer from first visits
+// while preserving current-title lookup and repeat/offline use after first load.
+const CACHE_VERSION = 'v70-2026-12-18';
 const STATIC_CACHE = `static-${CACHE_VERSION}`;
 const CARDS_CACHE = `cards-${CACHE_VERSION}`;
 const RUNTIME_CACHE = `runtime-${CACHE_VERSION}`;
 
-// Only what the fetch handler serves out of STATIC_CACHE: index.html (the
-// offline navigation fallback) and the lite catalogue (the grid). Anything
-// else cached here would never be read — the handler would keep serving the
-// RUNTIME_CACHE copy — and precaching it costs a second download per install.
-//
-// These two are fetched with cache:'reload', so they are always a fresh
-// download at install time.
+// Only what the fetch handler must have before it can control the page:
+// index.html, the offline navigation fallback. The lite catalogue is fetched
+// only when the toolbox is opened and is then cached by freshFast(); fetching
+// it here adds 62 KB to every first visit for a feature most visitors do not
+// use. It remains current and available offline after its first successful load.
+// This URL is fetched with cache:'reload', so the fallback is fresh at install.
 const PRECACHE_URLS = [
-    './index.html',
-    './cards/cards-lite.json'
+    './index.html'
 ];
 
 // The page's own code and stylesheets — the home sheets, risk notices, shared
