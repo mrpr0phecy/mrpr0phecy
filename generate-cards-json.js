@@ -2771,7 +2771,17 @@ const manifest = files.map(file => {
   const descriptionId = `${base}-desc`.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
   const pMatch = html.match(new RegExp(`<p[^>]*id=["']${descriptionId}["'][^>]*>([\\s\\S]*?)<\\/p>`, 'i')) ||
                  html.match(/<p[^>]*class=["'][^"']*(?:desc|description|small)["'][^>]*>([\s\S]*?)<\/p>/i) ||
-                 html.match(/<p[^>]*>([\s\S]*?)<\/p>/i) ||
+                 html.match(/<div[^>]*class=["'][^"']*(?:desc|description)[^"']*["'][^>]*>([\s\S]*?)<\/div>/i) ||
+                 (() => {
+                   for (const candidate of html.matchAll(/<p\b([^>]*)>([\s\S]*?)<\/p>/gi)) {
+                     const attrs = candidate[1] || '';
+                     const className = (attrs.match(/\bclass=["']([^"']*)["']/i) || [])[1] || '';
+                     if (/\b(?:eyebrow|kicker|notice|caution|status|privacy|fine-print)\b/i.test(className)) continue;
+                     const text = decodeEntities(candidate[2].replace(/<[^>]+>/g, '')).replace(/\s+/g, ' ').trim();
+                     if (text.length >= 35) return [candidate[0], candidate[2]];
+                   }
+                   return null;
+                 })() ||
                  html.match(/<div[^>]*style=["'][^"']*rgba\(230,\s*250,\s*255[^"']*["'][^>]*>([\s\S]*?)<\/div>/i);
   let description = '';
   if (pMatch) {
