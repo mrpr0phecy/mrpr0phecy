@@ -1102,6 +1102,17 @@
     if (known) select.value = state.cat;
   }
 
+  // The text the visitor has typed into any search box. It can be ahead of the
+  // engine: the box's filter timer (80 ms) queues it only after a pause.
+  function liveSearchText() {
+    var ids = ['tool-search', 'stickySearchInput', 'mainSearchInput'];
+    for (var i = 0; i < ids.length; i++) {
+      var el = document.getElementById(ids[i]);
+      if (el && el.value && el.value.trim()) return el.value;
+    }
+    return '';
+  }
+
   function syncOtherInputs(value) {
     ['tool-search', 'stickySearchInput', 'mainSearchInput'].forEach(function (id) {
       var el = document.getElementById(id);
@@ -1455,6 +1466,11 @@
         paintCount = -1;
         if (queuedQuery == null) applyFromUrl();
         else state.q = queuedQuery;
+        // Typing during the catalogue fetch lives only in the boxes until the
+        // filter timer queues it. Without this, the empty engine state was
+        // written over the visitor's words: on a fast connection "BMI" showed
+        // as "I" or as nothing. The text already in the box is the query.
+        if (!state.q) state.q = liveSearchText();
         wire();
         setDensity(savedDensity());
         render();
