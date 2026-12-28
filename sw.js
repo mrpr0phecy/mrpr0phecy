@@ -213,25 +213,21 @@
 // throws TypeError (WebKit/Safari); ?v=-stamped shell assets serve cache-first
 // from STATIC_CACHE instead of revalidating all 9 files every 10 minutes; and
 // navigationPreload enables in activate() with the full uncached budget.
-// v73: explore.js ranks a search by relevance (the best title match first)
-// until the visitor picks a sort. Old precached explore.js must be replaced.
-// v74: the hero's two removed shortcuts (Start here, Most used) now sit in the
-// catalogue header, and the home stylesheet gains the matching .section-jumps rule.
-// v75: the 'no ads' claims now read 'no tracking ads' (ad-free means no tracking
-// ads, since the homepage sponsor slot is labelled and carries no tracking scripts);
-// where analytics loads, 'no display ads' avoids the banned 'no tracking' phrase.
-const CACHE_VERSION = 'v75-2026-12-19';
+// v75: current homepage markup, styles and shared catalogue assets.
+// It is only needed when a visitor opens the saved-tools toolbox, so freshFast
+// caches it on demand. This removes a 62 KB second transfer from first visits
+// while preserving current-title lookup and repeat/offline use after first load.
+const CACHE_VERSION = 'v75-2026-12-18';
 const STATIC_CACHE = `static-${CACHE_VERSION}`;
 const CARDS_CACHE = `cards-${CACHE_VERSION}`;
 const RUNTIME_CACHE = `runtime-${CACHE_VERSION}`;
 
-// Only index.html is precached: it is the offline navigation fallback. The
-// lite catalogue (cards/cards-lite.json, ~62 KB gzip) is NOT precached. Nothing
-// on a first visit needs it: toolbox.js fetches it only when the visitor opens
-// the toolbox, and tool.html fetches it only for fallback metadata. Once any
-// online fetch succeeds, the fetch handler keeps it in STATIC_CACHE, so later
-// offline use is unaffected. An offline first-ever visit shows raw slugs in the
-// toolbox until then.
+// Only what the fetch handler must have before it can control the page:
+// index.html, the offline navigation fallback. The lite catalogue is fetched
+// only when the toolbox is opened and is then cached by freshFast(); fetching
+// it here adds 62 KB to every first visit for a feature most visitors do not
+// use. It remains current and available offline after its first successful load.
+// This URL is fetched with cache:'reload', so the fallback is fresh at install.
 const PRECACHE_URLS = [
     './index.html'
 ];
