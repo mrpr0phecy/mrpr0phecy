@@ -280,11 +280,9 @@ function makeSandbox(opts) {
 
 /* ------------------- 7. the shipped lite tier: slugs become real tool names */
 {
-  // cards/cards-lite.json is written as positional [slug, title, category]
-  // rows by generate-cards-json.js, and tool.html reads them that way. The panel is
-  // the third reader, and if it looks for the wrong keys every saved tool shows
-  // up as its slug: not an error, not a crash, just a panel that reads like a
-  // file listing. Drive a real payload through it and insist on the titles.
+  // cards/cards-lite.json stores category-grouped [slug, optionalTitle] rows;
+  // the toolbox also accepts the legacy flat rows for stale cached copies. Drive
+  // both shapes through the real consumer so titles and categories stay readable.
   //
   // These run in a promise callback, so a thrown assertion is caught here and
   // turned into a failed run — a swallowed catch would make this whole section
@@ -312,6 +310,14 @@ function makeSandbox(opts) {
       check: (html) => {
         assert(html.includes('BMI Calculator'));
         assert(html.includes('Health &amp; Fitness'));
+      }
+    },
+    {
+      label: 'grouped rows derive omitted titles and retain category labels',
+      opts: { lite: { categories: ['Algorithms & Computer Science', 'Unused'], tools: [[['json-formatter', '']], []] }, rawStorage: JSON.stringify(['json-formatter']) },
+      check: (html) => {
+        assert(html.includes('Json Formatter'));
+        assert(html.includes('Algorithms &amp; Computer Science'));
       }
     }
   ];
