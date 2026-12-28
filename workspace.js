@@ -10,7 +10,7 @@
     paletteTarget: null, paletteItems: [], paletteIndex: 0, paletteReturnFocus: null,
     journeyEditor: [], related: null, taxonomyCategory: '', taxonomyTool: ''
   };
-  var PANEL_IDS = ['discover', 'journeys', 'presets', 'scenarios', 'results', 'offline', 'taxonomy', 'insights'];
+  var PANEL_IDS = ['discover', 'accessibility', 'journeys', 'presets', 'scenarios', 'results', 'offline', 'taxonomy', 'insights'];
   var TOOL_SELECTS = ['wb-journey-tool', 'wb-scenario-tool', 'wb-range-tool', 'wb-result-tool', 'wb-reminder-tool', 'wb-report-tool'];
   var CONSTRAINTS = { 'wb-constraint-time': 'time', 'wb-constraint-effort': 'effort', 'wb-constraint-cost': 'cost', 'wb-constraint-device': 'device', 'wb-constraint-privacy': 'privacy', 'wb-constraint-accessibility': 'accessibility', 'wb-constraint-offline': 'offline' };
   var CURATED = ['bmi', 'mortgage', 'loan', 'bmr', 'unit-converter', 'percentages', 'datecalc', 'word-counter', 'json-formatter-validator', 'secure-password-generator', 'paint-calculator', 'recipeconverter', 'compoundinterest', 'age-calculator', 'wifi-qr-generator'];
@@ -175,7 +175,7 @@
       var active = id === name; panel.hidden = !active; tab.setAttribute('aria-selected', String(active)); tab.tabIndex = active ? 0 : -1;
     });
     if (focus) { var tab = $('wb-tab-' + name); if (tab) tab.focus(); }
-    if (name !== 'discover') loadMetadata();
+    if (name !== 'discover' && name !== 'accessibility') loadMetadata();
     if (name === 'taxonomy') loadCatalogue();
     if (window.mpWorkspacePanels) window.mpWorkspacePanels.showTab(name);
   }
@@ -264,6 +264,7 @@
       var action = event.target.closest('[data-wb-action]'); if (!action) return;
       var name = action.getAttribute('data-wb-action');
       if (name === 'palette') { event.preventDefault(); openPalette(null); return; }
+      if (name === 'accessibility') { event.preventDefault(); showTab('accessibility', true); return; }
       if (name === 'close-palette') { event.preventDefault(); closePalette(); return; }
       if (name === 'load-catalogue') { event.preventDefault(); loadCatalogue().then(function () { if (window.mpWorkspacePanels) window.mpWorkspacePanels.filterStatus(); }); return; }
       if (name === 'reset-constraints') { event.preventDefault(); resetConstraints(); return; }
@@ -288,7 +289,7 @@
     });
     document.addEventListener('mp:explore-ready', function () { applyConstraints(); if (window.mpWorkspacePanels) window.mpWorkspacePanels.onExplore(); });
     document.addEventListener('mp:workspace-change', function () { if (window.mpWorkspacePanels) window.mpWorkspacePanels.renderAll(); });
-    window.addEventListener('storage', function (event) { if (event.key === W.key || event.key === 'mp.toolbox.v1') { populateToolSelects(); if (window.mpWorkspacePanels) window.mpWorkspacePanels.renderAll(); } });
+    window.addEventListener('storage', function (event) { if (event.key === W.key || event.key === 'mp.toolbox.v1' || event.key === 'mp.accessibility.preferences.v1') { populateToolSelects(); if (window.mpWorkspacePanels) window.mpWorkspacePanels.renderAll(); } });
     wirePalette();
   }
 

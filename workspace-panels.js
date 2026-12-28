@@ -503,8 +503,53 @@
     W.put('reports', report); setValue('wb-issue-output', W.issueText(report)); UI.toast('Issue report built locally — review it before sharing');
   }
 
+  function accessibilityAPI() { return window.mpAccessibility || null; }
+  function renderAccessibility() {
+    var api = accessibilityAPI();
+    if (!api) { setText('wb-access-status', 'The shared accessibility profile is unavailable. Reload the page to try again.', true); return; }
+    var prefs = api.get(), controls = {
+      motion: 'wb-access-motion', contrast: 'wb-access-contrast', targetSize: 'wb-access-target-size',
+      input: 'wb-access-input', reading: 'wb-access-reading'
+    };
+    Object.keys(controls).forEach(function (key) { setValue(controls[key], prefs[key]); });
+    setValue('wb-access-preview', JSON.stringify(api.exportProfile(), null, 2));
+  }
+  function accessibilityChanged(event) {
+    var control = event.target, key = control && control.getAttribute('data-access-preference');
+    if (!key || !accessibilityAPI()) return;
+    try {
+      accessibilityAPI().set(key, control.value);
+      renderAccessibility();
+      setText('wb-access-status', 'Preference saved in this browser.');
+    } catch (e) {
+      renderAccessibility();
+      setText('wb-access-status', 'That preference could not be saved.', true);
+    }
+  }
+  function exportAccessibility(copy) {
+    var api = accessibilityAPI();
+    if (!api) { setText('wb-access-status', 'The accessibility profile is unavailable.', true); return; }
+    var text = JSON.stringify(api.exportProfile(), null, 2);
+    if (copy) UI.copyText(text, 'Accessibility profile copied');
+    else UI.download('accessibility-profile.json', text, 'application/json;charset=utf-8');
+  }
+  function importAccessibility(file) {
+    var chosen = file && file.files && file.files[0]; if (!chosen) return;
+    var reader = new FileReader();
+    reader.onload = function () {
+      try {
+        accessibilityAPI().importProfile(String(reader.result));
+        renderAccessibility();
+        setText('wb-access-status', 'Accessibility profile imported locally.');
+      } catch (e) { setText('wb-access-status', 'That accessibility profile could not be imported. Check its format and values.', true); }
+      file.value = '';
+    };
+    reader.onerror = function () { setText('wb-access-status', 'The selected profile file could not be read.', true); file.value = ''; };
+    reader.readAsText(chosen);
+  }
+
   function renderAll() {
-    renderJourneys(); renderPresets(); renderScenarios(); renderHistory(); renderJournals(); renderResultFramework(); renderKits(); renderFreshness(); renderReminders(); renderInsights();
+    renderJourneys(); renderPresets(); renderScenarios(); renderHistory(); renderJournals(); renderResultFramework(); renderKits(); renderFreshness(); renderReminders(); renderInsights(); renderAccessibility();
     if (!$('wb-panel-taxonomy').hidden) renderTaxonomy();
   }
   function filterStatus() {
@@ -523,15 +568,24 @@
       reader.onload = function () { try { var counts = W.importBundle(String(reader.result), { toolbox: $('wb-import-toolbox').checked }); UI.populateToolSelects(); renderAll(); UI.status('Imported ' + Object.keys(counts).map(function (key) { return counts[key] + ' ' + key; }).join(', ') + '.'); } catch (e) { UI.status('That workspace file could not be imported.', true); } file.value = ''; };
       reader.onerror = function () { UI.status('The selected file could not be read.', true); }; reader.readAsText(chosen);
     });
+    var accessFile = $('wb-access-import-file');
+    if (accessFile) accessFile.addEventListener('change', function () { importAccessibility(accessFile); });
+    document.querySelectorAll('[data-access-preference]').forEach(function (control) { control.addEventListener('change', accessibilityChanged); });
     renderAll(); syncLowBandwidth(); filterStatus();
   };
   P.onMetadata = function () { UI.populateToolSelects(); renderAll(); filterStatus(); };
   P.onExplore = function () { filterStatus(); if (!$('wb-panel-taxonomy').hidden) renderTaxonomy(); };
-  P.showTab = function (name) { if (name === 'offline') { renderKits(); renderFreshness(); renderReminders(); } if (name === 'taxonomy') renderTaxonomy(); if (name === 'insights') renderInsights(); };
-  P.renderAll = renderAll; P.filterStatus = filterStatus; P.syncLowBandwidth = syncLowBandwidth;
+  P.showTab = function (name) { if (name === 'accessibility') renderAccessibility(); if (name === 'offline') { renderKits(); renderFreshness(); renderReminders(); } if (name === 'taxonomy') renderTaxonomy(); if (name === 'insights') renderInsights(); };
+  P.renderAll = renderAll; P.filterStatus = filterStatus; P.syncLowBandwidth = syncLowBandwidth; P.renderAccessibility = renderAccessibility;
   P.action = function (name, el) {
     var id = el && el.getAttribute('data-id'), slug = el && el.getAttribute('data-slug');
     switch (name) {
+      case 'export-accessibility': exportAccessibility(false); return;
+      case 'copy-accessibility': exportAccessibility(true); return;
+      case 'import-accessibility': var accessFile = $('wb-access-import-file'); if (accessFile) accessFile.click(); return;
+      case 'reset-accessibility':
+        if (accessibilityAPI()) { accessibilityAPI().reset(); renderAccessibility(); setText('wb-access-status', 'Accessibility profile reset to defaults.'); }
+        return;
       case 'low-bandwidth': toggleLowBandwidth(); return;
       case 'export-data': exportData(); return;
       case 'import-data': $('wb-import-file').click(); return;

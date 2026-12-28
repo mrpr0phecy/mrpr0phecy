@@ -17,8 +17,8 @@ the implementation source of truth.
   `workspace.html`; its optional tool drawer is enabled with `?workspace=1`.
 
 The source-ID audit has no gaps or duplicates across the completed batches:
-1–20 in Batch 4, 29–88 in Batches 1–3, and 21–28 plus 89–100 still routed
-below.
+1–20 in Batch 4 and 29–88 in Batches 1–3. Idea 21 is implemented below;
+22–28 remain framework-routed and 89–100 remain individual-card candidates.
 
 ## Batch 4 implementation and boundaries
 
@@ -52,26 +52,28 @@ manifest is workbench-only and is not added to the home page's critical path.
 
 ## Validation for Batch 4
 
-- `npm test` — **861/861 tests passed**.
-- `npm run verify:deep` — **18 checks passed**; `VERIFY PASSED`. The
-  behavioural suites are included in `npm test`.
+- `npm test` — **862/862 tests passed**.
+- `npm run verify:deep` — **18 checks passed**; `VERIFY PASSED` with one
+  service-worker behavioural-test note. The behavioural suites are included
+  in `npm test`.
 - `node scripts/perf-budget.js --verbose` passed. First paint **40.2 KB**, first
-  screen **148.2 KB**; `index.html` **12.9 / 25.9 KB** and `explore.js`
-  **25.9 / 26.0 KB**. The lite-catalogue budget is **65 KiB**, based on its
-  measured **63.5 KB gzip** payload.
+  screen **149.5 KB**; `index.html` **12.9 / 25.9 KB**, `explore.js`
+  **25.9 / 26.0 KB**, and `toolbox.js` **13.9 / 14.0 KB**. The lite-catalogue
+  budget is **65 KiB**, based on its measured **63.5 KB gzip** payload.
 - `python3 scripts/build-tool-fullpages.py --check` — **2,786 pages match the
   cards**.
 - `node scripts/build-tool-specs.js --check` — **2,786 specs across 45
   categories; content matches**.
 - `python3 scripts/build-workspace-metadata.py --check` — **2,786 tools**.
-- Native Chromium: workspace desktop/mobile and drawer checks **6/6**; lite
-  catalogue and constraint filtering passed with **2,762 of 2,786** visible
-  offline-ready rows; BMI samples were **19.6, 22.9, 26.1** with observed range
-  **19.6–26.1**.
+- Native Chromium: workspace desktop/mobile and drawer checks **6/6**, plus
+  accessibility profile controls, JSON import, shared-chrome retention and
+  ordinary-tool checks; lite catalogue and constraint filtering passed with
+  **2,762 of 2,786** visible offline-ready rows; BMI samples were **19.6, 22.9,
+  26.1** with observed range **19.6–26.1**.
 - Both corrected offline-kit harnesses cached **24 entries** and loaded the
   full-page and shared-shell drawers online and offline.
 
-This release uses `v73-2026-12-23` cache/version constants and `?v=73` shared
+This release uses `v74-2026-12-23` cache/version constants and `?v=74` shared
 asset URLs. `scripts/sync-asset-versions.py` is the final build step that keeps
 those references together; a future release must move `CACHE_VERSION`,
 `home-core.js` `APP_VERSION`, and generated asset references together rather
@@ -95,6 +97,16 @@ than silently turning them into unrelated tools.
 | 26 | Validation Explainer | Shared card/framework validation |
 | 27 | Tool Payload Label | Catalogue performance feature |
 | 28 | Tool Regression Test Builder | Developer tooling, not a catalogue card |
+
+Idea 21 is implemented in the shared toolbox/chrome and the workbench's
+Accessibility panel. Its five settings (motion, contrast, target size, input
+guidance and reading size) persist in `mp.accessibility.preferences.v1` and
+can be downloaded, copied or imported as a versioned JSON profile. The
+presentation aids apply to the shared site chrome; input guidance does not
+detect a visitor's input method, and higher contrast or larger controls are
+not a WCAG-conformance claim or a guarantee for third-party tool content.
+Ideas 22–28 remain framework candidates until their own implementations are
+recorded.
 
 ### Remaining individual-card candidates (ideas 89–100)
 
