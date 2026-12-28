@@ -33,7 +33,7 @@ below.
 | 7 | Calculation Explainer | Published method, inputs, outputs, sources, and derivation/unit trail; no formula is invented when none is published. |
 | 8 | Range & Uncertainty Mode | Numeric endpoint/sample scans and observed output ranges. These are endpoint observations, not statistical confidence intervals. |
 | 9 | Unit Chain Visualiser | Ordered input/method/output unit trail, using published derivation steps when available and warning when units are incomplete. |
-| 10 | Data Freshness Labels | Explicit source-review dates are separated from catalogue/spec update dates. The generated specs currently contain 188 visible review dates; other tools say review is not published. |
+| 10 | Data Freshness Labels | Explicit source-review dates are separated from catalogue/spec update dates. The generated specs currently contain 189 populated `reviewed` dates; other tools do not publish one. |
 | 11 | Offline Field Kits | Explicitly created, bounded Cache Storage kits from the saved toolbox; caching only happens after the user presses the button. |
 | 12 | Low-Bandwidth Mode | Opt-in lite catalogue payload plus reduced workbench animation and imagery. The ordinary home catalogue remains the full-payload default. |
 | 13 | Catalogue Command Palette | Keyboard-first tool and action search with focus return. |
@@ -47,31 +47,31 @@ below.
 
 The generated capability manifest is `workspace-metadata.json`, built by
 `scripts/build-workspace-metadata.py`. It contains **2,786 tools**, with
-**2,428 classified offline-ready** and **24 network-dependent** entries. The
+**2,762 classified offline-ready** and **24 network-dependent** entries. The
 manifest is workbench-only and is not added to the home page's critical path.
 
 ## Validation for Batch 4
 
-- `npm test` — **797/797 tests passed**.
-- `npm run verify:deep` — **18/18 checks passed**, with one non-failing
-  service-worker behavioural note; the behavioural suites are included in
-  `npm test`.
-- `node scripts/perf-budget.js --verbose` passed. First screen **158.9 KB /
-  159.0 KB**; `index.html` **25.5 / 25.9 KB**; `explore.js` **24.9 / 25.0 KB**.
-  No budget was raised.
+- `npm test` — **861/861 tests passed**.
+- `npm run verify:deep` — **18 checks passed**; `VERIFY PASSED`. The
+  behavioural suites are included in `npm test`.
+- `node scripts/perf-budget.js --verbose` passed. First paint **40.2 KB**, first
+  screen **148.2 KB**; `index.html` **12.9 / 25.9 KB** and `explore.js`
+  **25.9 / 26.0 KB**. The lite-catalogue budget is **65 KiB**, based on its
+  measured **63.5 KB gzip** payload.
 - `python3 scripts/build-tool-fullpages.py --check` — **2,786 pages match the
   cards**.
-- `node scripts/build-tool-specs.js --check` — **2,452 specs across 45
+- `node scripts/build-tool-specs.js --check` — **2,786 specs across 45
   categories; content matches**.
 - `python3 scripts/build-workspace-metadata.py --check` — **2,786 tools**.
 - Native Chromium: workspace desktop/mobile and drawer checks **6/6**; lite
-  catalogue and constraint filtering passed with **2,428 of 2,452** visible
+  catalogue and constraint filtering passed with **2,762 of 2,786** visible
   offline-ready rows; BMI samples were **19.6, 22.9, 26.1** with observed range
   **19.6–26.1**.
 - Both corrected offline-kit harnesses cached **24 entries** and loaded the
   full-page and shared-shell drawers online and offline.
 
-This release uses `v67-2026-12-23` cache/version constants and `?v=67` shared
+This release uses `v73-2026-12-23` cache/version constants and `?v=73` shared
 asset URLs. `scripts/sync-asset-versions.py` is the final build step that keeps
 those references together; a future release must move `CACHE_VERSION`,
 `home-core.js` `APP_VERSION`, and generated asset references together rather
