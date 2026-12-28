@@ -35,22 +35,23 @@ test('every tool of the day is a real catalogue entry with the same title and a 
 
 test('without JavaScript the first pick is already a working link', () => {
   const dom = new JSDOM(html, { runScripts: 'outside-only' });
-  const link = dom.window.document.getElementById('potd-link');
+  const doc = dom.window.document;
   const [slug, title] = PICKS[0];
-  assert.equal(link.getAttribute('href'), `tool/${slug}.html`);
-  assert.equal(link.textContent, title);
+  assert.equal(doc.getElementById('potd-link').getAttribute('href'), `tool/${slug}.html`);
+  assert.equal(doc.getElementById('potd-title').textContent, title);
   assert.equal(dom.window.document.getElementById('potd-blurb').textContent, PICKS[0][2]);
 });
 
 test('the script sets the same pick for everyone on a given UTC day', () => {
   const dom = new JSDOM(html, { runScripts: 'outside-only' });
   dom.window.eval(pickScript);
-  const link = dom.window.document.getElementById('potd-link');
+  const doc = dom.window.document;
+  const link = doc.getElementById('potd-link');
   const now = new Date();
   const day = Math.floor(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate()) / 86400000);
   const expected = PICKS[day % PICKS.length];
   assert.equal(link.getAttribute('href'), `tool/${expected[0]}.html`);
-  assert.equal(link.textContent, expected[1]);
+  assert.equal(doc.getElementById('potd-title').textContent, expected[1]);
 });
 
 test('the machine-readable links all point at real files', () => {
