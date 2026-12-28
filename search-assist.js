@@ -31,21 +31,28 @@
       new Set(words).forEach(function (word) { if (word.length >= 4) freq.set(word, (freq.get(word) || 0) + 1); });
     });
     var candidates = Array.from(freq.keys());
-    var words = String(query || '').toLowerCase().match(/[a-z][a-z0-9-]{3,}/g) || [];
-    var best = null;
-    words.forEach(function (word, index) {
-      var max = word.length >= 8 ? 2 : 1;
+    /* Every misspelt word is corrected, not just the worst one, so "mortage
+       calculater" becomes "mortgage calculator". Short words stay in the query. */
+    var words = String(query || '').toLowerCase().split(/\s+/).filter(Boolean);
+    var corrected = words.slice(), first = null;
+    words.forEach(function (raw, index) {
+      var word = raw.replace(/[^a-z0-9-]/g, '');
+      if (word.length < 4 || freq.has(word)) return;
+      var max = word.length >= 8 ? 2 : 1, best = null;
       candidates.forEach(function (candidate) {
-        if (candidate === word || Math.abs(candidate.length - word.length) > max) return;
+        if (Math.abs(candidate.length - word.length) > max) return;
         var d = distance(word, candidate, max);
         if (d > max) return;
-        var item = { word: word, candidate: candidate, index: index, distance: d, frequency: freq.get(candidate) };
-        if (!best || item.distance < best.distance || (item.distance === best.distance && item.frequency > best.frequency)) best = item;
+        if (!best || d < best.distance || (d === best.distance && freq.get(candidate) > best.frequency)) {
+          best = { candidate: candidate, distance: d, frequency: freq.get(candidate) };
+        }
       });
+      if (!best) return;
+      corrected[index] = best.candidate;
+      if (!first) first = { from: word, to: best.candidate };
     });
-    if (!best) return [];
-    var corrected = words.slice(); corrected[best.index] = best.candidate;
-    return [{ query: corrected.join(' '), from: best.word, to: best.candidate }];
+    if (!first) return [];
+    return [{ query: corrected.join(' '), from: first.from, to: first.to }];
   }
   function render(host, query, rows) {
     if (!host) return [];

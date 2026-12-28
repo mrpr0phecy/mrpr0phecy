@@ -98,7 +98,15 @@
   function norm(s) { return String(s == null ? '' : s).toLowerCase(); }
 
   function canonicalQuery(q) {
-    return norm(q).trim()
+    /* Question words drop out so "how much tip" searches for "tip"; a query
+       made only of them is kept as typed. Plain spaces, no lookbehind (old phones). */
+    var base = norm(q).replace(/\?/g, ' ').replace(/\s+/g, ' ').trim().replace(/\bhow old\b/g, 'age calculator');
+    var s = base.replace(/(^|\s)(how|much|many|do|i|am|a|an|the|to|from|between|two|in|of|for|is|can|what)(?=\s|$)/g, ' ')
+      .replace(/\s+/g, ' ').trim() || base;
+    return s
+      .replace(/\b(?:percent|percentage)\s+off\b/g, 'discount')
+      .replace(/\bold\b/g, 'age')
+      .replace(/\bdates\b/g, 'date')
       .replace(/\b(?:take[\s-]?home\s+pay|pay\s*checks?|pay\s*slips?|net\s+pay)\b/g, 'salary')
       .replace(/\bbody\s+mass\s+index\b/g, 'bmi')
       .replace(/\bsales\s+tax\b/g, 'vat')
@@ -172,21 +180,11 @@
     };
   }
 
-  /* --------------------------------------------------------- sticky chrome --
-     The toolbar parks directly under whatever sticky chrome the host page puts
-     above it: the home page's command bar, tools.html's topbar, the category
-     pages' topbar. Every host page used to hard-code that offset in its own
-     stylesheet (60 px, 52 px, 72 px, 8 px — four numbers, three of them wrong
-     at some width, and the category toolbar sat *under* its own topbar on a
-     phone). This measures the real thing instead and republishes it as
-     `--xp-sticky-h`, which explore.css's `.xp-bar` consumes.
-
-     Recomputed on resize and once on mount, not on every scroll frame: the
-     chrome this measures (a topbar, a table of contents) does not move once
-     the page has been laid out. The one piece of chrome that DOES change with
-     scroll is the home page's command bar, and the home page owns that
-     offset itself (home-core.js publishes its height once and toggles a
-     class), so this pass deliberately ignores it. */
+  /* ------------------------------------------------------------ sticky chrome --
+     The toolbar parks under whatever chrome the host page puts above it. The offset
+     is measured and published as `--xp-sticky-h` (hosts used to hard-code four
+     different numbers, three wrong at some widths). Recomputed on resize and mount,
+     not per scroll frame; the home page's command bar is owned by home-core.js. */
   var publishedSticky = '';
   function measureStickyOffset() {
     var h = 0;
@@ -219,17 +217,9 @@
   }
 
   /* ---------------------------------------------------- scroll affordance --
-     The facet row is the one control on the site that is wider than the screen
-     at every size — 2,726 tools over 45 categories, in a strip that scrolls
-     sideways. A row that just ends at the right edge reads as "that is all of
-     them". So the row publishes where it is in its own scroll (data-overflow =
-     start | middle | end) and the stylesheet fades whichever edge still has
-     something behind it. Measured, not guessed: at the far right the fade
-     disappears instead of hiding the last chip forever.
-
-     The home page's popular-search chips are the same component in spirit
-     (a shortcut row that scrolls on a phone), so they are picked up here too
-     rather than duplicating the listener in a second file. */
+     The facet row is wider than the screen at every size, so it publishes its scroll
+     state (data-overflow = start | middle | end) and the stylesheet fades whichever
+     edge still has content behind it. The popular-search chips use the same listener. */
   function markOverflow(el) {
     var max = el.scrollWidth - el.clientWidth;
     if (max <= 2) { el.removeAttribute('data-overflow'); return; }
@@ -930,19 +920,9 @@
      `data-explore-reveal="all"`; their complete category stays visible after
      the shared enhancer runs. */
   function renderStatic(list) {
-    /* Static lists hold every row the generator wrote (1,338 links for
-       crawlers, for find-in-page, for a broken script). The two large
-       directories lay out only as many as the visitor has asked for;
-       `display:none` subtrees skip layout, so those indexes paint at the speed
-       of their first screen while still containing the whole catalogue.
-       Category hubs are smaller, focused pages, so they deliberately reveal
-       all of their rows.
-
-       The reveal is *per group*, not global: tools.html is one section per
-       category with a TOC pointing at those headings, so a global "first 60 by
-       title" would leave most categories empty and a handful overflowing.
-       Within each category the list is A–Z, which is what the sort control
-       says it does. */
+    /* Static lists hold every generated row (1,338 links, for crawlers and find-in-page).
+       The two large directories lay out only the rows the visitor has asked for; category
+       hubs reveal all their rows. The reveal is per category group, A–Z within each. */
     if (state.appliedSort !== state.sort) orderStatic();
 
     var groups = state.staticGroups;
@@ -1597,23 +1577,12 @@
       });
       if (wantsNow()) return loadCatalogue();
       bar.innerHTML = '<span class="xp-count">The full list loads as you reach it.</span>';
-      /* Nothing is fetched until the visitor is close to the list, or asks for
-         it. That is the whole bandwidth decision, and it is measured: the
-         home page is 501 KB over the wire with the catalogue fetched at idle
-         and 253 KB without it, and on a throttled phone (4x CPU, 1.6 Mbps)
-         the difference is 3.2 s of load and 776 ms of blocked main thread
-         against 761 ms and almost none. 210 KB of JSON is 42% of the page to
-         fill a section four screens down that most visits never reach.
-
-         An earlier revision fetched at idle with a 600 ms bound, because the
-         700 px observer below could leave the box visibly empty for a second
-         or two. The fix for that is a *wider* margin, not an eager fetch: at
-         1500 px the download starts a screen and a half before the section
-         can be seen, so it is either ready on arrival or has the same head
-         start it used to get. The intent listeners above (search focus,
-         pointer, popular chips) and wantsNow() (a shared ?q= link) still
-         start it immediately for anyone who is actually looking for it.
-         Deduped by loadCatalogue's own `loading`. */
+      /* Nothing is fetched until the visitor is near the list or asks for it. Measured on a
+   throttled phone (4x CPU, 1.6 Mbps): the home page is 501 KB over the wire with the
+   catalogue fetched at idle (3.2 s load, 776 ms blocked) and 253 KB without it (761 ms,
+   almost none). The 1500 px observer margin starts the download a screen and a half
+   early; the intent listeners and wantsNow() start it at once for anyone looking for it.
+   Deduped by loadCatalogue's `loading`. */
       var section = document.getElementById('all-tools-section') || container;
       var begin = function () { loadCatalogue(); };
       var io = null;
