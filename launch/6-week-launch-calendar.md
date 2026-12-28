@@ -198,7 +198,7 @@ The full sequence, in order, with the work and the dependencies. **You cannot co
 - It does not buy links.
 - It does not post anything on your behalf to PH/HN/Reddit/X. You post the drafts; the calendar is the sequence.
 - It does not invent fake testimonials or engagement.
-- It does not violate the no-fly list in AGENTS.md §3 (display ads, paywall, crypto-promotion, fake urgency, autoplay hidden video).
+- It does not violate the no-fly list in AGENTS.md §3 (tracking ads, paywall, crypto-promotion, fake urgency, autoplay hidden video).
 
 ## What this calendar does
 

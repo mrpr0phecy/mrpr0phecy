@@ -117,7 +117,7 @@ previous mark too; whether it should get its own is the owner's call.
 * **No tool count in any image.** `scripts/sync-counts.py` owns every published
   number and cannot re-derive a PNG, so a count baked into the social card goes
   stale the moment a tool is added. The card carries the promises instead
-  (`no ads · no accounts · no sign-ups · no paywalls`).
+  (`no tracking ads · no accounts · no sign-ups · no paywalls`).
 * **Generated pages get the mark from their generator**, never by hand: the
   `<link rel="icon">` tags from `scripts/build-tool-pages.py`,
   `scripts/build-category-pages.js` and `scripts/generate-ai-index.js`, and the
