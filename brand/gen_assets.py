@@ -344,7 +344,7 @@ def svg_og() -> str:
     dot_x, dot_cy = OG_MARGIN + 6, claims_y - 7
     parts.append(f'<circle cx="{dot_x}" cy="{_num(dot_cy)}" r="12" fill="{hexc(M.HOUSE_ACCENT)}" fill-opacity="0.16"/>'
                  f'<circle cx="{dot_x}" cy="{_num(dot_cy)}" r="5" fill="{hexc(M.HOUSE_ACCENT)}"/>')
-    claims = "NO ADS · NO ACCOUNTS · NO SIGN-UPS · NO PAYWALLS"
+    claims = "NO TRACKING ADS · NO ACCOUNTS · NO SIGN-UPS · NO PAYWALLS"
     d, w = set_text(claims, 600, 21, OG_MARGIN + 30, claims_y, 0.14)
     _guard("og", "the claims row", OG_MARGIN + 30 + w, right_edge)
     parts.append(f'<path d="{d}" fill="{hexc(M.MUTED)}"/>')

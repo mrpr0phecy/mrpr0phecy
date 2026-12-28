@@ -217,7 +217,10 @@
 // until the visitor picks a sort. Old precached explore.js must be replaced.
 // v74: the hero's two removed shortcuts (Start here, Most used) now sit in the
 // catalogue header, and the home stylesheet gains the matching .section-jumps rule.
-const CACHE_VERSION = 'v74-2026-12-19';
+// v75: the 'no ads' claims now read 'no tracking ads' (ad-free means no tracking
+// ads, since the homepage sponsor slot is labelled and carries no tracking scripts);
+// where analytics loads, 'no display ads' avoids the banned 'no tracking' phrase.
+const CACHE_VERSION = 'v75-2026-12-19';
 const STATIC_CACHE = `static-${CACHE_VERSION}`;
 const CARDS_CACHE = `cards-${CACHE_VERSION}`;
 const RUNTIME_CACHE = `runtime-${CACHE_VERSION}`;
