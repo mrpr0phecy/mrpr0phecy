@@ -761,26 +761,6 @@
       else if (panel) { panel.classList.remove('open'); panel.setAttribute('aria-hidden', 'true'); }
     });
 
-    // The £1,000 sponsor-a-tool card expands in place; it is one of the two
-    // real revenue paths the site has, so it must never be a dead click.
-    var premium = document.getElementById('premiumSponsorship');
-    var details = document.getElementById('premiumDetails');
-    if (premium && details) {
-      premium.addEventListener('click', function (e) {
-        if (e.target.closest('a')) return;
-        var open = details.style.display !== 'block';
-        details.style.display = open ? 'block' : 'none';
-        premium.setAttribute('aria-expanded', String(open));
-        if (open && typeof window.gtag === 'function') window.gtag('event', 'sponsor_card_open', {});
-      });
-      premium.setAttribute('role', 'button');
-      premium.setAttribute('tabindex', '0');
-      premium.setAttribute('aria-expanded', 'false');
-      premium.addEventListener('keydown', function (e) {
-        if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); premium.click(); }
-      });
-    }
-
     // A gift opener on a page nobody donates from is decoration; counting the
     // clicks is how the donate copy gets better instead of being rewritten on
     // instinct.

@@ -11,7 +11,7 @@ ordering, `tools-index.json`) and all delimited by marker comments:
 
 1. `HOME-FEATURED`  (in `#featured`) — the twelve "start here" rows.
 2. `HOME-TRENDING`  (in `#trending`) — the eight most-used rows.
-3. `HOME-LATEST`    (in `#latest`) — every explicitly dated new card, newest first.
+3. `HOME-LATEST`    (in `#latest`) — the 20 newest explicitly dated cards; the complete archive is `new.html`.
 4. `HOME-CATEGORIES` (in `#categories`) — every category hub as a real link.
 
 What it used to generate, and why that stopped (2026-09-21)
@@ -59,6 +59,7 @@ TOOLS_INDEX_JSON = os.path.join(ROOT, "tools-index.json")
 
 FEATURED_N = 12
 TRENDING_N = 8
+LATEST_N = 20
 
 FEATURED = ("<!--HOME-FEATURED:BEGIN", "<!--HOME-FEATURED:END-->")
 TRENDING = ("<!--HOME-TRENDING:BEGIN", "<!--HOME-TRENDING:END-->")
@@ -162,12 +163,13 @@ def trending_rows(catalogue: dict[str, dict], index: dict) -> str:
 
 
 def latest_rows(catalogue: dict[str, dict], index: dict) -> str:
-    """All cards with an explicit ``added`` date, newest first.
+    """The 20 newest explicitly dated cards, newest first.
 
     File mtimes and git history are not publication metadata. A card opts in
     with an HTML comment such as ``<!-- added: 2026-12-19 -->``; the catalogue
-    generator carries that date into cards.json. This keeps the homepage honest
-    about what is new and leaves the older, undated catalogue untouched.
+    generator carries that date into cards.json. The home page shows a concise
+    recent shelf; ``new.html`` remains the complete, crawlable archive. This
+    keeps the first response small without hiding older additions.
     """
     tools = {t["slug"]: t for t in (index.get("tools") or [])}
     dated = []
@@ -180,8 +182,8 @@ def latest_rows(catalogue: dict[str, dict], index: dict) -> str:
         dated.append((str(card["added"]), name, tool))
     dated.sort(key=lambda item: (item[0], item[1]), reverse=True)
     rows = [row(tool["slug"], tool["title"], tool.get("categoryName") or "", "", tool.get("url") or "", compact=True)
-            for _, _, tool in dated]
-    header = f"{LATEST[0]} — generated; do not hand-edit. Every dated card, newest first. -->"
+            for _, _, tool in dated[:LATEST_N]]
+    header = f"{LATEST[0]} — generated; do not hand-edit. The {LATEST_N} newest dated cards. Full archive: new.html. -->"
     if not rows:
         sys.exit("build-home-prerender.py: no dated cards found for HOME-LATEST")
     return header + "\n" + "\n".join(rows) + f"\n                    {LATEST[1]}"
@@ -308,8 +310,10 @@ def main() -> int:
     if current == expected:
         counts = category_counts(load_catalogue())
         latest_count = sum(1 for card in load_catalogue().values() if card.get("added"))
+        latest_shown = min(latest_count, LATEST_N)
         print(f"HOME LISTS OK — {FEATURED_N} featured rows, {TRENDING_N} trending rows, "
-              f"{latest_count} latest rows and {len(counts)} category hubs match the catalogue")
+              f"{latest_shown} recent rows shown / {latest_count} dated in the archive, "
+              f"and {len(counts)} category hubs match the catalogue")
         return 0
 
     stale = [label for label, markers in (("HOME-FEATURED", FEATURED), ("HOME-TRENDING", TRENDING),

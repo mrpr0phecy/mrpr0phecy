@@ -307,17 +307,12 @@ function makeSandbox(opts) {
       }
     },
     {
-      label: 'the older compact object shape still resolves',
-      opts: { lite: [{ n: 'bmi', t: 'BMI Calculator', c: 'Health & Fitness' }], rawStorage: JSON.stringify(['bmi']) },
-      check: (html) => assert(html.includes('BMI Calculator'),
-        'an older {n,t,c} entry is understood: ' + html.slice(0, 200))
-    },
-    {
-      // Anything that hands this file a cards.json-shaped array must keep working.
-      label: 'the long-form catalogue shape still resolves',
-      opts: { lite: [{ name: 'bmi', title: 'BMI Calculator', category: 'Health & Fitness' }], rawStorage: JSON.stringify(['bmi']) },
-      check: (html) => assert(html.includes('BMI Calculator'),
-        'a long-form entry is understood: ' + html.slice(0, 200))
+      label: 'shared category ids resolve to readable category labels',
+      opts: { lite: { categories: ['Health & Fitness'], tools: [['bmi', 'BMI Calculator', 0]] }, rawStorage: JSON.stringify(['bmi']) },
+      check: (html) => {
+        assert(html.includes('BMI Calculator'));
+        assert(html.includes('Health &amp; Fitness'));
+      }
     }
   ];
 
