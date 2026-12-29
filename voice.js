@@ -1661,7 +1661,7 @@
     fab = el('button', 'vp-fab');
     fab.id = 'voice-fab';
     fab.type = 'button';
-    fab.setAttribute('aria-label', 'Open voice controls');
+    fab.setAttribute('aria-label', 'Listen — open voice controls');
     fab.setAttribute('aria-expanded', 'false');
     var dot = el('span', 'vp-fab-dot');
     dot.setAttribute('aria-hidden', 'true');

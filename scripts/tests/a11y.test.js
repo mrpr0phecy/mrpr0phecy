@@ -54,6 +54,41 @@ test('a real button, and a div that declares itself, stay quiet', () => {
   assert.doesNotMatch(r.out, /FAIL/);
 });
 
+test('fixed high-risk cards keep accessible names on every form control', () => {
+  for (const slug of ['astronomy', 'mortgage', 'networth', 'rent']) {
+    const out = execFileSync('node', ['scripts/test-card.js', `cards/${slug}.html`, '--nameless'], {
+      cwd: ROOT,
+      encoding: 'utf8'
+    });
+    assert.match(out, /no control or field without an accessible name\./, slug);
+    assert.doesNotMatch(out, /field\(s\) with no accessible name/, slug);
+  }
+});
+
+test('the shared voice button accessible name includes its visible label', () => {
+  const boot = fs.readFileSync(path.join(ROOT, 'voice-boot.js'), 'utf8');
+  const full = fs.readFileSync(path.join(ROOT, 'voice.js'), 'utf8');
+  const visible = boot.match(/label\.textContent\s*=\s*'([^']+)'/);
+  const bootName = boot.match(/fab\.setAttribute\('aria-label',\s*'([^']+)'\)/);
+  const fullName = full.match(/fab\.setAttribute\('aria-label',\s*'([^']+)'\)/);
+  assert.ok(visible && bootName && fullName, 'both shared voice-button implementations must define visible and accessible names');
+  assert.ok(bootName[1].includes(visible[1]), 'boot button aria-label must contain its visible label');
+  assert.ok(fullName[1].includes(visible[1]), 'full engine button aria-label must contain its visible label');
+});
+
+test('the tax card keeps its section heading order intact', () => {
+  const tax = fs.readFileSync(path.join(ROOT, 'cards', 'tax.html'), 'utf8');
+  assert.match(tax, /<h3[^>]*>📋 Tax Settings<\/h3>/);
+  assert.doesNotMatch(tax, /<h4[^>]*>📋 Tax Settings<\/h4>/);
+});
+
+test('mortgage chart controls can wrap and debt sliders retain a 24px target height', () => {
+  const mortgage = fs.readFileSync(path.join(ROOT, 'cards', 'mortgage.html'), 'utf8');
+  const debt = fs.readFileSync(path.join(ROOT, 'cards', 'debtpayoff.html'), 'utf8');
+  assert.match(mortgage, /flex-wrap:wrap[^>]*gap:8px;margin-bottom:16px/);
+  assert.match(debt, /input\[type="range"\]\s*\{\s*height:\s*24px;/);
+});
+
 test('the catalogue is clean', () => {
   const r = run();
   assert.strictEqual(r.code, 0, `a click target is unreachable — ${r.out}`);

@@ -110,7 +110,7 @@ browserTest('the boot shim installs the button and a delegating API', async () =
   await wait(30);
   const fab = w.document.getElementById('voice-fab');
   assert.ok(fab, 'the floating Listen button exists');
-  assert.equal(fab.getAttribute('aria-label'), 'Open voice controls');
+  assert.equal(fab.getAttribute('aria-label'), 'Listen — open voice controls');
   assert.equal(w.VoiceSystem.__shim, true, 'the shim is present before the engine loads');
   assert.equal(typeof w.VoiceSystem.speak, 'function');
   // The shim must never speak on its own.

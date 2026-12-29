@@ -116,6 +116,9 @@ function text(w, id) {
     assert.match(out, /G3b/, '39 mL/min is KDIGO G3b');
     assert.match(out, /42\.1 mL\/min/, 'Cockcroft-Gault should be 42.1 mL/min');
     assert.match(out, /1\.47 mg\/dL/, '130 µmol/L is 1.47 mg/dL');
+    const egfrTable = w.document.querySelector('#egfrx-out [role="region"]');
+    assert.ok(egfrTable && egfrTable.getAttribute('tabindex') === '0' && egfrTable.getAttribute('aria-label'),
+      'the horizontally scrollable renal table must have a keyboard focus target and accessible name');
     // Under-18 must be refused, not silently scored.
     input(w, 'egfrx-age', 12);
     assert.match(text(w, 'egfrx-out'), /18 or over/, 'a 12-year-old must be refused');
@@ -173,6 +176,9 @@ function text(w, id) {
     assert.match(out, /5\.4 mL/, '270 mg at 50 mg/mL is 5.4 mL');
     assert.match(out, /1080 mg/, '4 doses a day is 1080 mg');
     assert.match(out, /60\.0 mg\/kg\/day/, '1080 mg over 18 kg is 60 mg/kg/day');
+    const doseTable = w.document.querySelector('#wbdose-ref [role="region"]');
+    assert.ok(doseTable && doseTable.getAttribute('tabindex') === '0' && doseTable.getAttribute('aria-label'),
+      'the horizontally scrollable dose-reference table must be keyboard focusable and named');
 
     // The guardrail must fire on the single-dose maximum.
     input(w, 'wbdose-max', 250);
@@ -336,6 +342,10 @@ function text(w, id) {
     input(w, 'news2-pulse', 76); input(w, 'news2-temp', 37.0);
     assert.match(text(w, 'news2-out'), /NEWS2 0/, 'all-normal observations score 0');
     assert.match(text(w, 'news2-out'), /VERY LOW RISK/, 'a score of 0 is very low risk');
+    const newsTable = w.document.getElementById('news2-table');
+    assert.equal(newsTable.getAttribute('role'), 'region');
+    assert.equal(newsTable.getAttribute('tabindex'), '0');
+    assert.match(newsTable.getAttribute('aria-label'), /NEWS2 scoring table/);
 
     // Worked example: 2+2+2+2+2+0+1 = 11.
     input(w, 'news2-rr', 22); input(w, 'news2-spo2', 92); input(w, 'news2-o2', '1');

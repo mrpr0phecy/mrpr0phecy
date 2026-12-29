@@ -3,6 +3,7 @@
 
     python3 scripts/build-sitemap.py            # rewrite sitemap.xml
     python3 scripts/build-sitemap.py --check    # fail if it is out of date
+    python3 scripts/build-sitemap.py --as-of 2026-12-18  # reproducible date override
 
 Two rules this encodes, both learned the hard way:
 
@@ -38,8 +39,11 @@ Two rules this encodes, both learned the hard way:
    `lastmod` is derived from local history, and CI checks out with
    `fetch-depth: 1`, where nothing but the tip commit exists — comparing it
    there would fail every night. Build the sitemap in a full clone before
-   deploying; a shallow clone says so on stdout and falls back to `today` for
-   files with no history in it.
+   deploying; a shallow clone says so on stdout and falls back to the chosen
+   `today` for files with no history in it. Use `--as-of YYYY-MM-DD` (or
+   `MP_SITEMAP_AS_OF`) when the build environment's clock is not trustworthy.
+   Commit timestamps later than the chosen date are clamped so sitemap dates
+   are never future-dated.
 
 This replaces a copy-paste heredoc that lived in ARCHITECTURE.md §6. That
 snippet had no noindex filter, so anyone who followed the documented procedure
@@ -163,8 +167,12 @@ def is_shallow() -> bool:
         return False
 
 
-def build() -> str:
-    today = datetime.date.today().isoformat()
+def build(as_of: datetime.date | None = None) -> str:
+    # CI/agent sandboxes occasionally have a clock that disagrees with the
+    # release date. Allow a reproducible date override, and never emit a
+    # lastmod later than the chosen as-of date even when Git contains future
+    # commit timestamps.
+    today = (as_of or datetime.date.today()).isoformat()
     html = tracked_html()
     dates = commit_dates()
     dirty = dirty_paths()
@@ -172,7 +180,7 @@ def build() -> str:
     def lastmod(rel: str) -> str:
         if rel in dirty:
             return today            # editing now: the next commit is today
-        return dates.get(rel, today)
+        return min(dates.get(rel, today), today)  # never publish a future timestamp
 
     indexable = [f for f in html if not is_noindex(f)]
     skipped = [f for f in html if f not in indexable]
@@ -213,9 +221,18 @@ def main() -> int:
     ap.add_argument("--check", action="store_true",
                     help="fail if the URL set differs (lastmod is derived from "
                          "local history, so it is not compared)")
+    ap.add_argument("--as-of", default=os.environ.get("MP_SITEMAP_AS_OF"),
+                    help="override the date used for dirty/missing-history files; "
+                         "defaults to the system date (also accepts MP_SITEMAP_AS_OF)")
     args = ap.parse_args()
+    as_of = None
+    if args.as_of:
+        try:
+            as_of = datetime.date.fromisoformat(args.as_of)
+        except ValueError:
+            ap.error("--as-of must be a valid YYYY-MM-DD date")
 
-    fresh = build()
+    fresh = build(as_of)
 
     if not args.check:
         with open(SITEMAP, "w", encoding="utf-8") as fh:
