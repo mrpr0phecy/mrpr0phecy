@@ -193,15 +193,33 @@ probe('ohms-law', 'nonsense-zero-resistance', 'voltage=12 V; resistance=0 Ω', '
   const actual = text(w, 'ol-result-current') + '; ' + text(w, 'ol-result-power');
   return { actual, pass: actual === '–; –' };
 });
-probe('voltage-drop', 'normal-UK-230V-rendered', 'current=20 A; one-way length=30 m; copper=2.5 mm2; system=230 V', 'rendered regression: 10.64 V; 4.63%; Borderline', w => {
-  Array.from(w.document.querySelectorAll('button')).find(b => /Calculate/.test(b.textContent)).click();
-  const actual = w.document.getElementById('vd-output').value.replace(/\s+/g, ' ').trim();
-  return { actual, pass: /Voltage Drop: 10\.64 V/.test(actual) && /4\.63%/.test(actual) };
+probe('voltage-drop', 'illustrative-resistance-path', 'current=20 A; one-way length=30 m; copper=2.5 mm2; system=230 V',
+  '10.64 V; 4.63%; no pass/fail electrical clearance', w => {
+  for (const [id, value] of Object.entries({ 'vd-current': 20, 'vd-length': 30, 'vd-size': 2.5, 'vd-voltage': 230, 'vd-material': 'copper' })) input(w, id, value);
+  w.document.querySelector('#vd-calculate').click();
+  const actual = w.document.querySelector('#vd-output').value.replace(/\s+/g, ' ').trim();
+  const status = text(w, 'vd-status');
+  return { actual: actual + '; ' + status,
+    pass: /Voltage Drop: 10\.64 V/.test(actual) && /4\.63%/.test(actual) &&
+      /no pass\/fail limit assessed/.test(status) && !/Within acceptable|Borderline/.test(actual + status),
+    note: 'The arithmetic is characterised, not certified as BS 7671 compliance.' };
 });
-probe('voltage-drop', 'edge-cited-BS7671-method', 'same inputs; compare the resistance path with the card-cited rounded 18 mV/A/m table value', 'resistance path=10.64 V; table-rounded cross-check=10.80 V; review rounding/source', w => {
-  Array.from(w.document.querySelectorAll('button')).find(b => /Calculate/.test(b.textContent)).click();
-  const actual = w.document.getElementById('vd-output').value.replace(/\s+/g, ' ').trim();
-  return { actual, pass: /Voltage Drop: 10\.64 V/.test(actual) && /17\.73 mV\/A\/m/.test(actual), note: 'The 0.16 V difference is consistent with the rounded table versus the resistance path; this is a source/rounding review note, not an arithmetic failure.' };
+probe('voltage-drop', 'unverified-table-withheld', 'same inputs; inspect rounding/source statement',
+  '17.73 mV/A/m illustrative resistance path; no asserted exact match to an unverified BS 7671 table', w => {
+  for (const [id, value] of Object.entries({ 'vd-current': 20, 'vd-length': 30, 'vd-size': 2.5, 'vd-voltage': 230, 'vd-material': 'copper' })) input(w, id, value);
+  w.document.querySelector('#vd-calculate').click();
+  const actual = w.document.querySelector('#vd-output').value.replace(/\s+/g, ' ').trim();
+  return { actual, pass: /17\.73 mV\/A\/m/.test(actual) &&
+    /exact BS 7671 table and current edition have not been verified/.test(actual),
+    note: 'The 18 mV/A/m rounded-table cross-check is not asserted as a verified exact equivalence.' };
+});
+probe('voltage-drop', 'blank-input-clears-result', 'after calculation, clear current input',
+  'no stale result or status', w => {
+  for (const [id, value] of Object.entries({ 'vd-current': 20, 'vd-length': 30, 'vd-size': 2.5, 'vd-voltage': 230, 'vd-material': 'copper' })) input(w, id, value);
+  w.document.querySelector('#vd-calculate').click();
+  input(w, 'vd-current', '');
+  const actual = w.document.querySelector('#vd-output').value + '; ' + text(w, 'vd-status');
+  return { actual, pass: actual === '; ' };
 });
 
 // Resistor colour code, including an invalid select value.

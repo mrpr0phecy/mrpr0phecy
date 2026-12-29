@@ -254,3 +254,32 @@ personal drinking prescription. The new log does not claim clinical validation.
 DOM tests cover no derived target, optional goal, invalid amounts, undo,
 storage and daily rollover. This is safety maintenance, **not** an
 evidence-selected Round 3 batch or clinical approval.
+
+## Resistive voltage-drop safety pass — outside Round 3 Batch 1
+
+The `voltage-drop` card (Q048) previously labelled a simplified two-conductor
+70 °C resistance estimate “within acceptable range” below 3%, “borderline”
+at 3–5%, and “exceeds recommended limit” above 5%, regardless of circuit or
+supply. The fixed pass/fail bands have been **withdrawn**. The card now asks
+for all inputs, including material, instead of starting with a ready-made design; it clears a prior
+result on every input change, rejects missing/invalid/out-of-bounds values and
+unknown material, and prints its temperature, route and two-conductor
+assumptions. The output reports resistance-path arithmetic only; it no longer
+claims exact equivalence to a BS 7671 table or a compliant installation.
+
+The [IET Wiring Matters article on voltage drop and EV charging](https://electrical.theiet.org/wiring-matters/years/2023/96-july-2023/how-voltage-drop-can-affect-ev-charging-point-open-pen-detection-devices/)
+explains that Appendix 4's recommended maximum values are informative and that
+connected equipment can require a tighter design: even 5% can cause unwanted
+tripping in its example. It does **not** validate the card's assumed resistance
+values, cable construction, temperature or a specific installation. The
+underlying 2.5 mm² / 20 A / 30 m arithmetic still renders 10.64 V and 4.63%;
+the 17.73 mV/A/m resistance-path number differs from a separately quoted
+rounded 18 mV/A/m table cross-check (10.80 V). No claim of exact agreement or
+current-edition table verification is made. Qualified electrical design review
+remains required before any installation decision.
+
+Updated DOM tests and the focused validation probe cover arithmetic, no
+pass/fail claim, required inputs, stale-result clearing, invalid material,
+small area rejection and reset. Probe result: **36 PASS / 0 FAIL** across 36
+vectors; this is implementation coverage, not source or design certification.
+This is safety maintenance, **not** an evidence-selected Round 3 batch.
