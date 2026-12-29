@@ -1,0 +1,65 @@
+# CHANGES — search-led improvements (round 3)
+
+Each batch records its date, what changed, and what data it was judged on.
+Dates: the session states 2026-12-19. The sandbox clock reads 2026-12-29. Both
+are shown where they differ.
+
+## Rules for judging results
+
+- A change is judged only after **at least 28 days** of data on both sides
+  (before and after the change), from the same Search Console date ranges.
+- A page is judged only if it has **at least 100 impressions** in each window.
+  Below that, the result is reported as **too thin to judge**, not as a win or a loss.
+- Position, clicks and CTR are compared only on the same query set.
+- No claim is made from lab numbers alone.
+
+## Blocking data (as of batch 0)
+
+- **No Search Console data is available.** The Search Console connector is not
+  supported here. Google Drive holds no Search Console or analytics export.
+- Manual actions and Security issues: **not checked**. They cannot be read from here.
+- Impressions, clicks, average position and query demand: **not available**.
+  Nothing in this log estimates them.
+- Shortlist (task 1) and the title and description work (task 3) wait on the exports.
+
+## Batch 0 — audit, no content changed (2026-12-19; sandbox 2026-12-29)
+
+Read-only checks. Nothing on the site was changed in this batch.
+
+| Check | Result |
+|---|---|
+| Bare domain redirect | `themostusefulsiteintheworld.com/` resolves to `https://www.themostusefulsiteintheworld.com/`. |
+| Canonical host | `www.` in the CNAME, robots.txt, canonical tags sampled, and the sitemap. Consistent. |
+| Internal links, homepage | 130 links, 0 broken. |
+| Internal links, all category pages | 4,213 links, 0 broken. |
+| Sitemap entries | 5,616. All resolve to a local file. |
+| Canonical match for sitemap entries | 2,882 match. 7 differ (see below). |
+| Pages with no canonical (not noindex) | `brand/spec.html`, `voice-samples/index.html`. |
+
+### Defects found, not fixed in batch 0
+
+1. **`cards/*.html` in the sitemap (2,726 URLs).** 2,680 of these are fragments with
+   no `<html>` element. They duplicate the `tool/` pages, and they carry no canonical
+   and no noindex. The sitemap generator includes them on purpose, and
+   `scripts/check-cards.py` **fails** if any card is missing from the sitemap. Removing
+   them needs a decision on the check as well as the sitemap. **Owner decision.**
+2. **Sitemap lists non-canonical forms (4 URLs).** `/index.html`, `blog/index.html` and
+   `guides.html` are listed, while their canonicals are `/`, `blog/` and `guides/`.
+   Google treats the canonical as the page, so the impact is small. The fix is
+   a generator change, to be checked against `scripts/check-production.js`.
+3. **Two pages have no canonical:** `brand/spec.html` and `voice-samples/index.html`.
+   Both are in the sitemap.
+
+### Checked and not defects
+
+- `tool/pro-seo-audit-toolkit.html` and `cards/pro-seo-audit-toolkit.html` contain a
+  canonical of `https://kitchen-notes.example/…`. This is inside the `DEMO_HTML` string
+  of the audit tool's JavaScript, which is deliberate sample data. The page's real
+  canonical is correct.
+- The 11 "missing" homepage links and 45 "missing" category links from the first pass
+  were query-string links (`tools.html?q=…`). Re-checked with the query stripped: none missing.
+
+## Next
+
+- Owner: Search Console exports (see the questions sent with this batch).
+- Once the data arrives: batch 1 is the shortlist and the title and description check.
