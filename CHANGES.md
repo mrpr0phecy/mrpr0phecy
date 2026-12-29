@@ -100,3 +100,28 @@ Commit `45337b9a1`. Lab evidence only (axe-core 4.14.1, colour-contrast rule, fu
   behavioural tests run by `npm test`).
 - **Not measured:** no real-visitor test, no field data. Whether these changes move any
   search metric is unknown until Search Console data exists.
+
+## Round 5 — correction and first-screen gate fix (2026-12-19; sandbox 2026-12-29)
+
+- **Correction to round 4.** Round 4 said that `npm run build` would remove the
+  "Tool of the day" and "For people and AI assistants" sections. That was wrong. Both
+  sections survive the build. My line-based diff counted whitespace-only differences
+  as deletions. Checked by comparing both files with all whitespace removed: identical
+  before and after the fix below. The round 4 commit message and PR text repeated the
+  wrong claim; this entry is the correction.
+- **Real finding:** `index.html` was not in the generator's whitespace-compacted form.
+  `scripts/build-home-prerender.py --check` returned STALE, and `npm run verify:deep`
+  (the "stale first screen" check) FAILED. CI's deep job was skipped on the round 4 push
+  (`agent-guardrails.yml` runs it on merge and nightly), so this was not caught on the PR.
+- **Fix:** ran `python3 scripts/build-home-prerender.py` once. Diff is whitespace only.
+  `index.html` 68,948 → 68,858 B; gzip level 9 about 14,859 → 14,832 B.
+- **Gate result:** `npm run verify:deep` PASSED, 0 notes. `npm test` 849/849.
+  `perf-budget` OK (149.6 KB first screen).
+- **Environment note:** the sandbox was reset between turns. `/tmp/tenv` (jsdom, axe-core,
+  puppeteer) was missing, so the product regression check failed with "jsdom missing".
+  Reinstalled outside the repo. This was an environment failure, not a product failure.
+- **Local checkout:** it had diverged from the pushed branch (old 2,486-tool tree, shallow
+  clone). Backed up to `/tmp` and reset the branch to `origin/arena/4c4c79e2-mrpr0phecy`.
+  No branch was renamed or created.
+- **Generator-drift question closed.** The owner decision recorded in round 4 is no longer
+  needed. No generator change is required for the homepage sections.
