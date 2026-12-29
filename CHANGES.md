@@ -63,3 +63,12 @@ Read-only checks. Nothing on the site was changed in this batch.
 
 - Owner: Search Console exports (see the questions sent with this batch).
 - Once the data arrives: batch 1 is the shortlist and the title and description check.
+
+## Batch 1 — self-canonical on `brand/spec.html` (2026-12-19; sandbox 2026-12-29)
+
+- Added `<link rel="canonical">` pointing at the page's own sitemap URL. Nothing else changed.
+- Gate: `npm run verify` passed (0 notes).
+- Not done: `voice-samples/index.html`. Its test (`voice-system.test.js`) expects links to
+  `/voice-samples/`, but the sitemap lists `/voice-samples/index.html`. Choosing one
+  canonical form also changes the sitemap, so it waits for the owner's decision on canonical forms.
+- Impact on search: not measurable without Search Console data. Not judged yet.
