@@ -318,3 +318,33 @@ to find; that is a product call I have not taken.
 Screenshots: `/home/user/r12-backup/before-desk-360.png`, `/home/user/r12-backup/after-desk-360.png`.
 Validation: `npm run verify` PASSED; `npm run verify:deep` PASSED (0 notes); `npm test` 849/849;
 `build-home-prerender.py --check` OK.
+
+## Round 8 — branch regression audit and decisions (2026-12-29)
+
+Scope: check everything this branch changed against the `main` base (`cab90e4`), and record the
+decisions taken without owner input. Lab measurements only; none is field data.
+
+Regression checks (headless Chromium, `main` base vs this branch):
+- axe-core (default rules), 360 px and 1440 px: `main` 0 violations at both widths; branch 0 at both.
+- Layout shift, one scripted load and full-page scroll per width: `main` 360 px CLS 0.030 (one shift);
+  branch 360 px 0. 1440 px: 0 on both. Single runs; not field CLS.
+- Answer desk with JavaScript off: 10 links, none hidden; the desk sits between the Start-here
+  shelf and "Most used" in the DOM, as intended.
+
+Decisions:
+1. **Worked-example panel stays open on phones.** Considered collapsing it behind a disclosure to
+   cut the desk's ~700 px. Rejected. The desk is now below the Start-here shelf, so it no longer
+   delays the first start card; it only delays "Most used". Collapsing hides a feature that is the
+   desk's main proof of use. NN/g's hidden-navigation findings (2016; 2025 hamburger note, both read)
+   show hidden content costs discoverability and time. That is an analogy for navigation, not a finding
+   about worked examples, so no further cut is made.
+2. **Tablet title padding stays (641–760 px rows 24–38 px taller).** Tested: without the padding,
+   8 titles still run under the buttons at 700 px. The alternatives either add a fixed row to every card
+   or shrink the 34 px buttons below the 44 px touch target the site uses. The overlap is the visible
+   defect; the taller row is the cost.
+3. **No further homepage layout change this round.** No measured change left that improves the
+   first screen without trading against decision 1 or the touch targets.
+
+Still blocked on the owner (not checked, not estimated): Search Console export (queries, pages, position,
+impressions, clicks, date range); Manual actions and Security issues status; analytics export.
+Field Core Web Vitals (CrUX/RUM) are not available from this sandbox.
