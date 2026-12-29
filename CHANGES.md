@@ -164,3 +164,19 @@ reversible.
   are kept, and the commit changes only the six entries that really changed. Owner
   decision: should `build-sitemap.py` ignore version-only commits when it dates a page?
   The generator's own `--check` ignores `lastmod`, so this commit passes it.
+
+## Round 6, batch 2 — navigation audit; decisions to keep (2026-12-29)
+
+No code changed. Recorded so the next audit does not reopen these.
+
+- **Relative `index.html` home links kept.** 8,556 links point at `../index.html` (the home
+  link on generated tool pages), plus 97 on `about.html` and 8 on `help.html`. Each resolves
+  to the homepage, whose canonical is `/`. Rewriting them would touch about 2,700
+  generator-owned pages for no measurable gain, so this stays.
+- **Links to `noindex` pages kept.** Four `noindex` pages are linked from indexable pages:
+  29 links from the MRPROPHECY artist-site navigation (`thisorthat.html` to the promo pages)
+  and one from `tool/second-life-visit-supadupaman.html`. AGENTS.md keeps the artist site
+  separate from the tool site, and `noindex` already keeps those pages out of search. The
+  homepage links to no `noindex` page.
+- **Remaining sitemap question** is unchanged: the 2,726 `cards/*.html` fragments (owner
+  decision, see round 6).
