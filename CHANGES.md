@@ -111,3 +111,14 @@ form controls change, not just when gross pay changes. The compound-interest
 card now validates advanced numeric fields as they are edited and prevents an
 older transient “copied” message from overwriting an input error. These remain
 outside the Round-3 demand-based batch.
+
+The `tax` card's pension input now explicitly assumes an ordinary **net pay**
+employee contribution, not salary sacrifice or relief at source. HMRC NIM02365
+requires Class 1 NI on gross earnings before that contribution; tax still uses
+the reduced taxable pay. For the recorded £40,000 / 5% case, the card now shows
+£2,194 NI, £5,086 income tax, £2,000 pension and £30,720 annual take-home.
+Added a DOM regression for that case and the zero-pension control; the finance
+probe now reports 38/38 PASS on its limited vectors. This is a targeted Q038
+maintenance fix, **not** an evidence-selected Round 3 batch or payroll approval;
+salary sacrifice, relief at source, pay-period rounding and other tax/loan
+assumptions still need separate treatment.

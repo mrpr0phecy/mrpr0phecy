@@ -113,3 +113,26 @@ test('salary (UK) gives income tax relief on pension contributions', { skip }, (
   assert.match(text(w, 'sc-breakdown'), /Net Annual: £25\.1K/);
   assert.equal(d.getElementById('sc-error').style.display, 'none');
 });
+
+test('tax (UK) net pay pension reduces income tax but not Class 1 NI', { skip }, () => {
+  const w = mount('tax');
+  const d = w.document;
+  d.getElementById('tax-salary').value = '40000';
+  d.getElementById('tax-pension').value = '5';
+  d.getElementById('tax-code').value = '1257L';
+  d.getElementById('tax-region').value = 'ruk';
+  d.getElementById('tax-loan').value = 'none';
+  w.taxCalculate();
+  assert.equal(text(w, 'tax-income-tax'), '£5,086');
+  assert.equal(text(w, 'tax-ni'), '£2,194');
+  assert.equal(text(w, 'tax-pension-amount'), '£2,000');
+  assert.equal(text(w, 'tax-annual'), '£30,720');
+  assert.equal(text(w, 'tax-monthly'), '£2,560');
+  assert.match(text(w, 'tax-pension-help'), /Not for salary sacrifice or relief at source/);
+  d.getElementById('tax-pension').value = '0';
+  w.taxCalculate();
+  assert.equal(text(w, 'tax-income-tax'), '£5,486');
+  assert.equal(text(w, 'tax-ni'), '£2,194');
+  assert.equal(text(w, 'tax-annual'), '£32,320');
+  w.close();
+});
