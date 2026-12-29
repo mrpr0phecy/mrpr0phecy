@@ -226,7 +226,7 @@
 // where analytics loads, 'no display ads' avoids the banned 'no tracking' phrase.
 // v76: the hero facts line keeps each fact whole (non-breaking spaces), so the
 // trust strip no longer strands single words on a line of its own.
-const CACHE_VERSION = 'v79-2026-12-19';
+const CACHE_VERSION = 'v80-2026-12-19';
 const STATIC_CACHE = `static-${CACHE_VERSION}`;
 const CARDS_CACHE = `cards-${CACHE_VERSION}`;
 const RUNTIME_CACHE = `runtime-${CACHE_VERSION}`;

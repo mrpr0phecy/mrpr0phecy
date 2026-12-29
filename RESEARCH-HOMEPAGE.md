@@ -76,7 +76,7 @@ to resolve.
 |---|---|---|---|
 | Search status, no results (finding 2) | "No matches — try a shorter word" | "No matches — try a shorter or different word" | Type `qzxvbn`, read `#heroSearchStatus` at 360 px |
 | H1 (finding 3) | "Find a useful tool, right in your browser." | "Free online tools, right in your browser." | Read H1 at 360 and 1440 px; box height unchanged |
-| Cache | `APP_VERSION` 78, `CACHE_VERSION` v78, `?v=78` | 79, v79, `?v=79` | `npm test` (includes the version tests) |
+| Cache | `APP_VERSION` 78, `CACHE_VERSION` v78, `?v=78` | 79, v79, `?v=80` | `npm test` (includes the version tests) |
 
 Evidence: `/tmp/r2/before-hero-360.png`, `/tmp/r2/after-hero-360.png`, `/tmp/r2/before-hero-1440.png`, `/tmp/r2/after-hero-1440.png`, `/tmp/r2/before-zero-360.png`, `/tmp/r2/after-zero-360.png` (and 1440). Probe: `/tmp/r2-evidence.js`.
 
