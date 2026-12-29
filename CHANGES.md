@@ -194,3 +194,31 @@ results; AF female score 2, under-18 and fractional ages, ORBIT caveat and
 removal of unverified rates. The focused diagnostic now reports **27 PASS /
 5 REVIEW / 0 FAIL** across 32 vectors; its REVIEW findings are not approved
 by passing arithmetic. This is not an evidence-selected Round 3 batch.
+
+## Prescription-arithmetic safety pass — outside Round 3 Batch 1
+
+The `weight-based-dose-calculator` (Q010) no longer displays an unverified
+“typical BNF / BNFC” dosing table across ten medicines/routes. The product-
+specific paracetamol tablet SmPCs reviewed have age, formulation and interval
+rules that do not establish a universal paediatric mg/kg suspension table:
+https://www.medicines.org.uk/emc/product/5164/smpc and
+https://www.medicines.org.uk/emc/product/100828/smpc (sections 4.2–4.4).
+These sources explain the withdrawal; they do **not** validate the arithmetic
+example as a paracetamol order or substitute for a current formulary.
+
+The calculator now starts with **empty** weight, prescribed dose, frequency,
+strength and limits, rather than presenting a prefilled child-like medicine
+order. A blank, zero, fractional or out-of-range 24-hour frequency cannot
+silently default to one; invalid supplied strength or single/daily maximum
+cannot be skipped; non-finite dose/volume calculations are rejected. When the
+verified product strength is missing, no volume is displayed. The old syringe
+recommendation and green “within maxima” reassurance are replaced with a
+neutral arithmetic comparison that explicitly does not clear a prescription.
+Small values no longer round to zero merely because they are below 0.01.
+
+Expanded DOM regressions for the missing-input, recovery, maxima, strength,
+microgram-precision and overflow paths. The Round-2 focused diagnostic now
+reports **29 PASS / 5 REVIEW / 0 FAIL** over 34 vectors: withdrawal of the
+unsourced table passes, but patient-/product-specific prescribing review is
+still required. This is not a completed evidence-selected Round 3 batch or
+clinical approval.

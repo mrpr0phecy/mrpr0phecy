@@ -165,6 +165,9 @@ function text(w, id) {
   /* ---- 3. Weight-based dose -------------------------------------------- */
   {
     const w = mount('weight-based-dose-calculator');
+    assert.match(text(w, 'wbdose-out'), /Enter a weight above zero/, 'no suggested dose on first load');
+    assert.match(text(w, 'wbdose-ref'), /No built-in dose reference/, 'no unverified universal dosing table');
+    assert.equal(w.document.querySelectorAll('#wbdose-root table').length, 0);
     input(w, 'wbdose-wt', 18); input(w, 'wbdose-dose', 15);
     input(w, 'wbdose-dunit', 'mg-kg'); input(w, 'wbdose-div', 4);
     input(w, 'wbdose-conc', 50); input(w, 'wbdose-max', ''); input(w, 'wbdose-max24', '');
@@ -182,14 +185,39 @@ function text(w, id) {
     input(w, 'wbdose-max', ''); input(w, 'wbdose-max24', 1000);
     assert.match(text(w, 'wbdose-out'), /STOP: 1080 mg over 24 h exceeds the 1000 mg 24-hour maximum/,
       'a day over the entered 24 h maximum must be stopped');
-    // Within limits is reported as such.
+    // An arithmetic comparison must not be mistaken for clinical clearance.
     input(w, 'wbdose-max24', 4000);
-    assert.match(text(w, 'wbdose-out'), /Within the maxima you entered/, 'a safe dose should say so');
+    assert.match(text(w, 'wbdose-out'), /Arithmetic comparison only: below the maxima you entered/, 'do not imply a safe dose');
+    assert.match(text(w, 'wbdose-out'), /not a safety clearance/, 'an entered maximum cannot approve a prescription');
     // Reverse mode: a fixed milligram figure reports the mg/kg it represents.
     input(w, 'wbdose-dunit', 'mg'); input(w, 'wbdose-dose', 500); input(w, 'wbdose-wt', 50);
     assert.match(text(w, 'wbdose-out'), /10\.00 mg\/kg/, '500 mg for 50 kg is 10 mg/kg');
+    input(w, 'wbdose-div', '');
+    assert.match(text(w, 'wbdose-out'), /whole-number administrations/, 'blank frequency does not default to one');
+    assert.doesNotMatch(text(w, 'wbdose-out'), /Dose per administration/, 'old dose is cleared');
+    input(w, 'wbdose-div', 2.5);
+    assert.match(text(w, 'wbdose-out'), /whole-number administrations/, 'fractional frequency is refused');
+    input(w, 'wbdose-div', 2);
+    input(w, 'wbdose-conc', 0);
+    assert.match(text(w, 'wbdose-out'), /Product strength must be above zero/, 'zero is not an absent strength');
+    input(w, 'wbdose-conc', '');
+    assert.match(text(w, 'wbdose-out'), /Calculated volumenot available/, 'no volume without verified strength');
+    input(w, 'wbdose-max24', 0);
+    assert.match(text(w, 'wbdose-out'), /Entered dose maxima must be above zero/, 'zero is not an unchecked maximum');
+    input(w, 'wbdose-max24', '');
+    input(w, 'wbdose-max', -1);
+    assert.match(text(w, 'wbdose-out'), /Entered dose maxima must be above zero/, 'negative maximum cannot be ignored');
+    input(w, 'wbdose-max', '');
+    input(w, 'wbdose-dose', '');
+    assert.match(text(w, 'wbdose-out'), /Enter a dose above zero/, 'missing order never gives a dose');
+    input(w, 'wbdose-wt', 1); input(w, 'wbdose-dunit', 'mcg-kg'); input(w, 'wbdose-dose', 0.001);
+    assert.match(text(w, 'wbdose-out'), /0\.001 mcg/, 'a small microgram dose must not round to zero');
+    assert.match(text(w, 'wbdose-out'), /0\.000001 mg\/kg/, 'small mg/kg must not round to 0.00');
+    assert.match(text(w, 'wbdose-out'), /0\.000002 mg\/kg\/day/, 'small daily total must not round to 0.0');
+    input(w, 'wbdose-wt', 50); input(w, 'wbdose-dose', 1e308);
+    assert.match(text(w, 'wbdose-out'), /outside a usable numeric range/, 'overflow cannot render Infinity');
     w.close();
-    console.log('PASS weight-based dose — mg/kg, volume from strength, both maxima, reverse mg/kg.');
+    console.log('PASS weight-based dose — verified-order arithmetic only, missing inputs, both maxima, tiny values and overflow guards.');
   }
 
   /* ---- 4. Clinical fluids ---------------------------------------------- */

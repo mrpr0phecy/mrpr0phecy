@@ -118,10 +118,21 @@ withCard('weight-based-dose-calculator', w => {
 });
 withCard('weight-based-dose-calculator', w => {
   const ref = text(w, 'wbdose-ref');
-  record('Q010 weight-based-dose-calculator', 'reference-table-source-status', { staticCardTable: true },
-    'Current BNF/BNFC edition and product-specific SPCs must be independently checked; no universal table is verified here.',
-    ref, 'REVIEW', 'BNF/BNFC direct fetches failed. emc 5164 and 100828 are product-specific pages, not verification of this table.');
+  record('Q010 weight-based-dose-calculator', 'reference-table-withdrawn', { staticCardTable: false },
+    'No built-in dosing table or suggested product-specific dose; source verification prompt only.', ref,
+    ref.includes('No built-in dose reference') && !w.document.querySelector('#wbdose-root table') ? 'PASS' : 'FAIL',
+    'This checks removal of the unverified table, not clinical suitability of a calculated dose.');
+  input(w, 'wbdose-wt', 18); input(w, 'wbdose-dose', 15);
+  const missing = text(w, 'wbdose-out');
+  record('Q010 weight-based-dose-calculator', 'frequency-required', { weightKg: 18, doseMgKg: 15, frequency: 'blank' },
+    'No calculation without entered administrations per 24 h.', missing,
+    missing.includes('whole-number administrations') && !missing.includes('Dose per administration') ? 'PASS' : 'FAIL',
+    'A blank 24-hour frequency no longer silently becomes one dose.');
 });
+record('Q010 weight-based-dose-calculator', 'product-specific-dose-review', { currentBNFBNFC: 'not verified', productSPC: 'formulation-specific' },
+  'Clinical appropriateness of any entered order remains outside this arithmetic tool.',
+  'Product-specific SmPCs differ by age and formulation; the card has no drug, indication or patient context. No dose recommendation is claimed.',
+  'REVIEW', 'Qualified pharmacy/prescriber review required for each medicine, route, age, patient and order.');
 
 // Q017: exact scoring vectors, plus the guideline mismatch as a separate review item.
 withCard('chads2vasc-hasbled-calculator', w => {
