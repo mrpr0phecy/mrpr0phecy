@@ -249,6 +249,9 @@ function text(w, id) {
     assert.match(out, /29\.7 mmHg/, 'A-a gradient should be 29.7 mmHg');
     assert.match(out, /expected ≈ 14/, 'expected A-a at 40 years is 14 mmHg');
     assert.match(out, /429/, 'P/F is 90/0.21 = 429');
+    assert.match(out, /does not diagnose hypoxaemia/, 'a widened gradient must not be called hypoxaemia with PaO2 90');
+    assert.doesNotMatch(out, /the hypoxaemia is not explained/, 'no contradictory oxygenation conclusion');
+    assert.match(w.document.getElementById('abgx-root').textContent, /Annals of Internal Medicine/, 'Winter citation matches PubMed');
 
     // A PaCO2 above the predicted range must be called out as an added disorder.
     input(w, 'abgx-co2', 4.5); // 33.8 mmHg — well above Winter's ceiling
@@ -287,7 +290,11 @@ function text(w, id) {
     assert.match(out, /mixed high-gap and normal-gap acidosis/, 'a delta of 0.50 reads as mixed');
     assert.match(out, /136\.4 mmol\/L/, 'Katz corrected sodium is 136.4');
     assert.match(out, /139\.6 mmol\/L/, 'Hillier corrected sodium is 139.6');
-    assert.match(out, /2\.40 mmol\/L/, 'Payne corrected calcium is 2.40');
+    assert.match(out, /2\.40 mmol\/L/, 'albumin-adjusted calcium estimate is 2.40');
+    assert.match(out, /Clinical statusnot determined/, 'an estimated calcium is not ionised-calcium status');
+    assert.match(out, /does not establish low, normal or high ionised calcium/, 'warn against diagnosing calcium status');
+    assert.doesNotMatch(w.document.getElementById('agap-root').textContent, /genuinely raised corrected value|Diabetes Care|<em>Lancet/, 'unsupported claim and citations removed');
+    assert.match(w.document.getElementById('agap-root').textContent, /original formula differs/, 'Payne coefficient is qualified');
     assert.match(out, /296 mmol\/kg/, 'calculated osmolality is 296');
     // Low albumin must trigger the warning that the gap is being hidden.
     assert.match(out, /hides anion gap/, 'a low albumin must warn that it hides the gap');
@@ -296,6 +303,7 @@ function text(w, id) {
     out = text(w, 'agap-out');
     assert.match(out, /−15 mmol\/L|-15 mmol\/L/, 'urine (40+25)−80 is −15');
     assert.match(out, /not interpretable/, 'a raised plasma gap invalidates the urine anion gap');
+    assert.doesNotMatch(out, /Gastrointestinal bicarbonate loss|Renal tubular acidosis/, 'do not diagnose from an invalid urine gap');
     w.close();
     console.log('PASS anion gap — gap, K+ form, albumin correction, delta ratio, Katz/Hillier, Payne, osmolality, UAG.');
   }

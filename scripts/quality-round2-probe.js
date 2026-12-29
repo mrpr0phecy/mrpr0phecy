@@ -161,9 +161,9 @@ withCard('abg-blood-gas-interpreter', w => {
     hasAll(out, ['Acidaemia', 'Metabolic acidosis', '24–28 mmHg', '29.7 mmHg', 'expected ≈ 14', '429']) ? 'PASS' : 'FAIL',
     'Arithmetic/classification regression only; compensation and oxygenation rules are not clinically approved.');
   record('Q018 abg-blood-gas-interpreter', 'oxygenation-wording-logic', { PaO2: 12, PaO2mmHg: 90, FiO2: 21, displayedPF: 429, displayedAA: '29.7; expected≈14' },
-    'Arithmetic may pass, but the widened-gradient/hypoxaemia wording needs clinical owner review because the same output labels PaO2 and P/F normal.',
-    out, 'REVIEW',
-    'Observed output says the A-a gradient is wider than expected and refers to hypoxaemia while also showing PaO2 90 mmHg and P/F 429 normal. This is a logic/wording finding, not a clinical diagnosis.');
+    'Widened gradient is described without diagnosing hypoxaemia from that metric alone.',
+    out, out.includes('does not diagnose hypoxaemia') && !out.includes('the hypoxaemia is not explained') ? 'PASS' : 'FAIL',
+    'Word-consistency check only; the age-based reference and clinical interpretation still need specialist review.');
   input(w, 'abgx-co2', 4.5);
   const added = text(w, 'abgx-out');
   record('Q018 abg-blood-gas-interpreter', 'added-respiratory-acidosis', { PaCO2: 4.5, otherInputs: 'normal-kPa unchanged' },
@@ -173,10 +173,10 @@ withCard('abg-blood-gas-interpreter', w => {
   record('Q018 abg-blood-gas-interpreter', 'invalid-pH', { pH: 6.2 }, 'refusal between 6.5 and 7.9', invalid,
     /between 6\.5 and 7\.9/.test(invalid) ? 'PASS' : 'FAIL', 'Input guard only.');
 });
-record('Q018 abg-blood-gas-interpreter', 'citation-and-formula-source-review', { cardCitation: 'Winter/Albert et al., NEJM 1967', pubmed: '6016545', additionalPaper: '33916476 / PMC8038584' },
+record('Q018 abg-blood-gas-interpreter', 'citation-and-formula-source-review', { cardCitation: 'Albert, Dell & Winters, Ann Intern Med 1967', pubmed: '6016545', additionalPaper: '33916476 / PMC8038584' },
   'Verify the original publication and the exact compensation, A-a expected-value and P/F rules before clinical use.',
   'PubMed 6016545 identifies Ann Intern Med 1967;66(2):312-22, no abstract. Gutowski et al. 2021 discusses multiple approaches and no consensus; retrieved abstract/text does not establish every card rule.', 'REVIEW',
-  'UNVERIFIED: Winter ±2 range as a general clinical rule, age/4+4 expected A-a rule, Berlin thresholds, and the card’s NEJM citation. PubMed metadata confirms the journal mismatch.');
+  'UNVERIFIED: Winter ±2 range as a general clinical rule, age/4+4 expected A-a rule and Berlin thresholds. The card citation is now corrected to the PubMed journal.');
 
 // Q019: exact electrolyte vectors and source-attribution review.
 withCard('anion-gap-electrolyte-corrector', w => {
@@ -190,12 +190,12 @@ withCard('anion-gap-electrolyte-corrector', w => {
   out = text(w, 'agap-out');
   record('Q019 anion-gap-electrolyte-corrector', 'urine-gap-raised-plasma-gap', { urineNa: 40, urineK: 25, urineCl: 80, plasma: 'normal-SI unchanged' },
     'urine AG=-15 mmol/L; not interpretable with raised plasma gap', out,
-    (out.includes('-15 mmol/L') || out.includes('−15 mmol/L')) && out.includes('not interpretable') ? 'PASS' : 'FAIL', 'Implementation warning logic only; not a diagnostic rule approval.');
+    (out.includes('-15 mmol/L') || out.includes('−15 mmol/L')) && out.includes('not interpretable') && !out.includes('Gastrointestinal bicarbonate loss') ? 'PASS' : 'FAIL', 'Implementation warning logic only; not a diagnostic rule approval.');
 });
 record('Q019 anion-gap-electrolyte-corrector', 'citation-and-clinical-source-review', { defaultVector: 'Na 130; Cl 100; HCO3 12; albumin 25; glucose 28; Ca 2.10', sources: 'PubMed 9824071, 10225241, 4758544; FICM; RCPA 2024 correspondence' },
   'Verify each coefficient and journal citation; do not treat corrected values or bands as clinical approval.',
-  'Figge supports +0.25 mEq/L per g/L albumin decrease. Hillier abstract supports 2.4 overall and nonlinearity/>400 mg/dL. Payne original abstract gives calcium−albumin+4.0 (1.0 mg/dL coefficient), whereas card uses 0.8/0.02 form. Card cites Katz as Diabetes Care and Payne as Lancet; PubMed identifies Katz NEJM 1973 and Payne BMJ 1973.', 'REVIEW',
-  'UNVERIFIED: direct Katz original equation retrieval, Payne 0.02 attribution, delta-ratio bands, osmolar-gap threshold, urine-gap interpretation, and “better-evidenced”/dilutional clinical claims.');
+  'Figge supports +0.25 mEq/L per g/L albumin decrease. Hillier abstract supports 2.4 overall and nonlinearity/>400 mg/dL. Payne original abstract gives calcium−albumin+4.0 (1.0 mg/dL coefficient), whereas the card displays a qualified later 0.8/0.02 estimate. Katz and Payne journals now match PubMed; the card no longer classifies the estimate as true calcium status.', 'REVIEW',
+  'UNVERIFIED: direct Katz original equation retrieval, Payne 0.02 attribution, delta-ratio bands, osmolar-gap threshold, urine-gap interpretation, and dilutional clinical claims.');
 
 // Q030: table/formula checks and the turnout-gear margin edge separately.
 function wbgtInputs(w, overrides = {}) {
@@ -206,7 +206,8 @@ function wbgtCase(kind, overrides, expected, parts, note = '', forcedStatus = nu
   withCard('firefighter-rehab-wbgt-heat-stress', w => {
     wbgtInputs(w, overrides);
     const out = text(w, 'wbgt-out');
-    const pass = hasAll(out, parts);
+    const pass = hasAll(out, parts) && (kind !== 'turnout-SCBA-margin' ||
+      !/below limit|OVER LIMIT|Margin[+−-]\d|work can continue/.test(out));
     record('Q030 firefighter-rehab-wbgt-heat-stress', kind, overrides, expected, out, forcedStatus || (pass ? 'PASS' : 'FAIL'), note);
   });
 }
@@ -216,11 +217,11 @@ wbgtCase('unacclimatised', { 'wbgt-accl': 0 }, 'Action limit=27.0 °C; margin=+1
 wbgtCase('heavy-work', { 'wbgt-work': 2 }, 'TLV=29.0 °C; margin=+3.0 °C', ['Screening TLV29 °C', 'Margin+3 °C'], 'Table lookup only.');
 wbgtCase('no-published-cell', { 'wbgt-work': 3, 'wbgt-duty': 3 }, 'No threshold; not sustainable; no invented limit', ['not sustainable', 'no threshold at all'], 'Source table has no value; this is an implementation guard, not safety approval.');
 wbgtCase('over-limit', { 'wbgt-nwb': 30 }, 'WBGT=30.2 °C; OVER LIMIT; stop work cycle', ['WBGT30.2 °C', 'OVER LIMIT', 'Stop the work cycle'], 'Implementation warning only.');
-wbgtCase('turnout-SCBA-margin', { 'wbgt-cloth': -2 }, 'No defensible adjusted-WBGT margin or below-limit clearance; adjusted WBGT must be marked not valid.', ['Adjusted WBGTnot valid'], 'Observed margin is calculated from adjusted WBGT−2 even though the display says not valid; caption and arithmetic disagree. No clearance should be inferred.', 'FAIL');
-record('Q030 firefighter-rehab-wbgt-heat-stress', 'ACGIH-edition-and-NIOSH-source-review', { tableSource: 'CCOHS 2026 fact sheet, revised 2026-06-30; DIR-hosted ACGIH heat-tlv.pdf', originalACGIHBooklet: 'not directly fetched' },
-  'Record exact edition/table and independently verify any NIOSH impermeable-ensemble/20 °C statement.',
+wbgtCase('turnout-SCBA-margin', { 'wbgt-cloth': -2 }, 'No adjusted WBGT, table threshold, numerical margin or clearance in turnout gear.', ['Adjusted WBGTnot valid', 'Screening TLVnot applicable', 'Marginnot applicable', 'Statusnot assessed', 'cannot establish a safe work period'], 'Implementation guard only; no heat-strain or department SOP approval.');
+record('Q030 firefighter-rehab-wbgt-heat-stress', 'ACGIH-edition-and-rehab-source-review', { tableSource: 'CCOHS 2026 fact sheet, revised 2026-06-30; DIR-hosted ACGIH heat-tlv.pdf', originalACGIHBooklet: 'not directly fetched' },
+  'Record exact ACGIH edition/table and separately verify any remaining NFPA/SOP claims.',
   'CCOHS Table 1 reproduces the screening grid and cites ACGIH 2026 TLVs/BEIs p.242; Table 2 excludes completely encapsulating suits and says factors are not additive. DIR-hosted ACGIH text contains the same grid and exclusion. ACGIH’s own page says detailed documentation is subscriber/purchase only; NIOSH wording and ~20 °C threshold were not independently fetched.', 'REVIEW',
-  'UNVERIFIED: direct original ACGIH 2026 booklet retrieval, NIOSH statement, NFPA 1584 and department-specific rehab intervals. The turnout margin FAIL is an implementation finding independent of source approval.');
+  'UNVERIFIED: direct original ACGIH 2026 booklet retrieval, NFPA 1584 and department-specific rehab intervals. The unsupported NIOSH/~20 °C statement was removed; the prior turnout margin failure is corrected without approving the table for PPE.');
 
 const counts = results.reduce((a, r) => { a[r.status] = (a[r.status] || 0) + 1; return a; }, {});
 console.log(JSON.stringify({ summary: { vectors: results.length, ...counts }, failed: results.filter(r => r.status === 'FAIL').map(r => ({ tool: r.tool, kind: r.kind })), review: results.filter(r => r.status === 'REVIEW').map(r => ({ tool: r.tool, kind: r.kind })) }));

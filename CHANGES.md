@@ -122,3 +122,40 @@ probe now reports 38/38 PASS on its limited vectors. This is a targeted Q038
 maintenance fix, **not** an evidence-selected Round 3 batch or payroll approval;
 salary sacrifice, relief at source, pay-period rounding and other tax/loan
 assumptions still need separate treatment.
+
+## Safety wording and invalid-comparison maintenance — outside Round 3 Batch 1
+
+Follow-up on the historical Q030/Q018/Q019 review (2026-12-23; no Search
+Console ranking involved):
+
+- `firefighter-rehab-wbgt-heat-stress`: for turnout gear + SCBA, show bare
+  environmental WBGT but **no** adjusted-WBGT threshold, margin, or below-limit
+  clearance. Mark screening status “not assessed” and direct users to their
+  department's rehab process. The prior output incorrectly derived a +6 °C
+  margin by using the `-2` selection sentinel as a clothing factor. Removed
+  the unverified NIOSH/~20 °C claim. The DIR-hosted ACGIH heat-screening text
+  excludes unrepresented/encapsulating ensembles from its table:
+  https://www.dir.ca.gov/dosh/doshreg/Heat-illness-prevention-indoors/heat-tlv.pdf
+- `abg-blood-gas-interpreter`: a widened calculated A-a gradient now prompts
+  context review without automatically calling PaO₂ 90 mmHg “hypoxaemia”.
+  Corrected the Winter/Albert journal to *Annals of Internal Medicine* 1967,
+  per https://pubmed.ncbi.nlm.nih.gov/6016545/. This does not validate the
+  compensation bounds, A-a age rule, Berlin classifications, or a diagnosis.
+- `anion-gap-electrolyte-corrector`: kept the numerical albumin-adjusted calcium
+  estimate but removed its unvalidated low/normal/high clinical classification
+  and the worked example's “genuinely raised” conclusion. Corrected Katz's
+  journal and qualified the later 0.8/0.02 adjustment as distinct from Payne's
+  original formula. With a raised plasma anion gap or absent metabolic acidosis,
+  the displayed urine gap no longer claims gastrointestinal loss or renal
+  tubular acidosis. These are guardrails, not clinical verification of the
+  remaining rules. Sources:
+  https://pubmed.ncbi.nlm.nih.gov/4763428/ ·
+  https://pubmed.ncbi.nlm.nih.gov/4758544/ ·
+  https://pmc.ncbi.nlm.nih.gov/articles/PMC8340960/.
+
+Added DOM regressions for turnout exclusion/recovery, ABG wording and journal,
+calcium estimate classification and invalid urine-gap interpretation. The
+focused Round-2 diagnostic now reports **25 PASS / 6 REVIEW / 0 FAIL** across
+31 vectors; its remaining REVIEW entries require qualified source/clinical
+review. These are not a completed Round-3 batch, medical advice, a fire-safety
+certificate, or an owner-approved merge/hide action.
