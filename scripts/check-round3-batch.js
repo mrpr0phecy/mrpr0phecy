@@ -21,12 +21,14 @@
  *       distinctOffering, comparison
  *     }]
  *   },
+ *   nearDuplicateAssessment: "How overlap among these and related tools was checked",
  *   nearDuplicateRecommendations: [{
  *     tools: [slug, slug], recommendation: "keep|improve|merge|hide",
  *     evidence, action: "recommendation"
  *   }],
  *   tools: [{
- *     slug, verifiedLogic, easyToFindResult, plainExplanation,
+ *     slug, selectionEvidence: { type: "performance|indexing", row: 0, rationale },
+ *     verifiedLogic, easyToFindResult, plainExplanation,
  *     workedExample, sources: [{ title, url }], dateChecked: "YYYY-MM-DD",
  *     limits, testValues: [{ name, input, expected, observed }]
  *   }]
@@ -97,6 +99,34 @@ function isNonNegativeNumber(value) {
   return Number.isSafeInteger(Number(value));
 }
 
+function pageBelongsToTool(url, slug) {
+  if (!isHttpUrl(url) || !isText(slug)) return false;
+  try {
+    const page = new URL(url);
+    const pathname = decodeURIComponent(page.pathname);
+    return pathname === `/tool/${slug}.html` || pathname === `/tools/${slug}.html`;
+  } catch (_) { return false; }
+}
+
+function validateSelection(tool, at, evidence, errors) {
+  const selection = tool.selectionEvidence;
+  if (!isObject(selection) || !['performance', 'indexing'].includes(selection.type) ||
+      !Number.isInteger(selection.row) || selection.row < 0 || !isText(selection.rationale)) {
+    errors.push(`${at}.selectionEvidence needs type (performance|indexing), a non-negative integer row and rationale`);
+    return;
+  }
+  const rows = evidence && (selection.type === 'performance' ? evidence.performanceQueries : evidence.indexingSample);
+  if (!Array.isArray(rows) || selection.row >= rows.length) {
+    errors.push(`${at}.selectionEvidence.row has no corresponding evidence sample`);
+    return;
+  }
+  const record = rows[selection.row];
+  const url = isObject(record) && (selection.type === 'performance' ? record.page : record.url);
+  if (!pageBelongsToTool(url, tool.slug)) {
+    errors.push(`${at}.selectionEvidence row does not refer to this tool's canonical or guide URL`);
+  }
+}
+
 function validateNearDuplicate(review, at, existingSlugs, errors) {
   if (!isObject(review)) {
     errors.push(`${at} must be an object`);
@@ -105,6 +135,7 @@ function validateNearDuplicate(review, at, existingSlugs, errors) {
   if (!Array.isArray(review.tools) || review.tools.length < 2) {
     errors.push(`${at}.tools must name at least two existing tools`);
   } else {
+    if (new Set(review.tools).size !== review.tools.length) errors.push(`${at}.tools must be distinct`);
     for (const slug of review.tools) {
       if (!isText(slug) || !existingSlugs.has(slug)) {
         errors.push(`${at}.tools contains a missing or new tool: ${String(slug)}`);
@@ -196,13 +227,14 @@ function validateBatch(batch, existingSlugs, changesText = '') {
     }
   }
 
-  if (hasOwn(batch, 'nearDuplicateRecommendations')) {
-    if (!Array.isArray(batch.nearDuplicateRecommendations)) {
-      errors.push('nearDuplicateRecommendations must be an array');
-    } else {
-      batch.nearDuplicateRecommendations.forEach((review, index) =>
-        validateNearDuplicate(review, `nearDuplicateRecommendations[${index}]`, existingSlugs, errors));
-    }
+  if (!isText(batch.nearDuplicateAssessment)) {
+    errors.push('nearDuplicateAssessment must describe how overlap was reviewed, even when no pair is recommended');
+  }
+  if (!Array.isArray(batch.nearDuplicateRecommendations)) {
+    errors.push('nearDuplicateRecommendations must be an array (empty if the review found none)');
+  } else {
+    batch.nearDuplicateRecommendations.forEach((review, index) =>
+      validateNearDuplicate(review, `nearDuplicateRecommendations[${index}]`, existingSlugs, errors));
   }
 
   let toolCount = 0;
@@ -226,6 +258,7 @@ function validateBatch(batch, existingSlugs, changesText = '') {
         seen.add(tool.slug);
         if (!existingSlugs.has(tool.slug)) errors.push(`${at}.slug is not an existing catalogue tool: ${tool.slug}`);
       }
+      validateSelection(tool, at, evidence, errors);
       for (const field of REQUIRED_TEXT) {
         if (!isText(tool[field])) errors.push(`${at}.${field} is required`);
       }

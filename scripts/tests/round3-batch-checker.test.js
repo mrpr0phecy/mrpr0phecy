@@ -25,6 +25,11 @@ function validBatch() {
       indexingCheckedDate: '2026-12-23',
       performanceExport: 'search-console-performance.csv',
       performanceQueries: [
+        ...Array.from({ length: 10 }, (_, index) => ({
+          query: `query for tool ${index + 1}`,
+          page: `https://example.test/tool/tool-${String(index + 1).padStart(2, '0')}.html`,
+          clicks: '12', impressions: 100,
+        })),
         { query: 'loan calculator', page: 'https://example.test/tool/loan.html', clicks: '12', impressions: 100 },
       ],
       indexingExport: 'page-indexing.csv',
@@ -35,6 +40,7 @@ function validBatch() {
         comparison: 'The other sampled page only gives a monthly payment.',
       }],
     },
+    nearDuplicateAssessment: 'Compared selected cards and related catalogue offerings for duplicate inputs and results.',
     nearDuplicateRecommendations: [{
       tools: ['loan', 'mortgage'],
       recommendation: 'improve',
@@ -43,6 +49,7 @@ function validBatch() {
     }],
     tools: Array.from({ length: 10 }, (_, index) => ({
       slug: `tool-${String(index + 1).padStart(2, '0')}`,
+      selectionEvidence: { type: 'performance', row: index, rationale: 'A matching measured query–page row selected this tool.' },
       verifiedLogic: 'The stated arithmetic was checked against an independent example.',
       easyToFindResult: 'The result is below the input form.',
       plainExplanation: 'Enter the values and read the result.',
@@ -117,7 +124,8 @@ test('batch samples must match supplied CSV rows; paths alone are not evidence',
   const batch = validBatch();
   assert.ok(verifyExports(batch.evidence, dir).some(error => error.includes('cannot verify export')));
   fs.writeFileSync(path.join(dir, 'search-console-performance.csv'),
-    'Query,Page,Clicks,Impressions\r\nloan calculator,https://example.test/tool/loan.html,12,100\r\n');
+    'Query,Page,Clicks,Impressions\r\n' + batch.evidence.performanceQueries.map(row =>
+      `${row.query},${row.page},${row.clicks},${row.impressions}\r\n`).join(''));
   fs.writeFileSync(path.join(dir, 'page-indexing.csv'),
     'URL,Status\r\nhttps://example.test/tool/loan.html,Crawled - currently not indexed\r\n');
   assert.deepEqual(verifyExports(batch.evidence, dir), []);
@@ -186,4 +194,19 @@ test('records date range and property; rejects cross-property URL samples', () =
   batch.evidence.performanceQueries[0].page = 'https://www.example.test/tool/loan.html';
   batch.evidence.indexingSample[0].url = 'https://www.example.test/tool/loan.html';
   assert.equal(validateBatch(batch, slugs, changesText).errors.filter(error => error.includes('outside evidence.property')).length, 0);
+});
+
+test('ten unrelated cards cannot pass on one evidence row; near-duplicate review is explicit', () => {
+  const batch = validBatch();
+  batch.tools[0].selectionEvidence = { type: 'indexing', row: 0, rationale: 'Unrelated indexing URL' };
+  batch.tools[1].selectionEvidence.row = 500;
+  batch.tools[2].selectionEvidence.rationale = '';
+  batch.nearDuplicateAssessment = '';
+  batch.nearDuplicateRecommendations[0].tools = ['loan', 'loan'];
+  const errors = validateBatch(batch, slugs, changesText).errors;
+  assert.ok(errors.some(error => error.includes('row does not refer to this tool')));
+  assert.ok(errors.some(error => error.includes('row has no corresponding evidence sample')));
+  assert.ok(errors.some(error => error.includes('selectionEvidence needs')));
+  assert.ok(errors.some(error => error.includes('nearDuplicateAssessment')));
+  assert.ok(errors.some(error => error.includes('tools must be distinct')));
 });

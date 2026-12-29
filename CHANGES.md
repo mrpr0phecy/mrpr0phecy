@@ -48,7 +48,7 @@ See [Google's Performance dimensions](https://support.google.com/webmasters/answ
 [Search Analytics API](https://developers.google.com/webmaster-tools/v1/searchanalytics/query)
 and [Page indexing examples](https://support.google.com/webmasters/answer/7440203?hl=en).
 Headers are case-insensitive; quoted CSV fields, BOM and CRLF are supported;
-missing or malformed exports fail. Eleven focused tests now cover the record
+missing or malformed exports fail. Focused tests cover the record
 contract, CSV parsing, missing files, matching rows, mismatches, exact headings,
 absolute URLs, property scope, dates, count fields and malformed sample containers. Synthetic fixtures are
 **tests only**, not Search Console evidence. Actual exports, provenance and exact
@@ -62,6 +62,18 @@ also rejects non-integer counts, relative URLs and substring-only `CHANGES.md`
 headings, and handles malformed sample containers without crashing. The
 near-duplicate table below was refreshed to reflect the later calorie-card
 rewrite; it is not a new evidence-selected recommendation.
+
+**Selection-link follow-up:** a batch with ten arbitrary cards and just one
+unrelated Performance row used to pass. Each tool now needs a
+`selectionEvidence` object with `type` (`performance` or `indexing`), zero-based
+`row` in the corresponding sample array, and a selection `rationale`. The
+sampled URL must refer to that tool's `/tool/<slug>.html` page or its
+`/tools/<slug>.html` guide. The batch must also record a
+`nearDuplicateAssessment` and an explicit `nearDuplicateRecommendations` array
+(empty only if the assessment found no pairs); a pair cannot list one tool
+twice. Twelve focused Checker tests cover this contract. A matching URL and
+written rationale establish record traceability, **not** evidence provenance,
+clinical approval, actual selection priority, or that a page is indexed.
 
 ## Near-duplicate recommendations — 2026-12-23
 
