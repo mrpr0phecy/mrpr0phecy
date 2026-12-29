@@ -122,7 +122,7 @@
         </div>
         <input id="dp-balance" type="range" min="100" max="100000" step="100" value="5000"
                style="width:100%;margin-bottom:8px;accent-color:#ffd700;" />
-        <input id="dp-balance-input" type="number" min="100" max="500000" value="5000"
+        <input id="dp-balance-input" type="number" aria-label="Debt balance in pounds" min="100" max="500000" value="5000"
                style="width:100%;padding:12px;border-radius:8px;border:1px solid rgba(255,215,0,0.3);background:rgba(255,215,0,0.05);color:inherit;font-size:1rem;" />
         <div class="small" style="margin-top:4px;color:rgba(214,214,214,0.7);display:flex;justify-content:space-between;">
           <span>£100</span>
@@ -138,7 +138,7 @@
         </div>
         <input id="dp-rate" type="range" min="0" max="30" step="0.5" value="5"
                style="width:100%;margin-bottom:8px;accent-color:#d4af37;" />
-        <input id="dp-rate-input" type="number" min="0" max="50" step="0.1" value="5"
+        <input id="dp-rate-input" type="number" aria-label="Annual interest rate in percent" min="0" max="50" step="0.1" value="5"
                style="width:100%;padding:12px;border-radius:8px;border:1px solid rgba(212,175,55,0.3);background:rgba(212,175,55,0.05);color:inherit;font-size:1rem;" />
         <div class="small" style="margin-top:4px;color:rgba(214,214,214,0.7);display:flex;justify-content:space-between;">
           <span>0%</span>
@@ -154,7 +154,7 @@
         </div>
         <input id="dp-payment" type="range" min="10" max="5000" step="10" value="200"
                style="width:100%;margin-bottom:8px;accent-color:#ffd700;" />
-        <input id="dp-payment-input" type="number" min="10" max="10000" value="200"
+        <input id="dp-payment-input" type="number" aria-label="Monthly payment in pounds" min="10" max="10000" value="200"
                style="width:100%;padding:12px;border-radius:8px;border:1px solid rgba(255,215,0,0.3);background:rgba(255,215,0,0.05);color:inherit;font-size:1rem;" />
         <div class="small" style="margin-top:4px;color:rgba(214,214,214,0.7);display:flex;justify-content:space-between;">
           <span>£10</span>
@@ -277,6 +277,7 @@
 </form>
 
 <!-- Results Display -->
+<p id="dp-error" role="alert" style="display:none;color:#d4af37;margin:12px 0;"></p>
 <div class="results" aria-live="polite" style="margin-top:20px;">
   <!-- Main Results Card -->
   <div id="dp-results-section" style="display:none;background:linear-gradient(135deg, rgba(255,215,0,0.05), rgba(255,215,0,0.02));border-radius:8px;padding:24px;border:1px solid rgba(255,215,0,0.1);margin-bottom:20px;">
@@ -400,6 +401,24 @@ let currentStrategy = 'standard';
 let currentDebtType = 'personal';
 let extraPayment = { amount: 50, start: 1, months: 12 };
 let debtHistory = [];
+let dpCalcTimer = null;
+
+function dpInvalidateResult(card) {
+  clearTimeout(dpCalcTimer);
+  card.querySelector('#dp-results-section').style.display = 'none';
+  card.querySelector('#dp-comparison-section').style.display = 'none';
+  card.querySelector('#dp-months').textContent = '–';
+  card.querySelector('#dp-total-interest').textContent = '–';
+  card.querySelector('#dp-total-payment').textContent = '–';
+  card.querySelector('#dp-details').textContent = '';
+  const calculateButton = card.querySelector('[onclick="dpCalculate(this)"]');
+  if (calculateButton) { calculateButton.disabled = false; calculateButton.textContent = '🧮 Calculate'; }
+}
+
+function dpRead(card, id) {
+  const el = card.querySelector('#' + id);
+  return el.value.trim() === '' || el.validity.badInput ? NaN : Number(el.value);
+}
 
 // Sync sliders with number inputs
 function dpSyncInputs() {
@@ -418,9 +437,9 @@ function dpSyncInputs() {
   });
   
   balanceInput.addEventListener('input', function() {
-    const value = Math.min(500000, Math.max(100, parseInt(this.value) || 100));
-    balanceSlider.value = value;
-    balanceDisplay.textContent = '£' + value.toLocaleString();
+    const value = dpRead(card, 'dp-balance-input');
+    if (Number.isFinite(value) && value > 0) balanceSlider.value = Math.min(100000, Math.max(100, value));
+    balanceDisplay.textContent = Number.isFinite(value) && value > 0 ? '£' + value.toLocaleString() : '—';
     dpAutoCalculate();
   });
   
@@ -437,9 +456,9 @@ function dpSyncInputs() {
   });
   
   rateInput.addEventListener('input', function() {
-    const value = Math.min(50, Math.max(0, parseFloat(this.value) || 0));
-    rateSlider.value = value;
-    rateDisplay.textContent = value + '%';
+    const value = dpRead(card, 'dp-rate-input');
+    if (Number.isFinite(value) && value >= 0) rateSlider.value = Math.min(30, value);
+    rateDisplay.textContent = Number.isFinite(value) && value >= 0 ? value + '%' : '—';
     dpAutoCalculate();
   });
   
@@ -456,9 +475,9 @@ function dpSyncInputs() {
   });
   
   paymentInput.addEventListener('input', function() {
-    const value = Math.min(10000, Math.max(10, parseInt(this.value) || 10));
-    paymentSlider.value = value;
-    paymentDisplay.textContent = '£' + value.toLocaleString();
+    const value = dpRead(card, 'dp-payment-input');
+    if (Number.isFinite(value) && value > 0) paymentSlider.value = Math.min(5000, Math.max(10, value));
+    paymentDisplay.textContent = Number.isFinite(value) && value > 0 ? '£' + value.toLocaleString() : '—';
     dpAutoCalculate();
   });
   
@@ -569,6 +588,9 @@ function dpSetStrategy(strategy) {
 
 function dpSetPaymentPreset(preset) {
   const card = document.currentScript?.closest('.card') || document;
+  if (!(dpRead(card, 'dp-balance-input') > 0) || !(dpRead(card, 'dp-rate-input') >= 0)) {
+    dpCalculate(); return;
+  }
   const balance = parseFloat(card.querySelector('#dp-balance-input').value) || 5000;
   const rate = parseFloat(card.querySelector('#dp-rate-input').value) / 100 || 0;
   const monthlyRate = rate / 12;
@@ -654,11 +676,34 @@ function dpApplyExtraPayment() {
 }
 
 function dpCalculate(btn = null) {
+  clearTimeout(window.dpAutoCalcTimeout);
   const card = document.currentScript?.closest('.card') || document;
-  let balance = parseFloat(card.querySelector('#dp-balance-input').value) || 0;
-  const rate = parseFloat(card.querySelector('#dp-rate-input').value) / 100 || 0;
-  let payment = parseFloat(card.querySelector('#dp-payment-input').value) || 0;
-  
+  const balance = dpRead(card, 'dp-balance-input');
+  const ratePercent = dpRead(card, 'dp-rate-input');
+  const payment = dpRead(card, 'dp-payment-input');
+  const fields = [
+    ['dp-balance-input', balance, balance > 0],
+    ['dp-rate-input', ratePercent, ratePercent >= 0],
+    ['dp-payment-input', payment, payment > 0]
+  ];
+  fields.forEach(([id, , valid]) => {
+    const el = card.querySelector('#' + id);
+    if (valid) el.removeAttribute('aria-invalid');
+    else el.setAttribute('aria-invalid', 'true');
+  });
+  clearTimeout(dpCalcTimer);
+  const error = card.querySelector('#dp-error');
+  if (fields.some(([, , valid]) => !valid)) {
+    dpInvalidateResult(card);
+    error.textContent = 'Enter a valid positive balance and monthly payment, and a non-negative interest rate.';
+    card.querySelector('#dp-timeline-summary').textContent = error.textContent;
+    error.style.display = 'block';
+    if (btn) { btn.disabled = false; btn.textContent = '🧮 Calculate'; }
+    return;
+  }
+  error.textContent = '';
+  error.style.display = 'none';
+  const rate = ratePercent / 100;
   const monthlyRate = rate / 12;
   let months = 0;
   let totalInterest = 0;
@@ -685,7 +730,11 @@ function dpCalculate(btn = null) {
     btn.disabled = true;
   }
   
-  setTimeout(() => {
+  dpCalcTimer = setTimeout(() => {
+    if (!card.querySelector('#dp-balance-input') ||
+        dpRead(card, 'dp-balance-input') !== balance ||
+        dpRead(card, 'dp-rate-input') !== ratePercent ||
+        dpRead(card, 'dp-payment-input') !== payment) return;
     // Check if payment is sufficient
     if (payment <= balance * monthlyRate) {
       card.querySelector('#dp-months').textContent = "Payment too low";
@@ -821,19 +870,23 @@ function dpCalculate(btn = null) {
 }
 
 function dpAutoCalculate() {
-  // Debounce auto-calculation
+  // Hide previous results immediately; debounce only the next valid calculation.
+  const card = document.currentScript?.closest('.card') || document;
+  dpInvalidateResult(card);
   clearTimeout(window.dpAutoCalcTimeout);
+  const valid = dpRead(card, 'dp-balance-input') > 0 &&
+    dpRead(card, 'dp-rate-input') >= 0 && dpRead(card, 'dp-payment-input') > 0;
+  if (!valid) { dpCalculate(); return; }
   window.dpAutoCalcTimeout = setTimeout(() => {
-    const card = document.currentScript?.closest('.card') || document;
-    const balance = parseFloat(card.querySelector('#dp-balance-input').value) || 0;
-    if (balance > 0) {
-      dpCalculate();
-    }
+    if (card.querySelector('#dp-balance-input')) dpCalculate();
   }, 500);
 }
 
 function dpOptimizePayment() {
   const card = document.currentScript?.closest('.card') || document;
+  if (!(dpRead(card, 'dp-balance-input') > 0) || !(dpRead(card, 'dp-rate-input') >= 0)) {
+    dpCalculate(); return;
+  }
   const balance = parseFloat(card.querySelector('#dp-balance-input').value) || 5000;
   const rate = parseFloat(card.querySelector('#dp-rate-input').value) / 100 || 0;
   
@@ -868,6 +921,10 @@ function dpOptimizePayment() {
 
 function dpCompareStrategies() {
   const card = document.currentScript?.closest('.card') || document;
+  if (!(dpRead(card, 'dp-balance-input') > 0) || !(dpRead(card, 'dp-rate-input') >= 0) ||
+      !(dpRead(card, 'dp-payment-input') > 0)) {
+    dpCalculate(); return;
+  }
   const comparisonSection = card.querySelector('#dp-comparison-section');
   const comparisonBody = card.querySelector('#dp-comparison-body');
   

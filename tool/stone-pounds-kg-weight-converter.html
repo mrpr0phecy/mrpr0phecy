@@ -131,7 +131,7 @@
     </div>
   </div>
 </form>
-<div id="stkg-out" style="margin-top:14px;font-size:.84rem;color:var(--text);"></div>
+<div id="stkg-out" role="status" aria-live="polite" style="margin-top:14px;font-size:.84rem;color:var(--text);"></div>
 
 <script>
 (function () {
@@ -154,11 +154,33 @@
     lock = false;
     $('stkg-out').textContent = st + ' st ' + round(lb, 1) + ' lb  =  ' + round(kg, 2) + ' kg  =  ' + round(totalLb, 1) + ' lb';
   }
-  $('stkg-st').addEventListener('input', function () { applyKg((Number($('stkg-st').value) * 14 + Number($('stkg-lb').value)) * LB); });
-  $('stkg-lb').addEventListener('input', function () { applyKg((Number($('stkg-st').value) * 14 + Number($('stkg-lb').value)) * LB); });
-  $('stkg-totlb').addEventListener('input', function () { applyKg(Number($('stkg-totlb').value) * LB); });
-  $('stkg-kg').addEventListener('input', function () { applyKg(Number($('stkg-kg').value)); });
-  $('stkg-g').addEventListener('input', function () { applyKg(Number($('stkg-g').value) / 1000); });
+  var fields = ['stkg-st', 'stkg-lb', 'stkg-totlb', 'stkg-kg', 'stkg-g'];
+  function read(id) {
+    var el = $(id);
+    return el.value.trim() === '' || el.validity.badInput ? NaN : Number(el.value);
+  }
+  function convert(id) {
+    var value = read(id), st = read('stkg-st'), lb = read('stkg-lb');
+    var kg = id === 'stkg-st' || id === 'stkg-lb' ? (st * 14 + lb) * LB :
+      id === 'stkg-totlb' ? value * LB : id === 'stkg-g' ? value / 1000 : value;
+    if (!isFinite(value) || value < 0 || !isFinite(kg) || kg < 0 ||
+        ((id === 'stkg-st' || id === 'stkg-lb') &&
+         (!isFinite(st) || st < 0 || !isFinite(lb) || lb < 0))) {
+      fields.forEach(function (field) {
+        if (field !== id && !((id === 'stkg-st' && field === 'stkg-lb') ||
+                              (id === 'stkg-lb' && field === 'stkg-st'))) $(field).value = '';
+        $(field).removeAttribute('aria-invalid');
+      });
+      $(id).setAttribute('aria-invalid', 'true');
+      $('stkg-out').textContent = 'Enter valid, non-negative stone and pounds or a valid weight to convert.';
+      return;
+    }
+    fields.forEach(function (field) { $(field).removeAttribute('aria-invalid'); });
+    applyKg(kg);
+  }
+  fields.forEach(function (id) {
+    $(id).addEventListener('input', function () { convert(id); });
+  });
   applyKg(12 * 14 * LB + 8 * LB);
 })();
 </script>

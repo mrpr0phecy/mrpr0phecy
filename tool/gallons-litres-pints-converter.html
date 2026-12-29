@@ -135,7 +135,7 @@
     </div>
   </div>
 </form>
-<div id="glpt-out" style="margin-top:14px;font-size:.82rem;color:var(--text-secondary);"></div>
+<div id="glpt-out" role="status" aria-live="polite" style="margin-top:14px;font-size:.82rem;color:var(--text-secondary);"></div>
 
 <script>
 (function () {
@@ -155,12 +155,31 @@
     lock = false;
     $('glpt-out').textContent = Number((L * 1000).toFixed(0)) + ' ml  ·  ' + (L / UK_PT).toFixed(2) + ' UK pints  ·  ' + (L / US_GAL).toFixed(2) + ' US gal';
   }
-  $('glpt-l').addEventListener('input', function () { apply(Number($('glpt-l').value)); });
-  $('glpt-ml').addEventListener('input', function () { apply(Number($('glpt-ml').value) / 1000); });
-  $('glpt-ukpt').addEventListener('input', function () { apply(Number($('glpt-ukpt').value) * UK_PT); });
-  $('glpt-uspt').addEventListener('input', function () { apply(Number($('glpt-uspt').value) * US_PT); });
-  $('glpt-ukgal').addEventListener('input', function () { apply(Number($('glpt-ukgal').value) * UK_GAL); });
-  $('glpt-usgal').addEventListener('input', function () { apply(Number($('glpt-usgal').value) * US_GAL); });
+  var fields = ['glpt-l', 'glpt-ml', 'glpt-ukpt', 'glpt-uspt', 'glpt-ukgal', 'glpt-usgal'];
+  function read(id) {
+    var el = $(id);
+    return el.value.trim() === '' || el.validity.badInput ? NaN : Number(el.value);
+  }
+  function convert(id, factor) {
+    var value = read(id);
+    if (!isFinite(value) || value < 0 || !isFinite(value * factor)) {
+      fields.forEach(function (field) {
+        if (field !== id) $(field).value = '';
+        $(field).removeAttribute('aria-invalid');
+      });
+      $(id).setAttribute('aria-invalid', 'true');
+      $('glpt-out').textContent = 'Enter a valid, non-negative number to convert.';
+      return;
+    }
+    fields.forEach(function (field) { $(field).removeAttribute('aria-invalid'); });
+    apply(value * factor);
+  }
+  $('glpt-l').addEventListener('input', function () { convert('glpt-l', 1); });
+  $('glpt-ml').addEventListener('input', function () { convert('glpt-ml', 1 / 1000); });
+  $('glpt-ukpt').addEventListener('input', function () { convert('glpt-ukpt', UK_PT); });
+  $('glpt-uspt').addEventListener('input', function () { convert('glpt-uspt', US_PT); });
+  $('glpt-ukgal').addEventListener('input', function () { convert('glpt-ukgal', UK_GAL); });
+  $('glpt-usgal').addEventListener('input', function () { convert('glpt-usgal', US_GAL); });
   apply(1);
 })();
 </script>

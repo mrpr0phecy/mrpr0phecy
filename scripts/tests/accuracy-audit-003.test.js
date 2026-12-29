@@ -81,6 +81,7 @@ test('voltage-drop matches BS 7671 mV/A/m at operating temperature', { skip }, (
 test('salary (UK) gives income tax relief on pension contributions', { skip }, () => {
   const w = mount('salary');
   const d = w.document;
+  d.dispatchEvent(new w.Event('DOMContentLoaded'));
   d.getElementById('sc-country').value = 'uk';
   d.getElementById('sc-pay-period').value = 'annual';
   d.getElementById('sc-gross').value = '30000';
@@ -93,4 +94,22 @@ test('salary (UK) gives income tax relief on pension contributions', { skip }, (
   d.getElementById('sc-pension').value = '0';
   w.scCalculate();
   assert.match(text(w, 'sc-breakdown'), /Net Annual: £25\.1K/);
+  input(w, 'sc-pension', 5);
+  assert.equal(d.getElementById('sc-results').style.display, 'none', 'an edited deduction invalidates the old payslip');
+  assert.equal(text(w, 'sc-net-annual'), '–');
+  w.scCalculate();
+  assert.match(text(w, 'sc-breakdown'), /Net Annual: £23\.9K/);
+  input(w, 'sc-gross', 0);
+  w.scCalculate();
+  assert.match(text(w, 'sc-error'), /Enter a valid gross income/);
+  assert.equal(text(w, 'sc-net-annual'), '–');
+  assert.equal(d.getElementById('sc-results').style.display, 'none');
+  assert.equal(d.getElementById('sc-gross').getAttribute('aria-invalid'), 'true');
+  input(w, 'sc-gross', 'not-a-number'); // number input becomes blank
+  assert.match(text(w, 'sc-error'), /Enter a valid gross income/);
+  input(w, 'sc-gross', 30000);
+  input(w, 'sc-pension', 0);
+  w.scCalculate();
+  assert.match(text(w, 'sc-breakdown'), /Net Annual: £25\.1K/);
+  assert.equal(d.getElementById('sc-error').style.display, 'none');
 });

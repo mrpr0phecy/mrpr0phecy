@@ -284,6 +284,7 @@
         </button>
     </div>
 </form>
+<p id="lc-error" role="alert" style="display:none;color:#d4af37;margin:0 0 12px;"></p>
 
 <!-- QUICK RESULTS -->
 <div class="results" aria-live="polite" style="margin-top:24px;">
@@ -413,6 +414,11 @@ function lcInit() {
     if (termEl) termEl.addEventListener('input', () => lcCalculate());
     const extraEl = document.getElementById('lc-extra-payment');
     if (extraEl) extraEl.addEventListener('input', () => lcCalculate());
+    const downEl = document.getElementById('lc-downpayment');
+    if (downEl) downEl.addEventListener('input', function () {
+      lcSyncPercentFromDownPayment();
+      lcCalculate();
+    });
 
     // Initial calculation
     lcCalculate();
@@ -544,10 +550,10 @@ function lcSyncDownPaymentFromAmount() {
     const pctEl = document.getElementById('lc-downpayment-percent');
     const pctDisplay = document.getElementById('lc-downpayment-percent-display');
     if (!amountEl || !dpEl || !pctEl) return;
-    const amount = parseFloat(amountEl.value) || 0;
-    const pct = parseFloat(pctEl.value) || 0;
-    const newDp = Math.round(amount * (pct / 100));
-    dpEl.value = newDp;
+    const amount = Number(amountEl.value);
+    const pct = Number(pctEl.value);
+    // Do not turn an emptied amount into a valid-looking zero down payment.
+    dpEl.value = amountEl.value.trim() === '' || !Number.isFinite(amount) ? '' : Math.round(amount * pct / 100);
     if (pctDisplay) pctDisplay.textContent = pct + '%';
 }
 
@@ -589,25 +595,48 @@ function lcToggleExtraPayment() {
     lcCalculate();
 }
 
+// Remove results from a previous valid calculation when the current inputs fail.
+function lcClearResults(message) {
+    lcLastResults = null;
+    const error = document.getElementById('lc-error');
+    error.textContent = message;
+    error.style.display = 'block';
+    ['lc-monthly-payment', 'lc-total-interest', 'lc-total-cost',
+     'lc-principal-paid', 'lc-interest-paid', 'lc-remaining-balance',
+     'lc-rate-display'].forEach(id => { document.getElementById(id).textContent = '–'; });
+    document.getElementById('lc-savings-tips').style.display = 'none';
+    const chart = document.getElementById('lc-chart-container');
+    chart.style.display = 'none';
+    chart.querySelector('div').replaceChildren();
+    document.getElementById('lc-comparison-modal').style.display = 'none';
+}
+
 // Main calculation function
 function lcCalculate() {
-    // Get values
-    const amount = parseFloat(document.getElementById('lc-amount').value) || 0;
-    const interestRate = (parseFloat(document.getElementById('lc-interest').value) || 0) / 100 / 12;
-    const years = parseInt(document.getElementById('lc-term').value) || 1;
-    const months = years * 12;
-    const downPayment = parseFloat(document.getElementById('lc-downpayment').value) || 0;
-    const extraPayment = document.getElementById('lc-extra-payment-section').style.display === 'block' 
-        ? (parseFloat(document.getElementById('lc-extra-payment').value) || 0)
-        : 0;
-    
-    // Calculate loan principal (amount minus down payment)
-    const principal = Math.max(0, amount - downPayment);
-    
-    if (principal <= 0) {
-        lcShowNotification('Loan amount must be greater than down payment', 'warning');
-        return;
+    const read = id => {
+        const el = document.getElementById(id);
+        return el.value.trim() === '' || el.validity.badInput ? NaN : Number(el.value);
+    };
+    const amount = read('lc-amount');
+    const interest = read('lc-interest');
+    const years = read('lc-term');
+    const downPayment = document.getElementById('lc-downpayment-section').style.display === 'none' ? 0 : read('lc-downpayment');
+    const extraPayment = document.getElementById('lc-extra-payment-section').style.display === 'block' ? read('lc-extra-payment') : 0;
+    if (![amount, interest, years, downPayment, extraPayment].every(Number.isFinite) ||
+        amount <= 0 || interest < 0 || !Number.isInteger(years) || years <= 0 || years > 50 ||
+        downPayment < 0 || extraPayment < 0) {
+        lcClearResults('Enter a valid positive loan amount and term, with non-negative rate, down payment and extra payment.');
+        return false;
     }
+    if (amount <= downPayment) {
+        lcClearResults('Loan amount must be greater than down payment');
+        return false;
+    }
+    document.getElementById('lc-error').style.display = 'none';
+    document.getElementById('lc-error').textContent = '';
+    const interestRate = interest / 100 / 12;
+    const months = years * 12;
+    const principal = amount - downPayment;
     
     // Calculate monthly payment
     let monthlyPayment = 0;
@@ -618,6 +647,11 @@ function lcCalculate() {
         monthlyPayment = principal * interestRate * pow / (pow - 1);
     }
     
+    if (!Number.isFinite(monthlyPayment) || !Number.isFinite(monthlyPayment + extraPayment)) {
+        lcClearResults('Enter amounts and a rate within a calculable range.');
+        return false;
+    }
+
     // Calculate total payment with extra payments
     const totalMonthlyPayment = monthlyPayment + extraPayment;
     let remainingBalance = principal;
@@ -667,6 +701,7 @@ function lcCalculate() {
         actualYears: actualYears,
         amortizationSchedule: amortizationSchedule
     });
+    return true;
 }
 
 // Update display with results
@@ -821,6 +856,7 @@ function lcGenerateSavingsTips(results) {
 
 // Compare scenarios
 function lcCompareScenario() {
+    if (!lcCalculate()) return; // Do not compare a coerced or stale scenario.
     // Get current scenario
     const currentScenario = {
         name: 'Current',

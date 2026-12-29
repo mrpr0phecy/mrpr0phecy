@@ -159,6 +159,7 @@
 </form>
 
 <!-- RESULTS -->
+<p id="rcc-error" role="alert" style="display:none;color:#ffcc00;margin:12px 0;"></p>
 <div id="rcc-results" style="margin-top:24px;display:none;">
     <h3 style="color:var(--accent);margin-bottom:16px;font-size:16px;">📊 Resistor Value</h3>
     
@@ -189,7 +190,7 @@
     
     <!-- DETAILED OUTPUT -->
     <div style="margin-bottom:20px;">
-        <div style="color:var(--accent);font-weight:500;margin-bottom:12px;">📝 Analysis</div>
+        <label for="rcc-output" style="display:block;color:var(--accent);font-weight:500;margin-bottom:12px;">📝 Analysis</label>
         <textarea id="rcc-output" rows="6" 
                   style="width:100%;padding:12px;border-radius:8px;border:1px solid var(--border);background:var(--glass);color:inherit;font-family:monospace;resize:vertical;"></textarea>
     </div>
@@ -267,10 +268,21 @@ function rccInit() {
     }
 }
 
+// A changed or invalid selection must not leave the previous decode copyable.
+function rccClearResult() {
+    document.getElementById('rcc-results').style.display = 'none';
+    document.getElementById('rcc-output').value = '';
+    document.getElementById('rcc-hint').textContent = '';
+    const error = document.getElementById('rcc-error');
+    error.textContent = '';
+    error.style.display = 'none';
+}
+
 // Update band inputs based on selected mode
 function rccUpdateBands() {
     const mode = document.getElementById('rcc-mode').value;
     const container = document.getElementById('rcc-bands-container');
+    rccClearResult();
     
     let html = '';
     const bandCount = parseInt(mode);
@@ -290,7 +302,7 @@ function rccUpdateBands() {
         const config = bandConfigs[i];
         html += `
             <div>
-                <label style="display:block;margin-bottom:6px;color:var(--accent);font-size:14px;">
+                <label for="rcc-band-${i+1}" style="display:block;margin-bottom:6px;color:var(--accent);font-size:14px;">
                     ${config.label}
                 </label>
                 <select id="rcc-band-${i+1}" style="width:100%;padding:10px;border-radius:8px;border:1px solid var(--border);background:var(--glass);color:inherit;">
@@ -301,7 +313,7 @@ function rccUpdateBands() {
     }
     
     container.innerHTML = html;
-    
+    container.onchange = rccClearResult;
     // Save mode selection
     localStorage.setItem('rcc-settings', JSON.stringify({ mode: mode }));
 }
@@ -425,11 +437,19 @@ function rccCalculate() {
         }
     }
     
-    if (colors.length !== bandCount) {
-        rccShowMessage('Select all band colors', 'warning');
+    if (![4, 5, 6].includes(bandCount) || colors.length !== bandCount ||
+        colors.some((color, index) => {
+            const select = document.getElementById(`rcc-band-${index + 1}`);
+            return !color || !rccColorData[color] || !Array.from(select.options).some(option => option.value === color);
+        })) {
+        rccClearResult();
+        const error = document.getElementById('rcc-error');
+        error.textContent = 'Select valid colours for every band before decoding.';
+        error.style.display = 'block';
         return;
     }
-    
+    rccClearResult();
+
     // Calculate resistance
     const result = rccCalculateResistance(colors, bandCount);
     

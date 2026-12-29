@@ -66,6 +66,16 @@ test('pro rata scales by paid weeks for term-time contracts', { skip }, () => {
   const o = text(w, 'prsa-out');
   assert.match(o, /Pro rata pay ?£16,098/);
   assert.match(o, /Hourly \(paid weeks\) ?£16\.41/);
+  input(w, 'prsa-pay', 'not-a-number'); // number input sanitises to blank
+  assert.equal(w.document.getElementById('prsa-pay').value, '');
+  assert.match(text(w, 'prsa-out'), /Enter a valid salary/);
+  assert.equal(w.document.getElementById('prsa-pay').getAttribute('aria-invalid'), 'true');
+  input(w, 'prsa-pay', 0); // a genuine zero is distinct from an empty field
+  assert.match(text(w, 'prsa-out'), /Pro rata pay ?£0/);
+  input(w, 'prsa-ft', 0);
+  assert.match(text(w, 'prsa-out'), /Enter a valid salary/);
+  input(w, 'prsa-ft', 37.5);
+  assert.equal(w.document.getElementById('prsa-ft').hasAttribute('aria-invalid'), false);
 });
 
 test('calorie target never collapses below a safe floor or gives negative carbs', { skip }, async () => {
