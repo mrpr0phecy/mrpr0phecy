@@ -260,3 +260,31 @@ bytes; the lists were already current).
 Repository note: the local clone had been reset to the base commit, so the branch was re-synced to
 `origin` (the pushed tip). 2,495 untracked local copies of generated files were backed up to
 `/tmp/r10-untracked-backup.tar.gz`; they are not part of this branch.
+
+## Round 7, batch 3 — card + buttons no longer overlap titles, 360 to 1440 px (2026-12-29)
+
+Problem (measured): the "+" and star buttons on the Start-here and Most-used cards sat top-right and
+covered the ends of long titles at most widths above 600 px. Shelf sweep, overlaps between a title or
+category tag and the buttons (before = `HEAD` before this batch):
+
+| Width | Before | After |
+|---|---|---|
+| 360, 390, 600 px | 0 | 0 |
+| 640, 700 px | 4 | 0 |
+| 760, 761 px | 1, 2 | 0 |
+| 1024, 1440 px | 1, 2 | 0 |
+
+Change (`home.css`): the buttons move from top-right to bottom-right (`#featured .xp-actions`,
+`#trending .xp-actions`). Titles keep 84 px of right padding up to 760 px, so they wrap clear of the
+buttons.
+
+Cost, measured: average row height in the 641–760 px range grows (640 px: 119 → 148 px; 700 px:
+119 → 157 px; 760 px: 108 → 137 px). Widths of 761 px and up, and 360–600 px, are unchanged in
+height (1440 px: 114 px). The page is taller only in the tablet range, which is the price of a
+title wrapping onto a second line. Owner call if that trade is not wanted; the alternative is to
+keep the overlap.
+
+Critical CSS: `home.css` 20,381 B gzip against the 20,400 B budget (not raised).
+Evidence: `/tmp/r11/before-featured-1440.png`, `/tmp/r11/after-featured-1440.png`,
+`/tmp/r11/after-featured-360.png`.
+Validation: `npm run verify` PASSED; `npm run verify:deep` and `npm test` are recorded in the commit message.
