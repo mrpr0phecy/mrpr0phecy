@@ -227,3 +227,36 @@ Validation: `npm run verify` PASSED (0 notes). `npm run verify:deep` PASSED (0 n
 CSS OK; perf budget OK, 41.8 KB first paint, 149.6 KB first screen). `npm test` 849/849.
 Evidence: `/tmp/r9/now-featured-360.png` and `/tmp/r9/after-featured-360.png`;
 `/tmp/r9/now-featured-1440.png` and `/tmp/r9/after-d-featured-1440.png`.
+
+## Round 7, batch 2 — answer desk moved below the start shelf (2026-12-29)
+
+Owner decision (ask_user, 29 Dec): move the answer desk ("00 / Find a starting point",
+"What are you trying to do?") below the Start-here shelf. Done in `index.html` only, and
+`scripts/tests/home-discovery.test.js` updated to match: the desk must follow `#start-here` and
+come before `#tool-of-the-day`. The desk markup and its content are unchanged.
+
+Measured in headless Chromium on the shipped page; before = `HEAD` before this batch, after = this batch.
+
+| Width | First Start-here card (before → after) | Controls above it (before → after) | Page height (before → after) |
+|---|---|---|---|
+| 360 px | 1,645 → 859 px | 62 → 51 | 8,884 → 8,884 px |
+| 390 px | 1,557 → 810 px | 50 → 51 | 8,669 → 8,669 px |
+| 1440 px | 1,247 → 737 px | 35 → 24 | 5,612 → 5,612 px |
+
+The 390 px count rises by one because the card's own buttons sit at the card's top edge, so the
+measure counts them. The page height is identical, so no content was added or removed. Horizontal
+overflow is 0 at all three widths. Fold screenshots: `/tmp/r10/before-fold-360.png` and
+`/tmp/r10/after-fold-360.png` (the after fold shows "01 / Featured · Start here"); desktop:
+`/tmp/r10/after-shelf-1440.png`.
+
+Found, not fixed (desktop, pre-existing): at 1440 px the "+" and star buttons overlap the end of
+some long titles ("Compound Interest Calculator", "Exact Age Calculator (Years, Months, Days)").
+The round 7 phone fix is scoped to under 600 px. A desktop fix needs its own measured change.
+
+Validation: `npm run verify` PASSED; `npm run verify:deep` PASSED (0 notes); `npm test` 849/849.
+`build-home-prerender.py` was run once to normalise whitespace only (the check compares whole-file
+bytes; the lists were already current).
+
+Repository note: the local clone had been reset to the base commit, so the branch was re-synced to
+`origin` (the pushed tip). 2,495 untracked local copies of generated files were backed up to
+`/tmp/r10-untracked-backup.tar.gz`; they are not part of this branch.

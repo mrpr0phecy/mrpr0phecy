@@ -33,10 +33,11 @@ test('first-screen discovery is concise, task-led, mobile-readable and honest', 
     'sticky shortcuts use stable vector icons instead of missing emoji glyphs');
   const popularSearches = [...hero.matchAll(/class="popular-chip" data-query=/g)];
   assert.equal(popularSearches.length, 3, 'keep homepage query shortcuts to a short, fully visible set');
-  const start = html.indexOf('<section class="random-band discovery-entry answer-desk"');
   const featured = html.indexOf('id="start-here"');
-  assert(start >= 0 && start < featured, 'task-led discovery should come before the shelves');
-  const entry = html.slice(start, featured);
+  const start = html.indexOf('<section class="random-band discovery-entry answer-desk"');
+  assert(featured >= 0 && start > featured && start < html.indexOf('id="most-used"'),
+    'the answer desk follows the Start-here shelf (phone: start cards first)');
+  const entry = html.slice(start, html.indexOf('</section>', start) + '</section>'.length);
   assert.match(entry, /id="randomToolBtn"/);
   assert.match(entry, /worked example/i, 'task discovery advertises the worked examples in the lazy panel');
   assert.equal([...entry.matchAll(/href="tools\.html\?q=/g)].length, 6,
