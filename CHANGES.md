@@ -348,3 +348,30 @@ Decisions:
 Still blocked on the owner (not checked, not estimated): Search Console export (queries, pages, position,
 impressions, clicks, date range); Manual actions and Security issues status; analytics export.
 Field Core Web Vitals (CrUX/RUM) are not available from this sandbox.
+
+## Round 9 — "Latest" shelf: action buttons no longer cover titles, 360 to 1440 px (2026-12-29)
+
+Gap found by auditing every shelf, not just the two fixed in round 7. The "Latest" shelf's
+action buttons still covered titles: 1 to 5 overlapping rows per width (360–1440 px). Featured,
+Most-used and the full list were already clean.
+
+Fix (`home.css`, three small edits):
+- `#latest .xp-title` may not exceed its row (`max-width: 100%`). This is what stopped a long
+  title ("Switch-Access Dwell-Time Planner") running past its padded edge.
+- The 760 px rule that clears titles from the buttons now also covers `#latest .xp-row`.
+- The phone rule (≤600 px) uses the same 84 px right padding, not 42 px.
+
+Result (audit: buttons vs. title and category text, every shelf, 7 widths 360–1440 px):
+overlapping rows 1–5 per width → 0 at every width. Featured, Most-used and the full list stay at 0.
+
+Cost, measured (lab, one run): 360 px rows 64 → 65 px (shelf +10 px over 20 rows); 700 and 760 px rows
+grow as on the other shelves; 1440 px unchanged (rows 108 px, shelf 464 px).
+
+Budget: `home.css` 20,391 → 20,398 B gzip against 20,400 B. Not raised; the comment above the
+rule was shortened to fit and now describes the buttons correctly (the "Latest" buttons are top-right).
+
+Evidence: before/after screenshots, `/home/user/r14-before-latest-1440.png` and
+`/home/user/r14-after-latest-1440.png` (and the 360 px pair). Remaining tight spot: "Vulnerability
+Disclosure Coordinator" at 1440 px sits close to its button but does not overlap (audit: 0).
+
+Validation: `npm run verify` PASSED; `npm run verify:deep` PASSED (0 notes); `npm test` 849/849.
