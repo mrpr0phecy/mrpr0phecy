@@ -232,16 +232,45 @@ test('hydration logs amounts without a computed clinical target', { skip }, () =
 test('heart-rate Fox and Karvonen arithmetic uses resting heart-rate reserve', { skip }, () => {
   const w = mount('heartrate');
   try {
+    assert.equal(w.document.getElementById('hr-results').hidden, true, 'no suggested training range on first load');
     input(w, 'hr-age', 30); input(w, 'hr-resting-hr', 70); input(w, 'hr-known-max', '');
-    w.hrSetMethod('fox');
+    w.document.getElementById('hr-calculate').click();
+    assert.match(text(w, 'hr-error'), /valid age-prediction method/, 'method must be explicit');
+    input(w, 'hr-method', 'fox'); w.document.getElementById('hr-calculate').click();
     assert.equal(text(w, 'hr-max-hr'), '190 bpm');
     assert.equal(text(w, 'hr-hr-reserve'), '120 bpm');
     assert.equal(text(w, 'hr-target-hr'), '154 bpm'); // 70 + 120×0.70
-    w.hrSetMethod('haskell');
-    assert.equal(text(w, 'hr-max-hr'), '187 bpm'); // 208 − 0.7×30
-    input(w, 'hr-known-max', 200); w.hrCalculateAll();
+    input(w, 'hr-method', 'tanaka'); w.document.getElementById('hr-calculate').click();
+    assert.equal(text(w, 'hr-max-hr'), '187 bpm'); // Tanaka et al.: 208 − 0.7×30
+    input(w, 'hr-known-max', 200); w.document.getElementById('hr-calculate').click();
     assert.equal(text(w, 'hr-max-hr'), '200 bpm');
     assert.equal(text(w, 'hr-target-hr'), '161 bpm'); // 70 + 130×0.70
+    assert.match(text(w, 'hr-aha-ranges'), /100–140 bpm; at 70–85%, 140–170 bpm/);
+    assert.match(text(w, 'hr-aha-ranges'), /not AHA chart values/);
+    input(w, 'hr-age', '');
+    assert.equal(w.document.getElementById('hr-results').hidden, true, 'editing an input clears old result');
+    assert.equal(text(w, 'hr-max-hr'), '');
+    w.document.getElementById('hr-calculate').click();
+    assert.match(text(w, 'hr-error'), /adult age/);
+    input(w, 'hr-age', 12); w.document.getElementById('hr-calculate').click();
+    assert.match(text(w, 'hr-error'), /adult age/, 'adult regression is not extrapolated to children');
+    input(w, 'hr-age', 30);
+    input(w, 'hr-known-max', 60); w.document.getElementById('hr-calculate').click();
+    assert.match(text(w, 'hr-error'), /optional measured maximum/);
+    input(w, 'hr-resting-hr', 100); input(w, 'hr-known-max', 80); w.document.getElementById('hr-calculate').click();
+    assert.match(text(w, 'hr-error'), /Resting pulse must be lower/);
+    input(w, 'hr-known-max', '');
+    input(w, 'hr-resting-hr', ''); input(w, 'hr-method', 'fox'); w.document.getElementById('hr-calculate').click();
+    assert.equal(text(w, 'hr-hr-reserve'), 'not calculated');
+    assert.match(text(w, 'hr-aha-ranges'), /50–70% of maximum/);
+    input(w, 'hr-method', 'haskell'); w.document.getElementById('hr-calculate').click();
+    assert.match(text(w, 'hr-error'), /valid age-prediction method/, 'retired misattribution cannot be selected');
+    assert.equal(w.document.getElementById('hr-results').hidden, true);
+    const card = w.document.getElementById('hr-root');
+    for (const removed of ['hr-vo2-max','hr-hrv','hr-recovery-1min','hr-pulse-btn','hr-recommendations']) {
+      assert.equal(card.querySelector('#' + removed), null, removed + ' is not a clinical output from age/pulse input');
+    }
+    assert.doesNotMatch(card.textContent, /Professional-grade analytics|fat burn zone|camera flashlight/i);
   } finally { close(w); }
 });
 

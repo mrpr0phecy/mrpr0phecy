@@ -283,3 +283,36 @@ pass/fail claim, required inputs, stale-result clearing, invalid material,
 small area rejection and reset. Probe result: **36 PASS / 0 FAIL** across 36
 vectors; this is implementation coverage, not source or design certification.
 This is safety maintenance, **not** an evidence-selected Round 3 batch.
+
+## Heart-rate estimate safety pass — outside Round 3 Batch 1
+
+The `heartrate` card (Q007) formerly presented tap timing as live HRV, offered
+camera/flashlight and metronome controls, derived a VO₂-max figure and a
+one-minute recovery drop from demographic inputs, and generated personalised
+training advice under a “professional-grade” claim. These features were
+withdrawn rather than relabelled as verified measurements. The retained
+calculator now distinguishes: (1) an adult age-predicted **maximum** (AHA's
+220 − age or Tanaka et al.'s 208 − 0.7 × age), (2) illustrative AHA percentage
+bands of **maximum**, and (3) a separately labelled 70% **heart-rate reserve**
+arithmetic example that requires an entered resting pulse. A measured maximum
+can replace the age prediction, but its provenance cannot be checked here.
+Neither percentage is an individual training prescription. No result appears
+until valid values and a method are explicitly entered; editing a field clears
+old output. A former generated “worked example” containing only a method is
+no longer emitted. The name and
+curated guide links now say “Heart Rate Range Explorer”, not training zones.
+
+Sources reviewed: the [AHA target heart rates chart](https://www.heart.org/en/healthy-living/exercise-and-physical-activity/fitness-basics/target-heart-rates)
+(last reviewed August 2024) provides about 220 − age and 50–70%/70–85% of
+maximum as approximate ranges, with a medication/heart-condition caveat;
+[Tanaka et al. 2001](https://pubmed.ncbi.nlm.nih.gov/11153730/) derives
+208 − 0.7 × age in healthy adults, not an individual test; the
+[University of Minnesota physical-activity text](https://open.lib.umn.edu/physicalactivity/chapter/1-3-measures-of-physical-activity/)
+describes the distinct reserve formula. [CDC intensity guidance](https://www.cdc.gov/physical-activity-basics/measuring/index.html)
+also explains the talk test, which does not require a predicted maximum. These
+references do not validate the former HRV, VO₂-max, recovery or coaching
+claims. DOM regressions cover the independent formulas, blank/invalid/child
+inputs, stale results and withdrawn metrics. The retained interaction is
+scoped to the mounted card rather than keeping the old top-level timer,
+metronome, camera and profile handlers alive across tools. Safety maintenance only; no
+clinical approval or Search-Console-selected Round 3 batch.
