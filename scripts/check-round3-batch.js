@@ -10,6 +10,9 @@
  *   batch: "Round 3 — Batch 1",
  *   changesEntry: "## Round 3 — Batch 1",
  *   evidence: {
+ *     property: "https://example.test/", // Search Console URL-prefix or sc-domain:example.test
+ *     performanceStartDate: "YYYY-MM-DD", performanceEndDate: "YYYY-MM-DD",
+ *     indexingCheckedDate: "YYYY-MM-DD",
  *     performanceExport: "search-console-performance.csv",
  *     performanceQueries: [{ query, page, clicks, impressions }],
  *     indexingExport: "page-indexing.csv",
@@ -30,8 +33,9 @@
  * }
  *
  * Exports are CSV files relative to the batch JSON. Performance CSV needs
- * query,page,clicks,impressions columns (a joined query/page export); indexing
- * CSV needs url,status columns. Each recorded sample must match an export row.
+ * query,page,clicks,impressions columns (genuine query–page rows, NOT a join
+ * of separately aggregated Queries and Pages exports); indexing CSV needs
+ * url,status columns. Each recorded sample must match an export row.
  * The checker cannot authenticate whether supplied files actually came from
  * Search Console: provenance and selection still require human verification.
  *
@@ -59,6 +63,25 @@ const RECOMMENDATIONS = new Set(['keep', 'improve', 'merge', 'hide']);
 const hasOwn = (object, key) => Object.prototype.hasOwnProperty.call(object, key);
 const isObject = value => value !== null && typeof value === 'object' && !Array.isArray(value);
 const isText = value => typeof value === 'string' && value.trim().length > 0;
+function isHttpUrl(value) {
+  if (!isText(value)) return false;
+  try { return ['http:', 'https:'].includes(new URL(value).protocol); }
+  catch (_) { return false; }
+}
+
+function inProperty(url, property) {
+  if (!isHttpUrl(url) || !isText(property)) return false;
+  try {
+    const page = new URL(url);
+    if (property.startsWith('sc-domain:')) {
+      const domain = property.slice('sc-domain:'.length).toLowerCase();
+      return domain.length > 0 && (page.hostname === domain || page.hostname.endsWith('.' + domain));
+    }
+    const prefix = new URL(property);
+    return ['http:', 'https:'].includes(prefix.protocol) &&
+      page.href.startsWith(prefix.href);
+  } catch (_) { return false; }
+}
 
 function isDate(value) {
   if (!isText(value) || !/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
@@ -67,10 +90,11 @@ function isDate(value) {
 }
 
 function isNonNegativeNumber(value) {
-  if (typeof value === 'number') return Number.isFinite(value) && value >= 0;
-  if (typeof value !== 'string' || value.trim() === '') return false;
-  const number = Number(value);
-  return Number.isFinite(number) && number >= 0;
+  if (typeof value === 'number') return Number.isSafeInteger(value) && value >= 0;
+  // Search Console clicks and impressions are counts, not percentages or
+  // JavaScript numeric literals (hex, exponent, Infinity, etc.).
+  if (typeof value !== 'string' || !/^(0|[1-9][0-9]*)$/.test(value.trim())) return false;
+  return Number.isSafeInteger(Number(value));
 }
 
 function validateNearDuplicate(review, at, existingSlugs, errors) {
@@ -110,14 +134,27 @@ function validateBatch(batch, existingSlugs, changesText = '') {
   if (!isText(batch.batch)) errors.push('batch is required');
   if (!isText(batch.changesEntry)) {
     errors.push('changesEntry is required');
-  } else if (!changesText.includes(batch.changesEntry)) {
-    errors.push(`changesEntry is not recorded in CHANGES.md: ${batch.changesEntry}`);
+  } else {
+    const headings = changesText.split(/\r?\n/).map(line => line.trim());
+    if (batch.changesEntry !== `## ${batch.batch}` || !headings.includes(batch.changesEntry.trim())) {
+      errors.push(`changesEntry is not recorded in CHANGES.md as an exact batch heading: ${batch.changesEntry}`);
+    }
   }
 
   const evidence = isObject(batch.evidence) ? batch.evidence : null;
   if (!evidence) {
     errors.push('evidence is required (performance and indexing exports)');
   } else {
+    if (!isText(evidence.property) ||
+        !(evidence.property.startsWith('sc-domain:') && /^sc-domain:[a-z0-9.-]+$/i.test(evidence.property)) &&
+        !isHttpUrl(evidence.property)) {
+      errors.push('evidence.property must be a Search Console URL-prefix or sc-domain property');
+    }
+    if (!isDate(evidence.performanceStartDate) || !isDate(evidence.performanceEndDate) ||
+        evidence.performanceStartDate > evidence.performanceEndDate) {
+      errors.push('evidence.performanceStartDate and performanceEndDate must be a valid ordered YYYY-MM-DD range');
+    }
+    if (!isDate(evidence.indexingCheckedDate)) errors.push('evidence.indexingCheckedDate must be YYYY-MM-DD');
     if (!isText(evidence.performanceExport)) errors.push('evidence.performanceExport is required');
     if (!Array.isArray(evidence.performanceQueries) || evidence.performanceQueries.length === 0) {
       errors.push('evidence.performanceQueries must contain at least one measured query');
@@ -129,7 +166,8 @@ function validateBatch(batch, existingSlugs, changesText = '') {
           return;
         }
         if (!isText(query.query)) errors.push(`${at}.query is required`);
-        if (!isText(query.page)) errors.push(`${at}.page is required`);
+        if (!isHttpUrl(query.page)) errors.push(`${at}.page must be the exact absolute URL reported by Search Console`);
+        else if (isText(evidence.property) && !inProperty(query.page, evidence.property)) errors.push(`${at}.page is outside evidence.property`);
         for (const field of ['clicks', 'impressions']) {
           if (!isNonNegativeNumber(query[field])) {
             errors.push(`${at}.${field} must be a non-negative number, not a demand label`);
@@ -147,7 +185,8 @@ function validateBatch(batch, existingSlugs, changesText = '') {
           errors.push(`${at} must be an object`);
           return;
         }
-        if (!isText(page.url)) errors.push(`${at}.url is required`);
+        if (!isHttpUrl(page.url)) errors.push(`${at}.url must be the exact absolute URL reported by Search Console`);
+        else if (isText(evidence.property) && !inProperty(page.url, evidence.property)) errors.push(`${at}.url is outside evidence.property`);
         if (page.status !== 'Crawled - currently not indexed') {
           errors.push(`${at}.status must be "Crawled - currently not indexed"`);
         }
@@ -286,7 +325,7 @@ function verifyExports(evidence, batchDir) {
   const indexing = readExport(batchDir, evidence.indexingExport,
     ['url', 'status'], errors, 'indexingExport');
   if (performance) {
-    for (const [index, record] of (evidence.performanceQueries || []).entries()) {
+    for (const [index, record] of (Array.isArray(evidence.performanceQueries) ? evidence.performanceQueries : []).entries()) {
       if (!isObject(record)) continue;
       const at = `evidence.performanceQueries[${index}]`;
       const match = performance.some(row => row.query === record.query && row.page === record.page &&
@@ -296,7 +335,7 @@ function verifyExports(evidence, batchDir) {
     }
   }
   if (indexing) {
-    for (const [index, record] of (evidence.indexingSample || []).entries()) {
+    for (const [index, record] of (Array.isArray(evidence.indexingSample) ? evidence.indexingSample : []).entries()) {
       if (!isObject(record)) continue;
       if (!indexing.some(row => row.url === record.url && row.status === record.status)) {
         errors.push(`evidence.indexingSample[${index}] does not match a URL and status in indexingExport`);

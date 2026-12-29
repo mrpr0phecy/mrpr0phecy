@@ -17,7 +17,8 @@ node scripts/check-round3-batch.js path/to/batch.json
 npm run check:round3 -- path/to/batch.json
 ```
 
-The Checker requires ten existing catalogue tools, measured performance and
+The Checker requires ten existing catalogue tools, a Search Console property,
+a Performance date range, an indexing check date, measured performance and
 indexing evidence, the requested explanation/source/date/limit fields, a matching
 `CHANGES.md` entry, and recorded expected/observed test values. Its
 `RECORD PASS` means only that the record is complete, its samples match rows in
@@ -30,14 +31,37 @@ verification, professional review, owner approval, or browser checks at 360 and
 
 A filename alone previously passed the batch contract even if no export existed.
 The CLI now reads both CSVs relative to the batch JSON and matches each recorded
-query/page/click/impression and sampled URL/status to a row. Performance CSV must
-contain `query,page,clicks,impressions` columns together (join Search Console
-query and page dimensions when exporting); indexing CSV must contain `url,status`.
+query/page/click/impression and sampled URL/status to a row. Include `property`
+(the Search Console URL-prefix or `sc-domain:example.com`),
+`performanceStartDate`, `performanceEndDate` and `indexingCheckedDate` in the
+`evidence` object; sampled URLs must fall inside that recorded property.
+These fields document context but cannot authenticate its provenance.
+Performance CSV must
+contain `query,page,clicks,impressions` columns together. Obtain genuine
+query–page rows using a page-filtered Queries report or Search Analytics API
+with both dimensions; **do not join separately aggregated Queries and Pages
+exports** (their metrics are not per-query–page values). If adding a `page`
+column to filtered Queries data, retain the original export and filter context
+for provenance. Indexing CSV must contain `url,status` (record the exact issue
+status alongside an issue-specific Examples export if the export has URLs only).
+See [Google's Performance dimensions](https://support.google.com/webmasters/answer/17011259?hl=en),
+[Search Analytics API](https://developers.google.com/webmaster-tools/v1/searchanalytics/query)
+and [Page indexing examples](https://support.google.com/webmasters/answer/7440203?hl=en).
 Headers are case-insensitive; quoted CSV fields, BOM and CRLF are supported;
-missing or malformed exports fail. Eight focused tests cover the record contract,
-CSV parsing, missing files, matching rows and mismatches. Synthetic fixtures are
+missing or malformed exports fail. Eleven focused tests now cover the record
+contract, CSV parsing, missing files, matching rows, mismatches, exact headings,
+absolute URLs, property scope, dates, count fields and malformed sample containers. Synthetic fixtures are
 **tests only**, not Search Console evidence. Actual exports, provenance and exact
 crawled-not-indexed sample are still unavailable, so Batch 1 remains unselected.
+
+**Accuracy follow-up:** the earlier instruction to “join” Queries and Pages
+exports was wrong: those tabs have different aggregation and joining their
+counts would invent query–page metrics. The instructions above now specify a
+page-filtered Queries report or genuine two-dimension API rows. The Checker
+also rejects non-integer counts, relative URLs and substring-only `CHANGES.md`
+headings, and handles malformed sample containers without crashing. The
+near-duplicate table below was refreshed to reflect the later calorie-card
+rewrite; it is not a new evidence-selected recommendation.
 
 ## Near-duplicate recommendations — 2026-12-23
 
@@ -47,9 +71,9 @@ popularity ranking. No demand-based merge or hide decision is made.
 
 | Tools | Recommendation | Evidence and remaining limits |
 |---|---|---|
-| `bmr` + `calorie` | **Improve both; do not merge or hide yet.** | Both cards use Mifflin-St Jeor and activity-based energy estimates. `cards/bmr.html` has age 15–80, an “other” average equation and unit toggles; `cards/calorie.html` has age 1–120, saved profiles and a weekly-goal calculation. Q002/Q003 already require source and age-scope review, so overlap alone is not enough to consolidate them. |
+| `bmr` + `calorie` | **Improve `bmr`; do not merge or hide either yet.** | Both cards use Mifflin–St Jeor arithmetic. `cards/bmr.html` still has age 15–80, an “other” averaged coefficient, activity multipliers, diet goals and unit toggles. After the later Q003 safety pass, `cards/calorie.html` is limited to ages 19–78, optional non-prescriptive factor multiplication and a user-confirmed legacy-profile deletion control; it no longer gives weight-loss goals, macros or weekly predictions. Overlap alone is not enough to consolidate them, and Q002 still requires source review. |
 | `macros` + `protein-daily-intake-calculator` | **Keep both as distinct offerings; source review remains open.** | `cards/macros.html` calculates BMR/TDEE, goal-adjusted calories, custom percentage macros and a meal plan. `cards/protein-daily-intake-calculator.html` instead calculates a weight/activity g/kg target, unit conversion, per-meal amounts and a range. They overlap on protein output but are not interchangeable. Q004/Q005 nutrition-source limits are not cleared by this recommendation. |
-| `mortgage` + `loan` | **Improve both first; consider a shared engine only after review.** | Both implement fixed-rate monthly payments and amortisation with extra payments. `cards/mortgage.html` adds property tax, insurance, regional presets and scenario comparisons; `cards/loan.html` supports mortgage, auto, personal and student loans and multiple currencies. Q033 records arithmetic coverage, while Q034 records a stale-result validation failure in `loan`; product terms, APR, fees and financial advice remain unapproved. |
+| `mortgage` + `loan` | **Improve both first; consider a shared engine only after review.** | Both implement fixed-rate monthly payments and amortisation with extra payments. `cards/mortgage.html` adds property tax, insurance, regional presets and scenario comparisons; `cards/loan.html` supports mortgage, auto, personal and student loans and multiple currencies. Q033 records arithmetic coverage and Q034 documents a historical stale-result failure in `loan` that later validation maintenance addressed; product terms, APR, fees and financial advice remain unapproved. |
 | `gallons-litres-pints-converter`, `stone-pounds-kg-weight-converter`, `celsius-fahrenheit-kelvin-converter`, `speed-distance-time-calculator` | **Keep all four.** | They serve different unit families and user tasks: volume, mass, temperature and speed/distance/time. A shared conversion helper may be considered as engineering, but similarity is not evidence to merge or hide distinct tools. |
 
 Sources checked: the complete four converter cards named above and the relevant
