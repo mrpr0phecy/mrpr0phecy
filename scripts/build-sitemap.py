@@ -159,27 +159,87 @@ def listed_location(rel: str) -> "str | None":
     return path if path == own_path(rel) else None
 
 
-def commit_dates() -> Dict[str, str]:
-    """Newest commit date per tracked path, from a single `git log` pass.
+VERSION_TOKENS = [
+    (re.compile(rb"\?v=\d+"), b"?v=N"),
+    (re.compile(rb"CACHE_VERSION\s*=\s*'v\d+-[0-9-]+'"), b"CACHE_VERSION = 'vN'"),
+    (re.compile(rb"APP_VERSION\s*=\s*\d+"), b"APP_VERSION = N"),
+]
 
-    `git log` walks newest-first, so the first date seen for a path is the most
-    recent one. `--no-renames` makes a moved file read as a delete plus an add,
-    which is the honest answer: the new path has its own history.
+
+class BlobReader:
+    """One `git cat-file --batch` process, so reading history stays fast."""
+
+    def __enter__(self):
+        self.proc = subprocess.Popen(["git", "cat-file", "--batch"], cwd=ROOT,
+                                     stdin=subprocess.PIPE, stdout=subprocess.PIPE)
+        return self
+
+    def __exit__(self, *exc):
+        self.proc.stdin.close()
+        self.proc.wait()
+
+    def read(self, sha: str) -> bytes | None:
+        self.proc.stdin.write((sha + "\n").encode())
+        self.proc.stdin.flush()
+        header = self.proc.stdout.readline().decode().split()
+        if len(header) != 3:
+            return None
+        data = self.proc.stdout.read(int(header[2]))
+        self.proc.stdout.read(1)  # trailing newline
+        return data
+
+
+def content_digest(blob: bytes) -> bytes:
+    """The blob with version strings masked: two versions of one page compare equal."""
+    for pattern, replacement in VERSION_TOKENS:
+        blob = pattern.sub(replacement, blob)
+    return blob
+
+
+def commit_dates() -> Dict[str, str]:
+    """Date of the newest content-changing commit per tracked path.
+
+    A commit that only bumps a cache or asset version (?v=, CACHE_VERSION,
+    APP_VERSION) is not a content edit, so it does not date the page: a sweep
+    across 2,700 pages would otherwise make all of them look updated that day.
+    Adding a file always counts. `--no-renames` makes a moved file read as a
+    delete plus an add, which is the honest answer for the new path.
     """
     dates: Dict[str, str] = {}
     try:
-        out = subprocess.run(
-            ["git", "log", "--format=@%cs", "--name-only", "--no-renames"],
+        raw = subprocess.run(
+            ["git", "log", "--format=@%cs", "--raw", "--no-abbrev", "--no-renames"],
             cwd=ROOT, capture_output=True, text=True, check=True,
         ).stdout
     except (subprocess.CalledProcessError, FileNotFoundError):
         return dates
+    # Newest commit first. Collect the change records per path in that order.
     current = ""
-    for line in out.splitlines():
+    per_path: Dict[str, list] = {}
+    for line in raw.splitlines():
         if line.startswith("@"):
             current = line[1:].strip()
-        elif line.strip() and current:
-            dates.setdefault(line, current)
+        elif line.startswith(":") and "\t" in line and current:
+            meta, path = line.split("\t", 1)
+            fields = meta.split()
+            per_path.setdefault(path, []).append((current, fields[2], fields[3], fields[4][:1]))
+    digests: Dict[str, bytes] = {}
+    with BlobReader() as blobs:
+        def digest_of(sha: str) -> bytes | None:
+            if sha not in digests:
+                blob = blobs.read(sha)
+                digests[sha] = content_digest(blob) if blob is not None else b""
+            return digests[sha] or None
+        for path, changes in per_path.items():
+            for date, old, new, status in changes:
+                if status == "D":
+                    continue
+                if status == "A":
+                    dates[path] = date
+                    break
+                if digest_of(old) != digest_of(new):
+                    dates[path] = date
+                    break
     return dates
 
 
@@ -233,11 +293,13 @@ def build() -> str:
 
     ordered: list[tuple[str, str, str]] = []
     for page, (prio, freq) in PRIORITY.items():
-        if page in indexable:
+        if page in indexable and not page.startswith("cards/"):
             ordered.append((page, prio, freq))
+    # cards/*.html are fragments with no head. Their full pages are tool/*.html,
+    # which are listed; the fragments are not listed (owner decision, round 6).
     ordered += [
-        (f, "0.4" if f.startswith("cards/") else "0.5", "monthly")
-        for f in indexable if f not in PRIORITY
+        (f, "0.5", "monthly")
+        for f in indexable if f not in PRIORITY and not f.startswith("cards/")
     ]
 
     # Each page is listed under the URL it declares as canonical. A page that
@@ -262,7 +324,7 @@ def build() -> str:
            + body + "\n</urlset>\n")
 
     print(f"sitemap: {len(urls)} URLs "
-          f"({len([u for u in urls if u[0].startswith('cards/')])} cards), "
+          f"({sum(1 for u in urls if u[0].startswith('cards/'))} card fragments; tool/ pages are listed), "
           f"{len(skipped)} noindex page(s) excluded: {', '.join(skipped) or 'none'}; "
           f"{len(aliases)} alias page(s) left out (declare another canonical): "
           f"{', '.join(aliases) or 'none'}")

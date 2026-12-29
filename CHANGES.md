@@ -180,3 +180,21 @@ No code changed. Recorded so the next audit does not reopen these.
   homepage links to no `noindex` page.
 - **Remaining sitemap question** is unchanged: the 2,726 `cards/*.html` fragments (owner
   decision, see round 6).
+
+## Round 6, batch 3 — owner decisions applied (2026-12-29)
+
+Owner answers (via ask_user, 29 Dec):
+
+- **`cards/` fragments removed from the sitemap.** The 2,726 fragment URLs are gone; their
+  `tool/<slug>.html` pages are listed and the pages stay live. `check-cards.py` now requires
+  each card's `tool/` page in the sitemap, and fails if any `cards/` URL appears. Sitemap:
+  5,615 → 2,889 URLs. No URL was added or moved.
+- **`lastmod` ignores version-only commits.** `build-sitemap.py` now dates a page by its
+  newest commit that changes content. Commits that only change `?v=`, `CACHE_VERSION` or
+  `APP_VERSION` do not count. Adding a file always counts. Result: only six kept URLs changed
+  `lastmod` (the homepage, brand spec and the guide edited today; `mpnews` and
+  `opensourcenews` last changed 23 Dec; `supaviewer` is an older edit). The 2,778 pages moved
+  only by the cache sweep keep their true dates.
+- **Latest shelf: the dates are correct** (owner confirmed). No change to the shelf. The 20
+  shown items and the 167 dated 23 Dec stay as they are.
+- `ARCHITECTURE.md` sitemap description updated to match.
