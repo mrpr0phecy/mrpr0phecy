@@ -211,16 +211,28 @@ test('heart-rate Fox and Karvonen arithmetic uses resting heart-rate reserve', {
   } finally { close(w); }
 });
 
-test('blood-pressure arithmetic and malformed-pair guard are tested without approving bands', { skip }, () => {
+test('blood-pressure guide separates NHS setting from AHA categories and rejects invalid readings', { skip }, () => {
   const w = mount('blood-pressure-category-guide');
   try {
     input(w, 'bpcg-sys', 128); input(w, 'bpcg-dia', 82);
     assert.match(text(w, 'bpcg-out'), /Pulse pressure46 mmHg/);
     assert.match(text(w, 'bpcg-out'), /Mean arterial \(approx\)97 mmHg/);
+    input(w, 'bpcg-sys', 135); input(w, 'bpcg-dia', 85);
+    assert.match(text(w, 'bpcg-out'), /NHS home comparisonAt or above 135\/85/);
+    assert.match(text(w, 'bpcg-out'), /AHA \(US\) categoryStage 1/);
+    input(w, 'bpcg-setting', 'clinic');
+    assert.match(text(w, 'bpcg-out'), /NHS clinic comparisonBelow 140\/90/);
+    input(w, 'bpcg-sys', 179); input(w, 'bpcg-dia', 120);
+    assert.match(text(w, 'bpcg-out'), /AHA \(US\) categoryStage 2/);
+    input(w, 'bpcg-sys', 180);
+    assert.match(text(w, 'bpcg-out'), /AHA \(US\) categoryStage 2/);
+    input(w, 'bpcg-sys', 181);
+    assert.match(text(w, 'bpcg-out'), /AHA \(US\) categorySevere hypertension range/);
     input(w, 'bpcg-sys', 80); input(w, 'bpcg-dia', 100);
-    assert.match(text(w, 'bpcg-out'), /Systolic should be higher than diastolic/);
+    assert.match(text(w, 'bpcg-out'), /systolic should be higher than diastolic/);
+    assert.doesNotMatch(text(w, 'bpcg-out'), /Severe hypertension range/, 'clear stale category');
     input(w, 'bpcg-sys', 'not-a-number'); input(w, 'bpcg-dia', 82);
-    assert.match(text(w, 'bpcg-out'), /Systolic should be higher than diastolic/);
+    assert.match(text(w, 'bpcg-out'), /Enter whole-number pressures/);
   } finally { close(w); }
 });
 

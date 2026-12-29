@@ -451,8 +451,9 @@ function text(w, id) {
     let out = text(w, 'chav-out');
     // age 65–74 (1) + HTN (1) + DM (1) + TIA (2) + female (1) = 6
     assert.match(out, /CHA₂DS₂-VASc 6 \/ 9/, 'the worked example scores 6');
-    assert.match(out, /Anticoagulation recommended/, 'a score of 6 in a woman is a clear indication');
-    assert.match(out, /9\.7 %/, 'the Friberg annual risk at 6 is 9.7%');
+    assert.match(out, /NICE: offer anticoagulation assessment/, 'NICE offer at score 6');
+    assert.doesNotMatch(out, /9\.7 %|Friberg|annual ischaemic stroke risk/, 'unverified cohort percentages are not patient estimates');
+    assert.match(out, /NICE recommends ORBIT/, 'NICE-preferred bleeding tool is explicit');
     assert.match(out, /the score is 5/, 'the non-sex score must also be shown');
     // Age points must move automatically and never both fire.
     input(w, 'chav-age', 80);
@@ -465,24 +466,32 @@ function text(w, id) {
     ['chav-htn', 'chav-dm', 'chav-stroke'].forEach(k => tick(w, k, false));
     out = text(w, 'chav-out');
     assert.match(out, /CHA₂DS₂-VASc 1 \/ 9/, 'female sex alone is 1 point');
-    assert.match(out, /No anticoagulation on this score/, 'sex alone is not an indication');
+    assert.match(out, /NICE: do not offer solely for this score/, 'sex alone under 65 is not an indication');
+    tick(w, 'chav-htn', true);
+    assert.match(text(w, 'chav-out'), /NICE: offer anticoagulation assessment/, 'NICE offers at female score 2 (not ESC threshold 3)');
+    tick(w, 'chav-htn', false);
     // A man with exactly one clinical risk factor sits in the "consider" band.
     input(w, 'chav-sex', 'm'); tick(w, 'chav-htn', true);
     out = text(w, 'chav-out');
     assert.match(out, /CHA₂DS₂-VASc 1 \/ 9/, 'one risk factor in a man is 1');
-    assert.match(out, /Consider anticoagulation/, 'and that is the consider band');
+    assert.match(out, /NICE: consider anticoagulation/, 'and that is the consider band');
     // HAS-BLED: age over 65 (1) + drugs (1) + alcohol (1) = 3.
     input(w, 'chav-age', 72);
     tick(w, 'chav-bdrug', true); tick(w, 'chav-balc', true);
     out = text(w, 'chav-out');
     assert.match(out, /HAS-BLED 3 \/ 9/, 'the worked example bleeding score is 3');
-    assert.match(out, /High bleeding risk/, '3 or more is high bleeding risk');
-    assert.match(out, /not a reason to withhold anticoagulation/, 'the guideline point must be stated');
+    assert.match(out, /HAS-BLED ≥3: review contributors/, 'score 3 prompts review, not absolute-risk diagnosis');
+    assert.match(out, /not a reason by itself to withhold anticoagulation/, 'the score is not a treatment cut-off');
     const mod = text(w, 'chav-mod');
     assert.match(mod, /antiplatelet agents or NSAIDs/, 'the drug contributor must be listed as modifiable');
     assert.match(mod, /Address the alcohol/, 'and so must alcohol');
+    assert.match(mod, /Do not stop prescribed medicine/, 'do not instruct users to stop antiplatelets');
+    input(w, 'chav-age', 12);
+    assert.match(text(w, 'chav-out'), /adult-only tool/, 'under-18 scores are rejected');
+    input(w, 'chav-age', 18.5);
+    assert.match(text(w, 'chav-out'), /whole-number age/, 'fractional age is not rounded into a treatment score');
     w.close();
-    console.log('PASS AF risk — CHA2DS2-VASc, sex-adjusted thresholds, auto age points, Friberg rates, HAS-BLED and modifiable list.');
+    console.log('PASS AF risk — CHA2DS2-VASc, sex-adjusted thresholds, auto age points, NICE treatment thresholds, ORBIT caveat, HAS-BLED checklist and modifiable list.');
   }
 
   console.log('\nALL CLINICAL TOOL CHECKS PASSED.');

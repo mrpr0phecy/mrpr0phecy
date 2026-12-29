@@ -82,9 +82,11 @@ withCard('blood-pressure-category-guide', w => {
   input(w, 'bpcg-sys', 180); input(w, 'bpcg-dia', 120);
   const at180 = text(w, 'bpcg-out');
   record('Q008 blood-pressure-category-guide', 'crisis-boundary-source-review', { systolic: '179 then 180', diastolic: 120 },
-    'AHA fetched wording says higher than 180/120; NHS clinic/home thresholds are separate. Do not infer a single crisis threshold from arithmetic.',
-    '179/120=' + atBoundary + ' | 180/120=' + at180, 'REVIEW',
-    'Card uses >=180 OR >=120. Source wording and clinical boundary remain owner review; no wording was changed.');
+    'AHA severe range must require strictly >180 systolic or >120 diastolic; NHS clinic/home remain distinct.',
+    '179/120=' + atBoundary + ' | 180/120=' + at180,
+    !atBoundary.includes('Severe hypertension range') && !at180.includes('Severe hypertension range') &&
+      at180.includes('AHA (US) categoryStage 2') ? 'PASS' : 'FAIL',
+    'AHA boundary and setting presentation only; one reading is never a diagnosis.');
 });
 
 // Q010: dose arithmetic and maximum guards, with the reference table kept separate.
@@ -127,16 +129,16 @@ withCard('chads2vasc-hasbled-calculator', w => {
   for (const id of ['chav-htn', 'chav-dm', 'chav-stroke', 'chav-bdrug', 'chav-balc']) tick(w, id, true);
   const out = text(w, 'chav-out');
   record('Q017 chads2vasc-hasbled-calculator', 'worked-AF-72F', { age: 72, sex: 'female', hypertension: true, diabetes: true, priorTIA: true, drugs: true, alcohol: true },
-    'CHA2DS2-VASc=6/9; non-sex=5; Friberg display=9.7%; HAS-BLED=3/9', out,
-    hasAll(out, ['CHA₂DS₂-VASc 6 / 9', 'the score is 5', '9.7 %', 'HAS-BLED 3 / 9']) ? 'PASS' : 'FAIL',
-    'Score arithmetic only; Friberg rates, ESC thresholds and treatment wording are not independently approved.');
+    'CHA2DS2-VASc=6/9; non-sex=5; HAS-BLED=3/9; no unverified annual percentage', out,
+    hasAll(out, ['CHA₂DS₂-VASc 6 / 9', 'the score is 5', 'HAS-BLED 3 / 9', 'NICE recommends ORBIT']) && !out.includes('9.7 %') ? 'PASS' : 'FAIL',
+    'Score arithmetic and exclusion of unverified absolute rates; not an approval of individual treatment.');
 });
 withCard('chads2vasc-hasbled-calculator', w => {
   input(w, 'chav-age', 60); input(w, 'chav-sex', 'f');
   const out = text(w, 'chav-out');
   record('Q017 chads2vasc-hasbled-calculator', 'female-sex-only', { age: 60, sex: 'female', otherFactors: false },
-    'CHA2DS2-VASc=1/9; no anticoagulation on this score', out,
-    hasAll(out, ['CHA₂DS₂-VASc 1 / 9', 'No anticoagulation on this score']) ? 'PASS' : 'FAIL',
+    'CHA2DS2-VASc=1/9; NICE does not offer solely for female sex under 65', out,
+    hasAll(out, ['CHA₂DS₂-VASc 1 / 9', 'NICE: do not offer solely for this score']) ? 'PASS' : 'FAIL',
     'Implementation regression only; current clinical guidance needs separate review.');
 });
 withCard('chads2vasc-hasbled-calculator', w => {
@@ -144,13 +146,21 @@ withCard('chads2vasc-hasbled-calculator', w => {
   const out = text(w, 'chav-out');
   record('Q017 chads2vasc-hasbled-calculator', 'male-one-factor', { age: 60, sex: 'male', hypertension: true },
     'CHA2DS2-VASc=1/9; consider anticoagulation', out,
-    hasAll(out, ['CHA₂DS₂-VASc 1 / 9', 'Consider anticoagulation']) ? 'PASS' : 'FAIL',
+    hasAll(out, ['CHA₂DS₂-VASc 1 / 9', 'NICE: consider anticoagulation']) ? 'PASS' : 'FAIL',
     'Implementation regression only; not a treatment recommendation.');
 });
+withCard('chads2vasc-hasbled-calculator', w => {
+  input(w, 'chav-age', 60); input(w, 'chav-sex', 'f'); tick(w, 'chav-htn', true);
+  const out = text(w, 'chav-out');
+  record('Q017 chads2vasc-hasbled-calculator', 'female-score-two-NICE', { age: 60, sex: 'female', hypertension: true },
+    'CHA2DS2-VASc=2/9; NICE offer assessment, not ESC consider threshold', out,
+    hasAll(out, ['CHA₂DS₂-VASc 2 / 9', 'NICE: offer anticoagulation assessment']) ? 'PASS' : 'FAIL',
+    'NICE NG196 1.6.3 applies at score 2; bleeding/contraindications and shared decision remain essential.');
+});
 record('Q017 chads2vasc-hasbled-calculator', 'NICE-bleeding-score-source-review', { guideline: 'NICE NG196, published 27 April 2021, updated 30 June 2021', retrievedChunk: 0 },
-  'NICE recommends ORBIT for bleeding-risk assessment; HAS-BLED and the card’s annual-risk/treatment claims require exact additional sources.',
-  'Fetched NICE recommendation names ORBIT. Card also presents HAS-BLED and Friberg/ESC wording.', 'REVIEW',
-  'UNVERIFIED: Friberg annual rates, ESC Class I/IIa thresholds, HAS-BLED validation and treatment wording. No card wording changed.');
+  'Card must explicitly defer absolute bleeding risk to ORBIT; HAS-BLED remains a supplementary checklist needing clinical verification.',
+  'NICE recommends ORBIT. Card now labels HAS-BLED supplementary and removes unverified Friberg percentages/ESC treatment wording.', 'REVIEW',
+  'UNVERIFIED: HAS-BLED component and score calibration as an individual bleeding-risk estimate. UK NICE thresholds are now used; the removed Friberg/ESC claims are not approved.');
 
 // Q018: explicit ABG vectors; formula/source claims are not inferred from a pass.
 withCard('abg-blood-gas-interpreter', w => {

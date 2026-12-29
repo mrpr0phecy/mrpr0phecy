@@ -159,3 +159,38 @@ focused Round-2 diagnostic now reports **25 PASS / 6 REVIEW / 0 FAIL** across
 31 vectors; its remaining REVIEW entries require qualified source/clinical
 review. These are not a completed Round-3 batch, medical advice, a fire-safety
 certificate, or an owner-approved merge/hide action.
+
+## NHS/AHA pressure and AF-guideline separation — outside Round 3 Batch 1
+
+Follow-up on Q008 and Q017 (2026-12-23; no Search Console demand inference):
+
+- The blood-pressure guide now asks whether a reading was taken **at home or in
+  a clinic** and compares it only with the corresponding NHS threshold (135/85
+  for a *home average*, 140/90 in clinic). It separately labels the AHA (US)
+  category, including the strictly **above** 180 systolic and/or **above** 120
+  diastolic severe boundary; 179/120 and 180/120 are not mislabelled as AHA
+  severe. Repeated measurements, symptoms and the fact that one reading cannot
+  diagnose hypertension are shown alongside the result. Invalid inputs clear
+  the old output. Updated the generated guide's source copy and examples to
+  match. Sources: https://www.nhs.uk/conditions/high-blood-pressure/ ·
+  https://www.nice.org.uk/guidance/ng136/chapter/recommendations ·
+  https://www.heart.org/en/health-topics/high-blood-pressure/understanding-blood-pressure-readings.
+- The adult AF card now uses the **UK NICE NG196** treatment thresholds rather
+  than mixing NICE and ESC thresholds: at CHA₂DS₂-VASc ≥2, NICE recommends
+  offering anticoagulation with bleeding risk taken into account; for men at 1,
+  consider; under 65 with no risk factor except sex, do not offer solely for
+  that score. Removed an unverified, falsely attributed cohort stroke-
+  percentage table and patient-specific-looking percentages. HAS-BLED remains
+  a clearly labelled supplementary checklist; **NICE recommends ORBIT** for
+  absolute bleeding-risk assessment. Removed the unsourced "stop aspirin"
+  instruction, replaced score-based treatment certainty with clinician/shared-
+  decision wording, and rejected paediatric/fractional ages. Source:
+  https://www.nice.org.uk/guidance/ng196/chapter/Recommendations (1.2 and 1.6).
+  ORBIT is not calculated: the card lacks all required data, so no score was
+  guessed. HAS-BLED component interpretation still needs specialist review.
+
+Added DOM checks for home/clinic switching, strict AHA boundary and stale
+results; AF female score 2, under-18 and fractional ages, ORBIT caveat and
+removal of unverified rates. The focused diagnostic now reports **27 PASS /
+5 REVIEW / 0 FAIL** across 32 vectors; its REVIEW findings are not approved
+by passing arithmetic. This is not an evidence-selected Round 3 batch.
