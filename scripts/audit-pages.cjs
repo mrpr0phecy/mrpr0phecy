@@ -21,7 +21,11 @@ const allPages = ['index.html',
   'tool/abg-blood-gas-interpreter.html', 'tool/mortgage.html', 'tool/salary.html', 'tool/tax.html',
   'tool/uk-stamp-duty-calculator.html', 'tool/tenancy-deposit-calculator.html', 'tool/debtpayoff.html',
   'tool/uk-court-fee-calculator.html', 'tool/uk-limitation-period-calculator.html', 'tool/redundancy-notice-calculator.html',
-  'tool/networth.html', 'tool/rent.html'];
+  'tool/networth.html', 'tool/rent.html',
+  'tool/currency.html', 'tool/discount.html', 'tool/fuelcost.html', 'tool/grocerybudget.html',
+  'tool/idealweight.html', 'tool/inflation.html', 'tool/leanbodymass.html', 'tool/loan.html',
+  'tool/macros.html', 'tool/retirement.html', 'tool/roi.html', 'tool/tip-calculator.html',
+  'tool/uk-parking-appeal-builder.html', 'tool/unit-price-comparator.html'];
 const requestedPages = process.argv.slice(2);
 const pages = requestedPages.length ? requestedPages : allPages;
 if (pages.some(page => !allPages.includes(page))) throw new Error('Requested audit path is not in the fixed page list');

@@ -55,7 +55,12 @@ test('a real button, and a div that declares itself, stay quiet', () => {
 });
 
 test('fixed high-risk cards keep accessible names on every form control', () => {
-  for (const slug of ['astronomy', 'mortgage', 'networth', 'rent']) {
+  for (const slug of [
+    'astronomy', 'mortgage', 'networth', 'rent',
+    'currency', 'discount', 'fuelcost', 'grocerybudget', 'idealweight', 'inflation',
+    'leanbodymass', 'loan', 'macros', 'retirement', 'roi', 'tip-calculator',
+    'uk-parking-appeal-builder', 'unit-price-comparator'
+  ]) {
     const out = execFileSync('node', ['scripts/test-card.js', `cards/${slug}.html`, '--nameless'], {
       cwd: ROOT,
       encoding: 'utf8'
@@ -96,6 +101,23 @@ test('the net-worth dashboard constrains its mobile grid, targets, and status no
   assert.match(source, /notification\.setAttribute\('role',\s*'status'\)/);
   assert.match(source, /closest\('main'\).*\|\| document\.querySelector\('main'\)/);
   assert.match(source, /host\.appendChild\(notification\)/);
+});
+
+test('finance/health findings retain semantic headings, live regions and responsive actions', () => {
+  const fuel = fs.readFileSync(path.join(ROOT, 'cards', 'fuelcost.html'), 'utf8');
+  const ideal = fs.readFileSync(path.join(ROOT, 'cards', 'idealweight.html'), 'utf8');
+  const inflation = fs.readFileSync(path.join(ROOT, 'cards', 'inflation.html'), 'utf8');
+  const macros = fs.readFileSync(path.join(ROOT, 'cards', 'macros.html'), 'utf8');
+  const tip = fs.readFileSync(path.join(ROOT, 'cards', 'tip-calculator.html'), 'utf8');
+  const unitPrice = fs.readFileSync(path.join(ROOT, 'cards', 'unit-price-comparator.html'), 'utf8');
+  assert.match(fuel, /<h3[^>]*>📍 Trip Information<\/h3>/);
+  assert.match(ideal, /<h3[^>]*>\s*<span[^>]*>👤<\/span> Your Profile/);
+  assert.match(inflation, /<h3[^>]*>\s*<span[^>]*>💰<\/span> Your Financial Scenario/);
+  assert.match(macros, /notification\.setAttribute\('role',\s*'status'\)/);
+  assert.match(macros, /host\.appendChild\(notification\)/);
+  assert.match(macros, /mcSlideIn[\s\S]*?translateY\(-8px\)/);
+  assert.match(tip, /display:flex;flex-wrap:wrap;justify-content:space-between/);
+  assert.match(unitPrice, /aria-label="Multi-buy quantity for item ' \+ n \+ '"/);
 });
 
 test('the catalogue is clean', () => {
