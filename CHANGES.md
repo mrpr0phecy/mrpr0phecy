@@ -288,3 +288,33 @@ Critical CSS: `home.css` 20,381 B gzip against the 20,400 B budget (not raised).
 Evidence: `/tmp/r11/before-featured-1440.png`, `/tmp/r11/after-featured-1440.png`,
 `/tmp/r11/after-featured-360.png`.
 Validation: `npm run verify` PASSED; `npm run verify:deep` and `npm test` are recorded in the commit message.
+
+## Round 7, batch 4 — phone answer desk, shorter subtitle and inline random-tool hint (2026-12-29)
+
+Measured with headless Chromium (before = `72c17f64`, after = this batch). The desk's height
+was 720 px at 360 px, and 682 / 424 px at 390 / 1440 px. The desk is now below the Start-here shelf,
+so this height sits between the start cards and "Most used".
+
+| Width | Desk height (before → after) | "Most used" top (before → after) |
+|---|---|---|
+| 360 px | 720 → 699 px | 1,987 → 1,966 px |
+| 390 px | 682 → 658 px | 1,882 → 1,858 px |
+| 1440 px | 424 → 400 px | 1,933 → 1,910 px |
+
+What changed:
+- The subtitle reads "Pick a task for shortcuts, or open a worked example with its values already
+  filled in." It is two lines at 360 px instead of three. The meaning is the same: the chips are tasks,
+  and the example is pre-filled.
+- The random-tool hint ("or press R") sits beside its button where there is room (390 px and
+  wider). At 360 px the button and hint do not fit side by side, so the hint stays below.
+
+What did not change, on purpose: the six task chips, the worked-example tabs, the preview, the
+currency note and the random-tool button. Removing any of them would change what the desk offers
+(for example, the note explains how the price is read). The desk is still about 700 px tall on a
+phone. A bigger cut would mean hiding the worked examples behind a disclosure, which makes them harder
+to find; that is a product call I have not taken.
+
+`home.css` 20,391 B gzip (budget 20,400 B, not raised; the new rule was offset by the margin).
+Screenshots: `/home/user/r12-backup/before-desk-360.png`, `/home/user/r12-backup/after-desk-360.png`.
+Validation: `npm run verify` PASSED; `npm run verify:deep` PASSED (0 notes); `npm test` 849/849;
+`build-home-prerender.py --check` OK.
