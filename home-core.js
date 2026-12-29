@@ -34,7 +34,7 @@
   // index.html's ?v= and sw.js's CACHE_VERSION: a page must never run against
   // another deploy's script, and the service worker's precache list carries the
   // same number.
-  const APP_VERSION = 78;
+  const APP_VERSION = 79;
 
   // Three blacks, no hue: the page is black, gold and #555555, and a background
   // theme only decides how far toward grey the canvas is allowed to drift.
@@ -291,7 +291,7 @@
       var n = window.mpExplore.rows().length;
       status.textContent = n
         ? (n === 1 ? '1 match — Enter to open it' : n + ' matches — Enter to see them')
-        : 'No matches — try a shorter word';
+        : 'No matches — try a shorter or different word';
     }
     /* ===== SOLVE MATCHER ===== */
     // Pure: a query and the generated intents (intents.json) in, a tool.html
