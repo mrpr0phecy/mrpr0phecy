@@ -2,7 +2,10 @@
 
 const assert = require('node:assert/strict');
 const test = require('node:test');
-const { validateBatch } = require('../check-round3-batch.js');
+const fs = require('node:fs');
+const os = require('node:os');
+const path = require('node:path');
+const { validateBatch, verifyExports, parseCsv } = require('../check-round3-batch.js');
 
 const slugs = new Set([
   ...Array.from({ length: 10 }, (_, index) => `tool-${String(index + 1).padStart(2, '0')}`),
@@ -95,4 +98,43 @@ test('requires a CHANGES.md entry and forbids an executed near-duplicate action'
   const result = validateBatch(batch, slugs, changesText);
   assert.ok(result.errors.some(error => error.includes('not recorded in CHANGES.md')));
   assert.ok(result.errors.some(error => error.includes('needs owner approval')));
+});
+
+test('CSV parser handles BOM, CRLF, commas, escaped quotes and quoted line breaks', () => {
+  assert.deepEqual(parseCsv('\uFEFFquery,page\r\n"calorie, ""adult""","/tool/calorie.html"\r\n"two\nlines",/tool/loan.html\r\n'), [
+    ['query', 'page'], ['calorie, "adult"', '/tool/calorie.html'], ['two\nlines', '/tool/loan.html'],
+  ]);
+  assert.throws(() => parseCsv('query,page\n"unclosed,page'), /unclosed/);
+});
+
+test('batch samples must match supplied CSV rows; paths alone are not evidence', t => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'round3-check-'));
+  t.after(() => fs.rmSync(dir, { recursive: true, force: true }));
+  const batch = validBatch();
+  assert.ok(verifyExports(batch.evidence, dir).some(error => error.includes('cannot verify export')));
+  fs.writeFileSync(path.join(dir, 'search-console-performance.csv'),
+    'Query,Page,Clicks,Impressions\r\nloan calculator,/tool/loan.html,12,100\r\n');
+  fs.writeFileSync(path.join(dir, 'page-indexing.csv'),
+    'URL,Status\r\nhttps://example.test/tool/loan.html,Crawled - currently not indexed\r\n');
+  assert.deepEqual(verifyExports(batch.evidence, dir), []);
+  batch.evidence.performanceQueries[0].clicks = 13;
+  batch.evidence.indexingSample[0].url = 'https://example.test/tool/other.html';
+  const errors = verifyExports(batch.evidence, dir);
+  assert.ok(errors.some(error => error.includes('measured row')));
+  assert.ok(errors.some(error => error.includes('URL and status')));
+  fs.writeFileSync(path.join(dir, 'page-indexing.csv'), 'URL,Status\n"unterminated');
+  assert.ok(verifyExports(batch.evidence, dir).some(error => error.includes('unclosed quoted field')));
+});
+
+test('CLI rejects a batch with named but missing exports', t => {
+  const { spawnSync } = require('node:child_process');
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'round3-cli-'));
+  t.after(() => fs.rmSync(dir, { recursive: true, force: true }));
+  const file = path.join(dir, 'batch.json');
+  fs.writeFileSync(file, JSON.stringify(validBatch()));
+  const result = spawnSync(process.execPath, [path.join(__dirname, '..', 'check-round3-batch.js'), file], { encoding: 'utf8' });
+  assert.equal(result.status, 1);
+  const report = JSON.parse(result.stdout.slice(0, result.stdout.indexOf('\nChecker:')));
+  assert.ok(report.errors.some(error => error.includes('performanceExport: cannot verify export')));
+  assert.ok(report.errors.some(error => error.includes('indexingExport: cannot verify export')));
 });

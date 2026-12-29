@@ -29,6 +29,12 @@
  *   }]
  * }
  *
+ * Exports are CSV files relative to the batch JSON. Performance CSV needs
+ * query,page,clicks,impressions columns (a joined query/page export); indexing
+ * CSV needs url,status columns. Each recorded sample must match an export row.
+ * The checker cannot authenticate whether supplied files actually came from
+ * Search Console: provenance and selection still require human verification.
+ *
  * A completed batch contains exactly ten existing catalogue cards. Test values
  * are recorded results: this script compares expected with observed, but does
  * not execute a card or certify its logic. Run the relevant DOM tests and the
@@ -220,6 +226,86 @@ function validateBatch(batch, existingSlugs, changesText = '') {
   return { errors, toolCount, testCount };
 }
 
+// RFC 4180-style quoted fields, including escaped quotes and line breaks.
+// Reject malformed input rather than quietly treating an incomplete export as evidence.
+function parseCsv(content) {
+  const rows = [];
+  let row = [], cell = '', quoted = false, closed = false;
+  content = content.replace(/^\uFEFF/, '');
+  for (let i = 0; i < content.length; i++) {
+    const char = content[i];
+    if (quoted) {
+      if (char === '"' && content[i + 1] === '"') { cell += '"'; i++; }
+      else if (char === '"') { quoted = false; closed = true; }
+      else cell += char;
+    } else if (char === '"') {
+      if (cell !== '' || closed) throw new Error('unexpected quote');
+      quoted = true;
+    } else if (char === ',') {
+      row.push(cell); cell = ''; closed = false;
+    } else if (char === '\n' || char === '\r') {
+      if (char === '\r' && content[i + 1] === '\n') i++;
+      row.push(cell);
+      if (row.some(value => value.trim() !== '')) rows.push(row);
+      row = []; cell = ''; closed = false;
+    } else {
+      if (closed && char !== ' ' && char !== '\t') throw new Error('text after closing quote');
+      if (!closed) cell += char;
+    }
+  }
+  if (quoted) throw new Error('unclosed quoted field');
+  if (cell !== '' || row.length) { row.push(cell); rows.push(row); }
+  return rows;
+}
+
+function readExport(batchDir, filename, fields, errors, label) {
+  if (!isText(filename)) return null;
+  try {
+    const file = path.resolve(batchDir, filename);
+    if (path.extname(file).toLowerCase() !== '.csv') throw new Error('expected a CSV file');
+    const rows = parseCsv(fs.readFileSync(file, 'utf8'));
+    if (rows.length < 2) throw new Error('CSV has no data rows');
+    const headers = rows.shift().map(value => value.trim().toLowerCase());
+    if (new Set(headers).size !== headers.length) throw new Error('duplicate CSV headers');
+    for (const field of fields) if (!headers.includes(field)) throw new Error(`missing ${field} column`);
+    return rows.map((cells, index) => {
+      if (cells.length !== headers.length) throw new Error(`row ${index + 2} has ${cells.length} fields, expected ${headers.length}`);
+      return Object.fromEntries(headers.map((field, column) => [field, cells[column].trim()]));
+    });
+  } catch (error) {
+    errors.push(`${label}: cannot verify export ${filename}: ${error.message}`);
+    return null;
+  }
+}
+
+function verifyExports(evidence, batchDir) {
+  const errors = [];
+  if (!isObject(evidence)) return errors;
+  const performance = readExport(batchDir, evidence.performanceExport,
+    ['query', 'page', 'clicks', 'impressions'], errors, 'performanceExport');
+  const indexing = readExport(batchDir, evidence.indexingExport,
+    ['url', 'status'], errors, 'indexingExport');
+  if (performance) {
+    for (const [index, record] of (evidence.performanceQueries || []).entries()) {
+      if (!isObject(record)) continue;
+      const at = `evidence.performanceQueries[${index}]`;
+      const match = performance.some(row => row.query === record.query && row.page === record.page &&
+        isNonNegativeNumber(row.clicks) && isNonNegativeNumber(row.impressions) &&
+        Number(row.clicks) === Number(record.clicks) && Number(row.impressions) === Number(record.impressions));
+      if (!match) errors.push(`${at} does not match a measured row in performanceExport`);
+    }
+  }
+  if (indexing) {
+    for (const [index, record] of (evidence.indexingSample || []).entries()) {
+      if (!isObject(record)) continue;
+      if (!indexing.some(row => row.url === record.url && row.status === record.status)) {
+        errors.push(`evidence.indexingSample[${index}] does not match a URL and status in indexingExport`);
+      }
+    }
+  }
+  return errors;
+}
+
 function readExistingSlugs() {
   const catalogue = JSON.parse(fs.readFileSync(path.join(ROOT, 'cards', 'cards.json'), 'utf8'));
   return new Set(catalogue.map(entry => entry.name || entry.file.replace(/\.html$/, '')));
@@ -248,6 +334,7 @@ function main(args) {
     return 2;
   }
   const result = validateBatch(batch, existingSlugs, changesText);
+  result.errors.push(...verifyExports(batch.evidence, path.dirname(path.resolve(args[0]))));
   const summary = {
     batch: isObject(batch) && isText(batch.batch) ? batch.batch : null,
     tools: result.toolCount,
@@ -259,11 +346,11 @@ function main(args) {
     console.error(`Checker: FAIL — ${result.errors.length} issue(s); no batch approval is claimed.`);
     return 1;
   }
-  console.log('Checker: RECORD PASS — the batch contract and recorded test values agree.');
-  console.log('Not checked here: DOM execution, source/professional review, owner approval, or merge/hide authorization.');
+  console.log('Checker: RECORD PASS — samples match supplied CSV rows and recorded test values agree.');
+  console.log('Not checked here: CSV provenance, DOM execution, source/professional review, owner approval, or merge/hide authorization.');
   return 0;
 }
 
 if (require.main === module) process.exitCode = main(process.argv.slice(2));
 
-module.exports = { validateBatch, isDate, isNonNegativeNumber };
+module.exports = { validateBatch, verifyExports, parseCsv, isDate, isNonNegativeNumber };

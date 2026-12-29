@@ -20,10 +20,24 @@ npm run check:round3 -- path/to/batch.json
 The Checker requires ten existing catalogue tools, measured performance and
 indexing evidence, the requested explanation/source/date/limit fields, a matching
 `CHANGES.md` entry, and recorded expected/observed test values. Its
-`RECORD PASS` means only that the batch record is complete and those recorded
-values agree. It does **not** execute the cards or replace DOM tests, source
+`RECORD PASS` means only that the record is complete, its samples match rows in
+supplied CSV files, and recorded test values agree. It does **not** authenticate
+Search Console provenance, execute cards, or replace DOM tests, source
 verification, professional review, owner approval, or browser checks at 360 and
 1440 px. Near-duplicate merge/hide entries remain recommendations only.
+
+### Checker evidence binding — maintenance, not Batch 1 (2026-12-23)
+
+A filename alone previously passed the batch contract even if no export existed.
+The CLI now reads both CSVs relative to the batch JSON and matches each recorded
+query/page/click/impression and sampled URL/status to a row. Performance CSV must
+contain `query,page,clicks,impressions` columns together (join Search Console
+query and page dimensions when exporting); indexing CSV must contain `url,status`.
+Headers are case-insensitive; quoted CSV fields, BOM and CRLF are supported;
+missing or malformed exports fail. Eight focused tests cover the record contract,
+CSV parsing, missing files, matching rows and mismatches. Synthetic fixtures are
+**tests only**, not Search Console evidence. Actual exports, provenance and exact
+crawled-not-indexed sample are still unavailable, so Batch 1 remains unselected.
 
 ## Near-duplicate recommendations — 2026-12-23
 
