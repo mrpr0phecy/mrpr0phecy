@@ -1,5 +1,29 @@
 # Changes
 
+## Twenty offline text-inspection tools — catalogue batch, not Round 3
+
+Added **20 distinct local-only developer utilities** in `cards/` with generated
+browse pages at `tool/<slug>.html`. Each has an input, a bounded inspection
+result, a clear control, an example and stated limits. No input is sent to a
+server or stored by these cards. The group covers:
+
+- **Text and Unicode (10):** `blank-line-run-audit`, `trailing-space-report`,
+  `indentation-mix-audit`, `tab-column-preview`, `unicode-normal-form-check`,
+  `unicode-codepoint-list`, `repeated-line-report`, `line-set-comparator`,
+  `line-width-outlier-report`, `word-token-frequency-report`.
+- **JSON and CSV (6):** `json-pointer-lookup`, `json-record-field-coverage`,
+  `json-nesting-depth-report`, `csv-column-order-check`,
+  `csv-blank-cell-audit`, `csv-header-collision-check`.
+- **URL and line records (4):** `url-query-order-comparator`,
+  `url-repeated-parameter-audit`, `colon-key-collision-report`,
+  `path-segment-depth-report`.
+
+A tracked generator and inlined analysis engine own all twenty card fragments;
+category registration and derived pages/indexes are regenerated from the source.
+Behavioral tests exercise all 20 operations and error/clearing paths. This is a
+new-tools batch requested by the owner, **not** a Search Console-selected Round 3
+improvement batch; the corresponding exports remain unavailable.
+
 ## Round 3 — improvement batch log
 
 No completed improvement batch has been recorded yet. Batch 1 is **not started**:

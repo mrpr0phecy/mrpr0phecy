@@ -183,6 +183,28 @@ const aquariumList = [
 // Explicit slug → category map for tools added after 2026-09-05.
 // Checked before every substring list so nothing can steal these.
 const categoryMap = {
+  // Twenty offline text/JSON/CSV/URL/HTML inspection utilities.
+  'blank-line-run-audit': 'Algorithms & Computer Science',
+  'trailing-space-report': 'Algorithms & Computer Science',
+  'indentation-mix-audit': 'Algorithms & Computer Science',
+  'tab-column-preview': 'Algorithms & Computer Science',
+  'unicode-normal-form-check': 'Algorithms & Computer Science',
+  'unicode-codepoint-list': 'Algorithms & Computer Science',
+  'repeated-line-report': 'Algorithms & Computer Science',
+  'line-set-comparator': 'Algorithms & Computer Science',
+  'line-width-outlier-report': 'Algorithms & Computer Science',
+  'word-token-frequency-report': 'Algorithms & Computer Science',
+  'json-pointer-lookup': 'Algorithms & Computer Science',
+  'json-record-field-coverage': 'Algorithms & Computer Science',
+  'json-nesting-depth-report': 'Algorithms & Computer Science',
+  'csv-column-order-check': 'Algorithms & Computer Science',
+  'csv-blank-cell-audit': 'Algorithms & Computer Science',
+  'csv-header-collision-check': 'Algorithms & Computer Science',
+  'url-query-order-comparator': 'Algorithms & Computer Science',
+  'url-repeated-parameter-audit': 'Algorithms & Computer Science',
+  'colon-key-collision-report': 'Algorithms & Computer Science',
+  'path-segment-depth-report': 'Algorithms & Computer Science',
+
   // 2026-12-23 — twenty defensive intelligence-analyst workspace aids. A
   // separate category avoids overloading the field/paranormal evidence collection.
   'analyst-case-brief': 'Intelligence & Security',

@@ -3,6 +3,7 @@
 
     python3 scripts/build-embed-catalog.py            # rewrite the grid in embed.html
     python3 scripts/build-embed-catalog.py --check    # fail if the grid has drifted
+    python3 scripts/build-embed-catalog.py --prune    # explicitly remove retired grid entries
 
 Why this exists
 ---------------
@@ -89,7 +90,7 @@ def block_for(card: dict) -> str:
     )
 
 
-def build(new_html: str, cards: list[dict], verbose: bool = False) -> tuple[str, list[str]]:
+def build(new_html: str, cards: list[dict], verbose: bool = False, prune: bool = False) -> tuple[str, list[str]]:
     start = new_html.index(GRID_START) + len(GRID_START)
     end = new_html.index(GRID_END, start)
     grid = new_html[start:end]
@@ -101,13 +102,18 @@ def build(new_html: str, cards: list[dict], verbose: bool = False) -> tuple[str,
     order = [slug_of(b) for b in blocks]
     known = {c["name"] for c in cards}
     unknown = [s for s in order if s not in known]
-    if unknown:
-        sys.exit(f"build-embed-catalog: grid references cards missing from cards.json: {unknown[:5]}")
+    if unknown and not prune:
+        sys.exit(f"build-embed-catalog: grid references cards missing from cards.json: {unknown[:5]}. "
+                 "For an explicitly approved removal, use --prune after updating cards.json.")
+    if unknown and verbose:
+        print(f"build-embed-catalog: explicitly pruning {len(unknown)} absent grid entries: {unknown[:5]}")
 
     by_name = {c["name"]: c for c in cards}
     rebuilt, seen = [], set()
     for b in blocks:
         s = slug_of(b)
+        if s not in by_name:  # only possible with the explicit --prune flag
+            continue
         rebuilt.append(block_for(by_name[s]))
         seen.add(s)
     added = [c["name"] for c in cards if c["name"] not in seen]
@@ -130,9 +136,12 @@ def build(new_html: str, cards: list[dict], verbose: bool = False) -> tuple[str,
 
 def main() -> None:
     check = "--check" in sys.argv[1:]
+    prune = "--prune" in sys.argv[1:]
+    if check and prune:
+        sys.exit('build-embed-catalog: --check and --prune are mutually exclusive')
     cards = json.load(open(MANIFEST))
     old = open(EMBED).read()
-    new, added = build(old, cards, verbose=not check)
+    new, added = build(old, cards, verbose=not check, prune=prune)
     if check:
         if new != old:
             start = old.index(GRID_START) + len(GRID_START)
