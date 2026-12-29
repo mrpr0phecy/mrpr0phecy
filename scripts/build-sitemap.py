@@ -105,6 +105,60 @@ def is_noindex(rel: str) -> bool:
     return bool(NOINDEX.search(blob.stdout[:4096]))
 
 
+CANONICAL_TAG = re.compile(r"""(?is)<link\b[^>]*\brel\s*=\s*["']canonical["'][^>]*>""")
+HEAD_BLOCK = re.compile(r"(?is)<head\b.*?</head>")
+DOCUMENT_START = re.compile(r"(?is)\A\s*(?:<!--.*?-->\s*)*(?:<!doctype[^>]*>\s*)?<html\b")
+HREF_ATTR = re.compile(r"""(?is)\bhref\s*=\s*["']([^"']+)["']""")
+
+
+def declared_canonical(rel: str) -> "str | None":
+    """The canonical URL the page declares in its own <head>, if any.
+
+    Only the <head> counts. A card fragment can carry a canonical inside a sample
+    string in its script (pro-seo-audit-toolkit), and that is not the page's own.
+    """
+    try:
+        with open(os.path.join(ROOT, rel), encoding="utf-8", errors="replace") as fh:
+            text = fh.read()
+    except OSError:
+        return None
+    # A full document opens with <html>. A card fragment does not, and it may hold a
+    # sample <head> inside a script, so it has no head of its own.
+    if not DOCUMENT_START.search(text):
+        return None
+    head = HEAD_BLOCK.search(text)
+    if not head:
+        return None
+    tag = CANONICAL_TAG.search(head.group(0))
+    href = HREF_ATTR.search(tag.group(0)) if tag else None
+    return href.group(1) if href else None
+
+
+def own_path(rel: str) -> str:
+    """The path (no leading slash) a file is served at; index pages use their folder."""
+    if rel == "index.html":
+        return ""
+    if rel.endswith("/index.html"):
+        return rel[: -len("index.html")]
+    return rel
+
+
+def listed_location(rel: str) -> "str | None":
+    """The path to list this file under, or None if it is an alias.
+
+    A page with no declared canonical keeps its file path. A page whose canonical
+    is another URL (guides.html -> guides/) is left out, so the sitemap lists only
+    the URLs each page declares as canonical.
+    """
+    declared = declared_canonical(rel)
+    if declared is None:
+        return rel
+    if not declared.startswith(BASE):
+        return None
+    path = declared[len(BASE):].lstrip("/")
+    return path if path == own_path(rel) else None
+
+
 def commit_dates() -> Dict[str, str]:
     """Newest commit date per tracked path, from a single `git log` pass.
 
@@ -177,20 +231,31 @@ def build() -> str:
     indexable = [f for f in html if not is_noindex(f)]
     skipped = [f for f in html if f not in indexable]
 
-    urls: list[tuple[str, str, str]] = []
+    ordered: list[tuple[str, str, str]] = []
     for page, (prio, freq) in PRIORITY.items():
         if page in indexable:
-            urls.append((page, prio, freq))
-    urls += [
+            ordered.append((page, prio, freq))
+    ordered += [
         (f, "0.4" if f.startswith("cards/") else "0.5", "monthly")
         for f in indexable if f not in PRIORITY
     ]
 
+    # Each page is listed under the URL it declares as canonical. A page that
+    # declares a different canonical is an alias and is left out.
+    urls: list[tuple[str, str, str, str]] = []   # (file, location path, priority, changefreq)
+    aliases: list[str] = []
+    for rel, prio, freq in ordered:
+        loc = listed_location(rel)
+        if loc is None:
+            aliases.append(rel)
+        else:
+            urls.append((rel, loc, prio, freq))
+
     body = "\n".join(
-        f"  <url><loc>{BASE}/{u.replace(' ', '%20')}</loc>"
-        f"<lastmod>{lastmod(u)}</lastmod>"
+        f"  <url><loc>{BASE}/{loc.replace(' ', '%20')}</loc>"
+        f"<lastmod>{lastmod(rel)}</lastmod>"
         f"<changefreq>{c}</changefreq><priority>{p}</priority></url>"
-        for u, p, c in urls
+        for rel, loc, p, c in urls
     )
     xml = ('<?xml version="1.0" encoding="UTF-8"?>\n'
            '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n'
@@ -198,9 +263,11 @@ def build() -> str:
 
     print(f"sitemap: {len(urls)} URLs "
           f"({len([u for u in urls if u[0].startswith('cards/')])} cards), "
-          f"{len(skipped)} noindex page(s) excluded: {', '.join(skipped) or 'none'}")
-    spread = len({lastmod(u) for u, _, _ in urls})
-    print(f"  lastmod: {spread} distinct date(s), {len(dirty & {u for u, _, _ in urls})} "
+          f"{len(skipped)} noindex page(s) excluded: {', '.join(skipped) or 'none'}; "
+          f"{len(aliases)} alias page(s) left out (declare another canonical): "
+          f"{', '.join(aliases) or 'none'}")
+    spread = len({lastmod(u) for u, _, _, _ in urls})
+    print(f"  lastmod: {spread} distinct date(s), {len(dirty & {u for u, _, _, _ in urls})} "
           f"URL(s) dated today because they are dirty in the working tree")
     if is_shallow():
         print("  note: shallow clone — paths with no history here fall back to today. "

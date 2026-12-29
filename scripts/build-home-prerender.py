@@ -46,6 +46,7 @@ first if either is stale; `scripts/verify.sh` fails when these blocks drift.
 from __future__ import annotations
 
 import argparse
+import datetime
 import html
 import json
 import os
@@ -179,6 +180,8 @@ def latest_rows(catalogue: dict[str, dict], index: dict) -> str:
         tool = tools.get(name)
         if not tool:
             sys.exit(f"build-home-prerender.py: dated card {name} is missing from tools-index.json")
+        if str(card["added"]) > datetime.date.today().isoformat():
+            continue  # dated after today: not published yet, so keep it off the shelf
         dated.append((str(card["added"]), name, tool))
     dated.sort(key=lambda item: (item[0], item[1]), reverse=True)
     rows = [row(tool["slug"], tool["title"], tool.get("categoryName") or "", "", tool.get("url") or "", compact=True)

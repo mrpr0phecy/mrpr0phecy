@@ -125,3 +125,42 @@ Commit `45337b9a1`. Lab evidence only (axe-core 4.14.1, colour-contrast rule, fu
   No branch was renamed or created.
 - **Generator-drift question closed.** The owner decision recorded in round 4 is no longer
   needed. No generator change is required for the homepage sections.
+
+## Round 6 — canonical and sitemap agreement; date and shelf decisions (2026-12-29)
+
+Decisions taken under delegation after the owner asked for the actual date. Each is
+reversible.
+
+- **Date.** Today is 29 Dec 2026. Three sources agree: the sandbox clock, GitHub's
+  server time on PR #291, and the `Date` header of the live site. The 19 Dec in the
+  brief is out of date. Dates in new entries use 29 Dec.
+- **Sitemap lists the canonical URL.** `build-sitemap.py` now lists each page under the
+  canonical it declares in its own `<head>`, and leaves out a page whose canonical is a
+  different URL. Result: `/index.html` → `/`; `blog/index.html` → `blog/`;
+  `guides/index.html` → `guides/`; `launch/index.html` → `launch/`;
+  `voice-samples/index.html` → `voice-samples/`; `guides.html` removed (its canonical is
+  `guides/`; the page still resolves). 5,616 → 5,615 URLs, no duplicates. No page is
+  deleted or moved.
+- **Voice samples.** `voice-samples/index.html` gets canonical `/voice-samples/`, the form
+  its test expects.
+- **Guide canonical.** `guides/workspace-utility-guide.html` canonical now ends `.html`,
+  matching 18 of the 19 other guides.
+- **Fragments.** Full documents are recognised by an opening `<html>`. The 2,726
+  `cards/*.html` fragments have no head, so they keep their file-path listing. The
+  decision to remove them from the sitemap is still open: they duplicate `tool/` pages,
+  which are already listed. Owner decision.
+- **Latest shelf.** Shown items unchanged. A guard keeps cards dated after today off the
+  shelf, so a future date cannot appear early. No visible change today. The 20 shelf items
+  are all dated 23 Dec 2026, now in the past. Whether those dates are the true
+  publication dates is still unverified.
+- **Seasonal check, in a browser** (clock overridden): 29 Dec shows no Halloween band and
+  no Christmas tracker. 24 Dec 18:00 shows the tracker. 20 Oct shows the Halloween band.
+  The earlier report of Christmas Eve copy on 29 Dec was not reproduced.
+- **Sitemap `lastmod` kept, deliberately.** This clone was shallow, so the generator's
+  git-history dates were wrong. The clone is now complete (`git fetch --unshallow`). Even
+  with full history, the generator dates 2,778 pages to 29 Dec, because the `?v=80` cache
+  sweep edited them today. A version-string change is not a content change, and dating
+  those pages today would look fresh without substance. So the committed `lastmod` values
+  are kept, and the commit changes only the six entries that really changed. Owner
+  decision: should `build-sitemap.py` ignore version-only commits when it dates a page?
+  The generator's own `--check` ignores `lastmod`, so this commit passes it.
