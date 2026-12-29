@@ -375,3 +375,35 @@ Evidence: before/after screenshots, `/home/user/r14-before-latest-1440.png` and
 Disclosure Coordinator" at 1440 px sits close to its button but does not overlap (audit: 0).
 
 Validation: `npm run verify` PASSED; `npm run verify:deep` PASSED (0 notes); `npm test` 849/849.
+
+## Round 10 — WCAG 2.2 target size: 24 px minimum on phones, 1440 px catalogue links (2026-12-29)
+
+Target-size audit (WCAG 2.2 SC 2.5.8, 24 × 24 px minimum with spacing), measured in the lab.
+
+Fixes:
+- `home.css`: the "Keyboard shortcuts" disclosure gets `padding-block: 3px`. It was 19 px tall on
+  phones; it is now 25 px. Nothing else moves.
+- `explore.css`: `.xp-meta a` gets `padding-block: 4px` with `margin-block: -4px`. The hit area grows
+  to about 26 px, but the layout does not change. The text stays where it was and the row height
+  is unchanged.
+
+Result (lab, one run each):
+- Phone, 360 px with touch emulation (589 controls): under 24 px 1 → 0.
+- Desktop, 1440 px with mouse (596 controls): under 24 px 61 → 1. The 60 catalogue "Open … →" links
+  are now 25.8 px tall (minimum 25.8 px, none under 24). The one left is "Sponsor this list →" at
+  20 px. It passes the spacing rule (0 failures), so it meets 2.5.8 without an exception. Not changed.
+- Spacing failures at 1440 px: 47 → 0 (of the small targets).
+
+Layout cost, checked properly: the first comparison looked like +84 to +110 px. That was lazy
+rendering, not the CSS. When every row is rendered and settled, the 100 catalogue rows are
+identical in height to `HEAD` at both 360 px and 1440 px (0 rows differ).
+
+Budget: `home.css` 20,398 → 20,382 B gzip (budget 20,400, not raised). `explore.css` 7,676 B
+(budget 7,680, not raised). The `?v=80` asset versions and the `sw.js` `v80` cache version are
+unchanged, as in Round 9.
+
+Evidence: before/after screenshots at 360 px and 1440 px (`/home/user/r15-before-*.png`,
+`/home/user/r15-after-*.png`). The 1440 px catalogue pair is pixel-identical. The 360 px hero
+disclosure is visibly unchanged apart from the larger hit area.
+
+Validation: `npm run verify` PASSED; `npm run verify:deep` PASSED (0 notes); `npm test` 849/849.
