@@ -35,7 +35,7 @@ The build runner's shell clock reported 2026-12-29 while the authoritative sessi
 
 ## Owner / content specialist: future review-date claims across YMYL pages
 
-A category-scoped source scan on 2026-12-18 UTC found 85 pages across Finance & Money, Health & Fitness and other safety/legal-sensitive catalogue categories with a visible `Last reviewed` / `Last checked`-style date later than the audit date: 84 display 2026-12-23 and one displays 2026-12-19. This may be date-generation drift; it is not evidence that a substantive review happened or did not happen. Do not bulk rewrite the dates or any money/legal/health wording. Owner/content specialists: verify which pages were actually reviewed, identify the sources/methods and real review date, then approve corrected date language and source links. The hand-picked accessibility batch included multiple pages with the 2026-12-23 date; accessibility fixes did not alter their claims.
+A category-scoped source scan on 2026-12-18 UTC found 85 pages across Finance & Money, Health & Fitness and other safety/legal-sensitive catalogue categories with visible review dates later than the audit date (84 marked 2026-12-23; one marked 2026-12-19). There was no evidence substantiating those future review claims. As a conservative correction, the unsupported date phrases were removed from those 85 card sources and generated tool pages; no substantive formula, health, legal or financial guidance was changed. A regression test now rejects future `Last reviewed` / `Last checked` dates across all card/tool pages. Owners can reinstate a date once they verify the actual review event, evidence and date. Other source completeness and content-accuracy concerns remain open.
 
 ## Manual actions / production evidence unavailable
 
