@@ -222,3 +222,35 @@ reports **29 PASS / 5 REVIEW / 0 FAIL** over 34 vectors: withdrawal of the
 unsourced table passes, but patient-/product-specific prescribing review is
 still required. This is not a completed evidence-selected Round 3 batch or
 clinical approval.
+
+## Daily drink-log safety pass — outside Round 3 Batch 1
+
+The `hydration` card (Q006) previously converted weight, age, activity and
+climate into a personalised “daily target” using 35 mL/kg and unsupported
+multipliers, then marked logged totals “dehydrated”, “optimal” or
+“overhydrated”. Its tips included unverified metabolic, performance and
+kidney-stone percentages; the page attributed the formula to WHO and sports
+medicine without a verifiable source. These claims and the auto-generated
+plan have been removed, not re-sourced.
+
+The card is now a daily **drink log**: visitors can log or undo amounts, with
+optional progress against a goal *they set themselves*. There is no computed
+fluid prescription, diagnostic band, hourly consumption instruction or
+celebration for reaching a target. Input and saved entries are bounded and
+validated; the log rolls over on the local calendar day. An old saved
+`hydrationPersonalPlan` cannot silently restore the retired target. The
+separate `hydration-observation-log` remains a distinct tool. The related
+calorie card's unsupported 35 mL/kg drinking tip and the use-case directory's
+old calculator label have also been corrected; the curated guide-link label
+now points to the log rather than implying a medical target.
+
+Source boundary: the [NHS water and drinks guide](https://www.nhs.uk/live-well/eat-well/food-guidelines-and-food-labels/water-drinks-nutrition/)
+gives 6–8 cups/glasses as a *general guide*, counts other drinks and food, and
+notes that needs vary; it does not endorse 35 mL/kg × activity × age × climate.
+[NHS dehydration guidance](https://www.nhs.uk/conditions/dehydration/) addresses
+symptoms and when to seek help. [EFSA 2010 dietary reference values](https://efsa.onlinelibrary.wiley.com/doi/10.2903/j.efsa.2010.1459)
+concern *total water* from food and beverages under stated conditions, not a
+personal drinking prescription. The new log does not claim clinical validation.
+DOM tests cover no derived target, optional goal, invalid amounts, undo,
+storage and daily rollover. This is safety maintenance, **not** an
+evidence-selected Round 3 batch or clinical approval.

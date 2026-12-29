@@ -80,6 +80,9 @@ test('pro rata scales by paid weeks for term-time contracts', { skip }, () => {
 
 test('calorie target never collapses below a safe floor or gives negative carbs', { skip }, async () => {
   const w = mount('calorie');
+  assert.doesNotMatch(w.document.querySelector('.tips-list').textContent, /35\s*ml\/kg/i,
+    'a fixed body-weight drinking prescription is not validated by NHS guidance');
+  assert.match(w.document.querySelector('.tips-list').textContent, /Drink regularly; needs vary/);
   const btn = w.document.createElement('button');
   for (const [id, v] of Object.entries({ 'calorie-age': 60, 'calorie-gender': 'female', 'calorie-height': 150, 'calorie-weight': 45, 'calorie-activity': '1.2', 'calorie-goal': '-1000' })) w.document.getElementById(id).value = v;
   w.calorieCalc(btn); await sleep(500);

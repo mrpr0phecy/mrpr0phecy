@@ -177,21 +177,55 @@ test('protein calculator converts pounds without changing the arithmetic meaning
   } finally { close(w); }
 });
 
-// Characterise the implemented arithmetic only. This does not validate the
-// card's personalised multipliers or health advice.
-test('hydration arithmetic is recorded separately from its unsupported health multipliers', { skip }, () => {
+// The drink log must never turn an unsupported weight/activity multiplier into
+// a clinical fluid prescription, even when an old profile exists in storage.
+test('hydration logs amounts without a computed clinical target', { skip }, () => {
   const w = mount('hydration');
   try {
-    // Neutral settings isolate the base 35 ml/kg arithmetic from the
-    // unsupported personalised multipliers.
-    w.document.getElementById('hydration-activity').value = 'sedentary';
-    w.document.getElementById('hydration-age').value = 'young';
-    w.document.getElementById('hydration-climate').value = 'temperate';
-    w.hydrationCalc();
-    assert.equal(text(w, 'hydration-res'), '2.45 L'); // 70 × 35 ml
-    w.document.getElementById('hydration-weight').value = '50';
-    w.hydrationCalc();
-    assert.equal(text(w, 'hydration-res'), '1.75 L'); // 50 × 35 ml
+    assert.match(text(w, 'hydration-desc'), /No automatic fluid target or dehydration diagnosis/);
+    assert.equal(w.document.querySelector('#hydration-weight'), null);
+    assert.equal(w.document.querySelector('#hydration-activity'), null);
+    assert.equal(w.document.querySelector('#hydration-age'), null);
+    assert.equal(w.document.querySelector('#hydration-climate'), null);
+    assert.equal(text(w, 'hydration-total'), '0 mL logged today');
+    assert.equal(w.document.querySelector('#hydration-track').hidden, true);
+    w.document.querySelector('#hydration-quick-250').click();
+    w.document.querySelector('#hydration-quick-500').click();
+    assert.equal(text(w, 'hydration-total'), '750 mL logged today');
+    input(w, 'hydration-goal', 1000);
+    assert.match(text(w, 'hydration-progress'), /75% of your self-set logging goal/);
+    assert.equal(w.document.querySelector('#hydration-track').getAttribute('aria-valuenow'), '75');
+    input(w, 'hydration-goal', '');
+    assert.equal(w.document.querySelector('#hydration-track').hidden, true);
+    w.document.querySelector('#hydration-undo').click();
+    assert.equal(text(w, 'hydration-total'), '250 mL logged today');
+    input(w, 'hydration-amount', 0);
+    w.document.querySelector('#hydration-add').click();
+    assert.match(text(w, 'hydration-error'), /whole-number amount/);
+    assert.equal(text(w, 'hydration-total'), '250 mL logged today');
+    input(w, 'hydration-amount', 2.5);
+    w.document.querySelector('#hydration-add').click();
+    assert.equal(text(w, 'hydration-total'), '250 mL logged today');
+    input(w, 'hydration-amount', 125);
+    w.document.querySelector('#hydration-add').click();
+    assert.equal(text(w, 'hydration-total'), '375 mL logged today');
+    input(w, 'hydration-goal', -1);
+    assert.equal(w.document.querySelector('#hydration-track').hidden, true);
+    assert.match(text(w, 'hydration-progress'), /whole-number logging goal/);
+    assert.doesNotMatch(w.document.querySelector('#hydration-root').textContent, /[Dd]ehydrated|[Oo]verhydrated|[Ss]cience-[Bb]ased|WHO & sports medicine/);
+    const saved = JSON.parse(w.localStorage.getItem('hydrationDrinkLogV2'));
+    assert.deepEqual(Array.from(saved.entries), [250, 125]);
+    assert.equal(saved.date, new w.Date().toDateString());
+    // The retired profile/target key is not read or updated by the new log.
+    assert.equal(w.localStorage.getItem('hydrationPersonalPlan'), null);
+    const RealDate = w.Date;
+    w.Date = class NextDay extends RealDate {
+      constructor(...args) { super(...(args.length ? args : [RealDate.now() + 86400000])); }
+    };
+    w.document.querySelector('#hydration-quick-250').click();
+    assert.equal(text(w, 'hydration-total'), '250 mL logged today', 'new day never carries yesterday’s intake');
+    assert.deepEqual(Array.from(JSON.parse(w.localStorage.getItem('hydrationDrinkLogV2')).entries), [250]);
+    w.Date = RealDate;
   } finally { close(w); }
 });
 
