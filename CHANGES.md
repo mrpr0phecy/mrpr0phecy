@@ -316,3 +316,44 @@ inputs, stale results and withdrawn metrics. The retained interaction is
 scoped to the mounted card rather than keeping the old top-level timer,
 metronome, camera and profile handlers alive across tools. Safety maintenance only; no
 clinical approval or Search-Console-selected Round 3 batch.
+
+## Resting-energy calculator safety pass — outside Round 3 Batch 1
+
+The `calorie` card (Q003) previously used an adult resting-energy equation at
+ages as young as 1, applied preset activity multipliers to call the result a
+“daily need”, prescribed fixed weight-loss/gain calorie targets and macro
+ratios, promised weekly kilogram change from a fixed 7,700-kcal conversion,
+and portrayed 1,200/1,500-kcal floors as if they conferred safety. It also
+inserted locally stored profile names into `innerHTML`, where untrusted saved
+text could be interpreted as markup. These features and claims are withdrawn.
+
+The retained tool requires explicit age 19–78, height, weight and selection of
+the equation coefficient, then shows **resting energy expenditure (REE)
+arithmetic**. A visitor may optionally enter an activity factor to see a
+*labelled illustrative multiplication*, not a maintenance target or a diet
+plan. There are no default demographic values, automatic goals, prescribed
+macros, weekly change predictions or saved-profile rendering. Old profiles
+are not read or displayed; an explicit confirmation control can delete the
+legacy localStorage key. Editing an input clears the last result. Validations
+cover child ages, blanks, invalid factor and coefficient, and numerical
+limits. The existing see-also links to separate macro and deficit tools remain,
+but neither is represented as an endorsed plan. This calculator now overlaps
+with `bmr` on the core Mifflin equation;
+its distinct scope is a minimal transparent REE worked calculation with a
+visitor-entered factor. **No near-duplicate is hidden, redirected or removed**
+without evidence-based selection and owner review.
+
+[Mifflin et al. 1990](https://pubmed.ncbi.nlm.nih.gov/2305711/) derived its
+simplified equation from 498 healthy adults aged 19–78 (R² 0.71), not
+children or a patient's individual prescription. The
+[NIDDK Body Weight Planner](https://www.niddk.nih.gov/bwp) is also limited to
+adults, excludes pregnancy/breastfeeding, uses more inputs and warns when
+calorie plans are too low; it does not validate the former card's universal
+floors or a guaranteed weekly weight change. This is an arithmetic safety
+correction, not nutritional/clinical approval or a Search-Console-selected
+Round 3 batch. DOM tests now cover scope, recovery, rounding, removal of
+unsourced plans, stale results and opt-in legacy-data deletion. The rebuilt
+home page was checked at 4× CPU / 1.6 Mbps / 150 ms RTT (three cold runs):
+median FCP and LCP 1,272 ms, 166 KB gzip before the list is touched, 4,420 ms
+full-page scroll; `perf-home --check` passed. These noisy local measurements
+are not a before/after performance claim.
