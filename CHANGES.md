@@ -72,3 +72,31 @@ Read-only checks. Nothing on the site was changed in this batch.
   `/voice-samples/`, but the sitemap lists `/voice-samples/index.html`. Choosing one
   canonical form also changes the sitemap, so it waits for the owner's decision on canonical forms.
 - Impact on search: not measurable without Search Console data. Not judged yet.
+
+## Round 4 — homepage accessibility and build check (2026-12-19; sandbox 2026-12-29)
+
+Commit `45337b9a1`. Lab evidence only (axe-core 4.14.1, colour-contrast rule, full-page scroll).
+
+- **Contrast, 360 px:** 1 node → 0.
+- **Contrast, 1440 px:** 6 nodes → 0. Four were facet counts (`#7a7a7a` on `#111316`,
+  4.33:1; the opacity was removed). The others were `kbd` keys at 3.05:1: the Enter key
+  in the catalogue hint bar, the `.search-kbd` key and the "R" key in the answer-desk band.
+  Each now uses the site's brighter text colour.
+- **Decision:** colour fixes only. No layout, copy or motion change.
+- **Budgets** (`perf-budget.js` gzip level 9): `home.css` 20,370 B of 20,480;
+  `explore.css` 7,583 B; `home-core.js` 14,196 B. `perf-budget` OK. Note: plain `gzip -c`
+  reads about 180 B higher than the budget's level 9, so use level 9 when checking.
+- **Cache:** `APP_VERSION` 80, `CACHE_VERSION` `v80-2026-12-19`, `?v=80` across 2,780 files.
+- **Generator check:** `npm run build` on a copy reproduces the `?v=80` sweep on every
+  generator-owned page. Three files differ from the committed tree:
+  1. `sitemap.xml` and the `tools-index.html` footer use the system date (29 Dec), not the session date.
+  2. **`index.html` drifts.** `build-home-prerender.py` does not know the round 1
+     "Tool of the day" and "For people and AI assistants" sections, which were added
+     by hand. A full `npm run build` would remove them, and the season band also changes.
+     CI does not run the build, so nothing catches this yet. **Owner decision:** teach the
+     generator those two sections (my recommended fix, in a separate batch), or accept
+     that `index.html` is hand-maintained and say so in AGENTS.md.
+- **Validation:** `npm test` 849/849; `npm run verify` PASSED (1 note: `sw.js` changed,
+  behavioural tests run by `npm test`).
+- **Not measured:** no real-visitor test, no field data. Whether these changes move any
+  search metric is unknown until Search Console data exists.
