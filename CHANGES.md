@@ -198,3 +198,32 @@ Owner answers (via ask_user, 29 Dec):
 - **Latest shelf: the dates are correct** (owner confirmed). No change to the shelf. The 20
   shown items and the 167 dated 23 Dec stay as they are.
 - `ARCHITECTURE.md` sitemap description updated to match.
+
+## Round 7 — phone start-card fix; first-screen measurements (2026-12-29)
+
+Measured with headless Chromium at 360 px and 1440 px, on the page as shipped (`/tmp/r9/`).
+
+- **Before (360 px):** the answer desk ("What are you trying to do?") starts at 693 px and is
+  720 px tall. The first Start-here card is at 1,645 px, with 62 focusable elements above it.
+  At 1440 px the first card is at 1,247 px, with 35 above it.
+- **Defect fixed (360 px):** on a phone, the "+" and star buttons sat on top of the first
+  start card's title ("WCAG Contrast & Vision"). Under `max-width: 600px` the card link now
+  reserves 84 px on the right, so the title wraps to three lines and clears the buttons.
+  The rule is scoped to phones: applied at all widths it made every desktop title wrap to two
+  lines (21 px to 41 px tall). At 1440 px the titles are unchanged (21 px, one line).
+- **Budget:** `home.css` is 20,376 B gzip against the critical-CSS budget of 20,400 B (was
+  20,393 B before this round). The budget was not raised. The space came from shortening the
+  answer-desk comment; its meaning is kept.
+- **Not changed, needs the owner:** moving the answer desk below the start shelf would bring
+  the first start card up by about the desk's 720 px height. That is not measured yet. It
+  changes section order, which round 1 flagged as an owner decision, and
+  `scripts/tests/home-discovery.test.js` pins the current order. Asked, not done.
+- **Not changed:** the five-chip jump row (`Start with a goal`, `Learning paths`, `Guided jobs`,
+  `Categories`, `A–Z directory`) stays in the hero. Two of its targets (`use-case.html` and
+  `guides/learning-paths.html`) are linked from nowhere else on the homepage, so moving it
+  would need a new home for those links first.
+
+Validation: `npm run verify` PASSED (0 notes). `npm run verify:deep` PASSED (0 notes; critical
+CSS OK; perf budget OK, 41.8 KB first paint, 149.6 KB first screen). `npm test` 849/849.
+Evidence: `/tmp/r9/now-featured-360.png` and `/tmp/r9/after-featured-360.png`;
+`/tmp/r9/now-featured-1440.png` and `/tmp/r9/after-d-featured-1440.png`.
