@@ -8,7 +8,7 @@ stay stable. Everything else is reference (§6).
 Static GitHub Pages — no runtime deps, no deploy build; `main` is live.
 Two products share the domain and must stay separate (§3 hard line 6).
 
-### Product A — the catalogue (2,726 tools)
+### Product A — the catalogue (2,786 tools)
 
 `cards/<slug>.html` fragments — the single implementation of each tool,
 inlined verbatim into its own full page at `tool/<slug>.html` (the browse
@@ -182,7 +182,10 @@ its renderer and scenes live in `scripts/maths-3d-engine.js` and
 `generate-accessibility-education-cards.py` (twenty offline accessibility and
 classroom planning tools), and
 `generate-legal-security-cards.py` (twenty offline legal-operations and
-defensive-security planning tools).
+defensive-security planning tools), and
+`generate-practical-planning-cards.py` (sixty offline practical planning,
+career, device-transfer, sensory/accessibility, language, design, research and
+API-planning tools, generated in three twenty-card batches).
 Change the generator, run it, and commit the generator **and** the
 cards it writes. The gate check `card generators` runs each one into a
 temporary directory and compares it with `cards/`, so a card hand-edited

@@ -226,10 +226,16 @@
 // where analytics loads, 'no display ads' avoids the banned 'no tracking' phrase.
 // v76: the hero facts line keeps each fact whole (non-breaking spaces), so the
 // trust strip no longer strands single words on a line of its own.
-const CACHE_VERSION = 'v76-2026-12-19';
+const CACHE_VERSION = 'v76-2026-12-23';
 const STATIC_CACHE = `static-${CACHE_VERSION}`;
 const CARDS_CACHE = `cards-${CACHE_VERSION}`;
 const RUNTIME_CACHE = `runtime-${CACHE_VERSION}`;
+// Explicitly saved offline kits live in their own bounded store. They are
+// never part of the automatic catalogue warm-up and are only removed by the
+// user (or when this store exceeds its cap below).
+const KIT_CACHE = 'mp-workspace-kits-v1';
+const KIT_CACHE_LIMIT = 40;
+let activeKit = '';
 
 // Only what the fetch handler must have before it can control the page:
 // index.html, the offline navigation fallback. The lite catalogue is fetched
@@ -271,6 +277,8 @@ const PRECACHE_ASSETS = [
     `./intent-finder.js?v=${PAGE_VERSION}`,
     `./start-shelf.js?v=${PAGE_VERSION}`,
     `./start-shelf.css?v=${PAGE_VERSION}`,
+    `./catalogue-tour.js?v=${PAGE_VERSION}`,
+    `./catalogue-tour.css?v=${PAGE_VERSION}`,
     `./intent-finder.css?v=${PAGE_VERSION}`,
     `./search-assist.js?v=${PAGE_VERSION}`,
     `./search-assist.css?v=${PAGE_VERSION}`,
@@ -283,6 +291,7 @@ const PRECACHE_ASSETS = [
 const PAGE_ASSET_PATHS = ['/home.css', '/home-deferred.css', '/risk-notices.js',
                           '/explore.css', '/toolbox.css', '/explore.js', '/toolbox.js', '/home-core.js', '/answer-desk.js',
                           '/intent-finder.js', '/start-shelf.js', '/start-shelf.css', '/intent-finder.css',
+                          '/catalogue-tour.js', '/catalogue-tour.css',
                           '/search-assist.js', '/search-assist.css', '/compare-tools.js',
                           '/compare-tools.css', '/tool-page.css'];
 
@@ -312,7 +321,7 @@ self.addEventListener('install', (event) => {
             try {
                 const names = await caches.keys();
                 await Promise.all(names
-                    .filter(k => ![STATIC_CACHE, CARDS_CACHE, RUNTIME_CACHE].includes(k))
+                    .filter(k => ![STATIC_CACHE, CARDS_CACHE, RUNTIME_CACHE, KIT_CACHE].includes(k))
                     .map(k => caches.delete(k).catch(() => {})));
             } catch (e) { /* nothing to clean */ }
             const cache = await caches.open(STATIC_CACHE).catch(() => null);
@@ -346,7 +355,7 @@ self.addEventListener('activate', (event) => {
             try {
                 const keys = await caches.keys();
                 await Promise.all(
-                    keys.filter(k => ![STATIC_CACHE, CARDS_CACHE, RUNTIME_CACHE].includes(k))
+                    keys.filter(k => ![STATIC_CACHE, CARDS_CACHE, RUNTIME_CACHE, KIT_CACHE].includes(k))
                         .map(k => caches.delete(k).catch(() => {}))
                 );
             } catch (e) { /* no old stores to drop */ }
@@ -375,7 +384,7 @@ self.addEventListener('message', (event) => {
         const report = async () => {
             const sizes = {};
             try {
-                for (const name of [STATIC_CACHE, CARDS_CACHE, RUNTIME_CACHE]) {
+                for (const name of [STATIC_CACHE, CARDS_CACHE, RUNTIME_CACHE, KIT_CACHE]) {
                     const c = await openCache(name);
                     sizes[name] = c ? (await c.keys()).length : -1;
                 }
@@ -491,8 +500,31 @@ function route(event) {
     // entry for next time. Offline falls back to the cached page, then to the
     // cached index. tool.html therefore no longer needs its own branch.
     if (req.mode === 'navigate') {
+        // An offline kit is the one navigation allowed to prefer its explicit
+        // local copy. Ordinary navigations still use navigateFast(), including
+        // its online freshness guarantee and cached-index-only-if-offline rule.
+        if (url.searchParams.get('workspaceKit') === '1' && url.searchParams.get('kit')) {
+            event.respondWith(kitNavigation(req, url, event));
+            return;
+        }
+        activeKit = '';
         const preload = event.preloadResponse ? event.preloadResponse.catch(() => null) : null;
         event.respondWith(navigateFast(req, preload, event));
+        return;
+    }
+
+    // Explicit non-navigation kit assets use the separate KIT_CACHE. Kit
+    // navigations were routed above so they can apply the offline-only rule.
+    if (url.searchParams.get('workspaceKit') === '1' && url.searchParams.get('kit')) {
+        event.respondWith(cacheFirst(req, KIT_CACHE, undefined, event));
+        return;
+    }
+
+    // While an explicitly opened kit is active, its local assets win over the
+    // ordinary runtime cache. The fallback remains the normal freshness path
+    // if a kit asset was not saved; no automatic catalogue warm-up is added.
+    if (activeKit && self.navigator && self.navigator.onLine === false) {
+        event.respondWith(kitAsset(req, url, event));
         return;
     }
 
@@ -532,6 +564,51 @@ function route(event) {
 
     // Default: stale-while-revalidate
     event.respondWith(staleWhileRevalidate(req, RUNTIME_CACHE, event));
+}
+
+// ------------------------------------------------------- explicit offline kits
+// The workbench writes these entries itself with Cache Storage. Keeping the
+// store separate means an ordinary visit never gets an old kit substituted for
+// a fresh page. `activeKit` is set only by a kit navigation and is cleared by
+// the next ordinary navigation.
+function kitRequest(url, mode) {
+    const copy = new URL(url.href);
+    if (mode === 'plain') {
+        copy.searchParams.delete('workspaceKit');
+        copy.searchParams.delete('kit');
+    } else if (mode === 'path') {
+        copy.search = '';
+    } else if (mode === 'marked') {
+        copy.searchParams.set('workspaceKit', '1');
+        copy.searchParams.set('kit', activeKit);
+    }
+    return new Request(copy.href, { credentials: 'same-origin' });
+}
+
+async function kitNavigation(request, url, event) {
+    activeKit = url.searchParams.get('kit') || '';
+    const cache = await openCache(KIT_CACHE);
+    const candidates = [request, kitRequest(url, 'plain'), kitRequest(url, 'path')];
+    for (const candidate of candidates) {
+        const hit = await matchQuietly(cache, candidate);
+        if (hit) { stats.cacheHits++; return hit; }
+    }
+    if (self.navigator && self.navigator.onLine === false) return stallPage();
+    activeKit = '';
+    const preload = event.preloadResponse ? event.preloadResponse.catch(() => null) : null;
+    return navigateFast(request, preload, event);
+}
+
+async function kitAsset(request, url, event) {
+    const cache = await openCache(KIT_CACHE);
+    const candidates = [request, kitRequest(url, 'path'), kitRequest(url, 'marked'), kitRequest(url, 'plain')];
+    for (const candidate of candidates) {
+        const hit = await matchQuietly(cache, candidate);
+        if (hit) { stats.cacheHits++; return hit; }
+    }
+    // A partially cached kit remains usable online and fails honestly offline;
+    // it does not silently turn into the home page or another tool.
+    return freshFast(request, RUNTIME_CACHE, event);
 }
 
 // ------------------------------------------------------------ never a cause
@@ -798,12 +875,14 @@ async function store(cacheName, request, response) {
     }
     const n = (storedSincePrune.get(cacheName) || 0) + 1;
     storedSincePrune.set(cacheName, n);
-    if (n < PRUNE_EVERY) return;
+    const ceiling = cacheName === KIT_CACHE ? KIT_CACHE_LIMIT : MAX_ENTRIES;
+    const pruneEvery = cacheName === KIT_CACHE ? 1 : PRUNE_EVERY;
+    if (n < pruneEvery) return;
     storedSincePrune.set(cacheName, 0);
     try {
         const keys = await cache.keys();
-        if (!keys || keys.length <= MAX_ENTRIES) return;
-        const excess = keys.length - MAX_ENTRIES;
+        if (!keys || keys.length <= ceiling) return;
+        const excess = keys.length - ceiling;
         for (let i = 0; i < excess; i++) {
             const entry = keys[i];
             await cache.delete(Array.isArray(entry) ? entry[0] : entry);

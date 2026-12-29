@@ -84,8 +84,8 @@
   <div class="tp-nav-in">
     <a class="tp-brand" href="../index.html" aria-label="The Most Useful Site in the World — home"><img class="tp-mark" src="../logo-mark.svg" alt="" width="22" height="22"><span>The Most Useful Site in The World</span></a>
     <form class="tp-search" role="search" action="../tools.html" method="get">
-      <label class="tp-sr" for="tp-q">Search all 2726 tools</label>
-      <input id="tp-q" type="search" name="q" placeholder="Search 2726 tools" autocomplete="off">
+      <label class="tp-sr" for="tp-q">Search all 2786 tools</label>
+      <input id="tp-q" type="search" name="q" placeholder="Search 2786 tools" autocomplete="off">
     </form>
     <div class="tp-nav-acts">
       <a class="tp-link" href="../tools-index.html">All tools</a>
@@ -159,6 +159,7 @@
 </form>
 
 <!-- RESULTS -->
+<p id="rcc-error" role="alert" style="display:none;color:#ffcc00;margin:12px 0;"></p>
 <div id="rcc-results" style="margin-top:24px;display:none;">
     <h3 style="color:var(--accent);margin-bottom:16px;font-size:16px;">📊 Resistor Value</h3>
     
@@ -189,7 +190,7 @@
     
     <!-- DETAILED OUTPUT -->
     <div style="margin-bottom:20px;">
-        <div style="color:var(--accent);font-weight:500;margin-bottom:12px;">📝 Analysis</div>
+        <label for="rcc-output" style="display:block;color:var(--accent);font-weight:500;margin-bottom:12px;">📝 Analysis</label>
         <textarea id="rcc-output" rows="6" 
                   style="width:100%;padding:12px;border-radius:8px;border:1px solid var(--border);background:var(--glass);color:inherit;font-family:monospace;resize:vertical;"></textarea>
     </div>
@@ -267,10 +268,21 @@ function rccInit() {
     }
 }
 
+// A changed or invalid selection must not leave the previous decode copyable.
+function rccClearResult() {
+    document.getElementById('rcc-results').style.display = 'none';
+    document.getElementById('rcc-output').value = '';
+    document.getElementById('rcc-hint').textContent = '';
+    const error = document.getElementById('rcc-error');
+    error.textContent = '';
+    error.style.display = 'none';
+}
+
 // Update band inputs based on selected mode
 function rccUpdateBands() {
     const mode = document.getElementById('rcc-mode').value;
     const container = document.getElementById('rcc-bands-container');
+    rccClearResult();
     
     let html = '';
     const bandCount = parseInt(mode);
@@ -290,7 +302,7 @@ function rccUpdateBands() {
         const config = bandConfigs[i];
         html += `
             <div>
-                <label style="display:block;margin-bottom:6px;color:var(--accent);font-size:14px;">
+                <label for="rcc-band-${i+1}" style="display:block;margin-bottom:6px;color:var(--accent);font-size:14px;">
                     ${config.label}
                 </label>
                 <select id="rcc-band-${i+1}" style="width:100%;padding:10px;border-radius:8px;border:1px solid var(--border);background:var(--glass);color:inherit;">
@@ -301,7 +313,7 @@ function rccUpdateBands() {
     }
     
     container.innerHTML = html;
-    
+    container.onchange = rccClearResult;
     // Save mode selection
     localStorage.setItem('rcc-settings', JSON.stringify({ mode: mode }));
 }
@@ -425,11 +437,19 @@ function rccCalculate() {
         }
     }
     
-    if (colors.length !== bandCount) {
-        rccShowMessage('Select all band colors', 'warning');
+    if (![4, 5, 6].includes(bandCount) || colors.length !== bandCount ||
+        colors.some((color, index) => {
+            const select = document.getElementById(`rcc-band-${index + 1}`);
+            return !color || !rccColorData[color] || !Array.from(select.options).some(option => option.value === color);
+        })) {
+        rccClearResult();
+        const error = document.getElementById('rcc-error');
+        error.textContent = 'Select valid colours for every band before decoding.';
+        error.style.display = 'block';
         return;
     }
-    
+    rccClearResult();
+
     // Calculate resistance
     const result = rccCalculateResistance(colors, bandCount);
     
@@ -778,10 +798,11 @@ if (!document.querySelector('#rcc-styles')) {
   </section>
 </main>
 <footer class="tp-foot">
-  <p class="tp-foot-links"><a href="../index.html">All 2726 tools</a> · <a href="../about.html">About</a> · <a href="../press.html">Press</a> · <a href="../tools-index.html">Index</a> · <a href="../popular.html">Popular</a> · <a href="../new.html">New</a> · <a href="../use-case.html">Use case</a> · <a href="../help.html">Help</a> · <a href="../changelog.html">Changelog</a> · <a href="../embed.html">Embed</a> · <a href="../sitemap.html">Sitemap</a> · <a href="../blog/">Blog</a> · <a href="../donate.html">Donate</a> · <a href="../sponsor.html">Sponsor</a></p>
+  <p class="tp-foot-links"><a href="../index.html">All 2786 tools</a> · <a href="../about.html">About</a> · <a href="../press.html">Press</a> · <a href="../tools-index.html">Index</a> · <a href="../popular.html">Popular</a> · <a href="../new.html">New</a> · <a href="../use-case.html">Use case</a> · <a href="../help.html">Help</a> · <a href="../changelog.html">Changelog</a> · <a href="../embed.html">Embed</a> · <a href="../sitemap.html">Sitemap</a> · <a href="../blog/">Blog</a> · <a href="../donate.html">Donate</a> · <a href="../sponsor.html">Sponsor</a></p>
   <p class="tp-foot-note">No tracking ads · no accounts · no sign-ups · no paywalls · <a href="../help.html#privacy">Privacy &amp; network behaviour</a> · <a href="../guides/learning-paths.html">Learning paths</a></p>
 </footer>
 <script defer src="../risk-notices.js?v=76"></script>
+<script defer src="../workspace-tool-boot.js?v=76"></script>
 <script defer src="../toolbox.js?v=76"></script>
 <!-- voice-boot.js is a ~6 KB shim plus the floating Listen button; it loads
      voice.js on demand, so the engine is never on a tool page's first screen. -->

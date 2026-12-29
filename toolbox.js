@@ -707,6 +707,82 @@
     });
   }
 
+  var ACCESS_KEY = 'mp.accessibility.preferences.v1';
+  var ACCESS_CHOICES = {
+    motion: ['system', 'reduce', 'allow'], contrast: ['standard', 'high'],
+    targetSize: ['standard', 'large'], input: ['auto', 'keyboard', 'touch'],
+    reading: ['standard', 'large', 'xlarge']
+  };
+  var accessMemory = null;
+  function accessCopy(value) { return Object.assign({}, value); }
+  function accessDefaults() {
+    var out = {};
+    Object.keys(ACCESS_CHOICES).forEach(function (key) { out[key] = ACCESS_CHOICES[key][0]; });
+    return out;
+  }
+  function accessNormalize(input, strict) {
+    var source = input && input.preferences !== undefined ? input.preferences : input;
+    if (!source || typeof source !== 'object' || Array.isArray(source)) return null;
+    var out = accessDefaults();
+    var keys = Object.keys(ACCESS_CHOICES);
+    for (var i = 0; i < keys.length; i++) {
+      var key = keys[i], value = source[key];
+      if (value == null) continue;
+      if (ACCESS_CHOICES[key].indexOf(value) === -1) { if (strict) return null; continue; }
+      out[key] = value;
+    }
+    return out;
+  }
+  function accessRead() {
+    var saved;
+    if (accessMemory) return accessCopy(accessMemory);
+    try { saved = accessNormalize(JSON.parse(localStorage.getItem(ACCESS_KEY)), false); } catch (e) {}
+    if (saved) accessMemory = accessCopy(saved);
+    return accessCopy(accessMemory || accessDefaults());
+  }
+  function accessApply(prefs) {
+    var root = document.documentElement;
+    var reduced = prefs.motion === 'reduce' || (prefs.motion === 'system' && window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+    root.setAttribute('data-access-motion', reduced ? 'reduce' : 'allow');
+    root.setAttribute('data-access-contrast', prefs.contrast);
+    root.setAttribute('data-access-target', prefs.targetSize);
+    root.setAttribute('data-access-input', prefs.input);
+    root.setAttribute('data-access-reading', prefs.reading);
+  }
+  function accessWrite(prefs) {
+    accessMemory = accessCopy(prefs);
+    try { localStorage.setItem(ACCESS_KEY, JSON.stringify({ format: 'mrp-accessibility-profile', version: 1, preferences: prefs })); } catch (e) {}
+    accessApply(prefs);
+    return accessCopy(prefs);
+  }
+  function accessSet(name, value) {
+    if (!ACCESS_CHOICES[name] || ACCESS_CHOICES[name].indexOf(value) === -1) throw new Error('Invalid preference');
+    var prefs = accessRead(); prefs[name] = value;
+    return accessWrite(prefs);
+  }
+  function accessExport() {
+    return { format: 'mrp-accessibility-profile', version: 1, exportedAt: new Date().toISOString(), preferences: accessRead() };
+  }
+  function accessImport(input) {
+    var parsed = typeof input === 'string' ? JSON.parse(input) : input;
+    if (!parsed || parsed.format !== 'mrp-accessibility-profile' || parsed.version !== 1 ||
+        !parsed.preferences || typeof parsed.preferences !== 'object' || Array.isArray(parsed.preferences)) throw new Error('Invalid profile');
+    var prefs = accessNormalize(parsed, true);
+    if (!prefs) throw new Error('Invalid profile');
+    return accessWrite(prefs);
+  }
+  accessApply(accessRead());
+  if (typeof window.addEventListener === 'function') window.addEventListener('storage', function (event) {
+    if (event.key !== null && event.key !== ACCESS_KEY) return;
+    accessMemory = null;
+    accessApply(accessRead());
+  });
+  window.mpAccessibility = {
+    key: ACCESS_KEY, get: accessRead, set: accessSet,
+    reset: function () { return accessWrite(accessDefaults()); },
+    exportProfile: accessExport, importProfile: accessImport
+  };
+
   /* ------------------------------------------------------------------- boot */
   function open() {
     ensureChrome();

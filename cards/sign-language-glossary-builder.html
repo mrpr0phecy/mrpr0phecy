@@ -1,0 +1,230 @@
+<section id="sign-language-glossary-builder-root" aria-labelledby="sign-language-glossary-builder-title">
+<style>
+#sign-language-glossary-builder-root{color:var(--text,#e6faff);font-family:var(--font-sans,system-ui,sans-serif);line-height:1.55}
+#sign-language-glossary-builder-root *{box-sizing:border-box}
+#sign-language-glossary-builder-root h2{margin:0 0 7px;color:var(--accent,#2dd4ff);font-size:1.35rem;line-height:1.25}
+#sign-language-glossary-builder-root .ppl-desc{max-width:75ch;margin:0 0 14px;color:var(--text-secondary,rgba(230,250,255,.75));font-size:.9rem}
+#sign-language-glossary-builder-root .ppl-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:12px}
+#sign-language-glossary-builder-root .ppl-wide{grid-column:1/-1}
+#sign-language-glossary-builder-root label{display:block;margin:0 0 5px;color:var(--accent,#2dd4ff);font-size:.82rem;font-weight:700}
+#sign-language-glossary-builder-root input,#sign-language-glossary-builder-root textarea,#sign-language-glossary-builder-root select{display:block;width:100%;min-width:0;min-height:44px;padding:9px 10px;border:1px solid #8a9aa5;border-radius:8px;background:var(--surface,#101c25);color:inherit;font:inherit;font-size:.9rem}
+#sign-language-glossary-builder-root textarea{min-height:100px;resize:vertical}
+#sign-language-glossary-builder-root input:focus,#sign-language-glossary-builder-root textarea:focus,#sign-language-glossary-builder-root select:focus,#sign-language-glossary-builder-root button:focus-visible{outline:3px solid #ffd700;outline-offset:2px}
+#sign-language-glossary-builder-root .ppl-actions{display:flex;flex-wrap:wrap;gap:8px;margin:14px 0 7px}
+#sign-language-glossary-builder-root button{min-height:44px;padding:9px 13px;border:1px solid var(--accent,#2dd4ff);border-radius:8px;background:rgba(45,212,255,.14);color:var(--accent,#2dd4ff);font:inherit;font-size:.82rem;font-weight:750;cursor:pointer}
+#sign-language-glossary-builder-root button.secondary{border-color:#8a9aa5;background:rgba(255,255,255,.04);color:inherit}
+#sign-language-glossary-builder-root .ppl-status{min-height:1.5em;margin:7px 0;color:var(--text-secondary,rgba(230,250,255,.75));font-size:.82rem}
+#sign-language-glossary-builder-root .ppl-output{max-height:520px;overflow:auto;margin:10px 0 0;padding:13px;border:1px solid #8a9aa5;border-radius:8px;background:var(--surface,#101c25);color:inherit;font:inherit;font-size:.84rem;white-space:pre-wrap;overflow-wrap:anywhere}
+#sign-language-glossary-builder-root .ppl-note{margin-top:13px;color:var(--text-secondary,rgba(230,250,255,.7));font-size:.8rem}
+#sign-language-glossary-builder-root .ppl-note summary{cursor:pointer;color:var(--accent,#2dd4ff)}
+#sign-language-glossary-builder-root .ppl-note p{margin:8px 0 0}
+@media(max-width:520px){#sign-language-glossary-builder-root .ppl-grid{grid-template-columns:1fr}#sign-language-glossary-builder-root input:not([type="checkbox"]),#sign-language-glossary-builder-root textarea,#sign-language-glossary-builder-root select{font-size:16px}#sign-language-glossary-builder-root .ppl-actions{display:grid;grid-template-columns:1fr 1fr}#sign-language-glossary-builder-root .ppl-actions button{width:100%}}
+@media(prefers-reduced-motion:reduce){#sign-language-glossary-builder-root *{scroll-behavior:auto!important;transition:none!important;animation:none!important}}
+</style>
+<h2 id="sign-language-glossary-builder-title">🤟 Sign Language Glossary Builder</h2>
+<p id="sign-language-glossary-builder-desc" class="ppl-desc">Build a reviewed glossary of signs, context, and regional variation with a clear notation trail.</p>
+<form id="sign-language-glossary-builder-form">
+<div class="ppl-grid"><div class="ppl-field ppl-wide"><label for="sign-language-glossary-builder-field-0">Term | Sign notation or video reference | Region | Context | Reviewer</label><textarea id="sign-language-glossary-builder-field-0" data-key="entries" rows="6" maxlength="4000" aria-required="true">welcome | Your notation or video reference | UK | Greeting or introduction | A qualified reviewer</textarea></div><div class="ppl-field"><label for="sign-language-glossary-builder-field-1">Review status</label><select id="sign-language-glossary-builder-field-1" data-key="reviewStatus" aria-required="true"><option value="needs-review" selected>Needs a qualified reviewer</option><option value="reviewed">Reviewed by a qualified signer</option><option value="regional-check">Regional variation still to check</option></select></div><div class="ppl-field ppl-wide"><label for="sign-language-glossary-builder-field-2">Variation and usage notes</label><textarea id="sign-language-glossary-builder-field-2" data-key="notes" rows="6" maxlength="4000" aria-required="true">Record regional variation and the context in which the sign is used.</textarea></div></div>
+<div class="ppl-actions">
+<button type="submit" id="sign-language-glossary-builder-build">Create plan</button>
+<button type="button" class="secondary" id="sign-language-glossary-builder-save">Save draft</button>
+<button type="button" class="secondary" id="sign-language-glossary-builder-copy">Copy plan</button>
+<button type="button" class="secondary" id="sign-language-glossary-builder-download">Download .txt</button>
+</div>
+</form>
+<p id="sign-language-glossary-builder-status" class="ppl-status" role="status" aria-live="polite"></p>
+<pre id="sign-language-glossary-builder-output" class="ppl-output" aria-label="Generated plan" tabindex="0"></pre>
+<details class="ppl-note"><summary>Privacy and scope</summary><p>Educational glossary aid only. Do not rely on text notation for communication; confirm signs with a qualified signer and the relevant Deaf community.</p></details>
+<script>
+(function () {
+  'use strict';
+  var root = document.getElementById('sign-language-glossary-builder-root');
+  if (!root || root.dataset.ready) return;
+  root.dataset.ready = 'true';
+  var TEMPLATE = "SIGN LANGUAGE GLOSSARY\nStatus: {reviewStatusLabel}\n{entries}\nVariation and usage notes:\n{noteList}\nNotation or a video reference is not a substitute for a qualified signer. Confirm regional variation and context before publishing.";
+  var REQUIRED = [["entries", "Term | Sign notation or video reference | Region | Context | Reviewer"], ["reviewStatus", "Review status"], ["notes", "Variation and usage notes"]];
+  function format(template, values) { return template.replace(/\{([a-zA-Z0-9_]+)\}/g, function (_, key) { return values[key] == null ? '' : String(values[key]); }); }
+  function build(values) {
+    var rows = records(values.entries, 'glossary entry', 5);
+    values.entries = rows.map(function (p, i) {
+      if (!p[0] || !p[1]) throw new Error('Row ' + (i + 1) + ': term and sign notation or reference are required.');
+      return (i + 1) + '. ' + p[0] + ' — ' + p[1] + ' · Region: ' + (p[2] || 'not recorded') + ' · Context: ' + (p[3] || 'not recorded') + ' · Reviewer: ' + (p[4] || 'not recorded');
+    }).join('\n'); values.noteList = numbered(values.notes);
+    return format(TEMPLATE, values);
+  }
+
+  var KEY = 'mp.practical.sign-language-glossary-builder.v1';
+  var lastText = '';
+  function $(id) { return root.querySelector('#sign-language-glossary-builder-' + id); }
+  function read() {
+    var values = {};
+    root.querySelectorAll('[data-key]').forEach(function (el) {
+      var key = el.getAttribute('data-key');
+      if (el.type === 'file') {
+        var files = Array.prototype.slice.call(el.files || []);
+        values[key] = files.map(function (file) { return file.name; }).join(', ');
+        values[key + 'Files'] = files;
+      } else {
+        values[key] = el.value;
+      }
+      if (el.tagName === 'SELECT' && el.selectedIndex >= 0) values[key + 'Label'] = el.options[el.selectedIndex].text;
+    });
+    return values;
+  }
+  function lines(raw) { return String(raw || '').split(/\r?\n/).map(function (s) { return s.trim(); }).filter(Boolean); }
+  function numbered(raw) { return lines(raw).map(function (s, i) { return (i + 1) + '. ' + s; }).join('\n'); }
+  function records(raw, label, count) {
+    var rows = lines(raw);
+    if (!rows.length) throw new Error('Add at least one ' + label + ' row.');
+    return rows.map(function (row, i) {
+      var parts = row.split('|').map(function (s) { return s.trim(); });
+      if (parts.length < count) throw new Error('Row ' + (i + 1) + ': expected ' + count + ' pipe-separated fields for ' + label + '.');
+      return parts;
+    });
+  }
+  function format(template, values) {
+    return template.replace(/\{([a-zA-Z0-9_]+)\}/g, function (_, key) {
+      return values[key] == null ? '' : String(values[key]);
+    });
+  }
+  function numberRaw(raw, label, minimum, integer, maximum) {
+    raw = String(raw == null ? '' : raw).trim();
+    var n = Number(raw);
+    if (raw === '' || !isFinite(n)) throw new Error(label + ' is required.');
+    if (minimum !== undefined && n < minimum) throw new Error(label + ' must be at least ' + minimum + '.');
+    if (maximum !== undefined && n > maximum) throw new Error(label + ' must be at most ' + maximum + '.');
+    if (integer && Math.floor(n) !== n) throw new Error(label + ' must be a whole number.');
+    return n;
+  }
+  function num(values, key, label, minimum, integer, maximum) {
+    return numberRaw(values[key], label, minimum, integer, maximum);
+  }
+  function timeValue(raw, label) {
+    if (!/^([01]\d|2[0-3]):[0-5]\d$/.test(String(raw || ''))) throw new Error(label + ' must use HH:MM.');
+    return raw;
+  }
+  function timePlus(raw, minutes, label) {
+    timeValue(raw, label || 'Start time');
+    var parts = raw.split(':'), total = (Number(parts[0]) * 60 + Number(parts[1]) + minutes) % 1440;
+    if (total < 0) total += 1440;
+    return String(Math.floor(total / 60)).padStart(2, '0') + ':' + String(total % 60).padStart(2, '0');
+  }
+  function timeBetween(start, end, label) {
+    timeValue(start, (label || 'Start') + ' time'); timeValue(end, (label || 'End') + ' time');
+    var a = start.split(':'), b = end.split(':'), startMinutes = Number(a[0]) * 60 + Number(a[1]), endMinutes = Number(b[0]) * 60 + Number(b[1]);
+    return (endMinutes - startMinutes + 1440) % 1440 || 1440;
+  }
+  function dateValue(raw, label) {
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(raw)) throw new Error(label + ' must use YYYY-MM-DD.');
+    var d = new Date(raw + 'T00:00:00Z');
+    if (isNaN(d.getTime()) || d.toISOString().slice(0, 10) !== raw) throw new Error(label + ' must be a real date.');
+    return raw;
+  }
+  function todayISO() {
+    var d = new Date();
+    return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+  }
+  function save(values) {
+    try {
+      var serialisable = JSON.stringify(values, function (key, value) {
+        return /Files$/.test(key) ? undefined : value;
+      });
+      localStorage.setItem(KEY, serialisable);
+      return true;
+    } catch (e) { return false; }
+  }
+  function restore() {
+    var raw;
+    try { raw = localStorage.getItem(KEY); } catch (e) { return false; }
+    if (!raw) return false;
+    try {
+      var saved = JSON.parse(raw);
+      if (!saved || typeof saved !== 'object') return false;
+      root.querySelectorAll('[data-key]').forEach(function (el) {
+        var key = el.getAttribute('data-key');
+        if (el.type !== 'file' && typeof saved[key] === 'string') el.value = saved[key];
+      });
+      return true;
+    } catch (e) { return false; }
+  }
+  function fail(e) {
+    if (!root.isConnected) return;
+    lastText = '';
+    $('output').textContent = '';
+    $('status').textContent = e && e.message ? e.message : 'Check the entries and try again.';
+  }
+  function finish(text, values) {
+    if (!root.isConnected) return;
+    if (typeof text !== 'string' || !text.trim()) {
+      fail(new Error('Complete the fields to create a plan.'));
+      return;
+    }
+    lastText = text;
+    $('output').textContent = text;
+    var saved = save(values);
+    $('status').textContent = 'Plan created. ' + (saved ? 'Draft saved in this browser.' : 'Storage unavailable; copy or download the plan.');
+  }
+  function make() {
+    var values, result;
+    try {
+      values = read();
+      REQUIRED.forEach(function (item) {
+        if (!String(values[item[0]] || '').trim()) throw new Error(item[1] + ' is required.');
+      });
+      result = build(values);
+    } catch (e) {
+      fail(e);
+      return;
+    }
+    if (result && typeof result.then === 'function') {
+      lastText = '';
+      $('output').textContent = '';
+      $('status').textContent = 'Working locally…';
+      result.then(function (text) { finish(text, values); }, fail);
+    } else {
+      finish(result, values);
+    }
+  }
+  function copyPlan() {
+    if (!root.isConnected) return;
+    if (!lastText) { $('status').textContent = 'Create the plan first.'; return; }
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(lastText).then(function () {
+        if (root.isConnected) $('status').textContent = 'Plan copied locally.';
+      }, function () {
+        if (root.isConnected) $('status').textContent = 'Clipboard unavailable; select and copy the plan.';
+      });
+    } else { $('status').textContent = 'Clipboard unavailable; select and copy the plan.'; }
+  }
+  function downloadPlan() {
+    if (!root.isConnected) return;
+    if (!lastText) { $('status').textContent = 'Create the plan first.'; return; }
+    try {
+      var url = URL.createObjectURL(new Blob([lastText], {type: 'text/plain;charset=utf-8'}));
+      var a = document.createElement('a');
+      a.href = url; a.download = 'sign-language-glossary-builder-plan.txt';
+      root.appendChild(a); a.click(); a.remove();
+      setTimeout(function () { URL.revokeObjectURL(url); }, 1000);
+      $('status').textContent = 'Download created locally.';
+    } catch (e) { $('status').textContent = 'Download unavailable; select and copy the plan.'; }
+  }
+  function init() {
+    if (!document.getElementById('sign-language-glossary-builder-root')) return;
+    var form = root.querySelector('form');
+    form.addEventListener('submit', function (event) { event.preventDefault(); make(); });
+    $('save').addEventListener('click', function () {
+      var saved = save(read());
+      $('status').textContent = saved ? 'Draft saved in this browser.' : 'Storage unavailable; copy or download the plan.';
+    });
+    $('copy').addEventListener('click', copyPlan);
+    $('download').addEventListener('click', downloadPlan);
+    if (restore()) $('status').textContent = 'Draft restored. Create the plan to refresh it.';
+  }
+
+  // The fragment is inline after its root, so init works during parsing and
+  // when the shell injects an already-loaded fragment. No document listener
+  // is left behind when tool.html replaces the card.
+  init();
+})();
+</script>
+</section>

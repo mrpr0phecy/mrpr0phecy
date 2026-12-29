@@ -78,6 +78,32 @@ test('notice period: corresponding-date rule, no last-day-of-month shortcut', { 
   assert.ok(run('2026-10-01', 1, 'month', 'same').includes('Last day (inclusive)' + longDate(2026, 10, 31)), '1 Oct inclusive ends 31 Oct');
   assert.ok(run('2026-01-31', 1, 'month', 'same').includes('Last day (inclusive)' + longDate(2026, 2, 28)));
   assert.ok(run('2026-11-30', 3, 'month', 'after').includes('Last day (inclusive)' + longDate(2027, 2, 28)), '30 Nov + 3 months clamps to 28 Feb');
+  input(w, 'ntce-given', '');
+  assert.match(text(w, 'ntce-out'), /Enter a valid notice date/);
+  assert.doesNotMatch(text(w, 'ntce-out'), /Last day/);
+  assert.equal(w.document.getElementById('ntce-given').getAttribute('aria-invalid'), 'true');
+  input(w, 'ntce-given', '2026-09-28');
+  input(w, 'ntce-n', 0);
+  assert.match(text(w, 'ntce-out'), /length from 1 to 52/);
+  input(w, 'ntce-n', 4);
+  input(w, 'ntce-u', 'week');
+  assert.ok(text(w, 'ntce-out').includes('Last day (inclusive)' + longDate(2026, 10, 26)));
+  assert.equal(w.document.getElementById('ntce-given').getAttribute('aria-invalid'), 'false');
+  w.close();
+});
+
+test('notice default uses local calendar date across a summer UTC boundary', { skip }, () => {
+  const html = '<div class="card">' + fs.readFileSync(path.join(CARDS, 'notice-period-end-date-calculator.html'), 'utf8') + '</div>';
+  const w = new JSDOM(html, {
+    runScripts: 'dangerously', url: 'https://example.test/',
+    beforeParse(win) {
+      const BaseDate = win.Date;
+      win.Date = class FixedDate extends BaseDate {
+        constructor(...args) { super(...(args.length ? args : ['2026-07-01T23:30:00Z'])); }
+      };
+    }
+  }).window;
+  assert.equal(w.document.getElementById('ntce-given').value, '2026-07-02'); // London BST, not UTC July 1
   w.close();
 });
 
@@ -95,5 +121,14 @@ test('resistor colour code: no-band ±20% tolerance, grey multiplier, kΩ', { sk
   assert.equal(w.document.getElementById('rcc-band-3').value, 'gray', 'grey multiplier exists');
   w.rccCalculate();
   assert.equal(text(w, 'rcc-nominal'), '1 GΩ');
+  input(w, 'rcc-band-3', 'not-a-colour');
+  w.rccCalculate();
+  assert.match(text(w, 'rcc-error'), /Select valid colours/);
+  assert.equal(w.document.getElementById('rcc-results').style.display, 'none');
+  assert.equal(w.document.getElementById('rcc-output').value, '');
+  input(w, 'rcc-band-3', 'gray');
+  w.rccCalculate();
+  assert.equal(text(w, 'rcc-nominal'), '1 GΩ');
+  assert.equal(w.document.getElementById('rcc-error').style.display, 'none');
   w.close();
 });

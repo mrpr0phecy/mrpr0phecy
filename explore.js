@@ -9,7 +9,7 @@
       `tools-index.json`: filter box, category facets, sort, density, "show
       more", keyboard navigation. The catalogue is only in the DOM as far as
       the visitor has asked for it, which is why the homepage now opens in one
-      paint instead of mounting 2,726 tools.
+      paint instead of mounting 2,786 tools.
 
    2. `data-explore="static"` — tools.html and the category pages. The rows
       are already real links in the served HTML (crawlers and no-JS visitors
@@ -220,7 +220,7 @@
 
   /* ---------------------------------------------------- scroll affordance --
      The facet row is the one control on the site that is wider than the screen
-     at every size — 2,726 tools over 45 categories, in a strip that scrolls
+     at every size — 2,786 tools over 45 categories, in a strip that scrolls
      sideways. A row that just ends at the right edge reads as "that is all of
      them". So the row publishes where it is in its own scroll (data-overflow =
      start | middle | end) and the stylesheet fades whichever edge still has
@@ -710,12 +710,13 @@
     var memo = visible.memo;
     if (memo && memo.rows === state.rows && memo.len === state.rows.length &&
         memo.q === q && memo.cat === state.cat && memo.sort === state.sort &&
-        memo.chosen === state.sortChosen) return memo.out;
+        memo.extra === state.extra && memo.chosen === state.sortChosen) return memo.out;
     var searchQ = canonicalQuery(q);
     var words = searchQ ? searchQ.split(/\s+/).filter(Boolean) : [];
     var cat = state.cat;
     var out = sorted(state.rows).filter(function (r) {
       if (cat && r.catName !== cat) return false;
+      if (state.extra && !state.extra(r)) return false;
       return matches(r, searchQ, words);
     });
     if (searchQ && !state.sortChosen) {
@@ -724,7 +725,8 @@
       }).sort(function (a, b) { return (b.score - a.score) || (a.len - b.len) || (a.idx - b.idx); })
         .map(function (x) { return x.row; });
     }
-    visible.memo = { rows: state.rows, len: state.rows.length, q: q, cat: cat, sort: state.sort, chosen: state.sortChosen, out: out };
+    visible.memo = { rows: state.rows, len: state.rows.length, q: q, cat: cat, sort: state.sort,
+      extra: state.extra, chosen: state.sortChosen, out: out };
     return out;
   }
 
@@ -1148,7 +1150,7 @@
     // The featured list, trending list and category grid stay on the page
     // while you filter. Hiding them made search feel like the whole site had
     // collapsed to one box — the shelves are how people discover the other
-    // 2,726 tools they did not type.
+    // 2,786 tools they did not type.
   }
 
   function focusInput() {
@@ -1468,6 +1470,7 @@
         // Validate before touching any state: a truncated or malformed
         // response (a captive portal's HTML, a half-written cache entry) must
         // land in fail() with the page exactly as it was, not half-mounted.
+        if (state.catalogueTransform) data = state.catalogueTransform(data);
         if (!data || !Array.isArray(data.tools) || !data.tools.length || !Array.isArray(data.categories)) {
           throw new Error('catalogue payload is malformed');
         }
@@ -1541,7 +1544,7 @@
         var clearTimer = function () { if (timer) { clearTimeout(timer); timer = null; } };
         catalogueLoading = true;
         catalogueFailed = false;
-        loading = fetch('tools-index.json', ctrl ? { signal: ctrl.signal } : undefined)
+        loading = fetch(state.catalogueUrl || 'tools-index.json', ctrl ? { signal: ctrl.signal } : undefined)
           .then(function (r) { return r.ok ? r.json() : Promise.reject(new Error('HTTP ' + r.status)); })
           .then(function (data) { clearTimer(); finish(data); })
           .catch(function (err) {

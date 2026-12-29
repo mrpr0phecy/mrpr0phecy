@@ -66,19 +66,71 @@ test('pro rata scales by paid weeks for term-time contracts', { skip }, () => {
   const o = text(w, 'prsa-out');
   assert.match(o, /Pro rata pay ?£16,098/);
   assert.match(o, /Hourly \(paid weeks\) ?£16\.41/);
+  input(w, 'prsa-pay', 'not-a-number'); // number input sanitises to blank
+  assert.equal(w.document.getElementById('prsa-pay').value, '');
+  assert.match(text(w, 'prsa-out'), /Enter a valid salary/);
+  assert.equal(w.document.getElementById('prsa-pay').getAttribute('aria-invalid'), 'true');
+  input(w, 'prsa-pay', 0); // a genuine zero is distinct from an empty field
+  assert.match(text(w, 'prsa-out'), /Pro rata pay ?£0/);
+  input(w, 'prsa-ft', 0);
+  assert.match(text(w, 'prsa-out'), /Enter a valid salary/);
+  input(w, 'prsa-ft', 37.5);
+  assert.equal(w.document.getElementById('prsa-ft').hasAttribute('aria-invalid'), false);
 });
 
-test('calorie target never collapses below a safe floor or gives negative carbs', { skip }, async () => {
+test('adult resting energy equation is arithmetic, not a calorie or weight-loss prescription', { skip }, () => {
   const w = mount('calorie');
-  const btn = w.document.createElement('button');
-  for (const [id, v] of Object.entries({ 'calorie-age': 60, 'calorie-gender': 'female', 'calorie-height': 150, 'calorie-weight': 45, 'calorie-activity': '1.2', 'calorie-goal': '-1000' })) w.document.getElementById(id).value = v;
-  w.calorieCalc(btn); await sleep(500);
-  assert.match(text(w, 'calorie-bmr'), /^927/);
-  assert.ok(parseFloat(text(w, 'calorie-target').replace(/,/g, '')) >= 800, text(w, 'calorie-target'));
-  assert.doesNotMatch(text(w, 'calorie-carbs'), /-/);
-  for (const [id, v] of Object.entries({ 'calorie-age': 30, 'calorie-gender': 'male', 'calorie-height': 175, 'calorie-weight': 70, 'calorie-activity': '1.55', 'calorie-goal': '-500' })) w.document.getElementById(id).value = v;
-  w.calorieCalc(btn); await sleep(500);
-  assert.match(text(w, 'calorie-target'), /^2,?056/);
+  try {
+    const d = w.document;
+    const t = id => text(w, id);
+    const calc = () => d.getElementById('calorie-calculate').click();
+    assert.equal(d.getElementById('calorie-results').hidden, true);
+    assert.equal(d.querySelector('#calorie-goal'), null, 'no weight-loss target selector');
+    assert.equal(d.querySelector('#calorie-macros-section'), null, 'no fabricated macro prescription');
+    assert.equal(d.querySelector('#calorie-profiles-section'), null, 'old profiles are not rendered as HTML');
+    assert.doesNotMatch(d.getElementById('calorie-root').textContent, /35\s*ml\/kg/i);
+    calc();
+    assert.match(t('calorie-error'), /age of 19–78/);
+    for (const [id,v] of Object.entries({ 'calorie-age': 60, 'calorie-gender': 'female', 'calorie-height': 150, 'calorie-weight': 45 })) input(w, id, v);
+    calc();
+    assert.equal(t('calorie-bmr'), '927 kcal/day');
+    assert.equal(t('calorie-maintenance'), 'not calculated', 'an absent factor cannot become a target');
+    input(w, 'calorie-activity', 1.2);
+    assert.equal(d.getElementById('calorie-results').hidden, true, 'edited input clears old result');
+    calc();
+    assert.equal(t('calorie-maintenance'), '1,112 kcal/day');
+    assert.match(t('calorie-method'), /not a verified maintenance need or a diet target/);
+    input(w, 'calorie-age', 14); calc();
+    assert.match(t('calorie-error'), /age of 19–78/, 'adult equation not extrapolated to children');
+    assert.equal(d.getElementById('calorie-results').hidden, true);
+    input(w, 'calorie-age', 30);
+    for (const [id,v] of Object.entries({ 'calorie-gender': 'male', 'calorie-height': 175, 'calorie-weight': 70, 'calorie-activity': 1.55 })) input(w, id, v);
+    calc();
+    assert.equal(t('calorie-bmr'), '1,649 kcal/day');
+    assert.equal(t('calorie-maintenance'), '2,556 kcal/day');
+    input(w, 'calorie-activity', 0); calc();
+    assert.match(t('calorie-error'), /valid numbers/);
+    input(w, 'calorie-activity', ''); calc();
+    assert.equal(t('calorie-maintenance'), 'not calculated');
+    input(w, 'calorie-gender', 'invalid'); calc();
+    assert.match(t('calorie-error'), /equation coefficient/);
+    input(w, 'calorie-gender', 'male');
+    input(w, 'calorie-weight', ''); calc();
+    assert.equal(d.getElementById('calorie-results').hidden, true);
+    input(w, 'calorie-weight', 70); calc();
+    assert.equal(t('calorie-bmr'), '1,649 kcal/day');
+    d.getElementById('calorie-reset').click();
+    assert.equal(d.getElementById('calorie-age').value, '');
+    assert.equal(d.getElementById('calorie-results').hidden, true);
+    w.localStorage.setItem('calorieProfiles', JSON.stringify([{ id: 1, name: '<img src=x onerror=alert(1)>', age: 30 }]));
+    assert.equal(d.querySelector('#calorie-profiles-section'), null);
+    w.confirm = () => false;
+    d.getElementById('calorie-delete-old').click();
+    assert.ok(w.localStorage.getItem('calorieProfiles'), 'deletion requires consent');
+    w.confirm = () => true;
+    d.getElementById('calorie-delete-old').click();
+    assert.equal(w.localStorage.getItem('calorieProfiles'), null, 'explicit opt-in deletes legacy profiles');
+  } finally { w.close(); }
 });
 
 test('macros keep working where thousands are grouped with a dot', { skip }, () => {

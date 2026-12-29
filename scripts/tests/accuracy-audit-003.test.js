@@ -64,23 +64,54 @@ test("ohms-law shows milliamps and re-solves when a value changes", { skip }, ()
   assert.equal(text(w, 'ol-result-power'), '144.00');
 });
 
-test('voltage-drop matches BS 7671 mV/A/m at operating temperature', { skip }, () => {
+test('voltage-drop gives arithmetic, not an electrical compliance verdict', { skip }, () => {
   const w = mount('voltage-drop');
   const d = w.document;
-  d.getElementById('vd-current').value = '20'; d.getElementById('vd-length').value = '30';
-  d.getElementById('vd-size').value = '2.5'; d.getElementById('vd-voltage').value = '230';
-  d.getElementById('vd-material').value = 'copper';
-  Array.from(d.querySelectorAll('button')).find(b => /Calculate/.test(b.textContent)).click();
-  const out = d.getElementById('vd-output').value;
-  const v = parseFloat(out.match(/Voltage Drop: ([0-9.]+) V/)[1]);
-  assert.ok(Math.abs(v - 10.8) <= 0.3, 'drop ' + v);
-  assert.ok(!out.includes('\\n'), 'literal \\n in output');
-  assert.ok(out.split('\n').length > 5);
+  const out = d.getElementById('vd-output');
+  const status = () => text(w, 'vd-status');
+  const calc = () => d.getElementById('vd-calculate').click();
+  calc();
+  assert.match(status(), /Enter positive, finite/);
+  assert.equal(out.value, '');
+  for (const [id, v] of Object.entries({ 'vd-current': 20, 'vd-length': 30, 'vd-size': 2.5, 'vd-voltage': 230, 'vd-material': 'copper' })) input(w, id, v);
+  calc();
+  assert.match(out.value, /Voltage Drop: 10\.64 V/);
+  assert.match(out.value, /Percentage: 4\.63%/);
+  assert.match(out.value, /Derived pair: 17\.73 mV\/A\/m/);
+  assert.ok(!out.value.includes('\\n'), 'literal backslash-n in output');
+  assert.ok(out.value.split('\n').length > 5);
+  assert.match(status(), /Illustrative estimate only — no pass\/fail/);
+  assert.doesNotMatch(out.value + status(), /Within acceptable|Borderline|Exceeds recommended limit/);
+  assert.match(out.value, /full route from the origin/);
+  input(w, 'vd-current', '');
+  assert.equal(out.value, '', 'editing an input clears the stale estimate');
+  assert.equal(status(), '');
+  calc();
+  assert.match(status(), /Enter positive, finite/);
+  assert.equal(out.value, '');
+  input(w, 'vd-current', 20);
+  input(w, 'vd-size', 0);
+  calc();
+  assert.match(status(), /Enter positive, finite/);
+  input(w, 'vd-size', 1e-8);
+  calc();
+  assert.match(status(), /0\.1–120 mm²/);
+  input(w, 'vd-size', 2.5);
+  input(w, 'vd-material', 'other'); // invalid select is sanitised to blank
+  calc();
+  assert.match(status(), /select a valid material/);
+  input(w, 'vd-material', 'copper');
+  calc();
+  assert.match(out.value, /Voltage Drop: 10\.64 V/);
+  d.getElementById('vd-reset').click();
+  assert.equal(out.value, '');
+  assert.equal(d.getElementById('vd-current').value, '');
 });
 
 test('salary (UK) gives income tax relief on pension contributions', { skip }, () => {
   const w = mount('salary');
   const d = w.document;
+  d.dispatchEvent(new w.Event('DOMContentLoaded'));
   d.getElementById('sc-country').value = 'uk';
   d.getElementById('sc-pay-period').value = 'annual';
   d.getElementById('sc-gross').value = '30000';
@@ -93,4 +124,45 @@ test('salary (UK) gives income tax relief on pension contributions', { skip }, (
   d.getElementById('sc-pension').value = '0';
   w.scCalculate();
   assert.match(text(w, 'sc-breakdown'), /Net Annual: £25\.1K/);
+  input(w, 'sc-pension', 5);
+  assert.equal(d.getElementById('sc-results').style.display, 'none', 'an edited deduction invalidates the old payslip');
+  assert.equal(text(w, 'sc-net-annual'), '–');
+  w.scCalculate();
+  assert.match(text(w, 'sc-breakdown'), /Net Annual: £23\.9K/);
+  input(w, 'sc-gross', 0);
+  w.scCalculate();
+  assert.match(text(w, 'sc-error'), /Enter a valid gross income/);
+  assert.equal(text(w, 'sc-net-annual'), '–');
+  assert.equal(d.getElementById('sc-results').style.display, 'none');
+  assert.equal(d.getElementById('sc-gross').getAttribute('aria-invalid'), 'true');
+  input(w, 'sc-gross', 'not-a-number'); // number input becomes blank
+  assert.match(text(w, 'sc-error'), /Enter a valid gross income/);
+  input(w, 'sc-gross', 30000);
+  input(w, 'sc-pension', 0);
+  w.scCalculate();
+  assert.match(text(w, 'sc-breakdown'), /Net Annual: £25\.1K/);
+  assert.equal(d.getElementById('sc-error').style.display, 'none');
+});
+
+test('tax (UK) net pay pension reduces income tax but not Class 1 NI', { skip }, () => {
+  const w = mount('tax');
+  const d = w.document;
+  d.getElementById('tax-salary').value = '40000';
+  d.getElementById('tax-pension').value = '5';
+  d.getElementById('tax-code').value = '1257L';
+  d.getElementById('tax-region').value = 'ruk';
+  d.getElementById('tax-loan').value = 'none';
+  w.taxCalculate();
+  assert.equal(text(w, 'tax-income-tax'), '£5,086');
+  assert.equal(text(w, 'tax-ni'), '£2,194');
+  assert.equal(text(w, 'tax-pension-amount'), '£2,000');
+  assert.equal(text(w, 'tax-annual'), '£30,720');
+  assert.equal(text(w, 'tax-monthly'), '£2,560');
+  assert.match(text(w, 'tax-pension-help'), /Not for salary sacrifice or relief at source/);
+  d.getElementById('tax-pension').value = '0';
+  w.taxCalculate();
+  assert.equal(text(w, 'tax-income-tax'), '£5,486');
+  assert.equal(text(w, 'tax-ni'), '£2,194');
+  assert.equal(text(w, 'tax-annual'), '£32,320');
+  w.close();
 });

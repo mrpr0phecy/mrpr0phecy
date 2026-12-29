@@ -158,9 +158,10 @@ const FILE_BUDGETS = {
     // the rest is headroom, so the next shelf does not have to ask.
     // +7 KB on 2026-12-23 for the merged main's expanded catalogue; measured
     // 60.2 KB gzip. The lite catalogue remains lazy-loaded.
-    // The combined positional lite catalogue measures 62.5 KB gzip and stays
-    // lazy-loaded; this ceiling does not affect first paint.
-    'cards/cards-lite.json': 63 * 1024,
+    // The combined 2,786-card positional lite catalogue measures 63.5 KB gzip
+    // (65,097 bytes at level 9); allow 65 KB while keeping it lazy-loaded and
+    // outside first paint.
+    'cards/cards-lite.json': 65 * 1024,
 };
 
 // ---------------------------------------------------------------------------
@@ -181,10 +182,22 @@ function catalogueStaysLazy(problems) {
     }
 
     const explore = text('explore.js');
-    const fetches = (explore.match(/fetch\(\s*['"`]tools-index\.json/g) || []).length;
+    // There is still exactly one catalogue fetch call. Host pages can supply
+    // a source/transform through state, but the default remains the full
+    // payload and no second loading path is allowed.
+    const fetches = (explore.match(/fetch\(/g) || []).length;
     if (fetches !== 1) {
-        problems.push(`explore.js fetches tools-index.json in ${fetches} places — it must have exactly one ` +
+        problems.push(`explore.js has ${fetches} fetch call sites — catalogue loading must have exactly one ` +
                       'load path (loadCatalogue), or a second one can bypass the guards');
+    }
+    const workspace = text('workspace-catalogue.js');
+    if (!explore.includes("state.catalogueUrl || 'tools-index.json'") ||
+        !workspace.includes("low ? 'cards/cards-lite.json' : 'tools-index.json'") ||
+        !workspace.includes('state.catalogueTransform = low ? normalise : null')) {
+        problems.push('the catalogue must default to tools-index.json; cards/cards-lite.json and its transform must be opt-in in workspace-catalogue.js');
+    }
+    if (/workspace-(?:catalogue|tool-boot)\.js/.test(home)) {
+        problems.push('index.html references an optional workbench bootstrap — keep it off the ordinary home critical path');
     }
     // The regression that came back twice: a warm-up on idle or on `load`.
     // Both existed and both downloaded 210 KB before the visitor had asked
