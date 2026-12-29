@@ -61,7 +61,8 @@ test('fixed high-risk cards keep accessible names on every form control', () => 
     'leanbodymass', 'loan', 'macros', 'retirement', 'roi', 'tip-calculator',
     'uk-parking-appeal-builder', 'unit-price-comparator',
     'essential-oil-dilution-calc', 'fire-escape-smoke-safety-planner', 'poison-chemical-exposure-response',
-    'differential-equations', 'magnetic-eddy-current-brake'
+    'differential-equations', 'magnetic-eddy-current-brake',
+    'boxing-three-judge-simulator', 'hash-generator'
   ]) {
     const out = execFileSync('node', ['scripts/test-card.js', `cards/${slug}.html`, '--nameless'], {
       cwd: ROOT,
