@@ -13,7 +13,7 @@ const DEPS = '/tmp/tenv/node_modules';
 const puppeteer = require(path.join(DEPS, 'puppeteer-core'));
 // @sparticuz/chromium is ESM; load it dynamically inside the async runner.
 const axePath = require.resolve(path.join(DEPS, 'axe-core'));
-const allPages = ['index.html',
+const allPages = ['index.html', 'tools-index.html',
   'tool/bmi.html', 'tool/pregnancy-due-date-calculator.html', 'tool/egfr-creatinine-clearance-calculator.html',
   'tool/news2-early-warning-score.html', 'tool/clinical-fluid-requirements-calculator.html',
   'tool/weight-based-dose-calculator.html', 'tool/iv-drip-rate-infusion-calculator.html',
