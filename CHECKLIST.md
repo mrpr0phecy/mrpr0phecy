@@ -58,7 +58,7 @@ Pages: `index.html`; `tool/bmi.html`; `tool/pregnancy-due-date-calculator.html`;
 | Independent expected-value regression vectors for selected 20 tools | **PASS — automated output checks for all 20** | The focused set's results are covered by `scripts/check-ymyl.js` (BMI + tenancy deposit), `scripts/tests/accuracy-audit-001.test.js` (pregnancy + SDLT), `scripts/tests/clinical-tools.test.js` (eGFR, NEWS2, fluids, weight dose, IV drip, CHA₂DS₂-VASc, APGAR, ABG), `scripts/check-finance.js` (mortgage, salary, tax, debt payoff), `scripts/tests/legal-tools.test.js` (court fees + limitation periods), and `scripts/tests/accuracy-audit-007.test.js` (QTc + redundancy). These were run in this continuation; reference/derived expected values and boundary cases are documented in the test sources. This is automated interaction through jsdom—not a human hand calculation or real-browser session. |
 | Human hand calculation / interactive browser review of 20 tools | **NOT TESTED** | Independent expected-value regressions now cover outputs for each selected tool, but no person manually operated all 20 in a browser or independently re-derived every vector during this run. Chromium remains blocked by missing `libnspr4.so`. |
 | Dynamic URL/input security fuzzing and runtime request capture | **NOT TESTED** | Static egress and deep checks are not penetration testing or a browser network audit. |
-| Cross-browser/device support and Lighthouse | **NOT TESTED** | No Playwright, Lighthouse, real device, or second browser engine run. |
+| Cross-browser/device support and Lighthouse | **PARTIAL — Chromium only** | HeadlessChrome 158 was exercised at 360px/1440px and with 4× CPU + 3G-like network emulation on repeated navigation. No Firefox, WebKit/Safari engine, real mobile device, or Lighthouse binary is available in this sandbox; do not claim cross-browser certification. |
 
 ### Local browser runner
 
@@ -96,11 +96,11 @@ PageSpeed Insights could not be queried from this environment. The following are
 
 | Template / representative URL | FCP | LCP | Initial transfer | Main-thread blocked / longest task | Full-scroll duration / long tasks / blocked | Result |
 |---|---:|---:|---:|---:|---:|---|
-| Homepage `index.html` | 1,164 | 1,164 | 159 KB | 374 / 323 | 3,560 / 9 / 289 | Lab only; first paint/LCP within the local 1.8s/2.5s budgets. |
-| Interactive directory `tools.html` | 780 | 780 | 306 KB | 832 / 631 | 69,073 / 112 / 1,372 | Lab only; heavy scroll time and 306 KB initial transfer. |
-| Static no-JS directory `tools-index.html` | 888 | 888 | 326 KB | 908 / 477 | 100,380 / 456 / 8,489 | Lab only; substantial long-scroll work, handoff for low-risk template review. |
-| Full tool `tool/mortgage.html` | 832 | 832 | 93 KB | 83 / 133 | 540 / 0 / 0 | Lab only; first-paint/LCP and scroll are within harness thresholds. |
-| Long-form tool guide `tools/mortgage.html` | 760 | 760 | 105 KB | 546 / 284 | 1,002 / 0 / 0 | Lab only; first-paint/LCP and scroll within harness thresholds. |
+| Homepage `index.html` | 1,164 | 1,164 | 159 KB | 374 / 323 | 3,560 / 9 / 289 | Lab only; first paint/LCP within the local 1.8s/2.5s budgets (`historical-size`, measured 2026-12-18 before later regeneration). |
+| Interactive directory `tools.html` | 780 | 780 | 306 KB | 832 / 631 | 69,073 / 112 / 1,372 | Lab only; heavy scroll time and 306 KB initial transfer (`historical-size`, measured 2026-12-18 before later regeneration). |
+| Static no-JS directory `tools-index.html` | 888 | 888 | 326 KB | 908 / 477 | 100,380 / 456 / 8,489 | Lab only; substantial long-scroll work, handoff for low-risk template review (`historical-size`, measured 2026-12-18 before later regeneration). |
+| Full tool `tool/mortgage.html` | 832 | 832 | 93 KB | 83 / 133 | 540 / 0 / 0 | Lab only; first-paint/LCP and scroll are within harness thresholds (`historical-size`, measured 2026-12-18 before later regeneration). |
+| Long-form tool guide `tools/mortgage.html` | 760 | 760 | 105 KB | 546 / 284 | 1,002 / 0 / 0 | Lab only; first-paint/LCP and scroll within harness thresholds (`historical-size`, measured 2026-12-18 before later regeneration). |
 
 Repository `npm run verify:deep` also exercises deterministic homepage byte/performance budgets; that is not a field Core Web Vitals measurement. The complete raw audit outputs are in `/tmp/round3-perf-lab.log` and `/tmp/page-audit-round3-final.log` during this session.
 
@@ -110,6 +110,9 @@ Repository `npm run verify:deep` also exercises deterministic homepage byte/perf
 - Remediated all eight flagged controls in `cards/networth.html` with an accessible currency name and associations from visible calculation labels. `node scripts/test-card.js cards/networth.html --nameless` now reports no unnamed controls. Added this finance dashboard to the accessibility regression test.
 - Remediated four flagged fields in `cards/rent.html`: named the currency selector and added dynamic person-specific names to custom split-ratio inputs. Focused `--nameless` rerun reports no unnamed controls. Regression test covers the rent card.
 - The rent disclaimer currently displays a review date of 2026-12-23, five days after this audit date 2026-12-18. No date/content change made; verify actual review/source evidence and get owner approval before changing money wording (handoff in `HANDOFF.md`).
+- Deeper Chromium testing exposed a real 360px issue on `tool/networth.html`: 385px overflow, seven axe target-size findings in narrow amount inputs, and its temporary toast outside landmarks while animating horizontally. Fixed the mobile grid and field widths, 44px remove-button targets, notification landmark/ARIA behavior, and offscreen horizontal motion. Focused rerun (`node scripts/audit-pages.cjs tool/networth.html tool/rent.html`) passed both pages at 360px/1440px with axe clean and passed **24/24 successive tool loads** under 4× CPU throttle and 3G-like network emulation. Before/after logs: `/tmp/networth-audit-deep.log`, `/tmp/networth-rent-stress.log`.
+- This browser stress run is **Chromium-only**. Firefox/WebKit/Safari engines are not installed or available here, so cross-engine behavior remains unverified; the runner now accepts paths from its fixed audit list for focused page checks and includes repeated constrained-network navigation.
+- Final validation after the layout fix: `npm test` **841 passed, 0 failed**; `MP_SITEMAP_AS_OF=2026-12-18 npm run verify:deep` passed with **0 notes**. `scripts/check-size-claims.py` also passed after marking pre-regeneration performance figures as historical, and `git diff --check` is clean.
 - After both finance-card accessibility fixes and regeneration: `npm test` **841 passed, 0 failed**; `MP_SITEMAP_AS_OF=2026-12-18 npm run verify:deep` passed with **0 notes**.
 - `python3 scripts/check-a11y.py` scanned 2,816 files and passed.
 - Fixed the shared voice control's accessible name so it contains its visible label, and added regression coverage.

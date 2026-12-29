@@ -89,6 +89,15 @@ test('mortgage chart controls can wrap and debt sliders retain a 24px target hei
   assert.match(debt, /input\[type="range"\]\s*\{\s*height:\s*24px;/);
 });
 
+test('the net-worth dashboard constrains its mobile grid, targets, and status notifications', () => {
+  const source = fs.readFileSync(path.join(ROOT, 'cards', 'networth.html'), 'utf8');
+  assert.match(source, /@media \(max-width: 760px\)\s*\{\s*#nw-dashboard-grid\s*\{\s*grid-template-columns:\s*minmax\(0,\s*1fr\)/);
+  assert.match(source, /\.nw-entry-fields \.nw-remove-btn\s*\{\s*min-width:\s*44px;\s*min-height:\s*44px;/);
+  assert.match(source, /notification\.setAttribute\('role',\s*'status'\)/);
+  assert.match(source, /closest\('main'\).*\|\| document\.querySelector\('main'\)/);
+  assert.match(source, /host\.appendChild\(notification\)/);
+});
+
 test('the catalogue is clean', () => {
   const r = run();
   assert.strictEqual(r.code, 0, `a click target is unreachable — ${r.out}`);

@@ -13,14 +13,18 @@ const DEPS = '/tmp/tenv/node_modules';
 const puppeteer = require(path.join(DEPS, 'puppeteer-core'));
 // @sparticuz/chromium is ESM; load it dynamically inside the async runner.
 const axePath = require.resolve(path.join(DEPS, 'axe-core'));
-const pages = ['index.html',
+const allPages = ['index.html',
   'tool/bmi.html', 'tool/pregnancy-due-date-calculator.html', 'tool/egfr-creatinine-clearance-calculator.html',
   'tool/news2-early-warning-score.html', 'tool/clinical-fluid-requirements-calculator.html',
   'tool/weight-based-dose-calculator.html', 'tool/iv-drip-rate-infusion-calculator.html',
   'tool/qtc-heart-interval-calculator.html', 'tool/chads2vasc-hasbled-calculator.html', 'tool/apgar-score-calculator.html',
   'tool/abg-blood-gas-interpreter.html', 'tool/mortgage.html', 'tool/salary.html', 'tool/tax.html',
   'tool/uk-stamp-duty-calculator.html', 'tool/tenancy-deposit-calculator.html', 'tool/debtpayoff.html',
-  'tool/uk-court-fee-calculator.html', 'tool/uk-limitation-period-calculator.html', 'tool/redundancy-notice-calculator.html'];
+  'tool/uk-court-fee-calculator.html', 'tool/uk-limitation-period-calculator.html', 'tool/redundancy-notice-calculator.html',
+  'tool/networth.html', 'tool/rent.html'];
+const requestedPages = process.argv.slice(2);
+const pages = requestedPages.length ? requestedPages : allPages;
+if (pages.some(page => !allPages.includes(page))) throw new Error('Requested audit path is not in the fixed page list');
 const mime = { '.html':'text/html; charset=utf-8','.js':'text/javascript; charset=utf-8','.css':'text/css; charset=utf-8','.json':'application/json; charset=utf-8','.svg':'image/svg+xml','.png':'image/png','.jpg':'image/jpeg','.webp':'image/webp','.woff2':'font/woff2' };
 function serve(req, res) {
   let decoded; try { decoded = decodeURIComponent(new URL(req.url, 'http://localhost').pathname); } catch { res.writeHead(400).end(); return; }
@@ -87,15 +91,56 @@ function serve(req, res) {
         console.log(`${status} ${pathname}${problems.length?' — '+problems.join(' | '):' — title/description, 360/1440px overflow, axe and Tab smoke clear'}`);
         for (const el of meta.overflow) console.log(`  overflow: ${el.tag}${el.id?'#'+el.id:''}${el.cls?'.'+el.cls.replace(/\\s+/g,'.'):''} right=${el.right}px width=${el.width}px text=${el.text}`);
         for (const violation of a11y.violations) {
-          const node = violation.nodes[0];
-          console.log(`  axe detail: ${violation.id} ${node.target.join(', ')} — ${(node.failureSummary || node.help).replace(/\\s+/g, ' ').slice(0,300)}`);
+          for (const node of violation.nodes) {
+            console.log(`  axe detail: ${violation.id} ${node.target.join(', ')} — ${(node.failureSummary || node.help).replace(/\\s+/g, ' ').slice(0,300)}`);
+          }
         }
         for (const msg of [...consoleErrors,...pageErrors].slice(0,2)) console.log(`  detail: ${msg.slice(0,240)}`);
         for (const req of failedRequests.slice(0,2)) console.log(`  request: ${req}`);
       } catch(e) { failed++; console.log(`FAIL ${pathname} — ${e.message}`); }
       await page.close();
     }
-    console.log(`RESULT ${pages.length-failed}/${pages.length} passed; ${failed} failed`);
+
+    // Exercise repeated tool navigation in one browser context. Each URL load is
+    // a real document navigation (the production shell is not an SPA), so this
+    // checks that warmed storage/cache and repeated back-to-back visits do not
+    // strand the loader or contaminate the next tool session.
+    const stressPage = await browser.newPage();
+    const stressCdp = await stressPage.target().createCDPSession();
+    await stressCdp.send('Network.enable');
+    await stressCdp.send('Network.emulateNetworkConditions', {
+      offline:false, latency:150, downloadThroughput:1_600_000 / 8, uploadThroughput:750_000 / 8,
+      connectionType:'cellular3g'
+    });
+    await stressCdp.send('Emulation.setCPUThrottlingRate', { rate:4 });
+    const stressErrors = [];
+    stressPage.on('pageerror', e => stressErrors.push(e.message));
+    const stressSlugs = ['bmi', 'mortgage', 'rent', 'networth', 'tax', 'salary', 'debtpayoff', 'bmi'];
+    let stressPassed = 0;
+    for (let cycle = 0; cycle < 3; cycle++) {
+      for (const slug of stressSlugs) {
+        const url = new URL(`tool.html?card=${encodeURIComponent(slug)}`, base).href;
+        try {
+          const response = await stressPage.goto(url, { waitUntil:'domcontentloaded', timeout:30000 });
+          if (!response || response.status() >= 400) throw new Error(`HTTP ${response && response.status()}`);
+          await stressPage.waitForFunction(() => {
+            const container = document.getElementById('toolContainer');
+            return container && container.querySelector('.card') && !container.querySelector('.cool-loader');
+          }, { timeout:20000 });
+          stressPassed++;
+        } catch (e) {
+          failed++;
+          console.log(`FAIL repeat-load ${slug} cycle ${cycle + 1} — ${e.message}`);
+        }
+      }
+    }
+    if (stressErrors.length) {
+      failed++;
+      console.log(`FAIL repeat-load uncaught errors — ${stressErrors.slice(0,4).join(' | ')}`);
+    }
+    console.log(`REPEAT-LOAD ${stressPassed}/${stressSlugs.length * 3} successive tool navigations completed with the loader cleared`);
+    await stressPage.close();
+    console.log(`RESULT ${pages.length+stressSlugs.length*3-failed}/${pages.length+stressSlugs.length*3} passed; ${failed} failed`);
     process.exitCode = failed ? 1 : 0;
   } finally { if(browser) await browser.close(); server.close(); }
 })().catch(e => { console.error(e); process.exitCode=1; });
