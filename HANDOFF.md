@@ -10,7 +10,7 @@
 
 1. `cards/qtc-heart-interval-calculator.html` and `tools/qtc-heart-interval-calculator.html` — verify the formulas, threshold/interpretation statements, and safety language against current primary or authoritative clinical sources; add specific source names/links and a checked date only after content review.
 2. `cards/redundancy-notice-calculator.html` — verify statutory age bands, service cap, current weekly pay cap, notice and tax treatment against current GOV.UK / ACAS primary guidance; identify jurisdiction and effective dates; propose specific citations and checked date.
-3. `cards/rent.html` — the visible financial disclaimer says “Last reviewed: 2026-12-23”, later than this audit's authoritative date (2026-12-18 UTC). Verify the actual review date and any source/currency basis; correct the date only after an actual review and owner approval for money wording. No content/date claim was changed here.
+3. `cards/rent.html` — the unsupported future review-date phrase was removed as part of the 85-page trust-date correction. If the owner confirms a real review, restore a checked date only with evidence; the broader source/currency review remains open.
 
 **Guardrails:** Do not present either calculator as diagnosis or legal/financial advice. The arithmetic regressions are not clinical/legal validation. The quality gatekeeper did not edit substantive source wording. Obtain the owner's approval before changing money/legal wording; keep existing limits clear. Add regression vectors for any corrected boundary or effective-date behavior.
 
