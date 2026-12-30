@@ -126,7 +126,7 @@ test('goal search filters locally, handles empty results, and keeps its form fal
 test('the homepage starts goal discovery and retains the learning-path route', () => {
   const home = read('index.html');
   assert.match(home, /<a href="use-case\.html">Start with a goal<\/a>/);
-  assert.match(home, /<a href="guides\/learning-paths\.html">Learning paths<\/a>/);
+  assert.match(home, /<a href="guides\/learning-paths\.html"[^>]*>Learning paths<\/a>/);
 });
 
 test('learning paths expose six optional, local-only completion controls', () => {

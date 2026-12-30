@@ -902,3 +902,26 @@ Evidence (browser, fresh profile, one run each):
 
 Not changed: the tour's content, its assets, and the sitewide budgets. The homepage generator
 (`build-home-prerender.py`) leaves `index.html` unchanged.
+
+## Round 13 — phone browse row: five chips in two rows, first screen moves up (2026-12-30)
+
+The phone hero showed six browse chips in three rows. The approved rule for phone chips is four or five,
+with the rest moved to the directory. This round applies that rule.
+
+Decision: on phones (600 px and narrower) Learning paths is hidden from the chip row. It stays on the page
+and is reachable from the A–Z directory (two links) and from each of the 45 category pages. Guided jobs
+stays visible because the homepage is its only route in. Five chips remain: Start with a goal, Guided
+jobs, Categories, A–Z directory, Catalogue tour.
+
+Phone padding on the chips goes from 13 px to 11 px on the same breakpoint, so five chips pack into two rows.
+
+Measured (browser, 360 px touch and 1440 px, one run each):
+- 360 px: chip row 142 → 92 px tall; chips visible 6 → 5; "Start here" heading top 916 → 850 px.
+- 1440 px: unchanged (six chips on one row, 42 px tall; "Start here" top 718 px).
+
+Budget: `home.css` gzip 20,400 B against the 20,400 B budget (base 20,382 B). The budget is not raised, and
+the rule is written without a comment to fit. A shorter rule with a higher specificity (`.hero-jump-wide`
+alone) was tested and rejected: the chip's own display rule won, so Learning paths still showed at 360 px.
+
+Evidence: `/home/user/r18-before-first-360.png` and `/home/user/r18-after-first-360.png`, plus the 1440 px pair.
+The homepage generator (`build-home-prerender.py`) leaves `index.html` unchanged.
