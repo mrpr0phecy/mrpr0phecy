@@ -656,7 +656,7 @@ The 12 language pages are an **hreflang cluster**: each lists all twelve
 siblings plus `en` and `x-default` → `listen.html`. Add a language in all
 thirteen pages or Google treats them as duplicates competing with each other.
 
-`sitemap.xml` lists all indexable pages (2,886 cards included) and is built by
+`sitemap.xml` lists each indexable page under the canonical URL it declares; each card's full page `tool/<slug>.html` is listed, and the `cards/` fragments are not (they have no head). It is built by
 `python3 scripts/build-sitemap.py` **from git, not the working tree**, so a
 sparse checkout cannot silently drop the card pages. URLs are percent-encoded —
 some `images/` filenames contain spaces. `scan-seo.py` scans every root `*.html`;

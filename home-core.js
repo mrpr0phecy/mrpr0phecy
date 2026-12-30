@@ -34,7 +34,7 @@
   // index.html's ?v= and sw.js's CACHE_VERSION: a page must never run against
   // another deploy's script, and the service worker's precache list carries the
   // same number.
-  const APP_VERSION = 76;
+  const APP_VERSION = 80;
 
   // Three blacks, no hue: the page is black, gold and #555555, and a background
   // theme only decides how far toward grey the canvas is allowed to drift.
@@ -291,7 +291,7 @@
       var n = window.mpExplore.rows().length;
       status.textContent = n
         ? (n === 1 ? '1 match — Enter to open it' : n + ' matches — Enter to see them')
-        : 'No matches — try a shorter word';
+        : 'No matches — try a shorter or different word';
     }
     /* ===== SOLVE MATCHER ===== */
     // Pure: a query and the generated intents (intents.json) in, a tool.html
@@ -416,6 +416,10 @@
 
     document.addEventListener('mp:explore-ready', function () {
       if (boxes[0] && boxes[0].value.trim()) report(boxes[0].value);
+    });
+    /* A spelling or broader-search button sets the box inside explore.js, so the status would keep saying "No matches". */
+    document.addEventListener('click', function (e) {
+      if (e.target.closest && e.target.closest('[data-xp-suggest]') && boxes[0]) setTimeout(function () { apply(boxes[0].value, false); }, 0);
     });
 
     boxes.forEach(function (box) {

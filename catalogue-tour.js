@@ -45,8 +45,8 @@
         var url = new URL('catalogue-tour.css', own.src);
         url.search = new URL(own.src).search;
         link.href = url.href;
-      } catch (e) { link.href = 'catalogue-tour.css?v=76'; }
-    } else link.href = 'catalogue-tour.css?v=76';
+      } catch (e) { link.href = 'catalogue-tour.css?v=80'; }
+    } else link.href = 'catalogue-tour.css?v=80';
     document.head.appendChild(link);
   }
   function build() {
