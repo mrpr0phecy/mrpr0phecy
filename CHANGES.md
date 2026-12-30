@@ -873,3 +873,32 @@ Validation (after the merge, on the merged tree):
   in `/tmp/tenv` (outside the repo), as AGENTS.md §2 requires.
 
 The PR was not merged. CI must pass on the new head before any merge decision.
+
+## Round 12 — the catalogue tour no longer opens on a first visit (2026-12-30)
+
+The catalogue tour merged from `main` opened by itself on a first visit. On a 360 px phone it covered
+the search and the answer area; at 1440 px it sat over the first "Start here" cards. The owner asked for
+an expert decision on this, so it was made here and is recorded as a decision.
+
+Decision: the tour opens only when a visitor asks for it, from the "Catalogue tour" link in the
+home-page header. It never starts on its own. The link is already one of the header chips on the first
+screen, so the tour stays easy to find. Source: NN/g homepage guidance (read 15 Mar 2024), "Provide
+immediate access to content", and "minimize motion" for interrupting movement.
+
+What changed:
+- `index.html` (inline loader): removed the automatic launch and its helpers. Clicking the header link
+  still loads the tour and opens it non-modally.
+- `scripts/tests/catalogue-tour.test.js`: the automatic-launch tests now assert that the tour never
+  launches, including on a first visit. The first-visit test became an explicit-click test.
+- `help.html`: the tour description now says it opens only from the header link.
+
+Evidence (browser, fresh profile, one run each):
+- Before (`main`, 360 px and 1440 px): the tour card opened on first load and covered the first screen.
+  Shots: `/home/user/r17-now-first-360.png`, `/home/user/r17-now-first-1440.png`.
+- After: first visit has no tour card and no tour script request. The first screen is clear.
+  Shots: `/home/user/r17-after-first-360.png`, `/home/user/r17-after-first-1440.png`.
+- After, header click: the card opens and is non-modal (`aria-modal="false"`) at both widths.
+  Shots: `/home/user/r17-after-tour-360.png`, `/home/user/r17-after-tour-1440.png`.
+
+Not changed: the tour's content, its assets, and the sitewide budgets. The homepage generator
+(`build-home-prerender.py`) leaves `index.html` unchanged.

@@ -171,11 +171,6 @@
     try { return localStorage.getItem(KEY) === 'seen'; }
     catch (e) { return true; }
   }
-  function panelOpen() {
-    if (document.querySelector('[role="dialog"][aria-hidden="false"], .panel.open, .toolbox.open')) return true;
-    try { return !!document.querySelector(':popover-open'); }
-    catch (e) { return false; }
-  }
   function loadStyle() {
     if (document.querySelector('link[data-catalogue-tour-style]')) return;
     var link = document.createElement('link');
@@ -191,13 +186,6 @@
       return true;
     } catch (e) { return false; }
   }
-  function autoAllowed() {
-    if (seen() || location.hash.length > 1 || location.search.length > 1) return false;
-    var active = document.activeElement;
-    if (active && (/^(INPUT|TEXTAREA|SELECT)$/.test(active.tagName) || active.isContentEditable)) return false;
-    // Do not interrupt an already-open panel with onboarding.
-    return !panelOpen();
-  }
   function replayFailed(replay) {
     if (replay && fallback) location.href = fallback;
   }
@@ -206,7 +194,7 @@
     if (window.mpCatalogueTour) {
       if (replay) {
         if (!openExisting(true)) replayFailed(true);
-      } else if (autoAllowed()) openExisting(false);
+      }
       return;
     }
     if (replay) replayPending = true;
@@ -222,7 +210,7 @@
       replayPending = false;
       if (replayNow) {
         if (!openExisting(true)) replayFailed(true);
-      } else if (autoAllowed()) openExisting(false);
+      }
     };
     script.onerror = function () {
       loading = false;
@@ -244,13 +232,8 @@
     event.preventDefault();
     load(true, link.href);
   });
-  function auto() {
-    // No idle callback or catalogue warm-up: this is only the optional tour's
-    // own small asset request after the page has loaded.
-    if (autoAllowed()) load(false);
-  }
-  if (document.readyState === 'complete') auto();
-  else window.addEventListener('load', auto, { once: true });
+  // No automatic launch (Round 12): the tour opens only from the header link
+  // "Catalogue tour", so a first visit sees the search and the catalogue at once.
 })();
 </script>
 <script defer src="seasonal.js?v=80"></script>
