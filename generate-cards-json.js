@@ -183,6 +183,28 @@ const aquariumList = [
 // Explicit slug → category map for tools added after 2026-09-05.
 // Checked before every substring list so nothing can steal these.
 const categoryMap = {
+  // Twenty offline algorithm workbenches with inspectable witnesses.
+  'topological-order-witness': 'Algorithms & Computer Science',
+  'strong-components-map': 'Algorithms & Computer Science',
+  'minimum-spanning-forest-audit': 'Algorithms & Computer Science',
+  'shortest-route-certificate': 'Algorithms & Computer Science',
+  'maximum-flow-cut-witness': 'Algorithms & Computer Science',
+  'bipartite-match-witness': 'Algorithms & Computer Science',
+  'graph-colour-greedy-audit': 'Algorithms & Computer Science',
+  'union-find-query-trace': 'Algorithms & Computer Science',
+  'interval-schedule-witness': 'Algorithms & Computer Science',
+  'weighted-interval-optimum': 'Algorithms & Computer Science',
+  'zero-one-knapsack-witness': 'Algorithms & Computer Science',
+  'coin-change-counterexample': 'Algorithms & Computer Science',
+  'edit-distance-witness': 'Algorithms & Computer Science',
+  'common-subsequence-witness': 'Algorithms & Computer Science',
+  'prefix-trie-coverage': 'Algorithms & Computer Science',
+  'bloom-filter-false-positive-lab': 'Algorithms & Computer Science',
+  'consistent-hash-ring-witness': 'Algorithms & Computer Science',
+  'lru-eviction-trace': 'Algorithms & Computer Science',
+  'top-k-stream-trace': 'Algorithms & Computer Science',
+  'run-length-structure-report': 'Algorithms & Computer Science',
+
   // Twenty local-only living mathematical art studios.
   'voronoi-crystal-atelier': 'Interactive Art & Living Worlds',
   'newton-root-basin': 'Interactive Art & Living Worlds',
