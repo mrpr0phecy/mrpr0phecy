@@ -925,3 +925,43 @@ alone) was tested and rejected: the chip's own display rule won, so Learning pat
 
 Evidence: `/home/user/r18-before-first-360.png` and `/home/user/r18-after-first-360.png`, plus the 1440 px pair.
 The homepage generator (`build-home-prerender.py`) leaves `index.html` unchanged.
+
+## Round 19 — phone first screen: trust line on two lines, search placeholder fits, touch-only shortcuts hidden (2026-12-30)
+
+Three small fixes to the phone first screen, from the list of open items.
+
+1. **Trust line.** On phones (600 px and narrower) the letter-spacing on the trust line drops from .06em to .02em.
+   At 360 px it goes from three lines to two (`.hero-facts` height 76 → 48 px). At 390 px and 1440 px the height is unchanged.
+2. **Sticky search placeholder.** "Search 2806 tools…" is cut off beside the four icon buttons on phones. The placeholder
+   now reads "Search tools…". The count stays in the hero line and in the input's accessible name ("Search 2806 tools").
+3. **Keyboard shortcuts on touch-only devices.** The "Keyboard shortcuts" disclosure is hidden where the device has no
+   hover and a coarse pointer (`hover: none` and `pointer: coarse`), so phones and touch tablets no longer show it.
+   Desktop and any device with a fine pointer keep it. Keyboard use is unchanged.
+
+Budget: `home.css` is 20,376 B gzip against the checker's 20,400 B limit (`scripts/check-critical-css.py`). The limit is not raised.
+The room came from one comment that was trimmed to one line (meaning kept). The 20,400 figure is that checker's
+limit; `scripts/perf-budget.js` separately allows 20 KiB for the same file.
+
+Not done, with reasons:
+- **Collapse the worked example on phones.** It would hide content on phones behind a disclosure. The owner was asked and did
+  not answer, so it waits for a decision.
+- **Random-tool button above the example.** A CSS `order` change would move it on screen without moving it in the DOM,
+  so keyboard focus would no longer follow what is on screen (WCAG 2.4.3). It needs a markup change in the generated
+  answer desk, which is not done here.
+- **Task chips on one row.** Not changed. The chips are two rows at 360 px; no other width was measured.
+- **Catalogue length on phones.** The homepage ships 40 catalogue rows in the static HTML, about 200 px each at 360 px,
+  and the full list is about 8,000 px. Paging or collapsing the list changes how the catalogue behaves, so it waits for a decision.
+- **Sideways shelf scrollers.** Checked: axe found no problem with keyboard access on them (the scrollable-region rule is among the rules run). No change.
+- **Facet row on desktop.** Unchanged; it is a documented choice.
+- **Sponsor link (20 px).** Passes the spacing exception. `explore.css` is 7,675 B against a 7,680 B budget, so there is no room
+  for a size change. Left as it is.
+- **Real-device performance.** No field data is available from this sandbox; the lab checks are the only evidence.
+
+Measured (browser, one run each):
+- 360 px: `.hero-facts` 76 → 48 px tall; the keyboard shortcuts disclosure is `none` (was `block`).
+- 390 px: `.hero-facts` 48 px (unchanged); shortcuts `none`.
+- 1440 px: `.hero-facts` 52 px (unchanged); shortcuts `block` (unchanged); sticky placeholder "Search tools…".
+- axe-core, WCAG 2.0/2.1/2.2 A and AA plus best practice, homepage with the tour closed: 0 violations at 360 px and at 1440 px.
+
+Evidence: `/home/user/r20-before-first-360.png` and `/home/user/r20-after-first-360.png`, plus the 1440 px pair.
+The homepage generator (`build-home-prerender.py`) leaves `index.html` unchanged.
