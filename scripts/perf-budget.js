@@ -161,7 +161,10 @@ const FILE_BUDGETS = {
     // The combined 2,786-card positional lite catalogue measures 63.5 KB gzip
     // (65,097 bytes at level 9); allow 65 KB while keeping it lazy-loaded and
     // outside first paint.
-    'cards/cards-lite.json': 65 * 1024,
+    // 2,866 cards after the numerical-method batch: 66,578 B gzip. The extra
+    // 1 KiB buys twenty searchable titles in a catalogue fetched only on demand.
+    // First-paint and first-screen budgets remain unchanged.
+    'cards/cards-lite.json': 66 * 1024,
 };
 
 // ---------------------------------------------------------------------------

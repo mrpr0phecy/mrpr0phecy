@@ -183,6 +183,28 @@ const aquariumList = [
 // Explicit slug → category map for tools added after 2026-09-05.
 // Checked before every substring list so nothing can steal these.
 const categoryMap = {
+  // Twenty offline, inspectable numerical-method and probability labs.
+  'partial-pivot-solver-lab': 'Algorithms & Computer Science',
+  'jacobi-iteration-trace': 'Algorithms & Computer Science',
+  'dominant-eigenvalue-iteration': 'Algorithms & Computer Science',
+  'polynomial-bracket-bisection': 'Algorithms & Computer Science',
+  'polynomial-newton-tangent': 'Algorithms & Computer Science',
+  'composite-simpson-integral': 'Algorithms & Computer Science',
+  'composite-trapezoid-integral': 'Algorithms & Computer Science',
+  'runge-kutta-ode-steps': 'Algorithms & Computer Science',
+  'quadratic-gradient-descent-trace': 'Algorithms & Computer Science',
+  'least-squares-line-audit': 'Algorithms & Computer Science',
+  'lagrange-interpolation-basis': 'Algorithms & Computer Science',
+  'euclid-bezout-certificate': 'Algorithms & Computer Science',
+  'modular-inverse-certificate': 'Algorithms & Computer Science',
+  'generalized-crt-merger': 'Algorithms & Computer Science',
+  'discrete-expectation-variance': 'Algorithms & Computer Science',
+  'markov-transition-trace': 'Algorithms & Computer Science',
+  'markov-first-hit-time': 'Algorithms & Computer Science',
+  'shannon-surprisal-ledger': 'Algorithms & Computer Science',
+  'discrete-convolution-steps': 'Algorithms & Computer Science',
+  'direct-fourier-bin-inspector': 'Algorithms & Computer Science',
+
   // Twenty offline algorithm workbenches with inspectable witnesses.
   'topological-order-witness': 'Algorithms & Computer Science',
   'strong-components-map': 'Algorithms & Computer Science',

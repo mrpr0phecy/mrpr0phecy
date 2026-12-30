@@ -2,7 +2,7 @@
 """check-card-generators.py — the committed cards must be what the generators
 emit.
 
-The generated cards in `cards/` are produced by fifteen scripts in `scripts/`:
+The generated cards in `cards/` are produced by sixteen scripts in `scripts/`:
 the ten accessibility tools, the ten hard-times tools, the four
 condition-support tools, the ten Global AI Unison planning tools, the ten
 oncology-research operations tools, the ten flood-safety decision tools, the
@@ -11,7 +11,7 @@ twenty intelligence-analyst workspace tools, the twenty accessibility and
 classroom planning tools, the twenty legal-operations and defensive-security
 tools, the sixty practical planning and safety tools in three batches, and
 twenty focused text-inspection tools, twenty living mathematical art studios,
-and twenty offline algorithm workbenches. They were
+twenty offline algorithm workbenches, and twenty numerical-method labs. They were
 written as one-off scripts in a scratch directory, which meant that if the
 scratch directory went away, the only copy of the source of truth for those
 cards was the output. They now live in the repository, and this check proves
@@ -52,6 +52,7 @@ GENERATORS = [
     "generate-text-inspection-cards.py",
     "generate-living-math-atlas-cards.py",
     "generate-algorithm-xray-cards.py",
+    "generate-numerical-lab-cards.py",
 ]
 
 
