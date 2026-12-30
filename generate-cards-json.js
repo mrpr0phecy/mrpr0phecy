@@ -183,6 +183,28 @@ const aquariumList = [
 // Explicit slug → category map for tools added after 2026-09-05.
 // Checked before every substring list so nothing can steal these.
 const categoryMap = {
+  // Twenty local-only living mathematical art studios.
+  'voronoi-crystal-atelier': 'Interactive Art & Living Worlds',
+  'newton-root-basin': 'Interactive Art & Living Worlds',
+  'interference-ripple-atelier': 'Interactive Art & Living Worlds',
+  'polar-rose-spectrum': 'Interactive Art & Living Worlds',
+  'spiral-arm-density': 'Interactive Art & Living Worlds',
+  'hyperbolic-lace-field': 'Interactive Art & Living Worlds',
+  'gaussian-nebula-weaver': 'Interactive Art & Living Worlds',
+  'moire-dot-matrix': 'Interactive Art & Living Worlds',
+  'optical-caustic-sculptor': 'Interactive Art & Living Worlds',
+  'contour-topography-atlas': 'Interactive Art & Living Worlds',
+  'kaleido-sector-loom': 'Interactive Art & Living Worlds',
+  'harmonic-knot-shadow': 'Interactive Art & Living Worlds',
+  'prime-spiral-constellation': 'Interactive Art & Living Worlds',
+  'modular-circle-chords': 'Interactive Art & Living Worlds',
+  'dragon-curve-ink': 'Interactive Art & Living Worlds',
+  'hilbert-curve-colorwalk': 'Interactive Art & Living Worlds',
+  'hopalong-attractor-cloud': 'Interactive Art & Living Worlds',
+  'clifford-attractor-ink': 'Interactive Art & Living Worlds',
+  'rule-30-tapestry': 'Interactive Art & Living Worlds',
+  'l-system-canopy-builder': 'Interactive Art & Living Worlds',
+
   // Twenty offline text/JSON/CSV/URL/HTML inspection utilities.
   'blank-line-run-audit': 'Algorithms & Computer Science',
   'trailing-space-report': 'Algorithms & Computer Science',

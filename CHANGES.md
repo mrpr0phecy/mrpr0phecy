@@ -1,5 +1,23 @@
 # Changes
 
+## Living Mathematical Art Atlas — twenty new offline studios, not Round 3
+
+Added **20 new interactive canvas tools** that render distinct local mathematical
+patterns. Twelve are pixel-field explorations (Voronoi cells, Newton root basins,
+interference ripples, polar roses, spiral bands, coordinate lace, Gaussian light,
+moiré grids, caustic-like bands, synthetic contours, angular sectors and coupled
+harmonics). Eight are discrete/path scenes (prime spiral, modular circle chords,
+dragon and Hilbert curves, Hopalong and Clifford maps, rule 30 and recursive
+branching). Each has a variation slider, scene seed, opt-in Play/Pause, a local
+PNG export and a plain-language note distinguishing art from physical measurement.
+
+The cards and full browse pages are generated from
+`scripts/generate-living-math-atlas-cards.py` and
+`scripts/living-math-atlas-engine.js`; their category registration is explicit.
+Behavioral tests exercise every render path and control, with independent prime,
+Hilbert and rule-30 checks. These are creative-coding tools, **not** a
+Search Console-selected Round 3 batch or evidence of clinical/safety approval.
+
 ## Twenty offline text-inspection tools — catalogue batch, not Round 3
 
 Added **20 distinct local-only developer utilities** in `cards/` with generated
