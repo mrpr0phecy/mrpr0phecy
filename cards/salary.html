@@ -178,6 +178,7 @@
 </form>
 
 <!-- RESULTS -->
+<p id="sc-error" role="alert" style="display:none;color:#d4af37;margin:12px 0;"></p>
 <div id="sc-results" style="margin-top:24px;display:none;">
     <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px;">
         <h3 style="color:var(--accent);margin:0;font-size:16px;">💰 Salary Breakdown</h3>
@@ -389,6 +390,18 @@ function scInit() {
         scUpdateTaxBrackets('uk');
     }
     
+    const grossEl = document.getElementById('sc-gross');
+    const form = grossEl.closest('form');
+    if (form && !form.dataset.scClearBound) {
+        form.dataset.scClearBound = '1';
+        const invalidate = function () {
+            const value = grossEl.value.trim() === '' || grossEl.validity.badInput ? NaN : Number(grossEl.value);
+            scClearResults(Number.isFinite(value) && value > 0 ? '' : 'Enter a valid gross income');
+        };
+        form.addEventListener('input', invalidate);
+        form.addEventListener('change', invalidate);
+    }
+
     // Refresh the bracket display when the currency symbol changes
     const currencySelect = document.getElementById('sc-currency');
     if (currencySelect) {
@@ -530,6 +543,19 @@ function scInitializeChart() {
     });
 }
 
+// An invalid or edited gross amount must not leave an old payslip exportable.
+function scClearResults(message) {
+    const error = document.getElementById('sc-error');
+    error.textContent = message;
+    error.style.display = message ? 'block' : 'none';
+    document.getElementById('sc-results').style.display = 'none';
+    ['sc-net-annual', 'sc-tax-paid', 'sc-monthly-net', 'sc-tax-rate'].forEach(id => {
+        document.getElementById(id).textContent = '–';
+    });
+    document.getElementById('sc-breakdown').replaceChildren();
+    document.getElementById('sc-pay-periods').replaceChildren();
+}
+
 // Main calculation function
 function scCalculate() {
     // Get inputs
@@ -537,16 +563,22 @@ function scCalculate() {
     const currency = document.getElementById('sc-currency').value;
     const payPeriod = document.getElementById('sc-pay-period').value;
     const hoursPerWeek = parseInt(document.getElementById('sc-hours').value) || 40;
-    const grossInput = parseFloat(document.getElementById('sc-gross').value) || 0;
+    const grossEl = document.getElementById('sc-gross');
+    const grossInput = grossEl.value.trim() === '' || grossEl.validity.badInput ? NaN : Number(grossEl.value);
     const niRate = parseFloat(document.getElementById('sc-ni').value) / 100 || 0;
     const pensionRate = parseFloat(document.getElementById('sc-pension').value) / 100 || 0;
     const studentLoanRate = parseFloat(document.getElementById('sc-student-loan').value) / 100 || 0;
     const otherDeductions = parseFloat(document.getElementById('sc-other-deductions').value) || 0;
     
-    if (grossInput <= 0) {
-        scShowMessage('Enter a valid gross income', 'warning');
+    if (!Number.isFinite(grossInput) || grossInput <= 0) {
+        grossEl.setAttribute('aria-invalid', 'true');
+        scClearResults('Enter a valid gross income');
         return;
     }
+    grossEl.removeAttribute('aria-invalid');
+    const error = document.getElementById('sc-error');
+    error.textContent = '';
+    error.style.display = 'none';
     
     // Convert gross income to annual based on pay period
     let grossAnnual;

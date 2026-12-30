@@ -19,7 +19,7 @@
     </div>
   </div>
 </form>
-<div id="tmpk-out" style="margin-top:14px;"></div>
+<div id="tmpk-out" role="status" aria-live="polite" style="margin-top:14px;"></div>
 
 <script>
 (function () {
@@ -42,9 +42,26 @@
     $('tmpk-out').innerHTML = '<p style="margin:0;font-size:.9rem;color:var(--text);"><strong style="color:var(--accent);">' + c.toFixed(1) + ' °C</strong> = ' + f.toFixed(1) + ' °F = ' + k.toFixed(2) + ' K</p>' +
       (note ? '<p style="margin:8px 0 0;font-size:.75rem;color:var(--text-secondary);">' + note + '</p>' : '');
   }
-  $('tmpk-c').addEventListener('input', function () { applyC(Number($('tmpk-c').value)); });
-  $('tmpk-f').addEventListener('input', function () { applyC((Number($('tmpk-f').value) - 32) * 5 / 9); });
-  $('tmpk-k').addEventListener('input', function () { applyC(Number($('tmpk-k').value) - 273.15); });
+  var fields = ['tmpk-c', 'tmpk-f', 'tmpk-k'];
+  function convert(id) {
+    var el = $(id), value = el.value.trim() === '' || el.validity.badInput ? NaN : Number(el.value);
+    var c = id === 'tmpk-f' ? (value - 32) * 5 / 9 : id === 'tmpk-k' ? value - 273.15 : value;
+    if (!isFinite(value) || !isFinite(c) || c < -273.15 - 1e-9) {
+      fields.forEach(function (field) {
+        if (field !== id) $(field).value = '';
+        $(field).removeAttribute('aria-invalid');
+      });
+      el.setAttribute('aria-invalid', 'true');
+      $('tmpk-out').textContent = isFinite(value) && c < -273.15 - 1e-9 ?
+        'Temperature cannot be below absolute zero (0 K).' : 'Enter a valid temperature to convert.';
+      return;
+    }
+    fields.forEach(function (field) { $(field).removeAttribute('aria-invalid'); });
+    applyC(c);
+  }
+  fields.forEach(function (id) {
+    $(id).addEventListener('input', function () { convert(id); });
+  });
   applyC(20);
 })();
 </script>

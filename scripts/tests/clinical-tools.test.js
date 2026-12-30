@@ -165,6 +165,9 @@ function text(w, id) {
   /* ---- 3. Weight-based dose -------------------------------------------- */
   {
     const w = mount('weight-based-dose-calculator');
+    assert.match(text(w, 'wbdose-out'), /Enter a weight above zero/, 'no suggested dose on first load');
+    assert.match(text(w, 'wbdose-ref'), /No built-in dose reference/, 'no unverified universal dosing table');
+    assert.equal(w.document.querySelectorAll('#wbdose-root table').length, 0);
     input(w, 'wbdose-wt', 18); input(w, 'wbdose-dose', 15);
     input(w, 'wbdose-dunit', 'mg-kg'); input(w, 'wbdose-div', 4);
     input(w, 'wbdose-conc', 50); input(w, 'wbdose-max', ''); input(w, 'wbdose-max24', '');
@@ -182,14 +185,39 @@ function text(w, id) {
     input(w, 'wbdose-max', ''); input(w, 'wbdose-max24', 1000);
     assert.match(text(w, 'wbdose-out'), /STOP: 1080 mg over 24 h exceeds the 1000 mg 24-hour maximum/,
       'a day over the entered 24 h maximum must be stopped');
-    // Within limits is reported as such.
+    // An arithmetic comparison must not be mistaken for clinical clearance.
     input(w, 'wbdose-max24', 4000);
-    assert.match(text(w, 'wbdose-out'), /Within the maxima you entered/, 'a safe dose should say so');
+    assert.match(text(w, 'wbdose-out'), /Arithmetic comparison only: below the maxima you entered/, 'do not imply a safe dose');
+    assert.match(text(w, 'wbdose-out'), /not a safety clearance/, 'an entered maximum cannot approve a prescription');
     // Reverse mode: a fixed milligram figure reports the mg/kg it represents.
     input(w, 'wbdose-dunit', 'mg'); input(w, 'wbdose-dose', 500); input(w, 'wbdose-wt', 50);
     assert.match(text(w, 'wbdose-out'), /10\.00 mg\/kg/, '500 mg for 50 kg is 10 mg/kg');
+    input(w, 'wbdose-div', '');
+    assert.match(text(w, 'wbdose-out'), /whole-number administrations/, 'blank frequency does not default to one');
+    assert.doesNotMatch(text(w, 'wbdose-out'), /Dose per administration/, 'old dose is cleared');
+    input(w, 'wbdose-div', 2.5);
+    assert.match(text(w, 'wbdose-out'), /whole-number administrations/, 'fractional frequency is refused');
+    input(w, 'wbdose-div', 2);
+    input(w, 'wbdose-conc', 0);
+    assert.match(text(w, 'wbdose-out'), /Product strength must be above zero/, 'zero is not an absent strength');
+    input(w, 'wbdose-conc', '');
+    assert.match(text(w, 'wbdose-out'), /Calculated volumenot available/, 'no volume without verified strength');
+    input(w, 'wbdose-max24', 0);
+    assert.match(text(w, 'wbdose-out'), /Entered dose maxima must be above zero/, 'zero is not an unchecked maximum');
+    input(w, 'wbdose-max24', '');
+    input(w, 'wbdose-max', -1);
+    assert.match(text(w, 'wbdose-out'), /Entered dose maxima must be above zero/, 'negative maximum cannot be ignored');
+    input(w, 'wbdose-max', '');
+    input(w, 'wbdose-dose', '');
+    assert.match(text(w, 'wbdose-out'), /Enter a dose above zero/, 'missing order never gives a dose');
+    input(w, 'wbdose-wt', 1); input(w, 'wbdose-dunit', 'mcg-kg'); input(w, 'wbdose-dose', 0.001);
+    assert.match(text(w, 'wbdose-out'), /0\.001 mcg/, 'a small microgram dose must not round to zero');
+    assert.match(text(w, 'wbdose-out'), /0\.000001 mg\/kg/, 'small mg/kg must not round to 0.00');
+    assert.match(text(w, 'wbdose-out'), /0\.000002 mg\/kg\/day/, 'small daily total must not round to 0.0');
+    input(w, 'wbdose-wt', 50); input(w, 'wbdose-dose', 1e308);
+    assert.match(text(w, 'wbdose-out'), /outside a usable numeric range/, 'overflow cannot render Infinity');
     w.close();
-    console.log('PASS weight-based dose — mg/kg, volume from strength, both maxima, reverse mg/kg.');
+    console.log('PASS weight-based dose — verified-order arithmetic only, missing inputs, both maxima, tiny values and overflow guards.');
   }
 
   /* ---- 4. Clinical fluids ---------------------------------------------- */
@@ -249,6 +277,9 @@ function text(w, id) {
     assert.match(out, /29\.7 mmHg/, 'A-a gradient should be 29.7 mmHg');
     assert.match(out, /expected ≈ 14/, 'expected A-a at 40 years is 14 mmHg');
     assert.match(out, /429/, 'P/F is 90/0.21 = 429');
+    assert.match(out, /does not diagnose hypoxaemia/, 'a widened gradient must not be called hypoxaemia with PaO2 90');
+    assert.doesNotMatch(out, /the hypoxaemia is not explained/, 'no contradictory oxygenation conclusion');
+    assert.match(w.document.getElementById('abgx-root').textContent, /Annals of Internal Medicine/, 'Winter citation matches PubMed');
 
     // A PaCO2 above the predicted range must be called out as an added disorder.
     input(w, 'abgx-co2', 4.5); // 33.8 mmHg — well above Winter's ceiling
@@ -287,7 +318,11 @@ function text(w, id) {
     assert.match(out, /mixed high-gap and normal-gap acidosis/, 'a delta of 0.50 reads as mixed');
     assert.match(out, /136\.4 mmol\/L/, 'Katz corrected sodium is 136.4');
     assert.match(out, /139\.6 mmol\/L/, 'Hillier corrected sodium is 139.6');
-    assert.match(out, /2\.40 mmol\/L/, 'Payne corrected calcium is 2.40');
+    assert.match(out, /2\.40 mmol\/L/, 'albumin-adjusted calcium estimate is 2.40');
+    assert.match(out, /Clinical statusnot determined/, 'an estimated calcium is not ionised-calcium status');
+    assert.match(out, /does not establish low, normal or high ionised calcium/, 'warn against diagnosing calcium status');
+    assert.doesNotMatch(w.document.getElementById('agap-root').textContent, /genuinely raised corrected value|Diabetes Care|<em>Lancet/, 'unsupported claim and citations removed');
+    assert.match(w.document.getElementById('agap-root').textContent, /original formula differs/, 'Payne coefficient is qualified');
     assert.match(out, /296 mmol\/kg/, 'calculated osmolality is 296');
     // Low albumin must trigger the warning that the gap is being hidden.
     assert.match(out, /hides anion gap/, 'a low albumin must warn that it hides the gap');
@@ -296,6 +331,7 @@ function text(w, id) {
     out = text(w, 'agap-out');
     assert.match(out, /−15 mmol\/L|-15 mmol\/L/, 'urine (40+25)−80 is −15');
     assert.match(out, /not interpretable/, 'a raised plasma gap invalidates the urine anion gap');
+    assert.doesNotMatch(out, /Gastrointestinal bicarbonate loss|Renal tubular acidosis/, 'do not diagnose from an invalid urine gap');
     w.close();
     console.log('PASS anion gap — gap, K+ form, albumin correction, delta ratio, Katz/Hillier, Payne, osmolality, UAG.');
   }
@@ -443,8 +479,9 @@ function text(w, id) {
     let out = text(w, 'chav-out');
     // age 65–74 (1) + HTN (1) + DM (1) + TIA (2) + female (1) = 6
     assert.match(out, /CHA₂DS₂-VASc 6 \/ 9/, 'the worked example scores 6');
-    assert.match(out, /Anticoagulation recommended/, 'a score of 6 in a woman is a clear indication');
-    assert.match(out, /9\.7 %/, 'the Friberg annual risk at 6 is 9.7%');
+    assert.match(out, /NICE: offer anticoagulation assessment/, 'NICE offer at score 6');
+    assert.doesNotMatch(out, /9\.7 %|Friberg|annual ischaemic stroke risk/, 'unverified cohort percentages are not patient estimates');
+    assert.match(out, /NICE recommends ORBIT/, 'NICE-preferred bleeding tool is explicit');
     assert.match(out, /the score is 5/, 'the non-sex score must also be shown');
     // Age points must move automatically and never both fire.
     input(w, 'chav-age', 80);
@@ -457,24 +494,32 @@ function text(w, id) {
     ['chav-htn', 'chav-dm', 'chav-stroke'].forEach(k => tick(w, k, false));
     out = text(w, 'chav-out');
     assert.match(out, /CHA₂DS₂-VASc 1 \/ 9/, 'female sex alone is 1 point');
-    assert.match(out, /No anticoagulation on this score/, 'sex alone is not an indication');
+    assert.match(out, /NICE: do not offer solely for this score/, 'sex alone under 65 is not an indication');
+    tick(w, 'chav-htn', true);
+    assert.match(text(w, 'chav-out'), /NICE: offer anticoagulation assessment/, 'NICE offers at female score 2 (not ESC threshold 3)');
+    tick(w, 'chav-htn', false);
     // A man with exactly one clinical risk factor sits in the "consider" band.
     input(w, 'chav-sex', 'm'); tick(w, 'chav-htn', true);
     out = text(w, 'chav-out');
     assert.match(out, /CHA₂DS₂-VASc 1 \/ 9/, 'one risk factor in a man is 1');
-    assert.match(out, /Consider anticoagulation/, 'and that is the consider band');
+    assert.match(out, /NICE: consider anticoagulation/, 'and that is the consider band');
     // HAS-BLED: age over 65 (1) + drugs (1) + alcohol (1) = 3.
     input(w, 'chav-age', 72);
     tick(w, 'chav-bdrug', true); tick(w, 'chav-balc', true);
     out = text(w, 'chav-out');
     assert.match(out, /HAS-BLED 3 \/ 9/, 'the worked example bleeding score is 3');
-    assert.match(out, /High bleeding risk/, '3 or more is high bleeding risk');
-    assert.match(out, /not a reason to withhold anticoagulation/, 'the guideline point must be stated');
+    assert.match(out, /HAS-BLED ≥3: review contributors/, 'score 3 prompts review, not absolute-risk diagnosis');
+    assert.match(out, /not a reason by itself to withhold anticoagulation/, 'the score is not a treatment cut-off');
     const mod = text(w, 'chav-mod');
     assert.match(mod, /antiplatelet agents or NSAIDs/, 'the drug contributor must be listed as modifiable');
     assert.match(mod, /Address the alcohol/, 'and so must alcohol');
+    assert.match(mod, /Do not stop prescribed medicine/, 'do not instruct users to stop antiplatelets');
+    input(w, 'chav-age', 12);
+    assert.match(text(w, 'chav-out'), /adult-only tool/, 'under-18 scores are rejected');
+    input(w, 'chav-age', 18.5);
+    assert.match(text(w, 'chav-out'), /whole-number age/, 'fractional age is not rounded into a treatment score');
     w.close();
-    console.log('PASS AF risk — CHA2DS2-VASc, sex-adjusted thresholds, auto age points, Friberg rates, HAS-BLED and modifiable list.');
+    console.log('PASS AF risk — CHA2DS2-VASc, sex-adjusted thresholds, auto age points, NICE treatment thresholds, ORBIT caveat, HAS-BLED checklist and modifiable list.');
   }
 
   console.log('\nALL CLINICAL TOOL CHECKS PASSED.');

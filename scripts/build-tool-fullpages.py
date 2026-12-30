@@ -525,6 +525,7 @@ def render_page(tool: dict, fragment: str, ctx: dict) -> str:
   <p class="tp-foot-note">No tracking ads · no accounts · no sign-ups · no paywalls · <a href="../help.html#privacy">Privacy &amp; network behaviour</a> · <a href="../guides/learning-paths.html">Learning paths</a></p>
 </footer>
 <script defer src="../risk-notices.js?v={v}"></script>
+<script defer src="../workspace-tool-boot.js?v={v}"></script>
 <script defer src="../toolbox.js?v={v}"></script>
 <!-- voice-boot.js is a ~6 KB shim plus the floating Listen button; it loads
      voice.js on demand, so the engine is never on a tool page's first screen. -->

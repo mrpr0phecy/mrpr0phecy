@@ -343,6 +343,22 @@ function ciCalculateAfterTax(value, taxRate) {
 
 // Snapshot of the last completed calculation (used by ciExport)
 let ciLastCalc = null;
+let ciFlashTimer = null;
+function ciClearResults(message) {
+  clearTimeout(ciFlashTimer);
+  ciLastCalc = null;
+  ['ci-stat-future', 'ci-stat-interest', 'ci-stat-contributions', 'ci-stat-real',
+   'ci-compare-conservative', 'ci-compare-current', 'ci-compare-aggressive',
+   'ci-goal-percent', 'ci-goal-target'].forEach(id => {
+    document.getElementById(id).textContent = '–';
+  });
+  document.getElementById('ci-simple-note').textContent = '';
+  document.getElementById('ci-yearly-table').replaceChildren();
+  document.getElementById('ci-chart').replaceChildren();
+  document.getElementById('ci-goal-progress').style.width = '0%';
+  document.getElementById('ci-status').textContent = message;
+  document.getElementById('ci-status').style.color = '#ff4d4d';
+}
 // Currency helper - user-selectable, used everywhere we format money.
 var CI_SYMBOLS = { GBP: '£', USD: '$', EUR: '€', CAD: 'CA$', AUD: 'A$', JPY: '¥', INR: '₹' };
 function ciSym() { return CI_SYMBOLS[(document.getElementById("ci-currency") || {}).value] || '£'; }
@@ -353,12 +369,17 @@ function ciFmt(n, digits) {
 function ciFlashStatus(msg, color) {
   var s = document.querySelector("#ci-status");
   if (!s) return;
+  clearTimeout(ciFlashTimer);
   s.textContent = msg; s.style.color = color || "var(--accent)";
-  setTimeout(function () { s.textContent = '✅ Calculation complete'; s.style.color = "#ffd700"; }, 2000);
+  ciFlashTimer = setTimeout(function () {
+    if (!document.contains(s) || s.textContent !== msg || !ciLastCalc) return;
+    s.textContent = '✅ Calculation complete'; s.style.color = '#ffd700';
+  }, 2000);
 }
 function ciCopySummary() {
   if (!ciLastCalc) ciCalculate();
-  var r = ciLastCalc || {};
+  if (!ciLastCalc) return; // Never copy a made-up zero summary on invalid inputs.
+  var r = ciLastCalc;
   var res = r.results || {};
   var yrs = (r.inputs && r.inputs.years) || (document.querySelector("#ci-years") ? document.querySelector("#ci-years").value : '–');
   var rate = (r.inputs && r.inputs.annualRate) || (document.querySelector("#ci-annual-rate") ? document.querySelector("#ci-annual-rate").value : '–');
@@ -418,15 +439,26 @@ function ciCalculate() {
   if (!document.querySelector('#ci-status')) return;
   try {
     // Get inputs
-    const principal = parseFloat(document.querySelector('#ci-principal').value) || 10000;
-    const monthlyContribution = parseFloat(document.querySelector('#ci-monthly-contribution').value) || 100;
-    const annualRate = parseFloat(document.querySelector('#ci-annual-rate').value) || 7;
-    const years = parseInt(document.querySelector('#ci-years').value) || 20;
+    const read = id => {
+      const el = document.getElementById(id);
+      return el.value.trim() === '' || el.validity.badInput ? NaN : Number(el.value);
+    };
+    const principal = read('ci-principal');
+    const monthlyContribution = read('ci-monthly-contribution');
+    const annualRate = read('ci-annual-rate');
+    const years = read('ci-years');
     const frequency = document.querySelector('#ci-frequency').value;
-    const inflationRate = parseFloat(document.querySelector('#ci-inflation').value) || 2.5;
-    const taxRate = parseFloat(document.querySelector('#ci-tax-rate').value) || 20;
-    const goal = parseFloat(document.querySelector('#ci-goal').value) || 100000;
-    const contributionIncrease = parseFloat(document.querySelector('#ci-contribution-increase').value) || 3;
+    const inflationRate = read('ci-inflation');
+    const taxRate = read('ci-tax-rate');
+    const goal = read('ci-goal');
+    const contributionIncrease = read('ci-contribution-increase');
+    const values = [principal, monthlyContribution, annualRate, years, inflationRate, taxRate, goal, contributionIncrease];
+    if (!values.every(Number.isFinite) || principal < 0 || monthlyContribution < 0 || annualRate < 0 ||
+        !Number.isInteger(years) || years < 1 || years > 50 || inflationRate < 0 ||
+        taxRate < 0 || goal <= 0 || contributionIncrease < 0) {
+      ciClearResults('Enter valid non-negative amounts and rates, a positive goal and 1–50 years.');
+      return;
+    }
     
     // Calculate future value (pass the frequency through; 'continuous' is
     // handled inside the engine)
@@ -537,8 +569,7 @@ function ciCalculate() {
     
   } catch (error) {
     console.error('Calculation error:', error);
-    document.querySelector('#ci-status').textContent = '❌ Error in calculation';
-    document.querySelector('#ci-status').style.color = '#ff4d4d';
+    ciClearResults('Error in calculation');
   }
 }
 
@@ -694,6 +725,8 @@ function ciReset() {
 }
 
 function ciExport() {
+  if (!ciLastCalc) ciCalculate();
+  if (!ciLastCalc) return;
   // Prefer the full snapshot from the last calculation — includes the yearly
   // schedule (previously exported with the schedule missing entirely)
   const exportData = ciLastCalc ? {
@@ -763,7 +796,10 @@ function ciInit() {
   // Add input listeners for auto-calculation
   ["#ci-inflation", "#ci-tax-rate", "#ci-goal", "#ci-contribution-increase", "#ci-frequency", "#ci-currency"].forEach(function (selector) {
     var input = document.querySelector(selector);
-    if (input) input.addEventListener("change", ciCalculate);
+    if (input) {
+      input.addEventListener('change', ciCalculate);
+      if (input.type === 'number') input.addEventListener('input', ciCalculate);
+    }
   });
 }
 

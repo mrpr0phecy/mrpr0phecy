@@ -84,8 +84,8 @@
   <div class="tp-nav-in">
     <a class="tp-brand" href="../index.html" aria-label="The Most Useful Site in the World — home"><img class="tp-mark" src="../logo-mark.svg" alt="" width="22" height="22"><span>The Most Useful Site in The World</span></a>
     <form class="tp-search" role="search" action="../tools.html" method="get">
-      <label class="tp-sr" for="tp-q">Search all 2726 tools</label>
-      <input id="tp-q" type="search" name="q" placeholder="Search 2726 tools" autocomplete="off">
+      <label class="tp-sr" for="tp-q">Search all 2806 tools</label>
+      <input id="tp-q" type="search" name="q" placeholder="Search 2806 tools" autocomplete="off">
     </form>
     <div class="tp-nav-acts">
       <a class="tp-link" href="../tools-index.html">All tools</a>
@@ -186,15 +186,11 @@
     polypropylene coveralls +0.5, polyolefin coveralls +1, double-layer woven coveralls +3, and a hood on top of
     anything +1. These are additive to the WBGT and then compared against the same thresholds.</p>
 
-  <p><strong>The honest problem.</strong> ACGIH states plainly that these factors <em>must not</em> be used for
-    completely encapsulating chemical protective suits, and that factors for multiple layers must not simply be
-    added together. NIOSH goes further: when an encapsulating or impermeable ensemble is worn, WBGT is not the
-    appropriate heat stress index at all, and adjusted dry-bulb temperature with physiologic monitoring should be
-    used instead above roughly 20 °C. Structural turnout gear plus SCBA sits in exactly that category — a
-    vapour-barrier, moisture-impermeable ensemble with a facepiece. So this tool will show you a WBGT and the
-    thresholds, but it cannot give you a defensible adjusted figure for a firefighter in full PPE, and any number it
-    produces for that case should be treated as an indication that conditions are unsafe, not as a measurement of
-    how much margin there is.</p>
+  <p><strong>The honest problem.</strong> The ACGIH screening document excludes ensembles without a listed
+    clothing factor, especially encapsulating or multiple-layer suits. It does not supply a factor for structural
+    turnout gear plus SCBA. The calculated WBGT is an environmental reading, <em>not</em> an adjusted exposure or
+    clearance for that ensemble; the table cannot establish a safe work period or margin for it. A qualified
+    heat-strain assessment and the department's rehab procedure are needed.</p>
 
   <p><strong>What actually governs rehab.</strong> Physiologic monitoring beats every index: heart rate above
     roughly 110–180 beats per minute depending on the protocol, core or oral temperature, blood pressure, dizziness,
@@ -291,9 +287,8 @@
     }
 
     var wbgt = env === 'out' ? 0.7 * nwb + 0.2 * tg + 0.1 * tdb : 0.7 * nwb + 0.3 * tg;
-    var adjusted = wbgt + cloth;
     var turnout = cloth === -2;
-    var compare = turnout ? adjusted : adjusted;
+    var adjusted = turnout ? null : wbgt + cloth;
 
     var limit = accl ? TLV[duty][work] : AL[duty][work];
     var limitName = accl ? 'Screening TLV' : 'Action Limit';
@@ -305,10 +300,24 @@
     g.appendChild(cell('Adjusted WBGT', (turnout ? 'not valid' : f(adjusted) + ' °C'),
       turnout ? 'no ACGIH factor exists for turnout gear + SCBA'
               : (cloth === 0 ? 'no clothing adjustment' : 'WBGT + ' + cloth + ' °C clothing factor')));
-    g.appendChild(cell(limitName, limit === null ? 'not sustainable' : limit + ' °C',
-      WORKNAME[work] + ' work · ' + DUTYNAME[duty] + ' duty · ' + (accl ? 'acclimatised' : 'unacclimatised')));
+    g.appendChild(cell(limitName, turnout ? 'not applicable' : limit === null ? 'not sustainable' : limit + ' °C',
+      turnout ? 'table does not cover turnout gear + SCBA' : WORKNAME[work] + ' work · ' + DUTYNAME[duty] + ' duty · ' + (accl ? 'acclimatised' : 'unacclimatised')));
     g.appendChild(cell('Reading in °F', f(wbgt * 9 / 5 + 32) + ' °F', 'WBGT ' + f(wbgt) + ' °C converted'));
     out.appendChild(g);
+
+    if (turnout) {
+      // The clothing ensemble is outside the table's scope; never turn a bare
+      // WBGT or the sentinel clothing value into a safety margin or clearance.
+      var excluded = grid();
+      excluded.appendChild(cell('Margin', 'not applicable', 'no valid adjusted WBGT for turnout gear + SCBA'));
+      excluded.appendChild(cell('Status', 'not assessed', 'screening table cannot clear this ensemble'));
+      out.appendChild(excluded);
+      out.appendChild(el('p', 'wbgt-warn',
+        'The ACGIH clothing factors must not be applied to encapsulating ensembles or added across layers. ' +
+        'This WBGT is an environmental reading only; it cannot establish a safe work period or a margin for turnout ' +
+        'gear and SCBA. Use your department’s rehab procedure and qualified heat-strain assessment.'));
+      return;
+    }
 
     if (limit === null) {
       out.appendChild(el('p', 'wbgt-err',
@@ -318,26 +327,17 @@
       return;
     }
 
-    var margin = limit - compare;
+    var margin = limit - adjusted;
     var g2 = grid();
     g2.appendChild(cell('Margin', (margin >= 0 ? '+' : '') + f(margin) + ' °C',
-      limitName + ' ' + limit + ' − ' + (turnout ? 'WBGT ' + f(wbgt) : 'adjusted ' + f(adjusted))));
+      limitName + ' ' + limit + ' − adjusted ' + f(adjusted)));
     g2.appendChild(cell('Status', margin < 0 ? 'OVER LIMIT' : 'below limit',
-      margin < 0 ? 'work must be reduced or stopped' : 'work can continue with monitoring'));
+      margin < 0 ? 'work must be reduced or stopped' : 'screening only — follow local controls and monitoring'));
     if (mins > 0) {
       g2.appendChild(cell('On task', mins + ' min', mins >= 20 ? 'at or past the two-cylinder / 20-minute rehab baseline' : 'below the 20-minute rehab baseline'));
     }
     out.appendChild(g2);
 
-    if (turnout) {
-      out.appendChild(el('p', 'wbgt-warn',
-        'Structural turnout gear with SCBA is a vapour-barrier, moisture-impermeable ensemble. ACGIH is explicit ' +
-        'that its clothing adjustment factors must not be applied to encapsulating ensembles and that multi-layer ' +
-        'factors must not be added together; NIOSH states that WBGT is not the appropriate index for impermeable ' +
-        'ensembles at all, and recommends adjusted dry-bulb temperature with physiologic monitoring above about ' +
-        '20 °C. The figure shown is the bare WBGT with no adjustment — treat it as an indication that conditions are ' +
-        'demanding, not as a margin you can spend. Physiologic monitoring and your rehab SOP are what govern here.'));
-    }
     if (margin < 0) {
       out.appendChild(el('p', 'wbgt-warn',
         'Adjusted conditions are ' + f(-margin) + ' °C above the ' + limitName + '. Stop the work cycle, move the ' +
@@ -437,10 +437,11 @@
   </section>
 </main>
 <footer class="tp-foot">
-  <p class="tp-foot-links"><a href="../index.html">All 2726 tools</a> · <a href="../about.html">About</a> · <a href="../press.html">Press</a> · <a href="../tools-index.html">Index</a> · <a href="../popular.html">Popular</a> · <a href="../new.html">New</a> · <a href="../use-case.html">Use case</a> · <a href="../help.html">Help</a> · <a href="../changelog.html">Changelog</a> · <a href="../embed.html">Embed</a> · <a href="../sitemap.html">Sitemap</a> · <a href="../blog/">Blog</a> · <a href="../donate.html">Donate</a> · <a href="../sponsor.html">Sponsor</a></p>
+  <p class="tp-foot-links"><a href="../index.html">All 2806 tools</a> · <a href="../about.html">About</a> · <a href="../press.html">Press</a> · <a href="../tools-index.html">Index</a> · <a href="../popular.html">Popular</a> · <a href="../new.html">New</a> · <a href="../use-case.html">Use case</a> · <a href="../help.html">Help</a> · <a href="../changelog.html">Changelog</a> · <a href="../embed.html">Embed</a> · <a href="../sitemap.html">Sitemap</a> · <a href="../blog/">Blog</a> · <a href="../donate.html">Donate</a> · <a href="../sponsor.html">Sponsor</a></p>
   <p class="tp-foot-note">No tracking ads · no accounts · no sign-ups · no paywalls · <a href="../help.html#privacy">Privacy &amp; network behaviour</a> · <a href="../guides/learning-paths.html">Learning paths</a></p>
 </footer>
 <script defer src="../risk-notices.js?v=80"></script>
+<script defer src="../workspace-tool-boot.js?v=80"></script>
 <script defer src="../toolbox.js?v=80"></script>
 <!-- voice-boot.js is a ~6 KB shim plus the floating Listen button; it loads
      voice.js on demand, so the engine is never on a tool page's first screen. -->

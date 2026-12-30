@@ -30,23 +30,35 @@
     </div>
   </div>
 </form>
-<div id="ntce-out" style="margin-top:14px;"></div>
+<div id="ntce-out" role="status" aria-live="polite" style="margin-top:14px;"></div>
 
 <p role="note" data-ymyl-disclaimer="financial" style="margin:14px 0 0;font-size:0.8rem;line-height:1.6;color:rgba(230,250,255,0.55);"><strong>Disclaimer:</strong> This is an arithmetic aid, not financial, tax or legal advice. It does not know your circumstances, and rates, thresholds, allowances and rules change — check the current figures before you act. For a decision that matters, talk to a qualified financial adviser. Last reviewed: 2026-12-23.</p>
 <script>
 (function () {
   var host = document.currentScript.parentNode;
   var $ = function (id) { return host.querySelector('#' + id); };
-  function iso(d) { return d.toISOString().slice(0, 10); }
   function pretty(d) { return d.toLocaleDateString(undefined, { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }); }
   (function init() {
     var t = new Date();
-    $('ntce-given').value = iso(t);
+    // The date field is local; UTC toISOString() can show yesterday/tomorrow near midnight.
+    $('ntce-given').value = [t.getFullYear(), String(t.getMonth() + 1).padStart(2, '0'),
+      String(t.getDate()).padStart(2, '0')].join('-');
   })();
   function run() {
     var given = $('ntce-given').value;
-    var n = Number($('ntce-n').value);
-    if (!given || !(n > 0)) return;
+    var length = $('ntce-n');
+    var n = length.value.trim() === '' || length.validity.badInput ? NaN : Number(length.value);
+    var parts = /^(\d{4})-(\d{2})-(\d{2})$/.exec(given);
+    var parsed = parts && new Date(given + 'T00:00:00');
+    var validDate = !!(parsed && !isNaN(parsed.getTime()) &&
+      parsed.getFullYear() === Number(parts[1]) && parsed.getMonth() + 1 === Number(parts[2]) &&
+      parsed.getDate() === Number(parts[3]));
+    $('ntce-given').setAttribute('aria-invalid', String(!validDate));
+    length.setAttribute('aria-invalid', String(!Number.isInteger(n) || n < 1 || n > 52));
+    if (!validDate || !Number.isInteger(n) || n < 1 || n > 52) {
+      $('ntce-out').textContent = 'Enter a valid notice date and a length from 1 to 52.';
+      return;
+    }
     var start = new Date(given + 'T00:00:00');
     if ($('ntce-inc').value === 'after') start.setDate(start.getDate() + 1);
     var end = new Date(start);

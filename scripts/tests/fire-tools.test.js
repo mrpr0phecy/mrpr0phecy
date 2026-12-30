@@ -476,8 +476,17 @@ function num(w, out, cls, n) {
     // Turnout gear + SCBA: no valid ACGIH clothing factor exists.
     input(w, 'wbgt-nwb', 24); input(w, 'wbgt-cloth', -2);
     assert.match(val(w, 'wbgt-out', 'wbgt', 1), /not valid/, 'no adjusted WBGT for an encapsulating ensemble');
+    assert.equal(val(w, 'wbgt-out', 'wbgt', 2), 'not applicable', 'the table threshold must not be shown as a turnout limit');
+    assert.equal(val(w, 'wbgt-out', 'wbgt', 4), 'not applicable', 'no numerical safety margin in full PPE');
+    assert.equal(val(w, 'wbgt-out', 'wbgt', 5), 'not assessed', 'no below-limit clearance in full PPE');
+    assert.doesNotMatch(text(w, 'wbgt-out'), /work can continue|below limit|OVER LIMIT|Margin\+/, 'no safety clearance or invented margin');
     assert.match(text(w, 'wbgt-out'), /must not be applied to encapsulating ensembles/,
       'the ACGIH exclusion must be stated, not worked around');
+    input(w, 'wbgt-accl', 0);
+    assert.equal(val(w, 'wbgt-out', 'wbgt', 4), 'not applicable', 'unacclimatised still cannot be assessed');
+    input(w, 'wbgt-cloth', 0);
+    assert.equal(num(w, 'wbgt-out', 'wbgt', 4), 1, 'ordinary clothing restores the action-limit comparison');
+
     w.close();
     console.log('PASS WBGT rehab — outdoor/indoor formula, TLV vs action limit table, unsustainable cells, over-limit action, turnout-gear exclusion.');
   }
