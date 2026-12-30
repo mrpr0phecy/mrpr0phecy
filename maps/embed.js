@@ -1,5 +1,5 @@
 /**
- * maps/embed.js — how the other 2,886 tools use the map.
+ * maps/embed.js — how the other 2,920 tools use the map.
  *
  * Drop one line in a card and you get a real, interactive map:
  *

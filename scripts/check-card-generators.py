@@ -2,7 +2,7 @@
 """check-card-generators.py — the committed cards must be what the generators
 emit.
 
-The generated cards in `cards/` are produced by seventeen scripts in `scripts/`:
+The generated cards in `cards/` are produced by eighteen scripts in `scripts/`:
 the ten accessibility tools, the ten hard-times tools, the four
 condition-support tools, the ten Global AI Unison planning tools, the ten
 oncology-research operations tools, the ten flood-safety decision tools, the
@@ -11,11 +11,10 @@ twenty intelligence-analyst workspace tools, the twenty accessibility and
 classroom planning tools, the twenty legal-operations and defensive-security
 tools, the sixty practical planning and safety tools in three batches, and
 twenty focused text-inspection tools, twenty living mathematical art studios,
-twenty offline algorithm workbenches, twenty numerical-method labs, and twenty geometry witness tools. They were
-written as one-off scripts in a scratch directory, which meant that if the
-scratch directory went away, the only copy of the source of truth for those
-cards was the output. They now live in the repository, and this check proves
-the output still matches.
+twenty offline algorithm workbenches, twenty numerical-method labs, twenty
+geometry witness tools, and thirty-four CSV workbenches. Earlier generators
+were rescued from scratch space; all now live in the repository as the source
+of truth for their cards. This check proves the output still matches.
 
 It runs each generator with `MP_CARD_OUT` pointed at a temporary directory and
 compares every file it writes against the committed `cards/<slug>.html`. A
@@ -54,6 +53,7 @@ GENERATORS = [
     "generate-algorithm-xray-cards.py",
     "generate-numerical-lab-cards.py",
     "generate-geometry-witness-cards.py",
+    "generate-table-workbench-cards.py",
 ]
 
 
