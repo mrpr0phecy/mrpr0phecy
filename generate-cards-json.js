@@ -183,6 +183,28 @@ const aquariumList = [
 // Explicit slug → category map for tools added after 2026-09-05.
 // Checked before every substring list so nothing can steal these.
 const categoryMap = {
+  // Twenty offline computational-geometry tools with SVG witnesses.
+  'convex-hull-vertex-witness': 'Algorithms & Computer Science',
+  'closest-pair-coordinate-audit': 'Algorithms & Computer Science',
+  'point-set-diameter-witness': 'Algorithms & Computer Science',
+  'minimum-enclosing-circle-certificate': 'Algorithms & Computer Science',
+  'point-in-polygon-boundary-test': 'Algorithms & Computer Science',
+  'polygon-area-centroid-witness': 'Algorithms & Computer Science',
+  'polygon-crossing-edge-audit': 'Algorithms & Computer Science',
+  'segment-intersection-witness': 'Algorithms & Computer Science',
+  'point-to-segment-foot': 'Algorithms & Computer Science',
+  'liang-barsky-segment-clip': 'Algorithms & Computer Science',
+  'sutherland-hodgman-polygon-clip': 'Algorithms & Computer Science',
+  'ear-clipping-triangle-witness': 'Algorithms & Computer Science',
+  'de-casteljau-bezier-layers': 'Algorithms & Computer Science',
+  'polyline-arc-length-position': 'Algorithms & Computer Science',
+  'rdp-polyline-simplification': 'Algorithms & Computer Science',
+  'two-circle-intersection-audit': 'Algorithms & Computer Science',
+  'triangle-circumcircle-certificate': 'Algorithms & Computer Science',
+  'triangle-barycentric-coordinates': 'Algorithms & Computer Science',
+  'lattice-segment-gcd-count': 'Algorithms & Computer Science',
+  'nearest-site-query-witness': 'Algorithms & Computer Science',
+
   // Twenty offline, inspectable numerical-method and probability labs.
   'partial-pivot-solver-lab': 'Algorithms & Computer Science',
   'jacobi-iteration-trace': 'Algorithms & Computer Science',
