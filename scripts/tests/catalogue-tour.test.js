@@ -166,10 +166,12 @@ test('Escape dismisses, restores focus, and replay still opens after seen state'
   } finally { close(env); }
 });
 
-test('first-visit loading requests only the optional tour assets and opens non-modally', { skip }, () => {
+test('an explicit Catalogue tour click loads only the optional tour assets and opens non-modally', { skip }, () => {
   const env = bootLoader();
   const { w, calls } = env;
   try {
+    assert.equal(env.appended.filter(node => node.tagName === 'SCRIPT').length, 0, 'nothing loads before the visitor asks');
+    w.document.getElementById('replay').dispatchEvent(new w.MouseEvent('click', { bubbles: true, cancelable: true, button: 0 }));
     assert.equal(env.appended.filter(node => node.tagName === 'SCRIPT').length, 1);
     assert.ok(env.appended.some(node => node.tagName === 'LINK' && /catalogue-tour\.css/.test(node.href)));
     finishLoader(env);
@@ -182,8 +184,9 @@ test('first-visit loading requests only the optional tour assets and opens non-m
   } finally { close(env); }
 });
 
-test('automatic launch respects seen state, deep links, focused input, and open panels', { skip }, () => {
+test('the tour never launches on its own, not even on a first visit', { skip }, () => {
   const cases = [
+    [{}, 'first visit'],
     [{ seen: true }, 'seen state'],
     [{ search: '?q=bmi' }, 'query deep link'],
     [{ hash: '#categories-section' }, 'hash deep link'],
@@ -191,7 +194,7 @@ test('automatic launch respects seen state, deep links, focused input, and open 
   ];
   for (const [options, label] of cases) {
     const env = bootLoader(options);
-    try { assert.equal(env.appended.length, 0, label + ' must suppress automatic launch'); }
+    try { assert.equal(env.appended.length, 0, label + ' must not launch the tour'); }
     finally { close(env); }
   }
   const focused = environment();
@@ -203,15 +206,11 @@ test('automatic launch respects seen state, deep links, focused input, and open 
   } finally { close(focused); }
 });
 
-test('automatic launch rechecks intent while the controller is in flight', { skip }, () => {
+test('a first visit downloads nothing for the tour and shows no card', { skip }, () => {
   const env = bootLoader();
   try {
-    const script = env.appended.find(node => node.tagName === 'SCRIPT');
-    assert.ok(script);
-    env.w.document.getElementById('tool-search').focus();
-    env.w.eval(TOUR);
-    script.onload();
-    assert.equal(env.w.mpCatalogueTour.isOpen(), false, 'focus during download must suppress the automatic card');
+    assert.equal(env.appended.some(node => node.tagName === 'SCRIPT' && /catalogue-tour\.js/.test(node.src)), false, 'no tour script on a first visit');
+    assert.equal(env.appended.some(node => node.tagName === 'LINK'), false, 'no tour stylesheet on a first visit');
     assert.equal(env.w.document.getElementById('catalogueTour'), null);
   } finally { close(env); }
 });

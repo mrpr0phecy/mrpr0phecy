@@ -891,3 +891,115 @@ Validation (after the merge, on the merged tree):
   in `/tmp/tenv` (outside the repo), as AGENTS.md §2 requires.
 
 The PR was not merged. CI must pass on the new head before any merge decision.
+
+## Round 12 — the catalogue tour no longer opens on a first visit (2026-12-30)
+
+The catalogue tour merged from `main` opened by itself on a first visit. On a 360 px phone it covered
+the search and the answer area; at 1440 px it sat over the first "Start here" cards. The owner asked for
+an expert decision on this, so it was made here and is recorded as a decision.
+
+Decision: the tour opens only when a visitor asks for it, from the "Catalogue tour" link in the
+home-page header. It never starts on its own. The link is already one of the header chips on the first
+screen, so the tour stays easy to find. Source: NN/g homepage guidance (read 15 Mar 2024), "Provide
+immediate access to content", and "minimize motion" for interrupting movement.
+
+What changed:
+- `index.html` (inline loader): removed the automatic launch and its helpers. Clicking the header link
+  still loads the tour and opens it non-modally.
+- `scripts/tests/catalogue-tour.test.js`: the automatic-launch tests now assert that the tour never
+  launches, including on a first visit. The first-visit test became an explicit-click test.
+- `help.html`: the tour description now says it opens only from the header link.
+
+Evidence (browser, fresh profile, one run each):
+- Before (`main`, 360 px and 1440 px): the tour card opened on first load and covered the first screen.
+  Shots: `/home/user/r17-now-first-360.png`, `/home/user/r17-now-first-1440.png`.
+- After: first visit has no tour card and no tour script request. The first screen is clear.
+  Shots: `/home/user/r17-after-first-360.png`, `/home/user/r17-after-first-1440.png`.
+- After, header click: the card opens and is non-modal (`aria-modal="false"`) at both widths.
+  Shots: `/home/user/r17-after-tour-360.png`, `/home/user/r17-after-tour-1440.png`.
+
+Not changed: the tour's content, its assets, and the sitewide budgets. The homepage generator
+(`build-home-prerender.py`) leaves `index.html` unchanged.
+
+## Round 13 — phone browse row: five chips in two rows, first screen moves up (2026-12-30)
+
+The phone hero showed six browse chips in three rows. The approved rule for phone chips is four or five,
+with the rest moved to the directory. This round applies that rule.
+
+Decision: on phones (600 px and narrower) Learning paths is hidden from the chip row. It stays on the page
+and is reachable from the A–Z directory (two links) and from each of the 45 category pages. Guided jobs
+stays visible because the homepage is its only route in. Five chips remain: Start with a goal, Guided
+jobs, Categories, A–Z directory, Catalogue tour.
+
+Phone padding on the chips goes from 13 px to 11 px on the same breakpoint, so five chips pack into two rows.
+
+Measured (browser, 360 px touch and 1440 px, one run each):
+- 360 px: chip row 142 → 92 px tall; chips visible 6 → 5; "Start here" heading top 916 → 850 px.
+- 1440 px: unchanged (six chips on one row, 42 px tall; "Start here" top 718 px).
+
+Budget: `home.css` gzip 20,400 B against the 20,400 B budget (base 20,382 B). The budget is not raised, and
+the rule is written without a comment to fit. A shorter rule with a higher specificity (`.hero-jump-wide`
+alone) was tested and rejected: the chip's own display rule won, so Learning paths still showed at 360 px.
+
+Evidence: `/home/user/r18-before-first-360.png` and `/home/user/r18-after-first-360.png`, plus the 1440 px pair.
+The homepage generator (`build-home-prerender.py`) leaves `index.html` unchanged.
+
+## Round 19 — phone first screen: trust line on two lines, search placeholder fits, touch-only shortcuts hidden (2026-12-30)
+
+Three small fixes to the phone first screen, from the list of open items.
+
+1. **Trust line.** On phones (600 px and narrower) the letter-spacing on the trust line drops from .06em to .02em.
+   At 360 px it goes from three lines to two (`.hero-facts` height 76 → 48 px). At 390 px and 1440 px the height is unchanged.
+2. **Sticky search placeholder.** "Search 2806 tools…" is cut off beside the four icon buttons on phones. The placeholder
+   now reads "Search tools…". The count stays in the hero line and in the input's accessible name ("Search 2806 tools").
+3. **Keyboard shortcuts on touch-only devices.** The "Keyboard shortcuts" disclosure is hidden where the device has no
+   hover and a coarse pointer (`hover: none` and `pointer: coarse`), so phones and touch tablets no longer show it.
+   Desktop and any device with a fine pointer keep it. Keyboard use is unchanged.
+
+Budget: `home.css` is 20,376 B gzip against the checker's 20,400 B limit (`scripts/check-critical-css.py`). The limit is not raised.
+The room came from one comment that was trimmed to one line (meaning kept). The 20,400 figure is that checker's
+limit; `scripts/perf-budget.js` separately allows 20 KiB for the same file.
+
+Not done, with reasons:
+- **Collapse the worked example on phones.** It would hide content on phones behind a disclosure. The owner was asked and did
+  not answer, so it waits for a decision.
+- **Random-tool button above the example.** A CSS `order` change would move it on screen without moving it in the DOM,
+  so keyboard focus would no longer follow what is on screen (WCAG 2.4.3). It needs a markup change in the generated
+  answer desk, which is not done here.
+- **Task chips on one row.** Not changed. The chips are two rows at 360 px; no other width was measured.
+- **Catalogue length on phones.** The homepage ships 40 catalogue rows in the static HTML, about 200 px each at 360 px,
+  and the full list is about 8,000 px. Paging or collapsing the list changes how the catalogue behaves, so it waits for a decision.
+- **Sideways shelf scrollers.** Checked: axe found no problem with keyboard access on them (the scrollable-region rule is among the rules run). No change.
+- **Facet row on desktop.** Unchanged; it is a documented choice.
+- **Sponsor link (20 px).** Passes the spacing exception. `explore.css` is 7,675 B against a 7,680 B budget, so there is no room
+  for a size change. Left as it is.
+- **Real-device performance.** No field data is available from this sandbox; the lab checks are the only evidence.
+
+Measured (browser, one run each):
+- 360 px: `.hero-facts` 76 → 48 px tall; the keyboard shortcuts disclosure is `none` (was `block`).
+- 390 px: `.hero-facts` 48 px (unchanged); shortcuts `none`.
+- 1440 px: `.hero-facts` 52 px (unchanged); shortcuts `block` (unchanged); sticky placeholder "Search tools…".
+- axe-core, WCAG 2.0/2.1/2.2 A and AA plus best practice, homepage with the tour closed: 0 violations at 360 px and at 1440 px.
+
+Evidence: `/home/user/r20-before-first-360.png` and `/home/user/r20-after-first-360.png`, plus the 1440 px pair.
+The homepage generator (`build-home-prerender.py`) leaves `index.html` unchanged.
+
+## Round 20 — the random-tool button sits above the worked example (2026-12-30)
+
+The answer desk's "Pick a random tool" button was the last thing in the panel, under the worked example. A
+visitor who wanted a random tool had to scroll past the example first. The button now sits between the example
+tabs and the example, at every width.
+
+Why it is a markup move, not a CSS `order` change: a CSS reorder would show the button first while keyboard focus
+still followed the code order (example links first), which breaks WCAG 2.4.3 (focus order). Moving the element in
+the markup keeps the two the same.
+
+Measured (browser, one run each):
+- Focus order matches on-screen order at 360 px and 1440 px (checked by sorting the panel's focusable controls by position).
+- Panel height unchanged: 398 px at 360 px, 342 px at 1440 px.
+- The button keeps its id (`randomToolBtn`) and its "or press R" hint, so the keyboard shortcut and script are unchanged.
+
+Not changed: the worked example is still open on phones. Collapsing it behind a disclosure on phones is still an
+owner decision, not made here.
+
+Evidence: `/home/user/r21-desk-before-{360,1440}.png` and `/home/user/r21-desk-after-{360,1440}.png`.
