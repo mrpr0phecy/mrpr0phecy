@@ -354,6 +354,20 @@ const body = (res) => res.text();
       'a stalled network hung a plain navigation instead of serving the cached page');
     console.log('  ok   second click: plain navigations are bounded the same way');
 
+    // The homepage's featured full pages are install-pre-cached in STATIC_CACHE.
+    // A first-ever click on one of those pages must use that exact copy if the
+    // origin stalls, rather than spending both uncached deadlines on a 504.
+    const featured = makeWorker();
+    await featured.put(STATIC, '/tool/youtube-dj.html', 'CACHED YOUTUBE DJ');
+    featured.setNetwork(() => new Promise(() => {}));
+    const featuredResult = await Promise.race([
+      featured.dispatch('/tool/youtube-dj.html', { mode: 'navigate' }).then((r) => r.text()),
+      new Promise((resolve) => setTimeout(() => resolve('STILL HANGING'), 300)),
+    ]);
+    assert.strictEqual(featuredResult, 'CACHED YOUTUBE DJ',
+      'a slow first navigation to the featured YouTube DJ page did not use its install cache');
+    console.log('  ok   a slow first click to a featured tool uses its exact precached page');
+
     // Offline (no network at all, nothing cached for that URL): the cached index
     // is the fallback so the visitor still has somewhere to be — never a bare
     // 503. (The install handler asks for './index.html', which the Cache API
@@ -377,7 +391,18 @@ const body = (res) => res.text();
     const res3b = await w3b.dispatch('/tool.html?card=never-seen', { mode: 'navigate' });
     assert.strictEqual(res3b.status, 504,
       'a failed-but-online navigation answered with a different page');
-    console.log('  ok   failed navigation while online: its own URL, not the home page');
+    const failureHtml = await res3b.text();
+    assert.match(failureHtml, /The site or the route to it may be temporarily unavailable/,
+      'the timeout page makes an unsupported claim that the visitor connection is not at fault');
+    assert.match(failureHtml, /href="\/">Go to the front page/,
+      'the timeout page front-page link must leave /tool/ and return to site root');
+    assert.match(failureHtml, /Retrying automatically in a moment/,
+      'the timeout page must tell visitors that recovery is automatic');
+    assert.match(failureHtml, /location\.replace\(location\.href\)/,
+      'the timeout page must automatically retry the exact requested URL');
+    assert.match(failureHtml, /Date\.now\(\)-last<60000/,
+      'the automatic retry must be bounded to one retry per URL per minute');
+    console.log('  ok   failed navigation stays at its URL and automatically retries once before offering recovery');
   }
 
   // ------------------------------------------------------------- routing 2c
@@ -810,12 +835,22 @@ const body = (res) => res.text();
     const list = (SRC.match(/const PRECACHE_URLS = \[([\s\S]*?)\];/) || [])[1] || '';
     const urls = [...list.matchAll(/'([^']+)'/g)].map((m) => m[1]);
     assert.ok(urls.length > 0, 'PRECACHE_URLS is empty');
-    const allowed = new Set(['./index.html']);
+    const allowed = new Set(['./index.html',
+      './tool/color-contrast-checker.html', './tool/compoundinterest.html',
+      './tool/loan.html', './tool/mortgage.html', './tool/bmi.html', './tool/bmr.html',
+      './tool/bodyfat.html', './tool/age-calculator.html', './tool/percentages.html',
+      './tool/audio-tone-frequency-generator.html', './tool/youtube-dj.html',
+      './tool/wifi-qr-generator.html']);
     for (const u of urls) {
       assert.ok(allowed.has(u),
         `${u} is precached but served from RUNTIME_CACHE/CARDS_CACHE — remove it or route it here`);
     }
-    console.log(`  ok   precache holds only what STATIC_CACHE serves (${urls.length} URLs)`);
+    const homepage = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8');
+    const featured = homepage.split('<!--HOME-FEATURED:BEGIN', 2)[1].split('<!--HOME-FEATURED:END', 1)[0];
+    for (const [, path] of featured.matchAll(/href="(tool\/[^"?#]+\.html)"/g)) {
+      assert.ok(urls.includes('./' + path), `${path} is a homepage featured link but is not first-click cached`);
+    }
+    console.log(`  ok   featured homepage pages are pre-cached and served from STATIC_CACHE (${urls.length} URLs)`);
   }
 
   // ── the diagnostics contract (sw-check.html reads these exact fields) ──────

@@ -226,7 +226,12 @@
 // where analytics loads, 'no display ads' avoids the banned 'no tracking' phrase.
 // v76: the hero facts line keeps each fact whole (non-breaking spaces), so the
 // trust strip no longer strands single words on a line of its own.
-const CACHE_VERSION = 'v76-2026-12-19';
+// v77: pre-cache the homepage's twelve featured tools. On a slow first visit to
+// a featured route (including youtube-dj), the old uncached navigation had no
+// usable fallback and could wait through two full network deadlines before
+// showing a 504. The service worker now uses the install-time copy of that
+// exact page while its normal network-first request is slow.
+const CACHE_VERSION = 'v78-2026-12-18';
 const STATIC_CACHE = `static-${CACHE_VERSION}`;
 const CARDS_CACHE = `cards-${CACHE_VERSION}`;
 const RUNTIME_CACHE = `runtime-${CACHE_VERSION}`;
@@ -238,7 +243,22 @@ const RUNTIME_CACHE = `runtime-${CACHE_VERSION}`;
 // use. It remains current and available offline after its first successful load.
 // This URL is fetched with cache:'reload', so the fallback is fresh at install.
 const PRECACHE_URLS = [
-    './index.html'
+    './index.html',
+    // Keep the static home-page featured destinations usable on a slow first
+    // navigation. These exact tool pages are network-first at click time, but
+    // their install-time copies make the 2.5-second cached fallback possible.
+    './tool/color-contrast-checker.html',
+    './tool/compoundinterest.html',
+    './tool/loan.html',
+    './tool/mortgage.html',
+    './tool/bmi.html',
+    './tool/bmr.html',
+    './tool/bodyfat.html',
+    './tool/age-calculator.html',
+    './tool/percentages.html',
+    './tool/audio-tone-frequency-generator.html',
+    './tool/youtube-dj.html',
+    './tool/wifi-qr-generator.html'
 ];
 
 // The page's own code and stylesheets — the home sheets, risk notices, shared
@@ -964,7 +984,8 @@ function bounded(promise, ms) {
 async function navigateFast(request, preload, event) {
     clearBacklog();
     const cache = await openCache(RUNTIME_CACHE);
-    const cached = await matchQuietly(cache, request);
+    const cached = await matchQuietly(cache, request)
+        || await matchQuietly(await openCache(STATIC_CACHE), request);
 
     // Navigation preload normally settles first and saves a round trip — but
     // the fetch below must never wait on it forever. If it has not answered
@@ -1034,9 +1055,11 @@ function stallPage() {
         + '<meta name="viewport" content="width=device-width,initial-scale=1">'
         + '<title>This did not load \u2014 try again</title></head>'
         + '<body style="font:16px/1.6 system-ui,sans-serif;margin:24px">'
-        + '<p><strong>This page did not load, and it is not your connection.</strong></p>'
-        + '<p>The request timed out twice. Everything already opened here still works.</p>'
-        + '<p><a href="">Try again</a> &middot; <a href="./">Go to the front page</a></p>'
+        + '<p><strong>This page did not load in time.</strong></p>'
+        + '<p>The site or the route to it may be temporarily unavailable. Everything already opened here still works.</p>'
+        + '<p id="retry-status" role="status" aria-live="polite">Retrying automatically in a moment…</p>'
+        + '<p><a href="">Try again now</a> &middot; <a href="/">Go to the front page</a></p>'
+        + '<script>(function(){var key="mp-auto-retry:"+location.pathname+location.search;var status=document.getElementById("retry-status");try{var last=Number(sessionStorage.getItem(key)||0);if(last&&Date.now()-last<60000){status.textContent="The automatic retry did not succeed. You can try again below.";return;}sessionStorage.setItem(key,String(Date.now()));}catch(e){status.textContent="Automatic retry is unavailable here. You can try again below.";return;}setTimeout(function(){location.replace(location.href);},1800);}());</script>'
         + '</body></html>',
         { status: 504, statusText: 'Gateway Timeout',
           headers: { 'content-type': 'text/html; charset=utf-8' } });
