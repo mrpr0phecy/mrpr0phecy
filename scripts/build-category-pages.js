@@ -479,7 +479,7 @@ ${toolRowsHtml}
       </div>
 
       <p class="list-note" style="margin-top:16px;">
-        Looking for something else? <a href="../tools.html" style="color:var(--accent);">Filter all ${totalSiteTools} tools →</a>
+        Looking for something else? <a href="../tools.html" style="color:var(--accent);text-decoration:underline;">Filter all ${totalSiteTools} tools →</a>
       </p>
     </section>
 
