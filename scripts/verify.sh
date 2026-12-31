@@ -357,6 +357,9 @@ deep_generated() {
   expect "tool/ full pages match the catalogue (one deterministic page per tool)" \
          "tool/ pages drifted — run: python3 scripts/build-tool-fullpages.py" \
          python3 scripts/build-tool-fullpages.py --check
+  expect "data workbench guide lists every tool in the right task stage" \
+         "guide directory drift — run: python3 scripts/build-data-workbench-index.py" \
+         python3 scripts/build-data-workbench-index.py --check
   expect "machine indexes (tools-index, categories, llms.txt) match the catalogue" \
          "discovery indexes stale — run: npm run build" \
          node scripts/build-tools-index.js --check
