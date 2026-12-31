@@ -184,6 +184,17 @@ const aquariumList = [
 // Checked before every substring list so nothing can steal these.
 const categoryMap = {
   'ai-media-disclosure-card': 'AI & Autonomous Agents',
+  'history-photograph-evidence-lab': 'Museum & Collection',
+  'history-map-comparison-lab': 'Museum & Collection',
+  'history-newspaper-claim-lab': 'Museum & Collection',
+  'history-letter-context-lab': 'Museum & Collection',
+  'history-speech-rhetoric-lab': 'Museum & Collection',
+  'history-object-context-lab': 'Museum & Collection',
+  'history-account-corroboration-lab': 'Museum & Collection',
+  'history-chronology-range-lab': 'Museum & Collection',
+  'history-period-boundary-lab': 'Museum & Collection',
+  'history-census-category-comparator': 'Museum & Collection',
+  'history-oral-interview-prompts': 'Museum & Collection',
   'alt-text-writing-lab': 'Accessibility & Assistive Tools',
   // Twenty-eight offline time-series CSV diagnosis and forecasting workbenches.
   // Seventeen offline CSV data-quality and preparation workbenches.

@@ -166,7 +166,9 @@ const FILE_BUDGETS = {
     // First-paint and first-screen budgets remain unchanged.
     // 2,920 cards after the 34 CSV workbenches: 67,554 B gzip at level 9.
     // One more KiB buys their searchable titles; this catalogue stays deferred.
-    'cards/cards-lite.json': 67 * 1024,
+    // 2,980 cards with eleven offline history workbenches: 68,741 B gzip
+    // (up 355 B from 2,969 cards). Still lazy-loaded; first-screen ceilings unchanged.
+    'cards/cards-lite.json': 68 * 1024,
 };
 
 // ---------------------------------------------------------------------------

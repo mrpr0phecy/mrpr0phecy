@@ -8,7 +8,7 @@ stay stable. Everything else is reference (§6).
 Static GitHub Pages — no runtime deps, no deploy build; `main` is live.
 Two products share the domain and must stay separate (§3 hard line 6).
 
-### Product A — the catalogue (2,969 tools)
+### Product A — the catalogue (2,980 tools)
 
 `cards/<slug>.html` fragments — the single implementation of each tool,
 inlined verbatim into its own full page at `tool/<slug>.html` (the browse
@@ -168,7 +168,9 @@ and `tool.html?card=<slug>&embed=1`; health/finance also `docs/TRUST.md`.
 `scripts/add-tool.sh` commits and pushes (`--no-push` still commits) — only
 when those actions are wanted.
 
-**Regenerate a generated card:** generated cards are emitted by scripts in
+**Regenerate a generated card:** `scripts/generate-history-evidence-cards.py` produces eleven offline history evidence workbenches; edit its definitions or `scripts/history-evidence-engine.js`, not the output.
+
+**Other generated cards:** generated cards are emitted by scripts in
 `scripts/` — `generate-accessibility-cards.py` (ten),
 `generate-hard-times-cards.py` (ten), `generate-condition-cards.py` (four,
 which reuses the hard-times shell for its CSS, voice path and storage helpers),

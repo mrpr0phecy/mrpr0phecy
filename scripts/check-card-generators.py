@@ -56,6 +56,7 @@ GENERATORS = [
     "generate-table-workbench-cards.py",
     "generate-time-series-cards.py",
     "generate-data-quality-cards.py",
+    "generate-history-evidence-cards.py",
 ]
 
 
