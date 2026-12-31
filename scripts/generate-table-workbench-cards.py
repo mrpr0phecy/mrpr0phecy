@@ -59,6 +59,9 @@ CSS='''<style>
 #__SLUG__-root .tw-status{min-height:54px;padding:10px 13px;margin:0 0 10px;border-left:3px solid #49b9d8;background:#0b1b28;white-space:pre-wrap;overflow-wrap:anywhere}
 #__SLUG__-root [data-result]{min-height:210px;max-height:450px;background:#071422}
 #__SLUG__-root .tw-note{border-left:3px solid #49b9d8;padding-left:12px;color:#b8d2de;font-size:.85rem;margin-top:13px}
+#__SLUG__-root .tw-workflow{margin:16px 0 0;font-size:.88rem}
+#__SLUG__-root .tw-workflow a{color:#ffda73;text-decoration:underline;text-underline-offset:3px}
+#__SLUG__-root .tw-workflow a:focus-visible{outline:3px solid #ffda73;outline-offset:3px}
 @media(max-width:650px){#__SLUG__-root .tw-grid{grid-template-columns:1fr}#__SLUG__-root .tw-actions button{flex:1 1 42%}}
 </style>'''
 def render(t):
@@ -76,6 +79,7 @@ def render(t):
         f'<p class="tw-note"><strong>Scope:</strong> {e(limit)} Up to 200 data rows, 20 input columns and 30,000 characters per input; results are capped at 300 rows and 30 columns. '
         f'Headers must be unique. Output prefixes cells that look like spreadsheet formulas with an apostrophe to reduce CSV formula-injection risk. '
         f'CSV is not a database: review row order, key semantics, inferred numeric assumptions and exported data before relying on it.</p>'
+        f'<p class="tw-workflow"><a href="/guides/data-workbench.html">Follow the CSV data workflow →</a> Prepare, combine and check your result before relying on it.</p>'
         f'</section>{CSS.replace("__SLUG__",slug)}<script>{code}</script>\n')
 def main():
     assert len(T)==len({t[0] for t in T})==34
