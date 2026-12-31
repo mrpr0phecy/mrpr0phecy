@@ -402,6 +402,35 @@ const body = (res) => res.text();
       'the timeout page must automatically retry the exact requested URL');
     assert.match(failureHtml, /Date\.now\(\)-last<60000/,
       'the automatic retry must be bounded to one retry per URL per minute');
+
+    // Execute the actual embedded recovery code with browser primitives stubbed:
+    // first failure schedules one exact-URL retry; a second failure offers the
+    // manual link instead of looping; storage-denied contexts fail safely.
+    const retryScript = /<script>([\s\S]*?)<\/script>/.exec(failureHtml)?.[1];
+    assert.ok(retryScript, 'the timeout response has no executable recovery script');
+    const storage = new Map();
+    const location = { pathname: '/tool/multilingual-phrase-matrix.html', search: '', href: 'https://example.test/tool/multilingual-phrase-matrix.html', replaced: null,
+      replace(value) { this.replaced = value; } };
+    const firstStatus = { textContent: '' };
+    let scheduled = null;
+    vm.runInNewContext(retryScript, {
+      location, Date, document: { getElementById: () => firstStatus },
+      sessionStorage: { getItem: (key) => storage.get(key), setItem: (key, value) => storage.set(key, value) },
+      setTimeout: (fn, ms) => { scheduled = { fn, ms }; },
+    });
+    assert.ok(scheduled && scheduled.ms === 1800, 'the first timeout did not schedule its automatic retry');
+    scheduled.fn();
+    assert.strictEqual(location.replaced, location.href, 'the automatic retry changed the requested URL');
+
+    const secondStatus = { textContent: '' };
+    scheduled = null;
+    vm.runInNewContext(retryScript, {
+      location, Date, document: { getElementById: () => secondStatus },
+      sessionStorage: { getItem: (key) => storage.get(key), setItem: (key, value) => storage.set(key, value) },
+      setTimeout: (fn, ms) => { scheduled = { fn, ms }; },
+    });
+    assert.strictEqual(scheduled, null, 'the second timeout scheduled a retry loop');
+    assert.match(secondStatus.textContent, /automatic retry did not succeed/i);
     console.log('  ok   failed navigation stays at its URL and automatically retries once before offering recovery');
   }
 

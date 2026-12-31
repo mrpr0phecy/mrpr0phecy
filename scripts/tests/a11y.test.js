@@ -97,7 +97,7 @@ test('fixed high-risk cards keep accessible names on every form control', () => 
     'science-quiz', 'solar-system-simulator',
     'spontaneous-synchronization-kuramoto', 'van-de-graaff-electrostatic-generator',
     'cv-builder', 'palette-swapper', 'go-outsideometer', 'css-glassmorphism-gradient-generator',
-    'color-contrast-checker', 'compoundinterest', 'bmr', 'bodyfat', 'percentages', 'youtube-dj'
+    'color-contrast-checker', 'compoundinterest', 'multilingual-phrase-matrix', 'bmr', 'bodyfat', 'percentages', 'youtube-dj'
   ]) {
     const out = execFileSync('node', ['scripts/test-card.js', `cards/${slug}.html`, '--nameless'], {
       cwd: ROOT,
@@ -106,6 +106,11 @@ test('fixed high-risk cards keep accessible names on every form control', () => 
     assert.match(out, /no control or field without an accessible name\./, slug);
     assert.doesNotMatch(out, /field\(s\) with no accessible name/, slug);
   }
+});
+
+test('multilingual phrase matrix scroll region is keyboard reachable and named', () => {
+  const card = fs.readFileSync(path.join(ROOT, 'cards', 'multilingual-phrase-matrix.html'), 'utf8');
+  assert.match(card, /id="polyglot-languages-grid"[^>]*role="region"[^>]*aria-label="Language phrase cards"[^>]*tabindex="0"/);
 });
 
 test('the shared voice button accessible name includes its visible label', () => {
