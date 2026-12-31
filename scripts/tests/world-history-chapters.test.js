@@ -65,3 +65,28 @@ test('history sources cover sixteen distinct site records and no long text is hi
   assert.equal(urls.size,16);
   assert.equal(chapters,128);
 });
+
+test('all sixteen histories have reciprocal, two-source comparisons readable without scripts', () => {
+  const pairs = [
+    ['kilwa-swahili-ports','samarra-abbasid'],['nalanda-learning','borobudur-java'],
+    ['nan-madol-pohnpei','roi-mata-vanuatu'],['qhapaq-nan-roads','silk-roads-tianshan'],
+    ['lubeck-hanse','abomey-palaces'],['goree-memory','valongo-wharf'],
+    ['aapravasi-indentures','robben-island'],['taos-pueblo','kuk-agriculture']
+  ];
+  for (const [a,b] of pairs) for (const [current,other] of [[a,b],[b,a]]) {
+    const slug='world-history-'+current;
+    const html=fs.readFileSync(path.join(root,'cards',slug+'.html'),'utf8');
+    const dom=new (JSDOM || require('jsdom').JSDOM)(html);
+    const section=dom.window.document.querySelector('.whc-compare');
+    assert(section,`${slug}: missing comparison`);
+    assert.match(section.querySelector('summary').textContent,/Compare this history with/);
+    assert(section.querySelector(`a[href="/tool/world-history-${other}.html"]`));
+    const sourceLinks=[...section.querySelectorAll('a[href^="https://whc.unesco.org/en/list/"]')];
+    assert.equal(sourceLinks.length,2,`${slug}: needs both primary source records`);
+    assert.notEqual(sourceLinks[0].href,sourceLinks[1].href);
+    assert.equal(section.querySelectorAll('blockquote').length,2);
+    assert([...section.querySelectorAll('details p strong')].some(el=>el.textContent.includes('Do not collapse the difference')));
+    assert(section.textContent.length>1000,`${slug}: comparison should teach, not just link`);
+    dom.window.close();
+  }
+});

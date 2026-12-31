@@ -9,6 +9,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 OUT = Path(os.environ.get('MP_CARD_OUT', ROOT / 'cards'))
 DATA = ROOT / 'scripts' / 'world-history-content'
+CONNECTIONS = runpy.run_path(str(DATA / 'connections.py'))['CONNECTIONS']
 PLACES = (runpy.run_path(str(DATA / 'places-one.py'))['PLACES']
           + runpy.run_path(str(DATA / 'places-two.py'))['PLACES']
           + runpy.run_path(str(DATA / 'places-three.py'))['PLACES'])
@@ -62,10 +63,31 @@ CSS = '''
 .whc-world details article{padding:12px 0;border-bottom:1px solid #355369}
 .whc-world details article:last-child{border-bottom:0}
 .whc-world .whc-more{display:flex;flex-wrap:wrap;gap:8px;padding:12px 0}
+.whc-world .whc-compare{padding:12px 0}.whc-world .whc-compare blockquote{border-left:3px solid #7fc8c1;margin:8px 0;padding:8px 12px;background:#193748}.whc-world .whc-compare h4{margin:12px 0 3px;color:#f4d093}.whc-world .whc-compare details{margin:12px 0}
 @media(max-width:740px){.whc-world .whc-layout{grid-template-columns:1fr}.whc-world .whc-chapters{max-height:230px}.whc-world .whc-choices{grid-template-columns:1fr}}
 '''
 
 def esc(x): return html.escape(str(x), quote=True)
+def comparison(place):
+    edge = next(c for c in CONNECTIONS if place['slug'] in (c['a'], c['b']))
+    other_slug = edge['b'] if place['slug'] == edge['a'] else edge['a']
+    other = next(p for p in PLACES if p['slug'] == other_slug)
+    first = next(p for p in PLACES if p['slug'] == edge['a'])
+    second = next(p for p in PLACES if p['slug'] == edge['b'])
+    def evidence(p, index):
+        c = p['chapters'][index]
+        return ('<div><h4>'+esc(p['title'])+' · '+esc(c[0])+'</h4><blockquote>'+esc(c[3])+'</blockquote>'
+                '<p class="whc-note"><strong>What the record supports:</strong> '+esc(c[4])+' '
+                '<a href="'+esc(p['source'])+'" target="_blank" rel="noopener noreferrer">Read UNESCO record ↗</a></p></div>')
+    return ('<details class="whc-compare"><summary>Compare this history with '+esc(other['title'])+'</summary>'
+            '<p class="whc-note">A guided comparison of two specific chapters, not a claim that these places share the same story. '
+            '<a href="/tool/'+esc(other_slug)+'.html">Explore the other history</a>.</p>'
+            '<h3>Ask across two places</h3><p>'+esc(edge['prompt'])+'</p>'
+            + evidence(first,edge['ai'])+ evidence(second,edge['bi'])
+            + '<details><summary>Open an evidenced comparison after considering both chapters</summary>'
+            '<p>'+esc(edge['answer'])+'</p><p><strong>Do not collapse the difference:</strong> '+esc(edge['distinction'])+'</p>'
+            '</details></details>')
+
 def render(place, engine):
     slug = place['slug']; chapters = place['chapters']; quiz = QUIZZES[slug]
     data = {k:place[k] for k in ('slug','title','source','chapters')}
@@ -85,6 +107,7 @@ def render(place, engine):
 <div class="whc-main"><p id="{slug}-progress" class="whc-kicker" role="status" aria-live="polite"></p><div id="{slug}-detail" class="whc-detail" aria-live="polite"></div><div class="whc-controls"><button id="{slug}-previous" type="button">← Previous</button><button id="{slug}-next" type="button">Next →</button></div></div></div>
 <section class="whc-quiz" aria-labelledby="{slug}-quiz-heading"><h3 id="{slug}-quiz-heading">Check one idea</h3><p>{esc(quiz[0])}</p><div id="{slug}-choices" class="whc-choices"></div><p id="{slug}-feedback" class="whc-note" role="status" aria-live="polite">Choose an answer, then follow its explanation back to the source.</p></section>
 <details><summary>Read all {len(chapters)} chapters without the interactive controls</summary>{all_chapters}</details>
+{comparison(place)}
 <details><summary>Continue through other world histories</summary><nav class="whc-more" aria-label="Other history explorers">{others}</nav></details>
 <p class="whc-note">A World Heritage property is a selective view, not the whole past of a country or community. Dates may be approximate; heritage descriptions can reflect the priorities of their authors. Consult local and specialist histories too.</p>
 <script>\n{js}\n</script></section>
@@ -95,6 +118,8 @@ def main():
     for p in PLACES:
         assert len(p['chapters'])==8 and all(len(c)==6 and all(c) for c in p['chapters'])
         assert p['source'].startswith('https://whc.unesco.org/en/list/') and p['slug'] in QUIZZES
+    assert len(CONNECTIONS)==8 and len({c[x] for c in CONNECTIONS for x in ('a','b')})==16
+    assert all(len(p['chapters'])>c[i] >= 0 for c in CONNECTIONS for p,i in ((next(p for p in PLACES if p['slug']==c['a']),'ai'),(next(p for p in PLACES if p['slug']==c['b']),'bi')))
     OUT.mkdir(parents=True,exist_ok=True)
     engine=(ROOT/'scripts/world-history-chapters-engine.js').read_text()
     for p in PLACES: (OUT/(p['slug']+'.html')).write_text(render(p,engine),encoding='utf8')
