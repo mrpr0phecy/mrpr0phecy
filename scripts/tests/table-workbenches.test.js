@@ -66,6 +66,18 @@ test('strict validation prevents silent data loss, stale exports and CSV formula
  v=mount('row-predicate-filter-csv');try{assert.match(v.solve('name,score\nA,not a number','score | >= | 4').status,/Row 1: score must contain a finite number/)}finally{v.dom.window.close()}
  v=mount('iso-month-count-csv');try{assert.match(v.solve('id,date\nA,2026-02-30','date').status,/Invalid calendar date/)}finally{v.dom.window.close()}
 });
+test('decimal histogram boundaries are exact, including near-boundary and negative values',()=>{
+ const v=mount('numeric-histogram-csv');try{
+  assert.equal(v.solve('x\n0.1\n0.2\n0.2999999999999999\n0.3','x | 0.1').csv,
+    'from_inclusive,to_exclusive,count\n0.1,0.2,1\n0.2,0.3,2\n0.3,0.4,1\n');
+  assert.equal(v.solve('x\n-0.30000000000000004\n-0.3\n-0.2999999999999999\n0\n0.1','x | 0.1').csv,
+    'from_inclusive,to_exclusive,count\n-0.4,-0.3,1\n-0.3,-0.2,2\n0,0.1,1\n0.1,0.2,1\n');
+  assert.equal(v.solve('x\n0.0000001\n0.0000002','x | 1e-7').csv,
+    'from_inclusive,to_exclusive,count\n0.0000001,0.0000002,1\n0.0000002,0.0000003,1\n');
+  assert.match(v.solve('x\n1\n2','x | 0').status,/positive/);
+  assert.equal(v.d.querySelector('[data-result]').value,'','invalid width clears prior export');
+ }finally{v.dom.window.close()}
+});
 test('download uses the generated CSV as an offline Blob and a bounded filename',()=>{
  const v=mount('column-projection-csv');try{v.solve('id\nA','id');let url=null,file=null;v.dom.window.URL.createObjectURL=blob=>{file=blob;return'blob:test'};v.dom.window.URL.revokeObjectURL=()=>{};v.dom.window.HTMLAnchorElement.prototype.click=function(){url={href:this.href,download:this.download}};v.d.querySelector('[data-download]').click();assert.equal(url.download,'column-projection-csv.csv');assert.equal(url.href,'blob:test');assert.equal(file.type,'text/csv;charset=utf-8')}finally{v.dom.window.close()}
 });
