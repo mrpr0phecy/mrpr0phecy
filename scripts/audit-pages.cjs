@@ -72,7 +72,7 @@ const allPages = ['index.html', 'tools-index.html',
   'tool/spontaneous-synchronization-kuramoto.html', 'tool/van-de-graaff-electrostatic-generator.html',
   'tool/cv-builder.html', 'tool/palette-swapper.html', 'tool/go-outsideometer.html',
   'tool/css-glassmorphism-gradient-generator.html',
-  'tool/color-contrast-checker.html', 'tool/compoundinterest.html', 'tool/multilingual-phrase-matrix.html', 'tool/bmr.html',
+  'tool/color-contrast-checker.html', 'tool/compoundinterest.html', 'tool/ancient-egypt-quiz.html', 'tool/multilingual-phrase-matrix.html', 'tool/bmr.html',
   'tool/bodyfat.html', 'tool/age-calculator.html', 'tool/percentages.html',
   'tool/audio-tone-frequency-generator.html', 'tool/youtube-dj.html', 'tool/wifi-qr-generator.html'];
 const requestedPages = process.argv.slice(2);

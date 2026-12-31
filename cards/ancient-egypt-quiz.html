@@ -31,9 +31,9 @@
     </div>
     <div style="margin-top:10px;"><button id="aeq-start">Start round</button></div>
     <div id="aeq-round" style="display:none;">
-      <div id="aeq-q" style="margin-top:10px;font-size:1.05rem;"></div>
-      <div class="opts" id="aeq-opts"></div>
-      <div id="aeq-fb" class="fb"></div>
+      <div id="aeq-q" role="status" aria-live="polite" style="margin-top:10px;font-size:1.05rem;"></div>
+      <div class="opts" id="aeq-opts" role="group" aria-label="Answer choices"></div>
+      <div id="aeq-fb" class="fb" role="status" aria-live="polite"></div>
       <div class="meta">
         <span id="aeq-score">Score 0/0</span>
         <span id="aeq-streak">Streak 0</span>
@@ -98,11 +98,11 @@
 
   function shuffle(a) { for (var i = a.length - 1; i > 0; i--) { var j = Math.floor(Math.random() * (i + 1)); var t = a[i]; a[i] = a[j]; a[j] = t; } return a; }
 
-  var state = { list: [], i: 0, correct: 0, streak: 0, best: 0 };
+  var state = { list: [], i: 0, correct: 0, streak: 0, best: 0, answered: false };
 
   function start() {
     var pool = hard.checked ? HARD : EASY;
-    state = { list: shuffle(pool.slice(0, 10)), i: 0, correct: 0, streak: 0, best: 0 };
+    state = { list: shuffle(pool.slice(0, 10)), i: 0, correct: 0, streak: 0, best: 0, answered: false };
     roundEl.style.display = 'block';
     endEl.style.display = 'none';
     scoreEl.textContent = 'Score 0/0';
@@ -112,9 +112,12 @@
 
   function showQ() {
     var q = state.list[state.i];
+    state.answered = false;
     qEl.textContent = (state.i + 1) + '. ' + q.q;
-    fb.innerHTML = '';
+    fb.textContent = '';
     optsEl.innerHTML = '';
+    nextBtn.style.display = 'none';
+    showBtn.style.display = '';
     var opts = shuffle([q.a].concat(q.w));
     opts.forEach(function (o) {
       var b = document.createElement('button');
@@ -124,7 +127,14 @@
     });
   }
 
+  function lockAnswers() {
+    state.answered = true;
+    [...optsEl.children].forEach(function (button) { button.disabled = true; });
+  }
+
   function answer(choice, q) {
+    if (state.answered) return;
+    lockAnswers();
     var correct = choice === q.a;
     state.i++;
     if (correct) { state.correct++; state.streak++; if (state.streak > state.best) state.best = state.streak; }
@@ -143,17 +153,23 @@
     if (state.i >= 10) finish();
   }
 
-  function reveal(q, i) {
+  function reveal(q) {
+    if (state.answered || !q) return;
+    lockAnswers();
     state.i++;
     state.streak = 0;
     fb.innerHTML = '<span class="no">Revealed: ' + esc(q.a) + '.</span>';
     [...optsEl.children].forEach(function (c) { if (c.textContent === q.a) c.className = 'opt right'; });
     scoreEl.textContent = 'Score ' + state.correct + '/' + state.i;
     streakEl.textContent = 'Streak 0';
-    if (state.i >= 10) finish();
+    nextBtn.style.display = state.i >= state.list.length ? 'none' : '';
+    showBtn.style.display = 'none';
+    if (state.i >= state.list.length) finish();
   }
 
   function finish() {
+    nextBtn.style.display = 'none';
+    showBtn.style.display = 'none';
     finalEl.textContent = 'Round finished! ' + state.correct + ' out of 10 correct (best streak ' + state.best + ').';
     reviewEl.innerHTML = state.list.map(function (q, idx) {
       return (idx + 1) + '. ' + esc(q.q) + ' ← ' + esc(q.a);
@@ -164,8 +180,8 @@
   startBtn.addEventListener('click', start);
   againBtn.addEventListener('click', start);
   nextBtn.addEventListener('click', function () {
-    if (state.i < state.list.length) showQ();
-    showBtn.style.display = '';
+    if (!state.answered || state.i >= state.list.length) return;
+    showQ();
   });
   showBtn.addEventListener('click', function () {
     reveal(state.list[state.i], state.i);
