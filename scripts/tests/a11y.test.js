@@ -118,6 +118,7 @@ test('scrollable card regions have names and can receive keyboard focus', () => 
     ['anime-japanese-phrases-tropes', 'aj-phrase-grid', 'Phrase cards'],
     ['bank-dispute-letter', 'bd-letter', 'Generated dispute letter'],
     ['biology-tools', 'bt-quick-guide', 'Biology quick guide'],
+    ['room-layout-planner', 'roomlay-canvas-wrap', 'Room layout drawing area; scroll to view the full plan'],
   ];
   for (const [slug, id, label] of contracts) {
     const card = fs.readFileSync(path.join(ROOT, 'cards', `${slug}.html`), 'utf8');
