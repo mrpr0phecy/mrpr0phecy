@@ -422,7 +422,7 @@ ${sections.join('\n\n')}
       padding: 14px 16px; font-size: 0.82rem; line-height: 1.65; color: rgba(230, 250, 255, 0.75);
     }
     .back { margin-top: 22px; font-size: 0.85rem; }
-    footer { margin-top: 30px; font-size: 0.75rem; color: rgba(230, 250, 255, 0.45); }
+    footer { margin-top: 30px; font-size: 0.75rem; color: rgba(230, 250, 255, 0.5); }
     @media (max-width: 560px) {
       nav.toc {
         flex-wrap: nowrap; overflow-x: auto; overscroll-behavior-x: contain;
