@@ -1003,3 +1003,61 @@ Not changed: the worked example is still open on phones. Collapsing it behind a 
 owner decision, not made here.
 
 Evidence: `/home/user/r21-desk-before-{360,1440}.png` and `/home/user/r21-desk-after-{360,1440}.png`.
+
+## Round 21 — phone answer desk example collapses; phone catalogue pages are 40 rows (2026-12-30)
+
+Two changes the owner approved: the worked example on the phone answer desk starts closed, and phone catalogue lists
+show 40 rows a page instead of 60.
+
+1. **Answer desk example (phones only).** The example is a `<details>` that is open in the HTML, so it works without JavaScript.
+   On phones (600 px and narrower) `answer-desk.js` closes it on load. Its summary names the example ("20% off £80 · Discount
+   Calculator") and follows the tabs. Choosing a tab opens it. The random-tool button stays visible above it.
+   Measured at 360 px: the desk section is 514 px tall (was 699 px). The example is one tap away.
+2. **Catalogue page size (phones only).** `explore.js` `PAGE_SIZE` is 40 at 600 px and narrower, and 60 above.
+   Measured at 360 px: 40 rows and "Show 40 more (2846 left)". At 1440 px: 60 rows and "Show 60 more (2826 left)".
+   The rule is shared by every list that uses the explore engine (homepage, catalogue, directory); the homepage list
+   is lazy and starts empty. `scripts/tests/explore-list.test.js` now checks the phone rule instead of the literal 60.
+
+Budget: `explore.js` 26,531 B gzip against 27,136 B (26.5 KiB). `home.css` is unchanged (20,376 B against the 20,400 B
+critical-CSS limit). The desk's style comes from existing classes, so no new CSS was added.
+
+Not changed: the random-tool button's position (Round 20); the desk's data; the sort order and relevance.
+
+Evidence: `/home/user/r22-desk-collapsed-360.png`.
+
+## Round 22 — the "did not load" page links to the front page, not to /tool/ (2026-12-30)
+
+Report: clicking around from the front page, visitors see "This page did not load, and it is not your connection"
+on tool pages such as `/tool/youtube-dj.html`. That page is the service worker's stall page (`stallPage()` in `sw.js`),
+shown when an uncached navigation gets no answer within the patience window, twice.
+
+Found: its "Go to the front page" link was `href="./"`. On a tool page that resolves to `/tool/`. There is no
+`tool/index.html` in the repository, so the link led nowhere. Changed to `href="/"`, the site root, which is where the
+front page is (`index.html`, `cachedIndex()` in the worker, and the canonical URLs all use the root).
+
+Checked: the live `tool/youtube-dj.html` fetched successfully from outside the visitor's browser, and every other link
+on tool pages is `../` (correct). The service-worker tests pass (3 of 3 files).
+
+Not changed, and why: the stall itself. It is the worker giving up after 8 s (`UNCACHED_PATIENCE_MS`) twice, on a
+63 KB page. Whether that is the visitor's connection, a busy origin, or the worker's own queue cannot be measured
+from this sandbox. Changing the patience windows without field data would repeat the earlier stalls the comments in
+`sw.js` describe, so it is left for a measured fix. To tell the cause apart, open the same tool link in a private
+window (no service worker): if it loads there, the worker is the cause.
+
+Evidence: the stall page's markup before and after (`href="./"` → `href="/"`), and the three worker test files passing.
+
+## Round 23 — cache version bumped so returning visitors get matching code (2026-12-31)
+
+Found: `explore.js`, `answer-desk.js` and `index.html` changed in Round 21 (`3a5ec6a42b`), but `CACHE_VERSION` stayed `v80`. The `?v=80` URLs were therefore the same for old and new code, so a returning visitor could be served a previous script beside a new page. `sw.js` also changed in Round 22 without a bump.
+
+Changed: `CACHE_VERSION` `v80-2026-12-29` → `v82-2026-12-31` in `sw.js`, with `APP_VERSION` 80 → 82 in `home-core.js`. `main` took `v81-2026-12-23` after this branch was cut (PR #295 and others), so this bump skips to v82. `npm run build` then rewrote every `?v=` in the 2,940 HTML files and the JS that carries them. Checked with a normalised comparison: those files differ from HEAD only in the version token. `sitemap.xml` differs only in `lastmod` (now taken from each page's last real commit in the full clone, as `build-sitemap.py` intends). `tools-index.html` differs only in its generated date.
+
+Checked: `verify` PASSED; `verify:deep` PASSED (critical CSS 89,771 B critical / 7,578 B deferred; first paint 15,696 B gzip HTML + 20,376 B gzip CSS); `npm test` 930 pass, 0 fail. The first deep run failed on the version mismatch above, and then on a missing test-only `jsdom` in `/tmp` after a sandbox reset. Both were fixed; neither was a site defect.
+
+Stall check (Round 22 follow-up), a Chromium probe on a local server:
+- Normal networking, homepage then six tool pages (and one real click from the homepage): no stall text.
+- Forced slow origin (tool HTML delayed 20 s, uncached): the stall page appears, and "Go to the front page" lands on `/` with the homepage title and H1.
+- Not checked: the live `/tool/` response. The live fetch failed from the sandbox. The local dev server lists `/tool/` as a directory (200), so "led nowhere" depends on the host.
+- Not reproduced: the stall on normal networking. The cause is still open (see Round 22).
+
+Not changed: copy on the stall page, the patience windows, and the homepage and footer. A draft "hire" page was not added (service promotion needs owner approval).
