@@ -8,7 +8,7 @@ stay stable. Everything else is reference (§6).
 Static GitHub Pages — no runtime deps, no deploy build; `main` is live.
 Two products share the domain and must stay separate (§3 hard line 6).
 
-### Product A — the catalogue (2,990 tools)
+### Product A — the catalogue (2,996 tools)
 
 `cards/<slug>.html` fragments — the single implementation of each tool,
 inlined verbatim into its own full page at `tool/<slug>.html` (the browse
@@ -170,7 +170,7 @@ when those actions are wanted.
 
 **Regenerate a generated card:** `scripts/generate-history-evidence-cards.py` produces eleven offline history evidence workbenches; edit its definitions or `scripts/history-evidence-engine.js`, not the output.
 
-`scripts/generate-world-history-chapters.py` and `scripts/world-history-content/` produce ten source-linked, eight-chapter world-history explorers; edit their source data and renderer, then rebuild.
+`scripts/generate-world-history-chapters.py` and `scripts/world-history-content/` produce sixteen source-linked, eight-chapter world-history explorers; edit their source data and renderer, then rebuild.
 
 **Other generated cards:** generated cards are emitted by scripts in
 `scripts/` — `generate-accessibility-cards.py` (ten),

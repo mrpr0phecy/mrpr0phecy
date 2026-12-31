@@ -186,6 +186,13 @@ const categoryMap = {
   'ai-media-disclosure-card': 'AI & Autonomous Agents',
   'history-photograph-evidence-lab': 'Museum & Collection',
   'world-history-kilwa-swahili-ports': 'Museum & Collection',
+  'world-history-taos-pueblo': 'Museum & Collection',
+  'world-history-borobudur-java': 'Museum & Collection',
+  'world-history-kuk-agriculture': 'Museum & Collection',
+  'world-history-abomey-palaces': 'Museum & Collection',
+  'world-history-samarra-abbasid': 'Museum & Collection',
+  'world-history-roi-mata-vanuatu': 'Museum & Collection',
+
   'world-history-nalanda-learning': 'Museum & Collection',
   'world-history-nan-madol-pohnpei': 'Museum & Collection',
   'world-history-qhapaq-nan-roads': 'Museum & Collection',

@@ -11,7 +11,9 @@ const root = path.resolve(__dirname, '../..');
 const slugs = [
   'world-history-kilwa-swahili-ports','world-history-nalanda-learning','world-history-nan-madol-pohnpei',
   'world-history-qhapaq-nan-roads','world-history-lubeck-hanse','world-history-silk-roads-tianshan',
-  'world-history-goree-memory','world-history-valongo-wharf','world-history-aapravasi-indentures','world-history-robben-island'
+  'world-history-goree-memory','world-history-valongo-wharf','world-history-aapravasi-indentures','world-history-robben-island',
+  'world-history-taos-pueblo','world-history-borobudur-java','world-history-kuk-agriculture',
+  'world-history-abomey-palaces','world-history-samarra-abbasid','world-history-roi-mata-vanuatu'
 ];
 function mount(slug) {
   const html = fs.readFileSync(path.join(root, 'cards', slug + '.html'), 'utf8');
@@ -51,7 +53,7 @@ for (const slug of slugs) test(slug+' has eight source-linked chapters and a wor
   assert.equal(rootEl.querySelectorAll('script[src],img[src]').length, 0);
   dom.window.close();
 });
-test('history sources cover ten distinct site records and no long text is hidden behind JS', () => {
+test('history sources cover sixteen distinct site records and no long text is hidden behind JS', () => {
   const urls = new Set(); let chapters=0;
   for (const slug of slugs) {
     const html=fs.readFileSync(path.join(root,'cards',slug+'.html'),'utf8');
@@ -60,6 +62,6 @@ test('history sources cover ten distinct site records and no long text is hidden
     chapters+=(html.match(/<article>/g)||[]).length;
     assert(!/\b(?:lorem ipsum|coming soon|fictitious facts)\b/i.test(html));
   }
-  assert.equal(urls.size,10);
-  assert.equal(chapters,80);
+  assert.equal(urls.size,16);
+  assert.equal(chapters,128);
 });

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Source-linked world histories: ten UNESCO-grounded, eight-chapter explorers."""
+"""Source-linked world histories: sixteen UNESCO-grounded, eight-chapter explorers."""
 from __future__ import annotations
 import html
 import json
@@ -9,8 +9,16 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 OUT = Path(os.environ.get('MP_CARD_OUT', ROOT / 'cards'))
 DATA = ROOT / 'scripts' / 'world-history-content'
-PLACES = runpy.run_path(str(DATA / 'places-one.py'))['PLACES'] + runpy.run_path(str(DATA / 'places-two.py'))['PLACES']
+PLACES = (runpy.run_path(str(DATA / 'places-one.py'))['PLACES']
+          + runpy.run_path(str(DATA / 'places-two.py'))['PLACES']
+          + runpy.run_path(str(DATA / 'places-three.py'))['PLACES'])
 QUIZZES = {
+ 'world-history-taos-pueblo': ('Who governs and maintains Taos Pueblo?', ['Only visiting tourists', 'Its Pueblo community and governing bodies', 'An extinct society'], 1, 'UNESCO describes self-governance and ongoing care by the Taos Pueblo community.'),
+ 'world-history-borobudur-java': ('Which three monuments are included in the property?', ['Borobudur, Mendut and Pawon', 'Three identical Borobudur towers', 'Only the main stupa'], 0, 'UNESCO identifies the main temple and two smaller temples aligned with it.'),
+ 'world-history-kuk-agriculture': ('What does the longer 10,000-year span mean?', ['An exact founding date', 'A possible longer period, less certain than 7,000 years', 'No evidence of farming'], 1, 'UNESCO distinguishes the approximately 7,000-year span from a possible longer history.'),
+ 'world-history-abomey-palaces': ('Why does Akaba matter in this palace history?', ['He built in a separate enclosure', 'He invented every palace', 'He ended all ceremonies'], 0, 'UNESCO notes Akaba as an exception to the shared enclosure pattern.'),
+ 'world-history-samarra-abbasid': ('How much of Samarra does the UNESCO introduction estimate remains unexcavated?', ['None', 'About 80 percent', 'Exactly one palace'], 1, 'The UNESCO property description gives an approximate 80 percent.'),
+ 'world-history-roi-mata-vanuatu': ('How should oral traditions be treated here?', ['As historical knowledge alongside archaeology', 'As useless without stones', 'As invented dialogue'], 0, 'UNESCO describes oral tradition and archaeology converging at these sites.'),
  'world-history-kilwa-swahili-ports': ('Which finding suggests Kilwa had local commercial institutions?', ['Its own coinage', 'Only imported porcelain', 'A modern harbour'], 0, 'UNESCO records Kilwa minting coins from the eleventh through fourteenth centuries.'),
  'world-history-nalanda-learning': ('What were the viharas at Nalanda?', ['Military towers', 'Residential and educational buildings', 'Modern offices'], 1, 'The UNESCO site description identifies viharas as places for residence and learning.'),
  'world-history-nan-madol-pohnpei': ('Does the story of Nan Madol end when residential use ends?', ['Yes, Pohnpeian society ended', 'No, ceremonial and customary relationships continue', 'Only the stones matter'], 1, 'UNESCO connects Nan Madol to living Pohnpeian traditions and Nahnmwarki authority.'),
@@ -83,7 +91,7 @@ def render(place, engine):
 '''
 
 def main():
-    assert len(PLACES)==10 and len(set(p['slug'] for p in PLACES))==10
+    assert len(PLACES)==16 and len(set(p['slug'] for p in PLACES))==16
     for p in PLACES:
         assert len(p['chapters'])==8 and all(len(c)==6 and all(c) for c in p['chapters'])
         assert p['source'].startswith('https://whc.unesco.org/en/list/') and p['slug'] in QUIZZES
