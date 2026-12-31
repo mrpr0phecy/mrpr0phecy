@@ -983,3 +983,23 @@ Measured (browser, one run each):
 
 Evidence: `/home/user/r20-before-first-360.png` and `/home/user/r20-after-first-360.png`, plus the 1440 px pair.
 The homepage generator (`build-home-prerender.py`) leaves `index.html` unchanged.
+
+## Round 20 — the random-tool button sits above the worked example (2026-12-30)
+
+The answer desk's "Pick a random tool" button was the last thing in the panel, under the worked example. A
+visitor who wanted a random tool had to scroll past the example first. The button now sits between the example
+tabs and the example, at every width.
+
+Why it is a markup move, not a CSS `order` change: a CSS reorder would show the button first while keyboard focus
+still followed the code order (example links first), which breaks WCAG 2.4.3 (focus order). Moving the element in
+the markup keeps the two the same.
+
+Measured (browser, one run each):
+- Focus order matches on-screen order at 360 px and 1440 px (checked by sorting the panel's focusable controls by position).
+- Panel height unchanged: 398 px at 360 px, 342 px at 1440 px.
+- The button keeps its id (`randomToolBtn`) and its "or press R" hint, so the keyboard shortcut and script are unchanged.
+
+Not changed: the worked example is still open on phones. Collapsing it behind a disclosure on phones is still an
+owner decision, not made here.
+
+Evidence: `/home/user/r21-desk-before-{360,1440}.png` and `/home/user/r21-desk-after-{360,1440}.png`.
