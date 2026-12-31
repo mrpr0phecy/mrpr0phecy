@@ -185,6 +185,17 @@ const aquariumList = [
 const categoryMap = {
   'ai-media-disclosure-card': 'AI & Autonomous Agents',
   'history-photograph-evidence-lab': 'Museum & Collection',
+  'world-history-kilwa-swahili-ports': 'Museum & Collection',
+  'world-history-nalanda-learning': 'Museum & Collection',
+  'world-history-nan-madol-pohnpei': 'Museum & Collection',
+  'world-history-qhapaq-nan-roads': 'Museum & Collection',
+  'world-history-lubeck-hanse': 'Museum & Collection',
+  'world-history-silk-roads-tianshan': 'Museum & Collection',
+  'world-history-goree-memory': 'Museum & Collection',
+  'world-history-valongo-wharf': 'Museum & Collection',
+  'world-history-aapravasi-indentures': 'Museum & Collection',
+  'world-history-robben-island': 'Museum & Collection',
+
   'history-map-comparison-lab': 'Museum & Collection',
   'history-newspaper-claim-lab': 'Museum & Collection',
   'history-letter-context-lab': 'Museum & Collection',

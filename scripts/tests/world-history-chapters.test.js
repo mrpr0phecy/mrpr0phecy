@@ -1,0 +1,65 @@
+'use strict';
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const path = require('node:path');
+let JSDOM;
+try { ({ JSDOM } = require('/tmp/tenv/node_modules/jsdom')); }
+catch (_) { try { ({ JSDOM } = require('jsdom')); } catch (_) { JSDOM = null; } }
+const skip = !JSDOM && 'jsdom unavailable';
+const root = path.resolve(__dirname, '../..');
+const slugs = [
+  'world-history-kilwa-swahili-ports','world-history-nalanda-learning','world-history-nan-madol-pohnpei',
+  'world-history-qhapaq-nan-roads','world-history-lubeck-hanse','world-history-silk-roads-tianshan',
+  'world-history-goree-memory','world-history-valongo-wharf','world-history-aapravasi-indentures','world-history-robben-island'
+];
+function mount(slug) {
+  const html = fs.readFileSync(path.join(root, 'cards', slug + '.html'), 'utf8');
+  const dom = new JSDOM('<!doctype html><div id="slot"></div>', { url:'https://example.test/', runScripts:'outside-only' });
+  const d = dom.window.document;
+  d.getElementById('slot').innerHTML = html;
+  d.defaultView.eval(d.querySelector('#' + slug + '-root script').textContent);
+  return { dom,d,at:id=>d.getElementById(slug+'-'+id) };
+}
+for (const slug of slugs) test(slug+' has eight source-linked chapters and a working learning path', { skip }, () => {
+  const { dom,d,at } = mount(slug);
+  const rootEl = d.getElementById(slug+'-root');
+  assert.equal(rootEl.dataset.ready, '1');
+  assert.equal(rootEl.querySelectorAll('details article').length, 8);
+  assert.equal(at('chapters').querySelectorAll('button').length, 8);
+  assert.match(at('detail').textContent, /Source record/);
+  assert.match(at('detail').textContent, /Reading carefully/);
+  assert.match(at('progress').textContent, /8 total/);
+  assert.equal(at('previous').disabled, true);
+  at('next').click();
+  assert.equal(at('previous').disabled, false);
+  assert.match(at('progress').textContent, /Chapter 2 of 8/);
+  at('search').value = '__missing__';
+  at('search').dispatchEvent(new dom.window.Event('input'));
+  assert.equal(at('chapters').children.length, 0);
+  assert.equal(at('no-results').hidden, false);
+  at('search').value = '';
+  at('search').dispatchEvent(new dom.window.Event('input'));
+  assert.equal(at('chapters').children.length, 8);
+  assert.equal(at('choices').children.length, 3);
+  at('choices').children[0].click();
+  assert.match(at('feedback').textContent, /Correct|Not quite/);
+  for (const link of rootEl.querySelectorAll('a[target="_blank"]')) {
+    assert.equal(link.rel, 'noopener noreferrer');
+    assert.match(link.href, /^https:\/\/whc\.unesco\.org\/en\/list\//);
+  }
+  assert.equal(rootEl.querySelectorAll('script[src],img[src]').length, 0);
+  dom.window.close();
+});
+test('history sources cover ten distinct site records and no long text is hidden behind JS', () => {
+  const urls = new Set(); let chapters=0;
+  for (const slug of slugs) {
+    const html=fs.readFileSync(path.join(root,'cards',slug+'.html'),'utf8');
+    const source=(html.match(/https:\/\/whc\.unesco\.org\/en\/list\/\d+\//) || [])[0];
+    assert(source,slug+' needs an institutional source');urls.add(source);
+    chapters+=(html.match(/<article>/g)||[]).length;
+    assert(!/\b(?:lorem ipsum|coming soon|fictitious facts)\b/i.test(html));
+  }
+  assert.equal(urls.size,10);
+  assert.equal(chapters,80);
+});
