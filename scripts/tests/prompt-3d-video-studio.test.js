@@ -28,11 +28,11 @@ test('prompt builds editable geometric scenes, clamps timing, and never interpre
   const dom = boot();
   try {
     const d = dom.window.document, $ = sel => d.querySelector('[data-' + sel + ']');
-    $('prompt').value = 'sunset orbiting sphere | <img src=x onerror=alert(1)>\nstatic gold pyramid | Title';
+    $('prompt').value = 'sunset orbiting wireframe sphere | <img src=x onerror=alert(1)>\nstatic gold pyramid | Title';
     $('length').value = 1;
     $('build').click();
     assert.equal($('beats').children.length, 2);
-    assert.match($('beats').textContent, /sphere/);
+    assert.match($('beats').textContent, /sunset wireframe sphere · orbit/);
     assert.match($('beats').textContent, /pyramid/);
     assert.equal($('beats').querySelector('img'), null);
     assert.equal($('scrub').max, '2');
@@ -41,6 +41,26 @@ test('prompt builds editable geometric scenes, clamps timing, and never interpre
     assert.deepEqual([$('view').width, $('view').height], [360, 640]);
     $('prompt').value = '\n\n'; $('build').click();
     assert.equal($('beats').children.length, 2, 'invalid input preserves the previous scene');
+  } finally { dom.window.close(); }
+});
+
+test('recording explicitly requests a canvas frame so the export does not depend on a capture timer', () => {
+  const dom = boot();
+  try {
+    const w = dom.window, d = w.document;
+    let frames = 0;
+    const track = { requestFrame() { frames++; }, stop() {} };
+    w.HTMLCanvasElement.prototype.captureStream = () => ({ getVideoTracks: () => [track], getTracks: () => [track] });
+    w.MediaRecorder = class {
+      static isTypeSupported(type) { return type.includes('webm'); }
+      constructor() { this.state = 'inactive'; }
+      start() { this.state = 'recording'; }
+    };
+    d.querySelector('[data-record]').click();
+    assert(frames > 0, 'the first frame is sent immediately to MediaRecorder');
+    assert.equal(d.querySelector('[data-record]').disabled, true);
+    assert.equal(d.querySelector('[data-prompt]').disabled, true);
+    assert.equal(d.querySelector('[data-scrub]').disabled, true);
   } finally { dom.window.close(); }
 });
 

@@ -33,3 +33,65 @@ test('stop motion opens empty, resizes, and handles unsupported recording withou
     assert.match($('status').textContent, /cleared/);
   } finally { dom.window.close(); }
 });
+
+test('photos can be reordered and removed with named controls without losing selection', async () => {
+  const dom = new JSDOM(card, { url: 'https://example.test/tool/stop-motion-video-maker.html', runScripts: 'outside-only' });
+  try {
+    const w = dom.window, d = w.document;
+    w.requestAnimationFrame = () => 1;
+    let id = 0;
+    const revoked = [];
+    w.URL.createObjectURL = () => 'blob:local/' + (++id);
+    w.URL.revokeObjectURL = url => revoked.push(url);
+    const create = d.createElement.bind(d);
+    d.createElement = tag => {
+      const node = create(tag);
+      if (tag === 'img') {
+        Object.defineProperty(node, 'naturalWidth', { value: 32 });
+        Object.defineProperty(node, 'naturalHeight', { value: 24 });
+        Object.defineProperty(node, 'src', {
+          configurable: true, set(url) { this.setAttribute('src', url); if (url) queueMicrotask(() => this.onload?.()); },
+          get() { return this.getAttribute('src'); }
+        });
+      }
+      if (tag === 'canvas') node.toBlob = done => done(new w.Blob(['small'], { type: 'image/png' }));
+      return node;
+    };
+    w.HTMLCanvasElement.prototype.getContext = () => ({ fillRect() {}, fillText() {}, strokeText() {}, drawImage() {} });
+    w.eval(d.querySelector('script').textContent);
+    const input = d.querySelector('[data-files]');
+    Object.defineProperty(input, 'files', { value: [new w.File(['a'], 'a.png', { type: 'image/png' }), new w.File(['b'], 'b.png', { type: 'image/png' }), new w.File(['c'], 'c.png', { type: 'image/png' })] });
+    input.dispatchEvent(new w.Event('change'));
+    await new Promise(resolve => setTimeout(resolve, 20));
+    const boxes = () => [...d.querySelectorAll('.smv-frame')];
+    assert.equal(boxes().length, 3);
+    assert.equal(boxes()[0].querySelector('[aria-label^="Move"]').disabled, true);
+    const first = boxes()[0].querySelector('img').getAttribute('src');
+    d.querySelector('[aria-label="Move frame 1 later"]').click();
+    assert.equal(boxes()[1].querySelector('img').getAttribute('src'), first);
+    assert.equal(boxes()[1].getAttribute('aria-current'), 'true');
+    assert.equal(d.activeElement.getAttribute('aria-label'), 'Show frame 2');
+    d.querySelector('[aria-label="Remove frame 2"]').click();
+    assert.equal(boxes().length, 2);
+    assert(revoked.includes(first), 'removed frame releases its local object URL');
+    boxes()[1].querySelector('[aria-label^="Show frame"]').click();
+    const selected = boxes()[1].querySelector('img').getAttribute('src');
+    d.querySelector('[aria-label="Remove frame 1"]').click();
+    assert.equal(boxes().length, 1);
+    assert.equal(boxes()[0].getAttribute('aria-current'), 'true');
+    assert.equal(boxes()[0].querySelector('img').getAttribute('src'), selected,
+      'removing an earlier frame keeps the selected frame on screen');
+    let captured = 0;
+    const track = { requestFrame() { captured++; }, stop() {} };
+    w.HTMLCanvasElement.prototype.captureStream = () => ({ getVideoTracks: () => [track], getTracks: () => [track] });
+    w.MediaRecorder = class {
+      static isTypeSupported(type) { return type.includes('webm'); }
+      start() {}
+    };
+    d.querySelector('[data-save]').click();
+    assert(captured > 0, 'recording requests the first canvas frame explicitly');
+    assert.equal(d.querySelector('[data-caption]').disabled, true);
+    assert.equal(d.querySelector('[data-rate]').disabled, true);
+    assert.equal(d.querySelector('[data-clear]').disabled, true);
+  } finally { dom.window.close(); }
+});
