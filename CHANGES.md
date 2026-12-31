@@ -1061,3 +1061,30 @@ Stall check (Round 22 follow-up), a Chromium probe on a local server:
 - Not reproduced: the stall on normal networking. The cause is still open (see Round 22).
 
 Not changed: copy on the stall page, the patience windows, and the homepage and footer. A draft "hire" page was not added (service promotion needs owner approval).
+
+## Round 24 — the "did not load" page: where it starts (investigation only, 2026-12-31)
+
+Question: why do visitors see "This page did not load, and it is not your connection" on tool pages?
+
+Method: Chromium on a local server with a per-port delay on `/tool/*.html` only. Fresh profile per run; homepage first, so the worker is installed; the tool page was never visited. Results in `/home/user/r25-sweep.txt`:
+
+| Origin delay | Stall page | Load time |
+|---|---|---|
+| 3 s | no | 3.1 s |
+| 6 s | no | 6.1 s |
+| 7.5 s | no | 7.6 s |
+| 9 s | yes | 16.0 s |
+| 12 s | yes | 16.0 s |
+
+Reading `navigateFast` in `sw.js`: an uncached navigation has an 8 s bound (`UNCACHED_PATIENCE_MS`). If nothing answers, the worker aborts and retries once for another 8 s, then shows the stall page. So the page appears only when the origin takes more than 8 s to answer, and then after about 16 s. A 9 s answer would have arrived, but the worker had already abandoned it at 8 s, and the retry queues behind the same slow origin.
+
+Findings:
+- Normal networking (local server, all probes in Round 22 and here): no stall.
+- The stall is the designed patience window, not a timing error below 8 s.
+- The copy "it is not your connection" is not accurate when the origin is the slow part; the worker cannot tell the two apart.
+
+Not changed: patience windows (`UNCACHED_PATIENCE_MS` 8000, `NETWORK_PATIENCE_MS` 2500) and the stall copy. Changing either changes visible behaviour and needs field data (Core Web Vitals and real stall reports) and owner approval. Options for the owner, with their trade-off:
+1. Keep 8 s; change nothing.
+2. Raise the uncached bound to about 15 s, so 9–15 s responses load instead of stalling. It costs a longer wait on a truly dead origin.
+3. Keep the bound, but do not abort a response that has started arriving. The retry then only covers a stuck socket.
+4. Change the copy to something true for both cases ("This page is taking too long to load").
