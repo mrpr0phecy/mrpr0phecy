@@ -122,6 +122,20 @@ test('scrollable card regions have names and can receive keyboard focus', () => 
     ['chemistry', 'periodic-table-container', 'Scrollable periodic table'],
     ['dog-safe-toxic-food-checker', 'food-results-container', 'Food safety results'],
     ['edu-timeline-builder', 'tl-canvas', 'Timeline events'],
+    ['anime-filler-canon-guide', 'af-ranges-list', 'Episode ranges'],
+    ['anime-recommendation-mood-engine', 'am-results-list', 'Anime recommendations'],
+    ['bank-credit-score-dispute', 'bcr-letter', 'Generated credit-report dispute letter'],
+    ['bank-fos-complaint', 'bf-letter', 'Generated Financial Ombudsman complaint'],
+    ['bank-interest-reclaim', 'bi-letter', 'Generated overdraft reclaim letter'],
+    ['bank-sar-request', 'bsar-letter', 'Generated subject access request letter'],
+    ['bank-section75-claim', 'bs75-letter', 'Generated Section 75 claim letter'],
+    ['cartographers-world-forge', 'cwf-realms', 'Generated realms'],
+    ['cartographers-world-forge', 'cwf-history', 'Generation history'],
+    ['chi-square-lab', 'csl-ind-wrap', 'Contingency table inputs'],
+    ['clientflow-pro', 'cfpro-items-scroll', 'Scrollable invoice line items'],
+    ['constellation-chronicle-star-weaver', 'cc-lore-list', 'Constellation lore'],
+    ['electrical-standards', 'standards-details', 'Selected standard details'],
+    ['electrical-standards', 'standards-comparison-wrap', 'International standards comparison table'],
   ];
   for (const [slug, id, label] of contracts) {
     const card = fs.readFileSync(path.join(ROOT, 'cards', `${slug}.html`), 'utf8');
@@ -134,8 +148,13 @@ test('recently audited selects are named and chemistry inputs shrink within mobi
   const birding = fs.readFileSync(path.join(ROOT, 'cards', 'birding-life-list-tally.html'), 'utf8');
   const dog = fs.readFileSync(path.join(ROOT, 'cards', 'dog-safe-toxic-food-checker.html'), 'utf8');
   const chemistry = fs.readFileSync(path.join(ROOT, 'cards', 'chemistry.html'), 'utf8');
+  const dreamSigns = fs.readFileSync(path.join(ROOT, 'cards', 'dream-sign-frequency-matrix.html'), 'utf8');
+  const collaboration = fs.readFileSync(path.join(ROOT, 'cards', 'collaboration.html'), 'utf8');
   assert.match(birding, /id="life-habitat-input" aria-label="Habitat for sighting"/);
   assert.match(dog, /id="food-filter-select" aria-label="Filter foods by safety"/);
+  assert.match(dreamSigns, /id="ds-input-cat" aria-label="Dream sign category"/);
+  assert.match(collaboration, /data-task-status data-id="\$\{tpEscapeHtml\(task\.id\)\}" aria-label="Status for/);
+  assert.doesNotMatch(collaboration, /onchange="tpUpdateTaskStatus\('\$\{task\.id\}'/);
   assert.match(chemistry, /grid-template-columns:minmax\(0,1fr\) minmax\(0,1fr\)/);
   assert.match(chemistry, /id="chem-input"[^>]*style="width:100%;min-width:0;"/);
 });

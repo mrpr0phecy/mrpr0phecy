@@ -333,6 +333,12 @@ function tpUpdatePriorityDisplay(value) {
 }
 
 // Suggest members based on input
+function tpEscapeHtml(value) {
+    return String(value == null ? '' : value)
+        .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+}
+
 function tpSuggestMembers() {
     const input = document.getElementById('team-member').value.toLowerCase();
     const suggestions = document.getElementById('member-suggestions');
@@ -352,21 +358,25 @@ function tpSuggestMembers() {
     }
     
     let html = '';
-    matchingMembers.forEach(member => {
+    matchingMembers.forEach((member, index) => {
         html += `
-            <div onclick="tpSelectMember('${member.name}')" style="
-                padding: 8px 12px;
-                cursor: pointer;
-                transition: background 0.2s;
-                color: rgba(214,214,214,0.9);
-            " onmouseover="this.style.background='rgba(240,220,154,0.1)'" 
-               onmouseout="this.style.background='transparent'">
-                ${member.name} <span style="color:rgba(214,214,214,0.5);font-size:0.8rem;">(${member.role})</span>
-            </div>
+            <button type="button" data-member-index="${index}" style="
+                display:block;width:100%;padding:8px 12px;border:0;text-align:left;
+                cursor:pointer;transition:background 0.2s;color:rgba(214,214,214,0.9);
+                background:transparent;font:inherit;
+            ">
+                ${tpEscapeHtml(member.name)} <span style="color:rgba(214,214,214,0.5);font-size:0.8rem;">(${tpEscapeHtml(member.role)})</span>
+            </button>
         `;
     });
     
     suggestions.innerHTML = html;
+    suggestions.querySelectorAll('[data-member-index]').forEach(button => {
+        button.addEventListener('click', () => {
+            const member = matchingMembers[Number(button.dataset.memberIndex)];
+            if (member) tpSelectMember(member.name);
+        });
+    });
     suggestions.style.display = 'block';
 }
 
@@ -497,7 +507,7 @@ function tpRenderTasks() {
         };
         
         html += `
-            <div class="task-item" data-id="${task.id}" style="
+            <div class="task-item" data-id="${tpEscapeHtml(task.id)}" style="
                 background: linear-gradient(135deg, rgba(255,255,255,0.03), rgba(255,255,255,0.01));
                 border: 1px solid rgba(255,255,255,0.1);
                 border-radius: 8px;
@@ -507,7 +517,7 @@ function tpRenderTasks() {
             ">
                 <div style="display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:12px;">
                     <div>
-                        <strong style="color:var(--accent);font-size:1rem;">${task.member}</strong>
+                        <strong style="color:var(--accent);font-size:1rem;">${tpEscapeHtml(task.member)}</strong>
                         <div style="
                             background: ${priorityColor}20;
                             border-radius: 4px;
@@ -517,11 +527,11 @@ function tpRenderTasks() {
                             margin-top: 4px;
                             display: inline-block;
                         ">
-                            ${priority.label} (${task.priority})
+                            ${priority.label} (${tpEscapeHtml(task.priority)})
                         </div>
                     </div>
                     <div style="display:flex;gap:8px;">
-                        <select onchange="tpUpdateTaskStatus('${task.id}', this.value)" style="
+                        <select data-task-status data-id="${tpEscapeHtml(task.id)}" aria-label="Status for ${tpEscapeHtml(task.member)}: ${tpEscapeHtml(task.task)}" style="
                             padding: 4px 8px;
                             border-radius: 6px;
                             border: 1px solid rgba(240,220,154,0.3);
@@ -535,7 +545,7 @@ function tpRenderTasks() {
                             <option value="review" ${task.status === 'review' ? 'selected' : ''}>👀 Review</option>
                             <option value="done" ${task.status === 'done' ? 'selected' : ''}>✅ Done</option>
                         </select>
-                        <button onclick="tpDeleteTask('${task.id}')" style="
+                        <button type="button" data-task-delete data-id="${tpEscapeHtml(task.id)}" aria-label="Delete task for ${tpEscapeHtml(task.member)}: ${tpEscapeHtml(task.task)}" style="
                             background: transparent;
                             border: none;
                             color: rgba(255,77,77,0.7);
@@ -550,7 +560,7 @@ function tpRenderTasks() {
                 </div>
                 
                 <div style="margin-bottom:12px;color:rgba(214,214,214,0.9);font-size:0.95rem;">
-                    ${statusIcons[task.status] || '📝'} ${task.task}
+                    ${statusIcons[task.status] || '📝'} ${tpEscapeHtml(task.task)}
                 </div>
                 
                 <div style="display:flex;justify-content:space-between;align-items:center;font-size:0.85rem;">
@@ -566,6 +576,12 @@ function tpRenderTasks() {
     });
     
     container.innerHTML = html;
+    container.querySelectorAll('[data-task-status]').forEach(select => {
+        select.addEventListener('change', () => tpUpdateTaskStatus(select.dataset.id, select.value));
+    });
+    container.querySelectorAll('[data-task-delete]').forEach(button => {
+        button.addEventListener('click', () => tpDeleteTask(button.dataset.id));
+    });
     document.getElementById('task-count').textContent = `${filteredTasks.length} task${filteredTasks.length !== 1 ? 's' : ''}`;
 }
 
