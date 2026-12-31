@@ -164,7 +164,9 @@ const FILE_BUDGETS = {
     // 2,866 cards after the numerical-method batch: 66,578 B gzip. The extra
     // 1 KiB buys twenty searchable titles in a catalogue fetched only on demand.
     // First-paint and first-screen budgets remain unchanged.
-    'cards/cards-lite.json': 66 * 1024,
+    // 2,920 cards after the 34 CSV workbenches: 67,554 B gzip at level 9.
+    // One more KiB buys their searchable titles; this catalogue stays deferred.
+    'cards/cards-lite.json': 67 * 1024,
 };
 
 // ---------------------------------------------------------------------------

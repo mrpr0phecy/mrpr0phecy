@@ -67,6 +67,7 @@ import html
 import json
 import os
 import re
+import runpy
 import sys
 import unicodedata
 from urllib.parse import parse_qsl, urlencode, urlsplit
@@ -538,6 +539,25 @@ def render_page(tool: dict, fragment: str, ctx: dict) -> str:
 # --------------------------------------------------------------------------
 # Context: ordering, previous/next, related
 # --------------------------------------------------------------------------
+def data_workbench_groups() -> dict[str, frozenset[str]]:
+    """Read the same three generator manifests that own the CSV cards.
+
+    A broad Algorithms category can otherwise pad a time-series forecast's
+    related rail with unrelated knapsack/parsing tools. The five computed
+    related.json links stay first; the remaining slots stay in the relevant
+    workbench family. No handwritten slug list to become stale.
+    """
+    groups = []
+    for generator in ("generate-table-workbench-cards.py",
+                      "generate-time-series-cards.py",
+                      "generate-data-quality-cards.py"):
+        manifest = runpy.run_path(os.path.join(ROOT, "scripts", generator))["T"]
+        groups.append(frozenset(row[0] for row in manifest))
+    if len(set().union(*groups)) != sum(map(len, groups)):
+        raise ValueError("CSV workbench generators must own distinct slugs")
+    return {slug: group for group in groups for slug in group}
+
+
 def load_context(tools: list[dict]) -> dict:
     by_name = {t["name"]: t for t in tools}
     cat_tools: dict[str, list[dict]] = {}
@@ -561,6 +581,7 @@ def load_context(tools: list[dict]) -> dict:
     except (OSError, json.JSONDecodeError):
         related_raw = {}
 
+    workbench_families = data_workbench_groups()
     related: dict[str, list[str]] = {}
     for t in tools:
         slug = t["name"]
@@ -569,13 +590,23 @@ def load_context(tools: list[dict]) -> dict:
         picked = [s for s in ranked if s in by_name and s != slug][:8]
         if len(picked) < 8:
             skip = set(picked) | {slug, *prev_next.get(slug, (None, None))}
-            for candidate in cat_tools.get(cat, []):
+            family = workbench_families.get(slug)
+            # Keep the general category fallback for all other tools. For
+            # workbenches, recommend neighbours-of-neighbours first, then
+            # stable peers from the same generated family rather than an
+            # arbitrary alphabetic tool in the 328-item Algorithms shelf.
+            if family:
+                pool = [s for neighbour in ranked for s in related_raw.get(neighbour, []) if s in family]
+                pool += sorted(family)
+            else:
+                pool = [candidate["name"] for candidate in cat_tools.get(cat, [])]
+            for c in pool:
                 if len(picked) >= 8:
                     break
-                c = candidate["name"]
-                if c in skip or c in picked:
+                if c not in by_name or c in skip:
                     continue
                 picked.append(c)
+                skip.add(c)
         related[slug] = picked
 
     return {

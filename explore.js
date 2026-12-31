@@ -9,7 +9,7 @@
       `tools-index.json`: filter box, category facets, sort, density, "show
       more", keyboard navigation. The catalogue is only in the DOM as far as
       the visitor has asked for it, which is why the homepage now opens in one
-      paint instead of mounting 2,886 tools.
+      paint instead of mounting 2,969 tools.
 
    2. `data-explore="static"` — tools.html and the category pages. The rows
       are already real links in the served HTML (crawlers and no-JS visitors
@@ -99,10 +99,11 @@
   function norm(s) { return String(s == null ? '' : s).toLowerCase(); }
 
   function canonicalQuery(q) {
-    /* Question words drop out so "how much tip" searches for "tip"; a query
+    /* Question and request words drop out so "find my missing values" can
+       search for "missing values"; a query
        made only of them is kept as typed. Plain spaces, no lookbehind (old phones). */
     var base = norm(q).replace(/\?/g, ' ').replace(/\s+/g, ' ').trim().replace(/\bhow old\b/g, 'age calculator');
-    var s = base.replace(/(^|\s)(how|much|many|do|i|am|a|an|the|to|from|between|two|in|of|for|is|can|what)(?=\s|$)/g, ' ')
+    var s = base.replace(/(^|\s)(how|much|many|do|i|am|a|an|the|to|from|between|two|in|of|for|is|can|what|find|show|me|my|please)(?=\s|$)/g, ' ')
       .replace(/\s+/g, ' ').trim() || base;
     return s
       .replace(/\b(?:percent|percentage)\s+off\b/g, 'discount')
@@ -219,7 +220,7 @@
 
   /* ---------------------------------------------------- scroll affordance --
      The facet row is the one control on the site that is wider than the screen
-     at every size — 2,886 tools over 45 categories, in a strip that scrolls
+     at every size — 2,969 tools over 45 categories, in a strip that scrolls
      sideways. A row that just ends at the right edge reads as "that is all of
      them". So the row publishes where it is in its own scroll (data-overflow =
      start | middle | end) and the stylesheet fades whichever edge still has
@@ -807,7 +808,7 @@
   function loadSearchAssist(query) {
     if (!query) return;
     function render() {
-      if (window.mpSearchAssist && !visible().length && state.q) window.mpSearchAssist.render(els.list, state.q, state.rows);
+      if (window.mpSearchAssist && !visible().length && state.q) window.mpSearchAssist.render(els.empty || els.list, state.q, state.rows);
     }
     if (window.mpSearchAssist) { render(); return; }
     if (!searchAssistPromise) {
@@ -930,6 +931,7 @@
      Category hubs opt out of the progressive reveal with
      `data-explore-reveal="all"`; their complete category stays visible after
      the shared enhancer runs. */
+  var staticEmptyQuery = null;
   function renderStatic(list) {
     /* Static lists hold every generated row (1,338 links, for crawlers and find-in-page).
        The two large directories lay out only the rows the visitor has asked for; category
@@ -970,7 +972,18 @@
         (groups.length > 1 ? ' in each category' : '');
       if (els.more.textContent !== moreText) els.more.textContent = moreText;
     }
-    if (els.empty && els.empty.hidden !== (list.length > 0)) els.empty.hidden = list.length > 0;
+    if (els.empty) {
+      if (els.empty.hidden !== (list.length > 0)) els.empty.hidden = list.length > 0;
+      // The static directory keeps its rows in the DOM, so its empty state is
+      // a sibling rather than a generated list item. Reset stale suggestions
+      // when the query changes; load the same lazy helper as the home list.
+      if (!list.length && state.q && staticEmptyQuery !== state.q) {
+        staticEmptyQuery = state.q;
+        els.empty.innerHTML = '<strong>No exact matches.</strong><br>Try a shorter or different phrase, or ' +
+          '<a href="/tools.html" style="color:var(--xp-accent,#ffd700);">search all tools</a>.';
+        loadSearchAssist(state.q);
+      }
+    }
     if (els.count) {
       var countHTML = list.length === state.rows.length
         ? '<strong>' + fmt(state.rows.length) + '</strong> tools' +
@@ -1139,7 +1152,7 @@
     // The featured list, trending list and category grid stay on the page
     // while you filter. Hiding them made search feel like the whole site had
     // collapsed to one box — the shelves are how people discover the other
-    // 2,886 tools they did not type.
+    // 2,969 tools they did not type.
   }
 
   function focusInput() {
@@ -1408,6 +1421,8 @@
       els.list = container;
       var empty = document.createElement('div');
       empty.className = 'xp-empty';
+      empty.setAttribute('role', 'status');
+      empty.setAttribute('aria-live', 'polite');
       empty.hidden = true;
       empty.innerHTML = '<strong>No exact matches.</strong><br>Try a shorter or different phrase, or ' +
         '<a href="index.html" style="color:var(--xp-accent,#ffd700);">search the whole catalogue</a>.';
