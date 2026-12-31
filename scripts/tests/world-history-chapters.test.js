@@ -27,7 +27,7 @@ for (const slug of slugs) test(slug+' has eight source-linked chapters and a wor
   const { dom,d,at } = mount(slug);
   const rootEl = d.getElementById(slug+'-root');
   assert.equal(rootEl.dataset.ready, '1');
-  assert.equal(rootEl.querySelectorAll('details article').length, 8);
+  assert.equal(rootEl.querySelector('details').querySelectorAll('article').length, 8);
   assert.equal(at('chapters').querySelectorAll('button').length, 8);
   assert.match(at('detail').textContent, /Source record/);
   assert.match(at('detail').textContent, /Reading carefully/);
@@ -48,7 +48,8 @@ for (const slug of slugs) test(slug+' has eight source-linked chapters and a wor
   assert.match(at('feedback').textContent, /Correct|Not quite/);
   for (const link of rootEl.querySelectorAll('a[target="_blank"]')) {
     assert.equal(link.rel, 'noopener noreferrer');
-    assert.match(link.href, /^https:\/\/whc\.unesco\.org\/en\/list\//);
+    assert(/^https:\/\/whc\.unesco\.org\/en\/list\//.test(link.href) ||
+      (slug==='world-history-taos-pueblo' && link.href==='https://taospueblo.com/about/'));
   }
   assert.equal(rootEl.querySelectorAll('script[src],img[src]').length, 0);
   dom.window.close();
@@ -59,7 +60,7 @@ test('history sources cover sixteen distinct site records and no long text is hi
     const html=fs.readFileSync(path.join(root,'cards',slug+'.html'),'utf8');
     const source=(html.match(/https:\/\/whc\.unesco\.org\/en\/list\/\d+\//) || [])[0];
     assert(source,slug+' needs an institutional source');urls.add(source);
-    chapters+=(html.match(/<article>/g)||[]).length;
+    chapters+=(html.match(/<article><h4>/g)||[]).length;
     assert(!/\b(?:lorem ipsum|coming soon|fictitious facts)\b/i.test(html));
   }
   assert.equal(urls.size,16);
@@ -87,6 +88,32 @@ test('all sixteen histories have reciprocal, two-source comparisons readable wit
     assert.equal(section.querySelectorAll('blockquote').length,2);
     assert([...section.querySelectorAll('details p strong')].some(el=>el.textContent.includes('Do not collapse the difference')));
     assert(section.textContent.length>1000,`${slug}: comparison should teach, not just link`);
+    dom.window.close();
+  }
+});
+
+test('four depth pilots carry three substantial, source-grounded readings in static HTML', () => {
+  const deep=['world-history-kuk-agriculture','world-history-taos-pueblo',
+    'world-history-abomey-palaces','world-history-roi-mata-vanuatu'];
+  for(const slug of slugs){
+    const html=fs.readFileSync(path.join(root,'cards',slug+'.html'),'utf8');
+    const dom=new JSDOM(html),rootEl=dom.window.document.getElementById(slug+'-root');
+    const depth=rootEl.querySelector('.whc-depth');
+    assert.equal(Boolean(depth),deep.includes(slug),`${slug}: pilot must be labeled honestly`);
+    if(depth){
+      assert.equal(depth.querySelectorAll('.whc-longread').length,3);
+      if(slug==='world-history-taos-pueblo')assert(depth.querySelector('a[href="https://taospueblo.com/about/"]'));
+      for(const article of depth.querySelectorAll('.whc-longread')){
+        const p=article.querySelector('p:not(.whc-kicker)');
+        assert(p.textContent.split(/\s+/).length>=105,`${slug}: not a teaser`);
+        assert.match(article.querySelector('.whc-evidence').textContent,/Source basis/);
+        assert.match(article.querySelector('.whc-caution').textContent,/Limit/);
+        const link=article.querySelector('a[href^="https://whc.unesco.org/en/list/"]');
+        assert(link,`${slug}: source must be reachable without JS`);
+        assert.equal(link.rel,'noopener noreferrer');
+      }
+    }
+    assert.match(rootEl.querySelector('.whc-path').textContent,/Read the eight chapters/);
     dom.window.close();
   }
 });

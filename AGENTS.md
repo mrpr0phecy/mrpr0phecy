@@ -170,7 +170,7 @@ when those actions are wanted.
 
 **Regenerate a generated card:** `scripts/generate-history-evidence-cards.py` produces eleven offline history evidence workbenches; edit its definitions or `scripts/history-evidence-engine.js`, not the output.
 
-`scripts/generate-world-history-chapters.py` and `scripts/world-history-content/` produce sixteen source-linked, eight-chapter world-history explorers and eight reciprocal, two-source comparisons; edit their source data (including `connections.py`) and renderer, then rebuild.
+`scripts/generate-world-history-chapters.py` and `scripts/world-history-content/` produce sixteen source-linked, eight-chapter world-history explorers, eight reciprocal comparisons and four three-reading depth pilots; edit their source data (including `connections.py` and `depth.py`) and renderer, then rebuild.
 
 **Other generated cards:** generated cards are emitted by scripts in
 `scripts/` — `generate-accessibility-cards.py` (ten),

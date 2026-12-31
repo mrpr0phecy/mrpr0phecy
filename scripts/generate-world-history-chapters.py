@@ -10,6 +10,7 @@ ROOT = Path(__file__).resolve().parent.parent
 OUT = Path(os.environ.get('MP_CARD_OUT', ROOT / 'cards'))
 DATA = ROOT / 'scripts' / 'world-history-content'
 CONNECTIONS = runpy.run_path(str(DATA / 'connections.py'))['CONNECTIONS']
+DEPTH = runpy.run_path(str(DATA / 'depth.py'))['DEPTH']
 PLACES = (runpy.run_path(str(DATA / 'places-one.py'))['PLACES']
           + runpy.run_path(str(DATA / 'places-two.py'))['PLACES']
           + runpy.run_path(str(DATA / 'places-three.py'))['PLACES'])
@@ -63,11 +64,27 @@ CSS = '''
 .whc-world details article{padding:12px 0;border-bottom:1px solid #355369}
 .whc-world details article:last-child{border-bottom:0}
 .whc-world .whc-more{display:flex;flex-wrap:wrap;gap:8px;padding:12px 0}
-.whc-world .whc-compare{padding:12px 0}.whc-world .whc-compare blockquote{border-left:3px solid #7fc8c1;margin:8px 0;padding:8px 12px;background:#193748}.whc-world .whc-compare h4{margin:12px 0 3px;color:#f4d093}.whc-world .whc-compare details{margin:12px 0}
+.whc-world .whc-depth{padding:12px 0}.whc-world .whc-depth article{max-width:78ch}.whc-world .whc-path{padding:12px 18px;border-left:3px solid #f4d093;background:#193748}.whc-world .whc-compare{padding:12px 0}.whc-world .whc-compare blockquote{border-left:3px solid #7fc8c1;margin:8px 0;padding:8px 12px;background:#193748}.whc-world .whc-compare h4{margin:12px 0 3px;color:#f4d093}.whc-world .whc-compare details{margin:12px 0}
 @media(max-width:740px){.whc-world .whc-layout{grid-template-columns:1fr}.whc-world .whc-chapters{max-height:230px}.whc-world .whc-choices{grid-template-columns:1fr}}
 '''
 
 def esc(x): return html.escape(str(x), quote=True)
+def readings(place):
+    entries = DEPTH.get(place['slug'])
+    if not entries: return ''
+    articles = []
+    for reading in entries:
+        title, period, account, evidence, limit = reading[:5]
+        extra = reading[5] if len(reading)==6 else None
+        articles.append('<article class="whc-longread"><h4>'+esc(title)+'</h4><p class="whc-kicker">'+esc(period)+'</p>'
+                        '<p>'+esc(account)+'</p><p class="whc-evidence"><strong>Source basis · </strong>'
+                        +esc(evidence)+' <a href="'+esc(place['source'])+'" target="_blank" rel="noopener noreferrer">Read UNESCO record ↗</a>'
+                        + (' <a href="'+esc(extra[1])+'" target="_blank" rel="noopener noreferrer">Read '+esc(extra[0])+' ↗</a>' if extra else '') + '</p>'
+                        '<p class="whc-caution"><strong>Limit · </strong>'+esc(limit)+'</p></article>')
+    return ('<details class="whc-depth"><summary>Read further: '+str(len(entries))+' in-depth histories</summary>'
+            '<p class="whc-note">Original paraphrases and interpretation, grounded in sections of the linked UNESCO property record; not a substitute for local or specialist histories.</p>'
+            +''.join(articles)+'</details>')
+
 def comparison(place):
     edge = next(c for c in CONNECTIONS if place['slug'] in (c['a'], c['b']))
     other_slug = edge['b'] if place['slug'] == edge['a'] else edge['a']
@@ -106,7 +123,9 @@ def render(place, engine):
 <div class="whc-layout"><aside class="whc-sidebar" aria-label="Chapter navigation"><label for="{slug}-theme">Theme</label><select id="{slug}-theme">{options}</select><label for="{slug}-search">Search within these chapters</label><input id="{slug}-search" type="search" placeholder="Try trade, buildings, memory…" autocomplete="off"><div id="{slug}-chapters" class="whc-chapters"></div><p id="{slug}-no-results" hidden>No matching chapters.</p></aside>
 <div class="whc-main"><p id="{slug}-progress" class="whc-kicker" role="status" aria-live="polite"></p><div id="{slug}-detail" class="whc-detail" aria-live="polite"></div><div class="whc-controls"><button id="{slug}-previous" type="button">← Previous</button><button id="{slug}-next" type="button">Next →</button></div></div></div>
 <section class="whc-quiz" aria-labelledby="{slug}-quiz-heading"><h3 id="{slug}-quiz-heading">Check one idea</h3><p>{esc(quiz[0])}</p><div id="{slug}-choices" class="whc-choices"></div><p id="{slug}-feedback" class="whc-note" role="status" aria-live="polite">Choose an answer, then follow its explanation back to the source.</p></section>
+<p class="whc-path"><strong>A way through:</strong> Read the eight chapters, then {"open the three longer readings and " if slug in DEPTH else ""}compare two specific places below. Start with the claim, inspect its evidence, and check what the source cannot establish.</p>
 <details><summary>Read all {len(chapters)} chapters without the interactive controls</summary>{all_chapters}</details>
+{readings(place)}
 {comparison(place)}
 <details><summary>Continue through other world histories</summary><nav class="whc-more" aria-label="Other history explorers">{others}</nav></details>
 <p class="whc-note">A World Heritage property is a selective view, not the whole past of a country or community. Dates may be approximate; heritage descriptions can reflect the priorities of their authors. Consult local and specialist histories too.</p>
@@ -118,6 +137,10 @@ def main():
     for p in PLACES:
         assert len(p['chapters'])==8 and all(len(c)==6 and all(c) for c in p['chapters'])
         assert p['source'].startswith('https://whc.unesco.org/en/list/') and p['slug'] in QUIZZES
+    assert len(DEPTH)==4 and all(len(v)==3 for v in DEPTH.values())
+    assert all(slug in {p['slug'] for p in PLACES} for slug in DEPTH)
+    assert all(len(r) in (5,6) and len(r[2].split()) >= 105 for v in DEPTH.values() for r in v)
+    assert all(r[5][1] == 'https://taospueblo.com/about/' for v in DEPTH.values() for r in v if len(r)==6)
     assert len(CONNECTIONS)==8 and len({c[x] for c in CONNECTIONS for x in ('a','b')})==16
     assert all(len(p['chapters'])>c[i] >= 0 for c in CONNECTIONS for p,i in ((next(p for p in PLACES if p['slug']==c['a']),'ai'),(next(p for p in PLACES if p['slug']==c['b']),'bi')))
     OUT.mkdir(parents=True,exist_ok=True)
