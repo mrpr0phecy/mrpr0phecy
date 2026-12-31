@@ -19,6 +19,7 @@ test('Ancient Egypt quiz locks each response, advances once, and closes the last
 
   $('aeq-opts').children[0].click();
   const scoreAfterAnswer = $('aeq-score').textContent;
+  const firstCorrectCount = Number(scoreAfterAnswer.match(/Score (\d+)\/1/)[1]);
   assert.ok([...$('aeq-opts').children].every(option => option.disabled), 'answer choices remain active after submission');
   $('aeq-opts').children[1].click();
   assert.equal($('aeq-score').textContent, scoreAfterAnswer, 'a second click scored the same question twice');
@@ -33,6 +34,6 @@ test('Ancient Egypt quiz locks each response, advances once, and closes the last
   assert.notEqual($('aeq-end').style.display, 'none', 'the tenth reveal should finish the round');
   assert.equal($('aeq-next').style.display, 'none', 'Next remained active after the round finished');
   assert.equal($('aeq-show').style.display, 'none', 'Reveal remained active after the round finished');
-  assert.match($('aeq-final').textContent, /0 out of 10 correct/);
+  assert.ok($('aeq-final').textContent.includes(`${firstCorrectCount} out of 10 correct`), 'skips changed the recorded correct-answer count');
   w.close();
 });

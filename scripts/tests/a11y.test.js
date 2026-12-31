@@ -113,6 +113,19 @@ test('multilingual phrase matrix scroll region is keyboard reachable and named',
   assert.match(card, /id="polyglot-languages-grid"[^>]*role="region"[^>]*aria-label="Language phrase cards"[^>]*tabindex="0"/);
 });
 
+test('scrollable card regions have names and can receive keyboard focus', () => {
+  const contracts = [
+    ['anime-japanese-phrases-tropes', 'aj-phrase-grid', 'Phrase cards'],
+    ['bank-dispute-letter', 'bd-letter', 'Generated dispute letter'],
+    ['biology-tools', 'bt-quick-guide', 'Biology quick guide'],
+  ];
+  for (const [slug, id, label] of contracts) {
+    const card = fs.readFileSync(path.join(ROOT, 'cards', `${slug}.html`), 'utf8');
+    const element = new RegExp(`<[^>]+id="${id}"[^>]*role="region"[^>]*aria-label="${label}"[^>]*tabindex="0"`);
+    assert.match(card, element, `${slug} ${id} must be named and keyboard-focusable`);
+  }
+});
+
 test('the shared voice button accessible name includes its visible label', () => {
   const boot = fs.readFileSync(path.join(ROOT, 'voice-boot.js'), 'utf8');
   const full = fs.readFileSync(path.join(ROOT, 'voice.js'), 'utf8');
