@@ -1579,6 +1579,8 @@ const categoryMap = {
   'pro-regex-studio': 'SaaS & Business Killers',
   'pro-doc-scanner-studio': 'SaaS & Business Killers',
   'pro-video-toolkit': 'SaaS & Business Killers',
+  'prompt-3d-video-studio': 'Interactive Art & Living Worlds',
+  'stop-motion-video-maker': 'Interactive Art & Living Worlds',
   'pro-invoice-recurring-studio': 'SaaS & Business Killers',
   // 2026-09-16 — six more pro studios (Canva, Typeform, Miro, Anki, Carrd, BeeFree killers)
   'pro-design-canvas-studio': 'SaaS & Business Killers',

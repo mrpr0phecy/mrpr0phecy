@@ -1,0 +1,78 @@
+<style>
+.p3v{font:14px/1.5 system-ui,sans-serif;color:var(--text,#eaf3fb);max-width:1100px;margin:auto}.p3v *{box-sizing:border-box}.p3v h2{color:var(--accent,#63e7ff);margin:0 0 6px}.p3v p{color:var(--muted,#b9c8d5);margin:0 0 14px}.p3v-grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(260px,360px);gap:18px}.p3v-preview{min-width:0}.p3v canvas{width:100%;height:auto;display:block;background:#080e1b;border-radius:12px;border:1px solid #41506a}.p3v label{display:block;font-weight:650;margin:0 0 5px}.p3v textarea,.p3v input,.p3v select{width:100%;background:#111c2d;border:1px solid #607086;border-radius:7px;color:#fff;font:inherit;padding:9px}.p3v textarea{min-height:128px;resize:vertical}.p3v fieldset{border:1px solid #526071;border-radius:10px;padding:12px;margin:0 0 12px}.p3v legend{font-weight:700;padding:0 5px}.p3v-row{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:10px 0}.p3v button,.p3v .p3v-link{padding:8px 12px;border:1px solid #66d5e8;border-radius:8px;background:#173447;color:#fff;cursor:pointer;font:inherit;text-decoration:none}.p3v button:hover,.p3v button:focus-visible{background:#21546d}.p3v button:disabled{opacity:.5;cursor:not-allowed}.p3v input[type=range]{padding:0;accent-color:#63e7ff}.p3v small,.p3v-status{color:var(--muted,#b9c8d5)}.p3v-status{min-height:2em}.p3v-beats{padding-left:20px}.p3v-beats li{padding:4px 0}.p3v-beats li[aria-current=true]{color:#86f0ff;font-weight:700}@media(max-width:760px){.p3v-grid{grid-template-columns:1fr}}
+</style>
+<section class="p3v" data-p3v aria-labelledby="p3v-title">
+<h2 id="p3v-title">3D Motion Video Studio</h2>
+<p>Turn a few lines of direction into animated 3D scenes. A local procedural scene interpreter builds geometric motion and titles; it is <strong>not</strong> a generative video model. No account, uploads, or paid credits. Export a silent WebM in supported browsers, or save a PNG frame. For existing footage, try the <a href="/tool/pro-video-toolkit.html">video toolkit</a>; for abstract 3D visuals, try the <a href="/tool/3d-spirograph-nebula.html">spirograph</a>.</p>
+<div class="p3v-grid"><div class="p3v-preview">
+<canvas data-view width="640" height="360" role="img" aria-label="Preview of animated 3D scenes"></canvas>
+<div class="p3v-row"><button type="button" data-play>Pause preview</button><button type="button" data-frame>Save PNG frame</button><button type="button" data-record>Export silent WebM</button><a data-download hidden class="p3v-link" download="3d-motion.webm">Download video</a></div>
+<label for="p3v-scrub">Timeline <output data-time>0.0 / 9.0 s</output></label><input id="p3v-scrub" data-scrub type="range" min="0" max="9" step="0.01" value="0">
+<p class="p3v-status" data-status role="status" aria-live="polite">Preview ready. Add or edit shots, then select Build scenes.</p>
+<h3>Shot sequence</h3><ol class="p3v-beats" data-beats></ol>
+</div><div>
+<fieldset><legend>Direct the shots</legend><label for="p3v-directions">One scene per line (up to 6)</label><textarea id="p3v-directions" data-prompt maxlength="800" spellcheck="false">Neon blue rotating torus | Explore the unknown
+Gold orbiting sphere | Find your spark
+Purple spinning cube | Make something new</textarea><small>Try “neon torus”, “sunset sphere”, “gold cube”, or “wireframe pyramid”. The text after | becomes the title. Unknown words are ignored, not sent to a server.</small><div class="p3v-row"><button type="button" data-build>Build scenes</button></div></fieldset>
+<fieldset><legend>Video settings</legend><label for="p3v-format">Format</label><select id="p3v-format" data-format><option value="landscape">Landscape 640 × 360</option><option value="square">Square 480 × 480</option><option value="portrait">Portrait 360 × 640</option></select><label for="p3v-length">Seconds per shot</label><input id="p3v-length" data-length type="number" min="1" max="8" step="1" value="3"><small>Up to 48 seconds · 24 fps target · silent video. Encoding and format support depend on your browser; export plays in real time. Keep this tab visible while recording.</small></fieldset>
+</div></div>
+</section>
+<script>
+(function(){
+  'use strict';
+  var root=document.querySelector('[data-p3v]');
+  if(!root || root.dataset.ready) return;
+  root.dataset.ready='1';
+  var find=function(s){return root.querySelector('[data-'+s+']')};
+  var canvas=find('view'),ctx=canvas.getContext('2d');
+  if(!ctx){find('status').textContent='This browser does not support Canvas 2D.';return}
+  var shots=[],length=3,time=0,playing=!window.matchMedia('(prefers-reduced-motion: reduce)').matches,recording=false,recorder=null,stream=null,parts=[],url=null,last=0,raf=0,disconnected=false;
+  if(!playing)find('play').textContent='Play preview';
+  var palettes={neon:['#071426','#42e5ff','#9a6dff'],gold:['#20150e','#ffcc64','#ff794e'],sunset:['#251025','#ff817a','#ffc36b'],purple:['#150f29','#ba85ff','#f8a2e7'],blue:['#091429','#75a9ff','#64eceb'],green:['#0b1c19','#61e6ae','#b4f774']};
+  function parse(input){return input.split(/\r?\n/).map(function(line){
+    var halves=line.split('|'),words=(halves[0]||'').trim().slice(0,100),lower=words.toLowerCase();
+    if(!words) return null;
+    var shape=/(torus|donut|ring)/.test(lower)?'torus':/(pyramid|triangle)/.test(lower)?'pyramid':/(sphere|planet|globe)/.test(lower)?'sphere':'cube';
+    var palette=Object.keys(palettes).find(function(p){return lower.includes(p)})||'neon';
+    var motion=/(still|static)/.test(lower)?'still':/(orbit|revolve)/.test(lower)?'orbit':'spin';
+    return {direction:words,shape:shape,palette:palette,motion:motion,title:(halves.slice(1).join('|').trim()||words).slice(0,70)};
+  }).filter(Boolean).slice(0,6)}
+  function dims(){var f=find('format').value;canvas.width=f==='portrait'?360:f==='square'?480:640;canvas.height=f==='portrait'?640:f==='square'?480:360}
+  function duration(){return shots.length*length}
+  function status(s){find('status').textContent=s}
+  function build(){if(recording)return;var next=parse(find('prompt').value);if(!next.length){status('Write at least one scene direction.');return}shots=next;length=Math.max(1,Math.min(8,Number(find('length').value)||3));find('length').value=length;time=0;dims();find('scrub').max=duration();var list=find('beats');list.replaceChildren();shots.forEach(function(s,i){var li=document.createElement('li');li.textContent=(i*length)+'–'+((i+1)*length)+'s · '+s.shape+' · '+s.title;list.append(li)});paint();status(shots.length+' scenes ready. Preview stays on this device.')}
+  function vertices(shape){
+    if(shape==='pyramid')return {v:[[-1,-1,-1],[1,-1,-1],[1,-1,1],[-1,-1,1],[0,1.4,0]],f:[[0,1,4],[1,2,4],[2,3,4],[3,0,4],[3,2,1,0]]};
+    if(shape==='cube')return {v:[[-1,-1,-1],[1,-1,-1],[1,1,-1],[-1,1,-1],[-1,-1,1],[1,-1,1],[1,1,1],[-1,1,1]],f:[[0,3,2,1],[4,5,6,7],[0,1,5,4],[3,7,6,2],[1,2,6,5],[0,4,7,3]]};
+    var v=[],f=[],rings=shape==='torus'?16:12,steps=24;
+    for(var j=0;j<=rings;j++)for(var k=0;k<=steps;k++){
+      var a=Math.PI*2*j/rings,b=Math.PI*2*k/steps;
+      v.push(shape==='torus'?[(1+.38*Math.cos(a))*Math.cos(b),.38*Math.sin(a),(1+.38*Math.cos(a))*Math.sin(b)]:[Math.sin(a/2)*Math.cos(b),Math.cos(a/2),Math.sin(a/2)*Math.sin(b)]);
+      if(j<rings&&k<steps){var n=j*(steps+1)+k;f.push([n,n+steps+1,n+steps+2,n+1])}
+    }return {v:v,f:f}
+  }
+  var meshes={};['cube','pyramid','sphere','torus'].forEach(function(s){meshes[s]=vertices(s)});
+  function paint(){if(!shots.length)return;var w=canvas.width,h=canvas.height,idx=Math.min(shots.length-1,Math.floor(time/length)),s=shots[idx],phase=time-idx*length,pal=palettes[s.palette],cx=w/2,cy=h*.47,scale=Math.min(w,h)*.27;
+    var bg=ctx.createLinearGradient(0,0,w,h);bg.addColorStop(0,pal[0]);bg.addColorStop(1,'#040713');ctx.fillStyle=bg;ctx.fillRect(0,0,w,h);
+    var angle=s.motion==='still'?.45:phase*(s.motion==='orbit'?1.6:.9)+.35;
+    var mesh=meshes[s.shape];var points=mesh.v.map(function(v){var x=v[0],y=v[1],z=v[2],a=angle,b=.33+Math.sin(angle*.7)*.18,X=x*Math.cos(a)-z*Math.sin(a),Z=x*Math.sin(a)+z*Math.cos(a),Y=y*Math.cos(b)-Z*Math.sin(b);Z=y*Math.sin(b)+Z*Math.cos(b);var perspective=3.8/(3.8+Z);return [cx+X*scale*perspective,cy+Y*scale*perspective,Z]});
+    var faces=mesh.f.map(function(f){return {f:f,depth:f.reduce(function(acc,n){return acc+points[n][2]},0)/f.length}}).sort(function(a,b){return b.depth-a.depth});
+    faces.forEach(function(face,i){var f=face.f;ctx.beginPath();f.forEach(function(n,j){var p=points[n];if(j)ctx.lineTo(p[0],p[1]);else ctx.moveTo(p[0],p[1])});ctx.closePath();ctx.fillStyle=i%3===0?pal[2]:pal[1];ctx.globalAlpha=.2+.55*(1-i/faces.length);ctx.fill();ctx.globalAlpha=.55;ctx.strokeStyle=pal[1];ctx.lineWidth=Math.max(1,w/480);ctx.stroke()});ctx.globalAlpha=1;
+    ctx.fillStyle='#ffffff';ctx.textAlign='center';ctx.textBaseline='middle';ctx.shadowColor=pal[1];ctx.shadowBlur=16;ctx.font='700 '+Math.max(18,Math.round(w*.043))+'px system-ui,sans-serif';var title=s.title;var words=title.split(/\s+/),lines=[''];words.forEach(function(word){var cur=lines.length-1,proposed=(lines[cur]+' '+word).trim();if(ctx.measureText(proposed).width>w*.85&&lines[cur]&&lines.length<3)lines.push(word);else lines[cur]=proposed});lines.forEach(function(line,n){ctx.fillText(line,cx,h*.83+n*w*.055,w*.88)});ctx.shadowBlur=0;
+    var fade=Math.min(1,phase/.35,(length-phase)/.35);if(fade<1){ctx.fillStyle='#040713';ctx.globalAlpha=Math.max(0,1-fade);ctx.fillRect(0,0,w,h);ctx.globalAlpha=1}
+    find('time').textContent=time.toFixed(1)+' / '+duration().toFixed(1)+' s';find('scrub').value=time.toFixed(2);Array.from(find('beats').children).forEach(function(el,n){el.setAttribute('aria-current',n===idx?'true':'false')})
+  }
+  function tick(now){if(!root.isConnected){disconnected=true;if(recorder&&recorder.state!=='inactive')recorder.stop();return}if(last&&playing){time+=(now-last)/1000;if(time>=duration()){if(recording){time=duration()-.001;paint();recorder.stop();recording=false;playing=false}else time=0}}last=now;paint();raf=requestAnimationFrame(tick)}
+  function download(blob,name){var u=URL.createObjectURL(blob),a=document.createElement('a');a.href=u;a.download=name;root.append(a);a.click();a.remove();setTimeout(function(){URL.revokeObjectURL(u)},60000)}
+  find('build').addEventListener('click',build);find('format').addEventListener('change',function(){if(!recording){dims();paint()}});
+  find('play').addEventListener('click',function(){if(recording)return;playing=!playing;last=0;this.textContent=playing?'Pause preview':'Play preview'});
+  find('scrub').addEventListener('input',function(){if(recording)return;time=Math.min(duration()-.001,Number(this.value)||0);playing=false;last=0;find('play').textContent='Play preview';paint()});
+  find('frame').addEventListener('click',function(){paint();canvas.toBlob(function(blob){if(blob)download(blob,'3d-motion-frame.png');else status('Could not save this frame.')},'image/png')});
+  find('record').addEventListener('click',function(){if(recording)return;var mime=['video/webm;codecs=vp9','video/webm;codecs=vp8','video/webm'].find(function(type){return typeof MediaRecorder!=='undefined'&&typeof MediaRecorder.isTypeSupported==='function'&&MediaRecorder.isTypeSupported(type)});if(!mime||typeof canvas.captureStream!=='function'){status('WebM recording is not supported in this browser. You can still save PNG frames.');return}
+    if(url){URL.revokeObjectURL(url);url=null}find('download').hidden=true;time=0;paint();parts=[];
+    try{stream=canvas.captureStream(24);recorder=new MediaRecorder(stream,{mimeType:mime,videoBitsPerSecond:2500000});recorder.ondataavailable=function(e){if(e.data.size)parts.push(e.data)};recorder.onerror=function(){status('Video encoding failed. Try a shorter clip or PNG frames.')};recorder.onstop=function(){stream.getTracks().forEach(function(t){t.stop()});stream=null;recording=false;find('record').disabled=false;find('format').disabled=false;find('length').disabled=false;find('build').disabled=false;if(disconnected)return;if(parts.reduce(function(n,p){return n+p.size},0)<1024){status('This browser produced no usable video frames. Try another browser, or save a PNG frame instead.');return}url=URL.createObjectURL(new Blob(parts,{type:mime}));find('download').href=url;find('download').hidden=false;status('Video ready. Select Download video to save it. Silent WebM, '+canvas.width+' × '+canvas.height+'.')};recorder.start(250);recording=true;playing=true;last=0;find('record').disabled=true;find('format').disabled=true;find('length').disabled=true;find('build').disabled=true;status('Recording in real time. Keep this tab visible until export is ready.')}
+    catch(e){if(stream){stream.getTracks().forEach(function(t){t.stop()});stream=null}status('Recording could not start in this browser. Try saving a PNG frame.')}
+  });
+  build();raf=requestAnimationFrame(tick);
+})();
+</script>
