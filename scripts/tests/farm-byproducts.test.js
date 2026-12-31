@@ -184,8 +184,8 @@ test('the by-product page is indexable, source-linked, caveated and cross-linked
   assert.match(farming, /href="farm-byproducts\.html"/);
   assert.match(guides, /href="farm-byproducts\.html"/);
   // The curated index now includes the learning hub and the later guides.
-  assert.equal((guides.match(/class="gcard"/g) || []).length, 20);
-  assert.match(guides, /Guides &amp; learning paths · 20 practical routes/);
+  assert.equal((guides.match(/class="gcard"/g) || []).length, 21);
+  assert.match(guides, /Guides &amp; learning paths · 21 practical routes/);
   assert.match(guides, /href="guides\/learning-paths\.html"/);
   assert.match(sitemap, /href="farm-byproducts\.html"/);
   assert.match(sitemapXml, /<loc>https:\/\/www\.themostusefulsiteintheworld\.com\/farm-byproducts\.html<\/loc>/);

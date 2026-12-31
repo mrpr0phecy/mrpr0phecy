@@ -52,7 +52,7 @@ const CAT_BLURBS = {
   'Christmas Kitchen': 'Ten offline Christmas cooking tools for portions, puddings, cakes, icing, trifle, proofing, gravy, sprouts, breakfast and laminated pastry, with nostalgic kitchen styling and practical assumptions stated.',
   'Interactive Art & Living Worlds': 'Generative algorithmic art, cellular automata, chaotic pendulums, particle sandboxes, and evolving digital ecosystems running live in your browser.',
   'Mind-Blowing Demos': 'Showcase physics engines, fractal explorers, gravitational N-body simulators, optical illusions, and mesmerizing visual science experiments.',
-  'Algorithms & Computer Science': 'Regular expression testers, binary bitwise tools, Big-O complexity explorers, hash generators, Base64 encoders, and data structure visualizers.',
+  'Algorithms & Computer Science': 'Free browser tools for CSV cleaning and joins, time-series checks, algorithms with inspectable witnesses, numerical methods, regular expressions, data structures and developer utilities.',
   'SaaS & Business Killers': 'The free browser utilities that expensive SaaS subscriptions charge for: PDF utilities, invoice builders, CSV parsers, barcode generators, and favicon makers.',
   'Survival & Emergency Readiness': 'Disaster supply checklists, water purification calculations, emergency rationing planners, and first-principles readiness guides for unexpected situations.',
   'Aquatics & Fishkeeping': 'Aquarium volume calculators, CO2 drop checker charts, heater wattage sizing, stocking compatibility guides, and water parameter trackers for aquarists.',
@@ -122,6 +122,11 @@ function renderCategoryPage(cat, allCategories, tools, totalSiteTools) {
   const guideHtml = guide ? `<a href="../guides/${esc(guide.slug)}.html" class="search-hint">
           <span>📖</span>
           <span>${esc(guide.label)}</span>
+        </a>` : '';
+  const dataGuideHtml = cat.name === 'Algorithms & Computer Science'
+    ? `<a href="../guides/data-workbench.html" class="search-hint">
+          <span>📊</span>
+          <span>CSV & time-series workflow: clean, join and check a forecast</span>
         </a>` : '';
 
   const itemList = {
@@ -444,6 +449,7 @@ function renderCategoryPage(cat, allCategories, tools, totalSiteTools) {
           <span>Search & filter ${catTools.length} ${esc(cat.name)} tools on interactive homepage</span>
         </a>
         ${guideHtml}
+        ${dataGuideHtml}
         <a href="../guides/learning-paths.html" class="search-hint">
           <span>🧭</span>
           <span>Learning path: choose a goal and check the result</span>

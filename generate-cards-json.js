@@ -183,6 +183,36 @@ const aquariumList = [
 // Explicit slug → category map for tools added after 2026-09-05.
 // Checked before every substring list so nothing can steal these.
 const categoryMap = {
+  // Twenty-eight offline time-series CSV diagnosis and forecasting workbenches.
+  'time-series-missing-date-audit': 'Algorithms & Computer Science',
+  'time-series-duplicate-date-audit': 'Algorithms & Computer Science',
+  'time-series-daily-sum': 'Algorithms & Computer Science',
+  'time-series-weekly-sum': 'Algorithms & Computer Science',
+  'time-series-monthly-sum': 'Algorithms & Computer Science',
+  'time-series-moving-median': 'Algorithms & Computer Science',
+  'time-series-rolling-sum': 'Algorithms & Computer Science',
+  'time-series-rolling-range': 'Algorithms & Computer Science',
+  'time-series-exponential-smoothing': 'Algorithms & Computer Science',
+  'time-series-first-difference': 'Algorithms & Computer Science',
+  'time-series-percent-change': 'Algorithms & Computer Science',
+  'time-series-base-100-index': 'Algorithms & Computer Science',
+  'time-series-zscore-flags': 'Algorithms & Computer Science',
+  'time-series-iqr-fences': 'Algorithms & Computer Science',
+  'time-series-month-seasonality': 'Algorithms & Computer Science',
+  'time-series-weekday-pattern': 'Algorithms & Computer Science',
+  'time-series-naive-forecast': 'Algorithms & Computer Science',
+  'time-series-drift-forecast': 'Algorithms & Computer Science',
+  'time-series-moving-mean-forecast': 'Algorithms & Computer Science',
+  'time-series-level-forecast': 'Algorithms & Computer Science',
+  'time-series-endpoint-cagr': 'Algorithms & Computer Science',
+  'time-series-peak-drawdown': 'Algorithms & Computer Science',
+  'time-series-log-return': 'Algorithms & Computer Science',
+  'time-series-year-over-year-month': 'Algorithms & Computer Science',
+  'time-series-threshold-streaks': 'Algorithms & Computer Science',
+  'time-series-equal-value-runs': 'Algorithms & Computer Science',
+  'time-series-row-index-trend': 'Algorithms & Computer Science',
+  'time-series-lag-correlation': 'Algorithms & Computer Science',
+
   // Thirty-four offline CSV relational and analysis workbenches.
   'column-projection-csv': 'Algorithms & Computer Science',
   'column-rename-csv': 'Algorithms & Computer Science',
