@@ -194,7 +194,7 @@ state.rows = rows;
   // Progressive reveal. A 1,338-row index must not be laid out for a visitor
   // who reads the first screen; the number is per group, which is why tools.html
   // shows 60 per category rather than 60 in total.
-  assert(/var PAGE_SIZE = 60;/.test(SOURCE), 'the page size is 60');
+  assert(/var PAGE_SIZE = window\.matchMedia && window\.matchMedia\('\(max-width: 600px\)'\)\.matches \? 40 : 60;/.test(SOURCE), 'the page size is 60, or 40 on phones');
   assert(/n < state\.shown/.test(SOURCE), 'static lists reveal only as far as the visitor has asked for');
   assert(/state\.shown \+= PAGE_SIZE/.test(SOURCE), 'and "show more" extends it');
 

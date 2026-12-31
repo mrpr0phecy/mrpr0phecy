@@ -1003,3 +1003,24 @@ Not changed: the worked example is still open on phones. Collapsing it behind a 
 owner decision, not made here.
 
 Evidence: `/home/user/r21-desk-before-{360,1440}.png` and `/home/user/r21-desk-after-{360,1440}.png`.
+
+## Round 21 — phone answer desk example collapses; phone catalogue pages are 40 rows (2026-12-30)
+
+Two changes the owner approved: the worked example on the phone answer desk starts closed, and phone catalogue lists
+show 40 rows a page instead of 60.
+
+1. **Answer desk example (phones only).** The example is a `<details>` that is open in the HTML, so it works without JavaScript.
+   On phones (600 px and narrower) `answer-desk.js` closes it on load. Its summary names the example ("20% off £80 · Discount
+   Calculator") and follows the tabs. Choosing a tab opens it. The random-tool button stays visible above it.
+   Measured at 360 px: the desk section is 514 px tall (was 699 px). The example is one tap away.
+2. **Catalogue page size (phones only).** `explore.js` `PAGE_SIZE` is 40 at 600 px and narrower, and 60 above.
+   Measured at 360 px: 40 rows and "Show 40 more (2846 left)". At 1440 px: 60 rows and "Show 60 more (2826 left)".
+   The rule is shared by every list that uses the explore engine (homepage, catalogue, directory); the homepage list
+   is lazy and starts empty. `scripts/tests/explore-list.test.js` now checks the phone rule instead of the literal 60.
+
+Budget: `explore.js` 26,531 B gzip against 27,136 B (26.5 KiB). `home.css` is unchanged (20,376 B against the 20,400 B
+critical-CSS limit). The desk's style comes from existing classes, so no new CSS was added.
+
+Not changed: the random-tool button's position (Round 20); the desk's data; the sort order and relevance.
+
+Evidence: `/home/user/r22-desk-collapsed-360.png`.
