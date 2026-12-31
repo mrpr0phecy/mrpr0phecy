@@ -146,6 +146,15 @@ def main():
     assert all(len(r) in (5,6) and len(r[2].split()) >= 105 for v in DEPTH.values() for r in v)
     allowed_extra_sources = {
         'https://taospueblo.com/about/',
+        'https://press-files.anu.edu.au/downloads/press/n2540/html/ch12.xhtml?page=21',
+        'https://press-files.anu.edu.au/downloads/press/p223681/pdf/ch022.pdf',
+        'https://www.afd.fr/en/actualites/promoting-benins-heritage-tourism-biggest-cultural-project-ever-financed-afd',
+        'https://whc.unesco.org/en/news/1147',
+        'https://whc.unesco.org/en/news/1899',
+        'https://whc.unesco.org/en/qhapaqnan/',
+        'https://www.luebeck.de/de/rathaus/verwaltung/stadtplanung/altstadt/altstadt',
+        'https://aapravasi.govmu.org/aapravasi/?page_id=6',
+        'https://whc.unesco.org/en/news/1330',
         'https://www.gov.br/iphan/pt-br/assuntos/noticias/iphan-reinstitui-comite-gestor-do-sitio-arqueologico-cais-do-valongo',
         'https://mayibuye.robben-island.org.za/explore/explore-cat-19',
     }

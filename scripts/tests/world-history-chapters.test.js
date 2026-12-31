@@ -46,14 +46,26 @@ for (const slug of slugs) test(slug+' has eight source-linked chapters and a wor
   assert.equal(at('choices').children.length, 3);
   at('choices').children[0].click();
   assert.match(at('feedback').textContent, /Correct|Not quite/);
+  const extraSources = {
+      'world-history-taos-pueblo':['https://taospueblo.com/about/'],
+      'world-history-valongo-wharf':['https://www.gov.br/iphan/pt-br/assuntos/noticias/iphan-reinstitui-comite-gestor-do-sitio-arqueologico-cais-do-valongo'],
+      'world-history-robben-island':['https://mayibuye.robben-island.org.za/explore/explore-cat-19'],
+      'world-history-kuk-agriculture':['https://press-files.anu.edu.au/downloads/press/n2540/html/ch12.xhtml?page=21'],
+      'world-history-roi-mata-vanuatu':['https://press-files.anu.edu.au/downloads/press/p223681/pdf/ch022.pdf'],
+      'world-history-abomey-palaces':['https://www.afd.fr/en/actualites/promoting-benins-heritage-tourism-biggest-cultural-project-ever-financed-afd'],
+      'world-history-kilwa-swahili-ports':['https://whc.unesco.org/en/news/1147'],
+      'world-history-nan-madol-pohnpei':['https://whc.unesco.org/en/news/1899'],
+      'world-history-qhapaq-nan-roads':['https://whc.unesco.org/en/qhapaqnan/'],
+      'world-history-lubeck-hanse':['https://www.luebeck.de/de/rathaus/verwaltung/stadtplanung/altstadt/altstadt'],
+      'world-history-aapravasi-indentures':['https://aapravasi.govmu.org/aapravasi/?page_id=6'],
+      'world-history-samarra-abbasid':['https://whc.unesco.org/en/news/1330']
+  };
   for (const link of rootEl.querySelectorAll('a[target="_blank"]')) {
     assert.equal(link.rel, 'noopener noreferrer');
-    const extraSources = {
-      'world-history-taos-pueblo':'https://taospueblo.com/about/',
-      'world-history-valongo-wharf':'https://www.gov.br/iphan/pt-br/assuntos/noticias/iphan-reinstitui-comite-gestor-do-sitio-arqueologico-cais-do-valongo',
-      'world-history-robben-island':'https://mayibuye.robben-island.org.za/explore/explore-cat-19'
-    };
-    assert(/^https:\/\/whc\.unesco\.org\/en\/list\//.test(link.href) || link.href===extraSources[slug]);
+    assert(/^https:\/\/whc\.unesco\.org\/en\/list\//.test(link.href) || (extraSources[slug] || []).includes(link.href));
+  }
+  for (const url of extraSources[slug] || []) {
+    assert([...rootEl.querySelectorAll('.whc-longread a')].some(a => a.href===url), `${slug}: missing cited secondary reading ${url}`);
   }
   assert.equal(rootEl.querySelectorAll('script[src],img[src]').length, 0);
   dom.window.close();
