@@ -48,8 +48,12 @@ for (const slug of slugs) test(slug+' has eight source-linked chapters and a wor
   assert.match(at('feedback').textContent, /Correct|Not quite/);
   for (const link of rootEl.querySelectorAll('a[target="_blank"]')) {
     assert.equal(link.rel, 'noopener noreferrer');
-    assert(/^https:\/\/whc\.unesco\.org\/en\/list\//.test(link.href) ||
-      (slug==='world-history-taos-pueblo' && link.href==='https://taospueblo.com/about/'));
+    const extraSources = {
+      'world-history-taos-pueblo':'https://taospueblo.com/about/',
+      'world-history-valongo-wharf':'https://www.gov.br/iphan/pt-br/assuntos/noticias/iphan-reinstitui-comite-gestor-do-sitio-arqueologico-cais-do-valongo',
+      'world-history-robben-island':'https://mayibuye.robben-island.org.za/explore/explore-cat-19'
+    };
+    assert(/^https:\/\/whc\.unesco\.org\/en\/list\//.test(link.href) || link.href===extraSources[slug]);
   }
   assert.equal(rootEl.querySelectorAll('script[src],img[src]').length, 0);
   dom.window.close();
@@ -92,17 +96,16 @@ test('all sixteen histories have reciprocal, two-source comparisons readable wit
   }
 });
 
-test('four depth pilots carry three substantial, source-grounded readings in static HTML', () => {
-  const deep=['world-history-kuk-agriculture','world-history-taos-pueblo',
-    'world-history-abomey-palaces','world-history-roi-mata-vanuatu'];
+test('all sixteen places carry three substantial, source-grounded readings in static HTML', () => {
   for(const slug of slugs){
     const html=fs.readFileSync(path.join(root,'cards',slug+'.html'),'utf8');
     const dom=new JSDOM(html),rootEl=dom.window.document.getElementById(slug+'-root');
     const depth=rootEl.querySelector('.whc-depth');
-    assert.equal(Boolean(depth),deep.includes(slug),`${slug}: pilot must be labeled honestly`);
+    assert(depth,`${slug}: needs in-depth readings`);
     if(depth){
       assert.equal(depth.querySelectorAll('.whc-longread').length,3);
-      if(slug==='world-history-taos-pueblo')assert(depth.querySelector('a[href="https://taospueblo.com/about/"]'));
+      if(['world-history-taos-pueblo','world-history-valongo-wharf','world-history-robben-island'].includes(slug))
+        assert(depth.querySelectorAll('a[href]:not([href^="https://whc.unesco.org/"])').length===1);
       for(const article of depth.querySelectorAll('.whc-longread')){
         const p=article.querySelector('p:not(.whc-kicker)');
         assert(p.textContent.split(/\s+/).length>=105,`${slug}: not a teaser`);

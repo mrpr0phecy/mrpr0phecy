@@ -9,26 +9,29 @@ This plan covers the open collection on PR #297. It is a content and pedagogy pl
 - Most urgent content work: deepen Pacific agricultural and oral histories and living Indigenous stewardship without implying that past communities vanished; deepen West African political/architectural history without treating the royal court as every person's experience. Keep approximate archaeological dates, chronology of restoration, and customary access restrictions explicit.
 - Next source review: UNESCO records for Kuk (887), Taos Pueblo (492), Royal Palaces of Abomey (323), Chief Roi Mata’s Domain (1280). These are the source base for the first depth pilot. Do not silently add unverified claims about crops, ceremonies or individuals.
 
-## 2. Depth pilot on four histories — complete (2026-12-23)
+## 2. Depth pilot on four histories — complete (first increment)
 
 Added twelve original, 105+-word readings (three per place) on Kuk, Taos Pueblo, Abomey and Roi Mata. Each connects facts across chapters, cites the relevant section of its UNESCO property record, and explains interpretive limits. Full text and links are in static card HTML. Minimum substance and source links are protected by generator assertions and targeted tests. **This is a pilot for four places, not a claim of equal depth in all sixteen.**
 
-## 3. Learning sequence and comprehension — complete for the current pilot (2026-12-23)
+## 3. Learning sequence and comprehension — extended to all sixteen
 
-Each explorer now offers a visible path from eight concise chapters to a comparison; the four pilot explorers include three long readings in between. Long readings label their source basis and limits. Native HTML disclosures keep complete text and source links usable without JavaScript. Responsive standalone/embed and keyboard checks are part of release validation below.
+Each explorer now offers a visible path from eight concise chapters to a comparison; all sixteen explorers now include three long readings in between. Long readings label their source basis and limits. Native HTML disclosures keep complete text and source links usable without JavaScript. Responsive standalone/embed and keyboard checks are part of release validation below.
 
-## 4. Extend source diversity and geographic coverage — started; broader work remains
+## 4. Extend source diversity and geographic coverage — under way; broader work remains
 
-Added the Taos Pueblo community’s public account of Blue Lake (https://taospueblo.com/about/) beside UNESCO for one pilot reading; this community-authored source records the land’s 1906 taking and 1970 return. Do **not** infer permission to enter restricted lands or repeat private ceremonial detail. Seek other local/community-authored sources and additional institutional scholarship before claiming more complete accounts. Prioritize histories underrepresented in this property-based selection; evaluate sources and access/consent boundaries before writing. UNESCO designation is a selection mechanism, not a world-history curriculum. Add new places only when enough reliable material supports substantive lessons, not a quota of cards.
+Added the Taos Pueblo community’s public account of Blue Lake (https://taospueblo.com/about/) beside UNESCO; this community-authored source records the land’s 1906 taking and 1970 return. The Robben Island Museum’s Mayibuye oral-history archive (https://mayibuye.robben-island.org.za/explore/explore-cat-19) supports a reading on the preservation of former political prisoners’ accounts; Brazil’s heritage agency IPHAN (https://www.gov.br/iphan/pt-br/assuntos/noticias/iphan-reinstitui-comite-gestor-do-sitio-arqueologico-cais-do-valongo) supports a dated 2023 management-development claim for Valongo. An apparent Aapravasi Ghat website now leads to hotel advertising rather than reliable Trust Fund history, so it was **not** used as a source. Do **not** infer permission to enter restricted lands or repeat private ceremonial detail. Seek other local/community-authored sources and additional institutional scholarship before claiming more complete accounts. Prioritize histories underrepresented in this property-based selection; evaluate sources and access/consent boundaries before writing. UNESCO designation is a selection mechanism, not a world-history curriculum. Add new places only when enough reliable material supports substantive lessons, not a quota of cards.
 
-## 5. Release readiness — complete for this increment (2026-12-23)
+## 5. Release readiness — complete for the larger round
 
-Rebuilt derived surfaces; 420 generated cards passed drift checks, all 16 teaching cards passed smoke tests, 33 focused teaching/companion tests passed, and `npm run verify:deep` passed 18 checks with zero notes. The four pilots passed 16 Chromium visits at 360/1440 px in standalone/embed modes; mobile standalone was checked with JavaScript disabled and keyboard-opened readings. The throttled home performance budget passed before the final source-link-only revision (lite catalogue: 69,271 B gzip vs 69,632 B ceiling). Update the open PR; do not merge or claim deployment without owner approval and confirmation.
+After expanding the readings, `npm run build` passed, 420 generated cards matched their generators, all 16 teaching cards passed smoke checks, 33 teaching/companion tests passed, and `npm run verify:deep` passed 18 checks with zero notes. All 16 explorers passed 64 Chromium visits at 360/1440 px in standalone/embed modes, including keyboard-opened long readings and no-JavaScript mobile standalone reading; zero failures or overflow. The throttled homepage performance check passed its budgets (lite catalogue 69,271 B gzip of a 69,632 B ceiling). Do not merge or claim deployment without owner approval and confirmation.
 
-## Next sequential work after this increment
+## Next sequential work after the expanded depth round
 
-1. Review these four pilot readings with local historians/custodians where possible; distinguish the published source from their own voice and respect access restrictions.
-2. Research and deepen the **other twelve** explorers. The 128 original chapter accounts are still only about 3,600 words; this pilot does not close the depth gap across the collection.
-3. Add a community or specialist second source to each history where permission and reliable attribution permit, and test claim-level links. Do not insert generic crowdsourced summaries as historical authority.
-4. Then expand into additional regions and periods with enough source material for long-form chapters, rather than chasing a raw tool-count target.
-5. Re-run the build, deep verification, browser checks and performance budget for each subsequent source/content increment; keep PR #297 open until owner review.
+1. Seek local or specialist review of the complete set, especially living Indigenous and descendant histories; this is **not** completed by reading an institutional record.
+2. Add a community or specialist second source to the other thirteen histories where reliable attribution and access boundaries permit. Do not insert generic crowdsourced summaries as authority.
+3. Then expand into underrepresented regions and periods only when enough reliable material supports similarly substantial lessons. The original 128 chapter accounts remain short: long readings complement them, not rewrite them.
+4. Re-run the build, deep verification, browser checks and performance budget for each subsequent source/content increment; keep PR #297 open until owner review.
+
+## Larger depth round — built and validated
+
+The remaining twelve UNESCO records were reviewed. Thirty-six new original readings (three per place) were added in `depth-one.py` and `depth-two.py`. With the previous twelve, all sixteen histories now have **48 readings** with at least 126 words of account each, totalling **6,623 words of long-form account** in addition to about 3,600 words of shorter chapter accounts and the eight comparisons. Each reading names a source basis and an interpretive limit. Specific traps avoided: conflicting component counts across language versions of Qhapaq Ñan, unsupported shipping totals at Gorée, conflating 1834 policy and 1849 depot at Aapravasi, taking Samarra’s conflict-era assessment as a current report, and presenting living custodians as vanished. These remain heritage-based histories requiring independent local and specialist review.

@@ -11,6 +11,10 @@ OUT = Path(os.environ.get('MP_CARD_OUT', ROOT / 'cards'))
 DATA = ROOT / 'scripts' / 'world-history-content'
 CONNECTIONS = runpy.run_path(str(DATA / 'connections.py'))['CONNECTIONS']
 DEPTH = runpy.run_path(str(DATA / 'depth.py'))['DEPTH']
+for batch in ('depth-one.py', 'depth-two.py'):
+    additional = runpy.run_path(str(DATA / batch))['DEPTH']
+    assert not DEPTH.keys() & additional.keys(), 'duplicate depth readings'
+    DEPTH.update(additional)
 PLACES = (runpy.run_path(str(DATA / 'places-one.py'))['PLACES']
           + runpy.run_path(str(DATA / 'places-two.py'))['PLACES']
           + runpy.run_path(str(DATA / 'places-three.py'))['PLACES'])
@@ -81,8 +85,8 @@ def readings(place):
                         +esc(evidence)+' <a href="'+esc(place['source'])+'" target="_blank" rel="noopener noreferrer">Read UNESCO record ↗</a>'
                         + (' <a href="'+esc(extra[1])+'" target="_blank" rel="noopener noreferrer">Read '+esc(extra[0])+' ↗</a>' if extra else '') + '</p>'
                         '<p class="whc-caution"><strong>Limit · </strong>'+esc(limit)+'</p></article>')
-    return ('<details class="whc-depth"><summary>Read further: '+str(len(entries))+' in-depth histories</summary>'
-            '<p class="whc-note">Original paraphrases and interpretation, grounded in sections of the linked UNESCO property record; not a substitute for local or specialist histories.</p>'
+    return ('<details class="whc-depth"><summary>Read further: '+str(len(entries))+' in-depth readings</summary>'
+            '<p class="whc-note">Original paraphrases and interpretation, grounded in the cited record sections; not a substitute for local or specialist histories.</p>'
             +''.join(articles)+'</details>')
 
 def comparison(place):
@@ -137,10 +141,15 @@ def main():
     for p in PLACES:
         assert len(p['chapters'])==8 and all(len(c)==6 and all(c) for c in p['chapters'])
         assert p['source'].startswith('https://whc.unesco.org/en/list/') and p['slug'] in QUIZZES
-    assert len(DEPTH)==4 and all(len(v)==3 for v in DEPTH.values())
+    assert len(DEPTH)==16 and all(len(v)==3 for v in DEPTH.values())
     assert all(slug in {p['slug'] for p in PLACES} for slug in DEPTH)
     assert all(len(r) in (5,6) and len(r[2].split()) >= 105 for v in DEPTH.values() for r in v)
-    assert all(r[5][1] == 'https://taospueblo.com/about/' for v in DEPTH.values() for r in v if len(r)==6)
+    allowed_extra_sources = {
+        'https://taospueblo.com/about/',
+        'https://www.gov.br/iphan/pt-br/assuntos/noticias/iphan-reinstitui-comite-gestor-do-sitio-arqueologico-cais-do-valongo',
+        'https://mayibuye.robben-island.org.za/explore/explore-cat-19',
+    }
+    assert {r[5][1] for v in DEPTH.values() for r in v if len(r)==6} == allowed_extra_sources
     assert len(CONNECTIONS)==8 and len({c[x] for c in CONNECTIONS for x in ('a','b')})==16
     assert all(len(p['chapters'])>c[i] >= 0 for c in CONNECTIONS for p,i in ((next(p for p in PLACES if p['slug']==c['a']),'ai'),(next(p for p in PLACES if p['slug']==c['b']),'bi')))
     OUT.mkdir(parents=True,exist_ok=True)
