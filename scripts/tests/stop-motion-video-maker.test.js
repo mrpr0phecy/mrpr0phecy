@@ -23,6 +23,8 @@ test('stop motion opens empty, resizes, and handles unsupported recording withou
     assert.equal($('link').hidden, true);
     $('save').click();
     assert.match($('status').textContent, /Add at least one image/);
+    $('frame').click();
+    assert.match($('status').textContent, /Add an image/);
     $('size').value = 'square';
     $('size').dispatchEvent(new dom.window.Event('change'));
     assert.deepEqual([$('canvas').width, $('canvas').height], [480, 480]);
@@ -43,6 +45,7 @@ test('photos can be reordered and removed with named controls without losing sel
     const revoked = [];
     w.URL.createObjectURL = () => 'blob:local/' + (++id);
     w.URL.revokeObjectURL = url => revoked.push(url);
+    w.HTMLAnchorElement.prototype.click = () => {};
     const create = d.createElement.bind(d);
     d.createElement = tag => {
       const node = create(tag);
@@ -58,6 +61,7 @@ test('photos can be reordered and removed with named controls without losing sel
       return node;
     };
     w.HTMLCanvasElement.prototype.getContext = () => ({ fillRect() {}, fillText() {}, strokeText() {}, drawImage() {} });
+    w.HTMLCanvasElement.prototype.toBlob = done => done(new w.Blob(['png'], { type: 'image/png' }));
     w.eval(d.querySelector('script').textContent);
     const input = d.querySelector('[data-files]');
     Object.defineProperty(input, 'files', { value: [new w.File(['a'], 'a.png', { type: 'image/png' }), new w.File(['b'], 'b.png', { type: 'image/png' }), new w.File(['c'], 'c.png', { type: 'image/png' })] });
@@ -65,6 +69,8 @@ test('photos can be reordered and removed with named controls without losing sel
     await new Promise(resolve => setTimeout(resolve, 20));
     const boxes = () => [...d.querySelectorAll('.smv-frame')];
     assert.equal(boxes().length, 3);
+    d.querySelector('[data-frame]').click();
+    assert.match(d.querySelector('[data-status]').textContent, /saved as a PNG/);
     assert.equal(boxes()[0].querySelector('[aria-label^="Move"]').disabled, true);
     const first = boxes()[0].querySelector('img').getAttribute('src');
     d.querySelector('[aria-label="Move frame 1 later"]').click();
