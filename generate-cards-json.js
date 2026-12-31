@@ -183,6 +183,8 @@ const aquariumList = [
 // Explicit slug → category map for tools added after 2026-09-05.
 // Checked before every substring list so nothing can steal these.
 const categoryMap = {
+  'ai-media-disclosure-card': 'AI & Autonomous Agents',
+  'alt-text-writing-lab': 'Accessibility & Assistive Tools',
   // Twenty-eight offline time-series CSV diagnosis and forecasting workbenches.
   // Seventeen offline CSV data-quality and preparation workbenches.
   'csv-missingness-profile': 'Algorithms & Computer Science',

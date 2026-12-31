@@ -1,0 +1,77 @@
+<!-- added: 2026-12-23 -->
+<section id="ai-media-disclosure-card-root" aria-labelledby="ai-media-disclosure-card-title">
+<style>
+#ai-media-disclosure-card-root{font:inherit;color:var(--text,#eef5f8);line-height:1.5;max-width:100%}
+#ai-media-disclosure-card-root *{box-sizing:border-box}
+#ai-media-disclosure-card-root h2{color:var(--accent,#ffd700);margin:0 0 8px}
+#ai-media-disclosure-card-root p{margin:8px 0 14px}
+#ai-media-disclosure-card-root .amdc-muted{color:var(--text-secondary,#b2c3ce);font-size:.9rem}
+#ai-media-disclosure-card-root .amdc-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+#ai-media-disclosure-card-root label{display:block;font-size:.86rem;font-weight:700;margin-bottom:4px}
+#ai-media-disclosure-card-root input,#ai-media-disclosure-card-root select,#ai-media-disclosure-card-root textarea{width:100%;min-width:0;padding:10px;border-radius:9px;border:1px solid #667c8a;background:var(--surface,#152332);color:inherit;font:inherit}
+#ai-media-disclosure-card-root textarea{resize:vertical;min-height:80px}
+#ai-media-disclosure-card-root .amdc-field{min-width:0}
+#ai-media-disclosure-card-root .amdc-actions{display:flex;flex-wrap:wrap;gap:9px;margin:16px 0}
+#ai-media-disclosure-card-root button{border:1px solid #c9a520;border-radius:9px;background:#473b13;color:#fff;padding:10px 14px;min-height:44px;font:inherit;font-weight:700;cursor:pointer}
+#ai-media-disclosure-card-root button:disabled{opacity:.5;cursor:not-allowed}
+#ai-media-disclosure-card-root :focus-visible{outline:3px solid #fbd449;outline-offset:2px}
+#ai-media-disclosure-card-root .amdc-preview{border:1px solid #667c8a;border-radius:12px;overflow:hidden;background:#102235;max-width:100%}
+#ai-media-disclosure-card-root .amdc-preview svg{display:block;width:100%;height:auto}
+#ai-media-disclosure-card-root .amdc-output{white-space:pre-wrap;overflow-wrap:anywhere;padding:14px;border:1px solid #667c8a;border-radius:9px;background:var(--surface,#152332);margin:10px 0}
+@media(max-width:650px){#ai-media-disclosure-card-root .amdc-grid{grid-template-columns:1fr}}
+</style>
+<h2 id="ai-media-disclosure-card-title">AI Media Disclosure Card</h2>
+<p class="amdc-muted">Make a clear, self-reported disclosure to accompany an image, video, audio clip or article. Export a shareable SVG and copy the matching plain text. This tool does not detect AI, check provenance, certify consent, or verify your statements. Nothing is uploaded or stored.</p>
+<div class="amdc-grid">
+  <div class="amdc-field"><label for="ai-media-disclosure-card-kind">Media</label><select id="ai-media-disclosure-card-kind"><option>Image</option><option>Video</option><option>Audio</option><option>Text</option></select></div>
+  <div class="amdc-field"><label for="ai-media-disclosure-card-role">How AI was used</label><select id="ai-media-disclosure-card-role"><option value="generated">AI generated the main content</option><option value="assisted">Human-created, AI-assisted editing</option><option value="mixed">Mix of AI-generated and human-created parts</option></select></div>
+  <div class="amdc-field"><label for="ai-media-disclosure-card-title-input">Work title</label><input id="ai-media-disclosure-card-title-input" type="text" maxlength="72" value="My project" autocomplete="off"></div>
+  <div class="amdc-field"><label for="ai-media-disclosure-card-author">Published by (optional)</label><input id="ai-media-disclosure-card-author" type="text" maxlength="55" placeholder="Name or team" autocomplete="off"></div>
+  <div class="amdc-field" style="grid-column:1/-1"><label for="ai-media-disclosure-card-details">What was AI used for? (be specific)</label><textarea id="ai-media-disclosure-card-details" maxlength="150" placeholder="For example: AI generated the background; a person photographed and edited the subject."></textarea></div>
+</div>
+<p id="ai-media-disclosure-card-status" role="status" aria-live="polite" class="amdc-muted">Describe how AI was used to make a disclosure.</p>
+<div class="amdc-actions"><button type="button" id="ai-media-disclosure-card-copy">Copy disclosure</button><button type="button" id="ai-media-disclosure-card-download">Download SVG card</button></div>
+<div id="ai-media-disclosure-card-preview" class="amdc-preview" role="img" aria-label="Preview of disclosure card"></div>
+<h3>Plain-text disclosure</h3>
+<div id="ai-media-disclosure-card-output" class="amdc-output" aria-live="polite"></div>
+<p class="amdc-muted">Include the text disclosure beside any shared card for accessibility. An SVG file can be edited after download; it is not an authenticity credential.</p>
+<script>
+(function(){
+'use strict';
+function init(){
+  var root=document.getElementById('ai-media-disclosure-card-root');if(!root||root.dataset.ready)return;root.dataset.ready='1';
+  var $=function(id){return root.querySelector('#ai-media-disclosure-card-'+id);};
+  var ns='http://www.w3.org/2000/svg',svg;
+  function node(name,attrs,text){var el=document.createElementNS(ns,name);Object.keys(attrs||{}).forEach(function(k){el.setAttribute(k,attrs[k]);});if(text!==undefined)el.textContent=text;return el;}
+  function lines(text,limit){var words=text.split(/\s+/),out=[],line='';words.forEach(function(word){while(word.length>limit){if(line){out.push(line);line='';}out.push(word.slice(0,limit));word=word.slice(limit);}if(!word)return;var next=line?line+' '+word:word;if(next.length>limit){out.push(line);line=word;}else line=next;});if(line)out.push(line);return out;}
+  function render(){
+    var title=$('title-input').value.trim(),author=$('author').value.trim(),details=$('details').value.trim(),kind=$('kind').value,role=$('role').value;
+    var label={generated:'AI-generated',assisted:'AI-assisted',mixed:'Mixed human + AI'}[role];
+    var titleLines=lines(title,48),detailLines=lines(details,60);
+    var valid=!!(title&&details),fits=titleLines.length<=2&&detailLines.length<=3;
+    $('copy').disabled=!valid;$('download').disabled=!valid||!fits;
+    $('status').textContent=!valid?'Enter a work title and what AI was used for.':!fits?'The text is too long for the card. Shorten the title or details to export; plain text remains available.':'Self-reported disclosure ready. Check the wording before sharing.';
+    var plain=valid?label+' '+kind.toLowerCase()+' — '+title+'\nAI use: '+details+(author?'\nPublished by: '+author:'')+'\nSelf-reported; not independently verified.':'';
+    $('output').textContent=plain;
+    $('preview').replaceChildren();svg=null;if(!valid){$('preview').textContent='Preview appears when both required fields are filled.';return;}
+    svg=node('svg',{xmlns:ns,viewBox:'0 0 1200 675',width:'1200',height:'675',role:'img','aria-label':label+' '+kind+' disclosure for '+title});
+    svg.appendChild(node('rect',{width:'1200',height:'675',fill:'#102235'}));
+    svg.appendChild(node('rect',{x:'55',y:'55',width:'1090',height:'565',rx:'30',fill:'#192f43',stroke:'#7897aa','stroke-width':'2'}));
+    svg.appendChild(node('rect',{x:'100',y:'95',width:'390',height:'58',rx:'29',fill:'#f9d76b'}));
+    svg.appendChild(node('text',{x:'125',y:'134',fill:'#142839','font-family':'system-ui, sans-serif','font-size':'29','font-weight':'800'},label.toUpperCase()));
+    svg.appendChild(node('text',{x:'100',y:'213',fill:'#b8d0df','font-family':'system-ui, sans-serif','font-size':'28'},kind+' · Self-reported disclosure'));
+    titleLines.slice(0,2).forEach(function(line,i){svg.appendChild(node('text',{x:'100',y:290+i*56,fill:'#ffffff','font-family':'system-ui, sans-serif','font-size':'32','font-weight':'750'},line));});
+    detailLines.slice(0,3).forEach(function(line,i){svg.appendChild(node('text',{x:'100',y:393+i*36,fill:'#d8e8f1','font-family':'system-ui, sans-serif','font-size':'24'},line));});
+    if(author)svg.appendChild(node('text',{x:'100',y:'555',fill:'#f9d76b','font-family':'system-ui, sans-serif','font-size':'24'},'Published by: '+author));
+    svg.appendChild(node('text',{x:'100',y:'597',fill:'#b8d0df','font-family':'system-ui, sans-serif','font-size':'21'},'Not independently verified · Read the accompanying text disclosure'));
+    $('preview').appendChild(svg);
+  }
+  root.querySelectorAll('input,textarea,select').forEach(function(el){el.addEventListener('input',render);el.addEventListener('change',render);});
+  $('copy').addEventListener('click',function(){if(!navigator.clipboard||!navigator.clipboard.writeText){$('status').textContent='Copy unavailable; select the plain text below instead.';return;}navigator.clipboard.writeText($('output').textContent).then(function(){if(document.getElementById('ai-media-disclosure-card-root'))$('status').textContent='Disclosure copied.';},function(){if(document.getElementById('ai-media-disclosure-card-root'))$('status').textContent='Copy unavailable; select the plain text below instead.';});});
+  $('download').addEventListener('click',function(){if(!svg||$('download').disabled)return;var xml=new XMLSerializer().serializeToString(svg),url=URL.createObjectURL(new Blob([xml],{type:'image/svg+xml;charset=utf-8'})),a=document.createElement('a');a.href=url;a.download='ai-media-disclosure.svg';root.appendChild(a);a.click();a.remove();setTimeout(function(){URL.revokeObjectURL(url);},1000);});
+  render();
+}
+if (document.readyState === 'loading') { document.addEventListener('DOMContentLoaded', init, {once:true}); } else { init(); }
+})();
+</script>
+</section>
