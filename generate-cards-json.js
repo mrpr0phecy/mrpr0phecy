@@ -184,6 +184,24 @@ const aquariumList = [
 // Checked before every substring list so nothing can steal these.
 const categoryMap = {
   // Twenty-eight offline time-series CSV diagnosis and forecasting workbenches.
+  // Seventeen offline CSV data-quality and preparation workbenches.
+  'csv-missingness-profile': 'Algorithms & Computer Science',
+  'csv-incomplete-row-audit': 'Algorithms & Computer Science',
+  'csv-value-frequency': 'Algorithms & Computer Science',
+  'csv-duplicate-key-audit': 'Algorithms & Computer Science',
+  'csv-identical-record-audit': 'Algorithms & Computer Science',
+  'csv-allowed-value-audit': 'Algorithms & Computer Science',
+  'csv-numeric-range-audit': 'Algorithms & Computer Science',
+  'csv-text-length-audit': 'Algorithms & Computer Science',
+  'csv-numeric-summary': 'Algorithms & Computer Science',
+  'csv-group-median': 'Algorithms & Computer Science',
+  'csv-group-distinct-count': 'Algorithms & Computer Science',
+  'csv-fill-blank-cells': 'Algorithms & Computer Science',
+  'csv-whitespace-audit': 'Algorithms & Computer Science',
+  'csv-case-collision-audit': 'Algorithms & Computer Science',
+  'csv-min-max-scaling': 'Algorithms & Computer Science',
+  'csv-population-z-scores': 'Algorithms & Computer Science',
+  'csv-row-number': 'Algorithms & Computer Science',
   'time-series-missing-date-audit': 'Algorithms & Computer Science',
   'time-series-duplicate-date-audit': 'Algorithms & Computer Science',
   'time-series-daily-sum': 'Algorithms & Computer Science',
