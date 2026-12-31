@@ -1,5 +1,6 @@
-/* Loaded only for a zero-result search. Suggests a likely spelling; never
-   rewrites the visitor's query without an explicit choice. */
+/* Loaded only for a zero-result search. Offers spelling and a few concrete
+   data-workflow starting points; never rewrites the visitor's query. No
+   network lookup beyond the catalogue that is already on the page. */
 (function () {
   'use strict';
   var source = document.currentScript;
@@ -24,6 +25,7 @@
     return prev[b.length];
   }
   function suggest(query, rows) {
+    if (String(query || '').length > 120) return [];
     var freq = new Map();
     (rows || []).forEach(function (row) {
       var words = String((row.title || '') + ' ' + (row.categoryName || row.catName || '') + ' ' +
@@ -54,15 +56,53 @@
     if (!first) return [];
     return [{ query: corrected.join(' '), from: first.from, to: first.to }];
   }
+  function dataRoutes(query, rows) {
+    var q = String(query || '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
+    if (q.length > 120 || !/(?:\bcsv\b|\bspreadsheet\b|\btime series\b|\bmissing values\b|\bduplicate (?:ids|keys)\b|\bdecimal histogram\b)/.test(q)) return null;
+    var paths = [];
+    function add(slug, label) {
+      if ((rows || []).some(function (row) { return row.slug === slug; })) paths.push({ slug: slug, label: label });
+    }
+    if (/\b(?:missing|blank)\b/.test(q)) add('csv-missingness-profile', 'Profile blank CSV fields');
+    else if (/\b(?:merge|join|combine)\b/.test(q)) {
+      add('schema-aligned-append-csv', 'Stack CSV rows by column name');
+      add('inner-join-csv', 'Match CSV rows by key');
+    } else if (/\b(?:compare|diff)\b/.test(q)) {
+      add('column-schema-compare-csv', 'Compare CSV columns');
+      add('row-set-difference-csv', 'Find records only in the first CSV');
+    } else if (/\b(?:forecast|predict)\b/.test(q)) add('time-series-naive-forecast', 'Compare a last-value forecast baseline');
+    else if (/\bhistogram\b/.test(q)) add('numeric-histogram-csv', 'Count decimal values in histogram bins');
+    else if (/\b(?:duplicate|repeated)\b/.test(q)) add('csv-duplicate-key-audit', 'Review duplicate CSV keys');
+    else if (/\b(?:date|days)\b/.test(q)) add('time-series-missing-date-audit', 'Find missing calendar days');
+    else {
+      add('csv-missingness-profile', 'Check CSV data quality');
+      add('csv-data-studio', 'Explore a CSV table');
+    }
+    return paths;
+  }
   function render(host, query, rows) {
     if (!host) return [];
-    var suggestions = suggest(query, rows);
-    if (!suggestions.length) return [];
-    var empty = host.querySelector('.xp-empty');
+    var suggestions = suggest(query, rows), routes = dataRoutes(query, rows);
+    if (!suggestions.length && !routes) return [];
+    var empty = host.classList && host.classList.contains('xp-empty') ? host : host.querySelector('.xp-empty');
     if (!empty) return suggestions;
     empty.textContent = '';
+    if (routes) {
+      var tasks = document.createElement('p'); tasks.className = 'xp-task-suggestion';
+      tasks.appendChild(document.createTextNode('No exact matches for “' + query + '”. Try a starting point: '));
+      routes.forEach(function (route, i) {
+        if (i) tasks.appendChild(document.createTextNode(' · '));
+        var link = document.createElement('a'); link.href = '/tool/' + route.slug + '.html';
+        link.textContent = route.label; tasks.appendChild(link);
+      });
+      if (routes.length) tasks.appendChild(document.createTextNode(' · '));
+      var guide = document.createElement('a'); guide.href = '/guides/data-workbench.html';
+      guide.textContent = 'CSV data workflow'; tasks.appendChild(guide);
+      empty.appendChild(tasks);
+    }
+    if (!suggestions.length) return suggestions;
     var box = document.createElement('p'); box.className = 'xp-spelling-suggestion';
-    box.appendChild(document.createTextNode('No exact matches for “' + query + '”. Did you mean '));
+    box.appendChild(document.createTextNode(routes ? 'Or did you mean ' : 'No exact matches for “' + query + '”. Did you mean '));
     var button = document.createElement('button'); button.type = 'button'; button.className = 'xp-btn';
     button.setAttribute('data-xp-suggest', suggestions[0].query); button.textContent = suggestions[0].query;
     box.appendChild(button); box.appendChild(document.createTextNode('?'));

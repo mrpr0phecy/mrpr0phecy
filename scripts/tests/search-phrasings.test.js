@@ -40,6 +40,9 @@ const canonical = sandbox.canonicalQuery;
 test('everyday phrasings reduce to the words that find the tool', () => {
   const cases = [
     ['how much tip', 'tip'],
+    ['find my missing values', 'missing values'],
+    ['show me duplicate keys please', 'duplicate keys'],
+    ['check my csv data', 'check csv data'],
     ['cm to feet', 'cm feet'],
     ['how old am i', 'age calculator'],
     ['days between two dates', 'days date'],

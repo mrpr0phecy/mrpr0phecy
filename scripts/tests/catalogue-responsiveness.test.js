@@ -340,3 +340,23 @@ test('Enter opens plain served links too, not only JSON rows with launcher attri
     assert.deepEqual(opened, [link.href, '_blank', 'noopener']);
   } finally { dom.window.close(); }
 });
+
+test('static zero-result help is lazy, actionable and clears stale advice when the query changes', async () => {
+  const dom = await boot();
+  try {
+    const w = dom.window;
+    w.eval(source('search-assist.js')); // simulate the lazy script finishing on a zero-result request
+    w.mpExplore.filter('Alhpa', { quiet: true });
+    const empty = w.document.querySelector('.xp-empty');
+    assert.equal(empty.hidden, false);
+    assert.equal(empty.getAttribute('role'), 'status');
+    assert.equal(empty.getAttribute('aria-live'), 'polite');
+    assert.equal(empty.querySelector('[data-xp-suggest]')?.getAttribute('data-xp-suggest'), 'alpha');
+    w.mpExplore.filter('qzxvbn', { quiet: true });
+    assert.equal(empty.querySelector('[data-xp-suggest]'), null, 'old suggestion is not left under a new query');
+    w.mpExplore.filter('Alhpa', { quiet: true });
+    empty.querySelector('[data-xp-suggest]').click();
+    assert.equal(w.mpExplore.state.q, 'alpha', 'the visitor chooses a correction; it is never automatic');
+    assert.equal(empty.hidden, true);
+  } finally { dom.window.close(); }
+});
