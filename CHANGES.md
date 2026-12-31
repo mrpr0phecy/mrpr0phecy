@@ -1112,3 +1112,22 @@ Not changed, and why:
 - The footer contrast on the other pages was not measured in this audit (only the tool index failed); a site-wide colour change needs its own pass.
 - Pages not in the audit (tool pages in general, the other 40+ categories) were not checked for overflow here.
 - Owner decisions still open: hire page, brand name, support copy, stall patience window (see Round 24).
+
+## Round 26 — decisions from the owner: support wording, stall timing and copy, brand name recorded (2026-12-31)
+
+Owner decisions (answers to the Round 24 questions):
+- Hire page: keep as a draft. It stays outside the repo (not linked, not in the sitemap). Its unverified lines are still open.
+- Brand: "Russell Head Digital" is chosen. It is not yet used on any public page. `about.html` ("maintains the project solo", "no company") and `donate.html` ("not a company") contradict it. Those lines are not changed here; they need the owner to confirm the business status before any public use.
+- Support panel: the "£3 covers a domain renewal" line was already absent from `index.html`. Added the fee note from `donate.html` to the panel: one-off through PayPal, no subscription, PayPal may apply fees, the amount received can differ.
+- Stall: changed to the option that fixes the cause measured in Round 24, plus accurate copy.
+  - `UNCACHED_PATIENCE_MS` 8000 → 15000 (`sw.js`, comment carries the measurement).
+  - Stall copy "This page did not load, and it is not your connection." → "This page is taking too long to load." (the title changes to match). The old copy was wrong when the origin was the slow part.
+  - Measured with `/home/user/r27-sweep.txt` (origin delay on first visit, uncached tool page): 3, 6, 9, 12, 14 s all load with no stall (9 and 12 s stalled at 16 s before). A 40 s origin shows the new message after 30 s (two tries of 15 s).
+  - Trade-off: a dead origin takes about 30 s to show the stall page, instead of about 16 s.
+- `scripts/tests/sw-discipline.test.js`: the pinned constant moves to 15000 with the code.
+
+Cache: `CACHE_VERSION` v83 → v84, `APP_VERSION` 83 → 84; `npm run build` rebuilt the `?v=` values.
+
+Checks: `verify --deep` PASSED; 959 of 959 product tests; `sw-discipline` and `service-worker` tests pass; critical CSS 89,771 B / 7,578 B deferred; first paint 15,801 B gzip HTML (was 15,640 B, +161 B from the fee note) with the budget unchanged.
+
+Not changed: the Round 25 audit findings on other pages; the `about.html` / `donate.html` company wording (owner to confirm); the "Support goes to the person" line in the panel (kept, not reviewed for brand).
