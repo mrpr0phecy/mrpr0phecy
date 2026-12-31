@@ -97,7 +97,7 @@ test('fixed high-risk cards keep accessible names on every form control', () => 
     'science-quiz', 'solar-system-simulator',
     'spontaneous-synchronization-kuramoto', 'van-de-graaff-electrostatic-generator',
     'cv-builder', 'palette-swapper', 'go-outsideometer', 'css-glassmorphism-gradient-generator',
-    'color-contrast-checker', 'compoundinterest', 'ancient-egypt-quiz', 'multilingual-phrase-matrix', 'bmr', 'bodyfat', 'percentages', 'youtube-dj'
+    'color-contrast-checker', 'compoundinterest', 'ancient-egypt-quiz', 'multilingual-phrase-matrix', 'bank-complaint-tracker', 'birding-life-list-tally', 'dog-safe-toxic-food-checker', 'chemistry', 'edu-timeline-builder', 'bmr', 'bodyfat', 'percentages', 'youtube-dj'
   ]) {
     const out = execFileSync('node', ['scripts/test-card.js', `cards/${slug}.html`, '--nameless'], {
       cwd: ROOT,
@@ -119,12 +119,25 @@ test('scrollable card regions have names and can receive keyboard focus', () => 
     ['bank-dispute-letter', 'bd-letter', 'Generated dispute letter'],
     ['biology-tools', 'bt-quick-guide', 'Biology quick guide'],
     ['room-layout-planner', 'roomlay-canvas-wrap', 'Room layout drawing area; scroll to view the full plan'],
+    ['chemistry', 'periodic-table-container', 'Scrollable periodic table'],
+    ['dog-safe-toxic-food-checker', 'food-results-container', 'Food safety results'],
+    ['edu-timeline-builder', 'tl-canvas', 'Timeline events'],
   ];
   for (const [slug, id, label] of contracts) {
     const card = fs.readFileSync(path.join(ROOT, 'cards', `${slug}.html`), 'utf8');
     const element = new RegExp(`<[^>]+id="${id}"[^>]*role="region"[^>]*aria-label="${label}"[^>]*tabindex="0"`);
     assert.match(card, element, `${slug} ${id} must be named and keyboard-focusable`);
   }
+});
+
+test('recently audited selects are named and chemistry inputs shrink within mobile columns', () => {
+  const birding = fs.readFileSync(path.join(ROOT, 'cards', 'birding-life-list-tally.html'), 'utf8');
+  const dog = fs.readFileSync(path.join(ROOT, 'cards', 'dog-safe-toxic-food-checker.html'), 'utf8');
+  const chemistry = fs.readFileSync(path.join(ROOT, 'cards', 'chemistry.html'), 'utf8');
+  assert.match(birding, /id="life-habitat-input" aria-label="Habitat for sighting"/);
+  assert.match(dog, /id="food-filter-select" aria-label="Filter foods by safety"/);
+  assert.match(chemistry, /grid-template-columns:minmax\(0,1fr\) minmax\(0,1fr\)/);
+  assert.match(chemistry, /id="chem-input"[^>]*style="width:100%;min-width:0;"/);
 });
 
 test('the shared voice button accessible name includes its visible label', () => {
