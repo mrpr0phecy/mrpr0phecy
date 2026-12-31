@@ -1045,3 +1045,19 @@ from this sandbox. Changing the patience windows without field data would repeat
 window (no service worker): if it loads there, the worker is the cause.
 
 Evidence: the stall page's markup before and after (`href="./"` → `href="/"`), and the three worker test files passing.
+
+## Round 23 — cache version bumped so returning visitors get matching code (2026-12-31)
+
+Found: `explore.js`, `answer-desk.js` and `index.html` changed in Round 21 (`3a5ec6a42b`), but `CACHE_VERSION` stayed `v80`. The `?v=80` URLs were therefore the same for old and new code, so a returning visitor could be served a previous script beside a new page. `sw.js` also changed in Round 22 without a bump.
+
+Changed: `CACHE_VERSION` `v80-2026-12-29` → `v81-2026-12-31` in `sw.js`, with `APP_VERSION` 80 → 81 in `home-core.js`. `npm run build` then rewrote every `?v=` in the 2,940 HTML files and the JS that carries them. Checked with a normalised comparison: those files differ from HEAD only in the version token. `sitemap.xml` differs only in `lastmod` (now taken from each page's last real commit in the full clone, as `build-sitemap.py` intends). `tools-index.html` differs only in its generated date.
+
+Checked: `verify` PASSED; `verify:deep` PASSED (critical CSS 89,771 B critical / 7,578 B deferred; first paint 15,696 B gzip HTML + 20,376 B gzip CSS); `npm test` 930 pass, 0 fail. The first deep run failed on the version mismatch above, and then on a missing test-only `jsdom` in `/tmp` after a sandbox reset. Both were fixed; neither was a site defect.
+
+Stall check (Round 22 follow-up), a Chromium probe on a local server:
+- Normal networking, homepage then six tool pages (and one real click from the homepage): no stall text.
+- Forced slow origin (tool HTML delayed 20 s, uncached): the stall page appears, and "Go to the front page" lands on `/` with the homepage title and H1.
+- Not checked: the live `/tool/` response. The live fetch failed from the sandbox. The local dev server lists `/tool/` as a directory (200), so "led nowhere" depends on the host.
+- Not reproduced: the stall on normal networking. The cause is still open (see Round 22).
+
+Not changed: copy on the stall page, the patience windows, and the homepage and footer. A draft "hire" page was not added (service promotion needs owner approval).
