@@ -64,8 +64,33 @@ CSS='''<style>
 #__SLUG__-root .tw-workflow a:focus-visible{outline:3px solid #ffda73;outline-offset:3px}
 @media(max-width:650px){#__SLUG__-root .tw-grid{grid-template-columns:1fr}#__SLUG__-root .tw-actions button{flex:1 1 42%}}
 </style>'''
+# Every data-workbench mode points to a meaningful step in the shared guide.
+# Keep this explicit: new modes must be reviewed rather than silently falling
+# back to the top of a long page. The three generators share this renderer.
+GUIDE_STAGES = {
+    'prepare': {'project','rename','split','combine','filter','sort','dedupe','replace','normalize',
+                'dqMissing','dqBlankRows','dqFrequency','dqUnique','dqDuplicates','dqAllowed',
+                'dqRange','dqLength','dqFill','dqWhitespace','dqCase','dqRowNumber'},
+    'combine': {'inner','left','anti','full','append','intersect','difference','schema','unpivot'},
+    'summarise': {'count','sum','avg','minmax','weighted','pivotSum','pivotCount','rank','quantile',
+                  'histogram','correlation','dqSummary','dqGroupMedian','dqGroupDistinct',
+                  'dqMinmax','dqZscore'},
+    'time': {'moving','lag','cumulative','month','dayDiff','tsGaps','tsDuplicates','tsDay','tsWeek',
+             'tsMonth','tsMedian','tsRollSum','tsRollRange','tsEwma','tsDiff','tsPct','tsIndex',
+             'tsZscore','tsIqr','tsSeasonMonth','tsSeasonDay','tsCagr','tsDrawdown','tsLog',
+             'tsYoY','tsStreak','tsRuns','tsAutocorrelation'},
+    'forecast': {'tsNaive','tsDrift','tsMovForecast','tsEwmaForecast','tsTrend'},
+}
+GUIDE_LABELS = {'prepare':'prepare a table','combine':'combine records',
+                'summarise':'summarise data','time':'inspect time',
+                'forecast':'check a forecast'}
+GUIDE_BY_MODE = {mode:stage for stage,modes in GUIDE_STAGES.items() for mode in modes}
+assert len(GUIDE_BY_MODE)==sum(map(len,GUIDE_STAGES.values())), 'Guide stage assigned twice'
 def render(t):
     slug,mode,title,purpose,label,a,b,limit=t
+    if mode not in GUIDE_BY_MODE:
+        raise ValueError(f'Choose a CSV workflow guide stage for {slug}: {mode}')
+    stage = GUIDE_BY_MODE[mode]
     e=html.escape
     code=ENGINE.replace('__SLUG__',slug).replace('__MODE__',mode).replace('__SAMPLE_A__',json.dumps(a)).replace('__SAMPLE_B__',json.dumps(b))
     return (f'<!-- added: 2026-12-23 -->\n<section id="{slug}-root" aria-labelledby="{slug}-title">'
@@ -79,7 +104,7 @@ def render(t):
         f'<p class="tw-note"><strong>Scope:</strong> {e(limit)} Up to 200 data rows, 20 input columns and 30,000 characters per input; results are capped at 300 rows and 30 columns. '
         f'Headers must be unique. Output prefixes cells that look like spreadsheet formulas with an apostrophe to reduce CSV formula-injection risk. '
         f'CSV is not a database: review row order, key semantics, inferred numeric assumptions and exported data before relying on it.</p>'
-        f'<p class="tw-workflow"><a href="/guides/data-workbench.html">Follow the CSV data workflow →</a> Prepare, combine and check your result before relying on it.</p>'
+        f'<p class="tw-workflow"><a href="/guides/data-workbench.html#{stage}">Follow the CSV workflow: {GUIDE_LABELS[stage]} →</a> Check assumptions and the next step before relying on a result.</p>'
         f'</section>{CSS.replace("__SLUG__",slug)}<script>{code}</script>\n')
 def main():
     assert len(T)==len({t[0] for t in T})==34
