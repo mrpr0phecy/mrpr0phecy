@@ -1115,7 +1115,7 @@ function stallPage() {
         + '<body style="font:16px/1.6 system-ui,sans-serif;margin:24px">'
         + '<p><strong>This page did not load, and it is not your connection.</strong></p>'
         + '<p>The request timed out twice. Everything already opened here still works.</p>'
-        + '<p><a href="">Try again</a> &middot; <a href="./">Go to the front page</a></p>'
+        + '<p><a href="">Try again</a> &middot; <a href="/">Go to the front page</a></p>'
         + '</body></html>',
         { status: 504, statusText: 'Gateway Timeout',
           headers: { 'content-type': 'text/html; charset=utf-8' } });

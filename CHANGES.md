@@ -1024,3 +1024,24 @@ critical-CSS limit). The desk's style comes from existing classes, so no new CSS
 Not changed: the random-tool button's position (Round 20); the desk's data; the sort order and relevance.
 
 Evidence: `/home/user/r22-desk-collapsed-360.png`.
+
+## Round 22 — the "did not load" page links to the front page, not to /tool/ (2026-12-30)
+
+Report: clicking around from the front page, visitors see "This page did not load, and it is not your connection"
+on tool pages such as `/tool/youtube-dj.html`. That page is the service worker's stall page (`stallPage()` in `sw.js`),
+shown when an uncached navigation gets no answer within the patience window, twice.
+
+Found: its "Go to the front page" link was `href="./"`. On a tool page that resolves to `/tool/`. There is no
+`tool/index.html` in the repository, so the link led nowhere. Changed to `href="/"`, the site root, which is where the
+front page is (`index.html`, `cachedIndex()` in the worker, and the canonical URLs all use the root).
+
+Checked: the live `tool/youtube-dj.html` fetched successfully from outside the visitor's browser, and every other link
+on tool pages is `../` (correct). The service-worker tests pass (3 of 3 files).
+
+Not changed, and why: the stall itself. It is the worker giving up after 8 s (`UNCACHED_PATIENCE_MS`) twice, on a
+63 KB page. Whether that is the visitor's connection, a busy origin, or the worker's own queue cannot be measured
+from this sandbox. Changing the patience windows without field data would repeat the earlier stalls the comments in
+`sw.js` describe, so it is left for a measured fix. To tell the cause apart, open the same tool link in a private
+window (no service worker): if it loads there, the worker is the cause.
+
+Evidence: the stall page's markup before and after (`href="./"` → `href="/"`), and the three worker test files passing.
