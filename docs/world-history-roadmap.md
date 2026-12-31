@@ -23,7 +23,7 @@ Added the Taos Pueblo community’s public account of Blue Lake (https://taospue
 
 ## 5. Release readiness — complete for the larger round
 
-After expanding the readings, `npm run build` passed, 420 generated cards matched their generators, all 16 teaching cards passed smoke checks, 33 teaching/companion tests passed, and `npm run verify:deep` passed 18 checks with zero notes. All 16 explorers passed 64 Chromium visits at 360/1440 px in standalone/embed modes, including keyboard-opened long readings and no-JavaScript mobile standalone reading; zero failures or overflow. The throttled homepage performance check passed its budgets (lite catalogue 69,271 B gzip of a 69,632 B ceiling). Do not merge or claim deployment without owner approval and confirmation.
+After expanding the readings, `npm run build` passed, 3008 generated cards matched their generators, all 16 teaching cards passed smoke checks, 33 teaching/companion tests passed, and `npm run verify:deep` passed 18 checks with zero notes. All 16 explorers passed 64 Chromium visits at 360/1440 px in standalone/embed modes, including keyboard-opened long readings and no-JavaScript mobile standalone reading; zero failures or overflow. The throttled homepage performance check passed its budgets (lite catalogue 69,271 B gzip of a 69,632 B ceiling). Do not merge or claim deployment without owner approval and confirmation.
 
 ## Next sequential work after the expanded depth round
 

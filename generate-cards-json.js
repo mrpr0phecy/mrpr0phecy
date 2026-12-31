@@ -183,6 +183,19 @@ const aquariumList = [
 // Explicit slug → category map for tools added after 2026-09-05.
 // Checked before every substring list so nothing can steal these.
 const categoryMap = {
+  // Hands-on, offline creative studios across writing, performance, music and making.
+  'blackout-poem-workshop': 'Writing & Language',
+  'cut-up-poetry-table': 'Writing & Language',
+  'dialogue-rehearsal-room': 'Writing & Language',
+  'branching-story-map': 'Writing & Language',
+  'pocket-zine-maker': 'Interactive Art & Living Worlds',
+  'beat-grid-composer': 'Music & Audio',
+  'eight-note-melody-lab': 'Music & Audio',
+  'ambient-soundscape-studio': 'Music & Audio',
+  'movement-phrase-composer': 'Interactive Art & Living Worlds',
+  'improv-scene-rehearsal': 'Writing & Language',
+  'pixel-weave-loom': 'Interactive Art & Living Worlds',
+  'symmetry-drawing-room': 'Interactive Art & Living Worlds',
   'ai-media-disclosure-card': 'AI & Autonomous Agents',
   'history-photograph-evidence-lab': 'Museum & Collection',
   'world-history-kilwa-swahili-ports': 'Museum & Collection',

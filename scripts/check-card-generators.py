@@ -58,6 +58,7 @@ GENERATORS = [
     "generate-data-quality-cards.py",
     "generate-history-evidence-cards.py",
     "generate-world-history-chapters.py",
+    "generate-creative-studios.py",
 ]
 
 
