@@ -1,6 +1,6 @@
 # World-history teaching collection: ordered improvement plan
 
-This plan covers the open collection on PR #297. It is a content and pedagogy plan, not a claim that any PR is merged or deployed. Work in order; do not count extra cards as a substitute for deeper history.
+This plan documents the world-history collection developed in PR #297, merged at commit `e702433e165499b6fb14a559f404ea46cf3f1eae`. That merge does not establish that the live site was checked or that local/community review occurred. Work in order; do not count extra cards as a substitute for deeper history.
 
 ## 1. Audit and correct the foundation — complete (2026-12-23)
 
@@ -23,14 +23,14 @@ Added the Taos Pueblo community’s public account of Blue Lake (https://taospue
 
 ## 5. Release readiness — complete for the larger round
 
-After expanding the readings, `npm run build` passed, 3012 generated cards matched their generators, all 16 teaching cards passed smoke checks, 33 teaching/companion tests passed, and `npm run verify:deep` passed 18 checks with zero notes. All 16 explorers passed 64 Chromium visits at 360/1440 px in standalone/embed modes, including keyboard-opened long readings and no-JavaScript mobile standalone reading; zero failures or overflow. The throttled homepage performance check passed its budgets (lite catalogue 69,271 B gzip of a 69,632 B ceiling). Do not merge or claim deployment without owner approval and confirmation.
+After expanding the readings, `npm run build` passed, 3014 generated cards matched their generators, all 16 teaching cards passed smoke checks, 33 teaching/companion tests passed, and `npm run verify:deep` passed 18 checks with zero notes. All 16 explorers passed 64 Chromium visits at 360/1440 px in standalone/embed modes, including keyboard-opened long readings and no-JavaScript mobile standalone reading; zero failures or overflow. The throttled homepage performance check passed its budgets (lite catalogue 69,271 B gzip of a 69,632 B ceiling). Do not merge or claim deployment without owner approval and confirmation.
 
 ## Next sequential work after the expanded depth round
 
 1. Seek local or specialist review of the complete set, especially living Indigenous and descendant histories; this is **not** completed by reading an institutional record.
 2. Continue source diversification for the four histories still relying on the single UNESCO property record (Borobudur, Nalanda, Silk Roads Tian Shan and Gorée). For four more (Kilwa, Nan Madol, Qhapaq Ñan and Samarra), an additional UNESCO update supplies dated context but **not independent source diversity**. Do not insert generic crowdsourced summaries as authority.
 3. Then expand into underrepresented regions and periods only when enough reliable material supports similarly substantial lessons. The original 128 chapter accounts remain short: long readings complement them, not rewrite them.
-4. Re-run the build, deep verification, browser checks and performance budget for each subsequent source/content increment; keep PR #297 open until owner review.
+4. Re-run the build, deep verification, browser checks and performance budget for each subsequent source/content increment. PR #297 was merged at the owner’s request; local/community review remains outstanding.
 
 ## Larger depth round — built and validated
 
