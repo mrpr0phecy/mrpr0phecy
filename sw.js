@@ -227,7 +227,7 @@
 // v76: the hero facts line keeps each fact whole (non-breaking spaces), so the
 // trust strip no longer strands single words on a line of its own.
 // v81: refresh the list/search assets for task-aware, zero-result recovery.
-const CACHE_VERSION = 'v83-2026-12-31';
+const CACHE_VERSION = 'v84-2026-12-31';
 const STATIC_CACHE = `static-${CACHE_VERSION}`;
 const CARDS_CACHE = `cards-${CACHE_VERSION}`;
 const RUNTIME_CACHE = `runtime-${CACHE_VERSION}`;
@@ -310,7 +310,10 @@ const NETWORK_PATIENCE_MS = 2500;
 // visit gets) and a subresource fail fast (503) so the page renders its error UI
 // and its retry. Nothing awaits the network forever, and nothing keeps a
 // connection after the wait is over.
-const UNCACHED_PATIENCE_MS = 8000;
+// Measured (Round 26, CHANGES.md): at 8 s, an uncached tool page showed the stall
+// page at 16 s (two 8 s tries) for origin delays of 9, 12, 14 and 40 s. At 15 s,
+// delays of 3 to 14 s load, and a 40 s origin shows the stall page at 30 s.
+const UNCACHED_PATIENCE_MS = 15000;
 
 // Install — precache critical assets
 self.addEventListener('install', (event) => {
@@ -1112,9 +1115,9 @@ function stallPage() {
     return new Response(
         '<!doctype html><html lang="en"><head><meta charset="utf-8">'
         + '<meta name="viewport" content="width=device-width,initial-scale=1">'
-        + '<title>This did not load \u2014 try again</title></head>'
+        + '<title>This is taking too long \u2014 try again</title></head>'
         + '<body style="font:16px/1.6 system-ui,sans-serif;margin:24px">'
-        + '<p><strong>This page did not load, and it is not your connection.</strong></p>'
+        + '<p><strong>This page is taking too long to load.</strong></p>'
         + '<p>The request timed out twice. Everything already opened here still works.</p>'
         + '<p><a href="">Try again</a> &middot; <a href="/">Go to the front page</a></p>'
         + '</body></html>',
