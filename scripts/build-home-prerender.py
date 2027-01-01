@@ -163,6 +163,20 @@ def trending_rows(catalogue: dict[str, dict], index: dict) -> str:
     return header + "\n" + "\n".join(rows) + f"\n                    {TRENDING[1]}"
 
 
+def publish_today() -> str:
+    """The date that decides whether a dated card is published yet (YYYY-MM-DD).
+
+    SITE_TODAY pins it, so a build is reproducible and the owner's stated date
+    can be used. Without it, the build machine's clock is used. A malformed
+    SITE_TODAY stops the build rather than silently publishing everything.
+    """
+    pinned = os.environ.get("SITE_TODAY", "").strip()
+    if pinned:
+        datetime.date.fromisoformat(pinned)
+        return pinned
+    return datetime.date.today().isoformat()
+
+
 def latest_rows(catalogue: dict[str, dict], index: dict) -> str:
     """The 20 newest explicitly dated cards, newest first.
 
@@ -180,7 +194,7 @@ def latest_rows(catalogue: dict[str, dict], index: dict) -> str:
         tool = tools.get(name)
         if not tool:
             sys.exit(f"build-home-prerender.py: dated card {name} is missing from tools-index.json")
-        if str(card["added"]) > datetime.date.today().isoformat():
+        if str(card["added"]) > publish_today():
             continue  # dated after today: not published yet, so keep it off the shelf
         dated.append((str(card["added"]), name, tool))
     dated.sort(key=lambda item: (item[0], item[1]), reverse=True)
