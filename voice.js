@@ -1661,7 +1661,7 @@
     fab = el('button', 'vp-fab');
     fab.id = 'voice-fab';
     fab.type = 'button';
-    fab.setAttribute('aria-label', 'Open voice controls');
+    fab.setAttribute('aria-label', 'Listen: open voice controls');
     fab.setAttribute('aria-expanded', 'false');
     var dot = el('span', 'vp-fab-dot');
     dot.setAttribute('aria-hidden', 'true');
@@ -1785,7 +1785,7 @@
     on('state', function (s) {
       if (!fab) return;
       fab.classList.toggle('vp-on', !!s.playing && !s.paused);
-      fab.setAttribute('aria-label', s.playing ? (s.paused ? 'Resume voice' : 'Stop voice') : 'Open voice controls');
+      fab.setAttribute('aria-label', s.playing ? (s.paused ? 'Listen: resume voice' : 'Listen: stop voice') : 'Listen: open voice controls');
     });
     // Our voice is the default, so a failure must be said out loud in the UI
     // rather than only recorded: the visitor should know the voice changed.

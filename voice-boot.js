@@ -128,7 +128,7 @@
     fab.type = 'button';
     fab.id = 'voice-fab';
     fab.className = 'vp-fab';
-    fab.setAttribute('aria-label', 'Open voice controls');
+    fab.setAttribute('aria-label', 'Listen: open voice controls');
     fab.setAttribute('aria-expanded', 'false');
     fab.setAttribute('aria-controls', 'voice-panel');
     var dot = document.createElement('span');

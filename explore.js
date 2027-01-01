@@ -31,7 +31,8 @@
 (function () {
   'use strict';
 
-  var PAGE_SIZE = 60;
+  // Phones show 40 rows a page: 60 rows is about 8,000 px at 360 px.
+  var PAGE_SIZE = window.matchMedia && window.matchMedia('(max-width: 600px)').matches ? 40 : 60;
   // The catalogue fetch is allowed this long for headers AND body: a download
   // that stalls — the headers arrive, the body never follows — must surface
   // the error UI, not "Searching the catalogue…" forever. The worker bounds

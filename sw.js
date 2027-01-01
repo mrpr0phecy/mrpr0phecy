@@ -227,7 +227,7 @@
 // v76: the hero facts line keeps each fact whole (non-breaking spaces), so the
 // trust strip no longer strands single words on a line of its own.
 // v81: refresh the list/search assets for task-aware, zero-result recovery.
-const CACHE_VERSION = 'v81-2026-12-23';
+const CACHE_VERSION = 'v83-2026-12-31';
 const STATIC_CACHE = `static-${CACHE_VERSION}`;
 const CARDS_CACHE = `cards-${CACHE_VERSION}`;
 const RUNTIME_CACHE = `runtime-${CACHE_VERSION}`;
@@ -1116,7 +1116,7 @@ function stallPage() {
         + '<body style="font:16px/1.6 system-ui,sans-serif;margin:24px">'
         + '<p><strong>This page did not load, and it is not your connection.</strong></p>'
         + '<p>The request timed out twice. Everything already opened here still works.</p>'
-        + '<p><a href="">Try again</a> &middot; <a href="./">Go to the front page</a></p>'
+        + '<p><a href="">Try again</a> &middot; <a href="/">Go to the front page</a></p>'
         + '</body></html>',
         { status: 504, statusText: 'Gateway Timeout',
           headers: { 'content-type': 'text/html; charset=utf-8' } });

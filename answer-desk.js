@@ -6,6 +6,11 @@
   var content = root.querySelector('[data-answer-content]');
   var tabs = Array.prototype.slice.call(root.querySelectorAll('[data-answer-route]'));
   if (!content || !tabs.length) return;
+  // The example is open in the HTML, so it works without JavaScript. On phones
+  // it starts closed; its summary still names the example.
+  var disclosure = root.querySelector('[data-answer-disclosure]');
+  var summary = root.querySelector('[data-answer-summary]');
+  if (disclosure && window.matchMedia && window.matchMedia('(max-width: 600px)').matches) disclosure.open = false;
 
   var routes = Object.create(null);
   var request = null;
@@ -37,6 +42,7 @@
     try { url = new URL(route.exampleUrl, location.href); } catch (e) { return false; }
     current = route.id;
     content.textContent = '';
+    if (summary) summary.textContent = (route.example || route.title || route.card) + ' · ' + (route.title || route.card);
     content.appendChild(element('p', 'answer-desk-question', route.example || route.title || route.card));
     content.appendChild(element('p', 'answer-desk-route', route.title || route.card));
 
@@ -93,6 +99,7 @@
   function choose(tab) {
     var id = tab.getAttribute('data-answer-route');
     current = id;
+    if (disclosure) disclosure.open = true;
     if (routes[id]) { render(routes[id]); return; }
     load().then(function (data) {
       if (current !== id) return;
