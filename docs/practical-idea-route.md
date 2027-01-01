@@ -46,7 +46,7 @@ The source-ID audit has no gaps or duplicates across the completed batches:
 | 20 | Offline Readiness Checker | Reviewed egress classification plus local kit-cache status. Offline-ready is not a guarantee that every third-party service remains available. |
 
 The generated capability manifest is `workspace-metadata.json`, built by
-`scripts/build-workspace-metadata.py`. It contains **3,008 tools**, with
+`scripts/build-workspace-metadata.py`. It contains **3,012 tools**, with
 **2,762 classified offline-ready** and **24 network-dependent** entries. The
 manifest is workbench-only and is not added to the home page's critical path.
 
@@ -60,11 +60,11 @@ manifest is workbench-only and is not added to the home page's critical path.
   screen **151.1 KB**; `index.html` **14.0 / 25.9 KB**, `explore.js`
   **26.4 / 26.5 KB**, and `toolbox.js` **13.9 / 14.0 KB**. The lite-catalogue
   budget is **65 KiB**, based on its measured **63.5 KB gzip** payload.
-- `python3 scripts/build-tool-fullpages.py --check` — **3,008 pages match the
+- `python3 scripts/build-tool-fullpages.py --check` — **3,012 pages match the
   cards**.
 - `node scripts/build-tool-specs.js --check` — **2,786 specs across 45
   categories; content matches**.
-- `python3 scripts/build-workspace-metadata.py --check` — **3,008 tools**.
+- `python3 scripts/build-workspace-metadata.py --check` — **3,012 tools**.
 - Native Chromium on the current checkout: workspace desktop/mobile and drawer
   checks **6/6**, accessibility profile controls/JSON import/shared-chrome and
   ordinary-tool checks **5/5**, and catalogue-tour first-visit, replay,

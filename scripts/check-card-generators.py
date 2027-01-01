@@ -59,6 +59,7 @@ GENERATORS = [
     "generate-history-evidence-cards.py",
     "generate-world-history-chapters.py",
     "generate-creative-studios.py",
+    "generate-chess-studio.py",
 ]
 
 

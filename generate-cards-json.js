@@ -184,6 +184,10 @@ const aquariumList = [
 // Checked before every substring list so nothing can steal these.
 const categoryMap = {
   // Hands-on, offline creative studios across writing, performance, music and making.
+  'storyboard-shot-sequencer': 'Interactive Art & Living Worlds',
+  'creative-constraint-deck': 'Writing & Language',
+  'type-poster-composer': 'Interactive Art & Living Worlds',
+  'foley-sound-effect-lab': 'Music & Audio',
   'blackout-poem-workshop': 'Writing & Language',
   'cut-up-poetry-table': 'Writing & Language',
   'dialogue-rehearsal-room': 'Writing & Language',
