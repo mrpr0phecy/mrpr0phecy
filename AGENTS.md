@@ -8,7 +8,7 @@ stay stable. Everything else is reference (§6).
 Static GitHub Pages — no runtime deps, no deploy build; `main` is live.
 Two products share the domain and must stay separate (§3 hard line 6).
 
-### Product A — the catalogue (2,969 tools)
+### Product A — the catalogue (3,012 tools)
 
 `cards/<slug>.html` fragments — the single implementation of each tool,
 inlined verbatim into its own full page at `tool/<slug>.html` (the browse
@@ -168,7 +168,13 @@ and `tool.html?card=<slug>&embed=1`; health/finance also `docs/TRUST.md`.
 `scripts/add-tool.sh` commits and pushes (`--no-push` still commits) — only
 when those actions are wanted.
 
-**Regenerate a generated card:** generated cards are emitted by scripts in
+**Regenerate a generated card:** `scripts/generate-history-evidence-cards.py` produces eleven offline history evidence workbenches; edit its definitions or `scripts/history-evidence-engine.js`, not the output.
+
+`scripts/generate-world-history-chapters.py` and `scripts/world-history-content/` produce sixteen source-linked, eight-chapter world-history explorers, eight reciprocal comparisons and three long readings per place (48 total); edit their source data (including `connections.py`, `depth.py`, `depth-one.py` and `depth-two.py`) and renderer, then rebuild.
+
+`scripts/generate-creative-studios.py` produces sixteen hands-on creative cards from its mode-specific controls and `scripts/creative-studios-engine.js`; change those sources, not the cards, then rebuild. The studios work locally and make no network requests. `scripts/generate-chess-studio.py` upgrades the existing `boardgame-chess` card from its engine and the vendored, BSD-licensed chess.js rules bundle in `scripts/vendor/`; change the source, not the generated card.
+
+**Other generated cards:** generated cards are emitted by scripts in
 `scripts/` — `generate-accessibility-cards.py` (ten),
 `generate-hard-times-cards.py` (ten), `generate-condition-cards.py` (four,
 which reuses the hard-times shell for its CSS, voice path and storage helpers),
