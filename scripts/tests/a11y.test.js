@@ -240,6 +240,84 @@ test('role-only control names and narrow-screen defects from the latest batch st
   }
 });
 
+test('accessibility names cover encoding, format, output and dynamically generated input controls', () => {
+  const contracts = {
+    'qr-code-generator': ['qrWifiEnc', 'qrSize', 'qrFg', 'qrBg'],
+    'text-to-handwriting': ['th-font', 'th-size', 'th-color', 'th-paper'],
+    'unicode-converter': ['uc-unicode', 'uc-html', 'uc-js', 'uc-css'],
+    careerpath: ['careerpath-filter-industry', 'careerpath-filter-priority', 'careerpath-filter-status'],
+    'flat-pack-confidence-meter': ['fpc-drinks', 'fpc-exp', 'fpc-manual'],
+    'jwt-decoder': ['jwt-out-header', 'jwt-out-sig', 'jwt-out-payload'],
+    'pan-size-converter': ['pc-from-dim1', 'pc-from-dim2', 'pc-to-dim1'],
+    'second-life-visit-supadupaman': ['slvs-slurl', 'slvs-map', 'slvs-greet'],
+    'sl-land-tier-calculator': ['sl-land-type', 'sl-land-area', 'sl-land-currency'],
+    'sl-time-converter': ['sl-tz-select', 'sl-time-h', 'sl-time-m'],
+    'recipeconverter': ['rc-from-unit', 'rc-to-unit']
+  };
+  for (const [slug, ids] of Object.entries(contracts)) {
+    const card = fs.readFileSync(path.join(ROOT, 'cards', `${slug}.html`), 'utf8');
+    for (const id of ids) assert.match(card, new RegExp(`<[^>]+id="${id}"[^>]*aria-label="[^"]+"`), `${slug} #${id} needs an accessible name`);
+  }
+  const markdown = fs.readFileSync(path.join(ROOT, 'cards', 'markdown-table-ascii-generator.html'), 'utf8');
+  assert.match(markdown, /Alignment for column/);
+  assert.match(markdown, /Heading for column/);
+  assert.match(markdown, /Row ' \+ \(r \+ 1\) \+ ', column '/);
+  assert.match(markdown, /Generated table in selected format/);
+  const bodmas = fs.readFileSync(path.join(ROOT, 'cards', 'order-of-operations-bodmas-trainer.html'), 'utf8');
+  assert.match(bodmas, /Answer to question ' \+ \(i \+ 1\) \+ ': ' \+ txt/);
+  const mix = fs.readFileSync(path.join(ROOT, 'cards', 'mrprophecy-mix-board.html'), 'utf8');
+  assert.match(mix, /aria-label=\"'\+b\+' mixer level/);
+  const recipe = fs.readFileSync(path.join(ROOT, 'cards', 'recipeconverter.html'), 'utf8');
+  assert.match(recipe, /rc-ing-unit" aria-label="Ingredient unit/);
+  const botCard = fs.readFileSync(path.join(ROOT, 'cards', 'second-life-visit-supadupaman.html'), 'utf8');
+  assert.match(botCard, /id="slvs-bot" role="region" aria-label="Visitor bot configuration" tabindex="0"/);
+  const career = fs.readFileSync(path.join(ROOT, 'cards', 'careerpath.html'), 'utf8');
+  assert.match(career, /background:#1b6b36/);
+  assert.match(career, /background:#a84b00/);
+  assert.match(career, /background:rgba\(255,255,255,0\.06\)/);
+  assert.match(career, /background:#334155; color:#f8fafc/);
+  const land = fs.readFileSync(path.join(ROOT, 'cards', 'sl-land-tier-calculator.html'), 'utf8');
+  assert.match(land, /@media\(max-width:480px\)/);
+  assert.match(land, /color:#a99bd1/);
+  const time = fs.readFileSync(path.join(ROOT, 'cards', 'sl-time-converter.html'), 'utf8');
+  assert.match(time, /color:#79a1b2/);
+});
+
+test('additional quiz, time, file, and workspace controls retain contextual names', () => {
+  const contracts = {
+    'text-to-image': ['ti-size', 'ti-width', 'ti-height'],
+    'true-scale-of-space-3d': ['tsc-slider-zoom', 'tsc-slider-tilt', 'tsc-select-focus'],
+    'boxing-fight-decision-predictor': ['bfdp-a', 'bfdp-b'],
+    'boxing-judge-criteria-trainer': ['bjct-a', 'bjct-b'],
+    'boxing-punch-stat-tracker': ['bpst-a', 'bpst-b'],
+    'boxing-round-by-round-analyzer': ['brba-a', 'brba-b'],
+    'edu-music-theory': ['mt-root', 'mt-type'],
+    flashcards: ['fc-filter-category', 'fc-filter-difficulty'],
+    geometry: ['geom-output'],
+    'hash-checker': ['fh-file', 'fh-compare-algo'],
+    history: ['ht-filter-category', 'ht-sort-by'],
+    'latex-table-maths-studio': ['ltms-code', 'ltms-escaped'],
+    petcare: ['pct-time', 'pct-filter'],
+    'prime-factorisation-trainer': ['pft-n', 'pft-pf'],
+    'readability-score': ['rs-audience', 'rs-content-type'],
+    readingtime: ['rte-breaks', 'rte-format'],
+    'snowflake-crystal-lab': ['snf-slider-temp', 'snf-slider-ss']
+  };
+  for (const [slug, ids] of Object.entries(contracts)) {
+    const card = fs.readFileSync(path.join(ROOT, 'cards', `${slug}.html`), 'utf8');
+    for (const id of ids) assert.match(card, new RegExp(`<[^>]+id="${id}"[^>]*aria-label="[^"]+"`), `${slug} #${id} needs an accessible name`);
+  }
+  const petcare = fs.readFileSync(path.join(ROOT, 'cards', 'petcare.html'), 'utf8');
+  assert.match(petcare, /color: #555555/);
+  assert.match(petcare, /'#b42318'/);
+  assert.match(petcare, /'#9a5800'/);
+  assert.match(petcare, /'#735000'/);
+  const geometry = fs.readFileSync(path.join(ROOT, 'cards', 'geometry.html'), 'utf8');
+  assert.match(geometry, /geom-precision" aria-label="Decimal precision for geometry results/);
+  const meeting = fs.readFileSync(path.join(ROOT, 'cards', 'meetingplanner.html'), 'utf8');
+  for (const name of ['Participant local start time', 'Participant local end time', 'Participant time zone']) assert.ok(meeting.includes(`aria-label="${name}"`));
+});
+
 test('the shared voice button accessible name includes its visible label', () => {
   const boot = fs.readFileSync(path.join(ROOT, 'voice-boot.js'), 'utf8');
   const full = fs.readFileSync(path.join(ROOT, 'voice.js'), 'utf8');

@@ -124,7 +124,20 @@ const allPages = ['index.html', 'tools-index.html',
   'tool/planet-surface-3d-explorer.html', 'tool/room-acoustics-simulator.html',
   'tool/structural-beam-stress.html', 'tool/tornado-fujita-lab.html',
   'tool/volcanic-eruption-simulator.html', 'tool/coat-or-no-coat-weather.html',
-  'tool/energy-watt-exchange.html', 'tool/cost-per-use-buy-or-not.html', 'tool/bayes-chance-hall.html', 'tool/volcanic-eruption-simulator.html'];
+  'tool/energy-watt-exchange.html', 'tool/cost-per-use-buy-or-not.html', 'tool/bayes-chance-hall.html', 'tool/volcanic-eruption-simulator.html',
+  'tool/qr-code-generator.html', 'tool/text-to-handwriting.html', 'tool/unicode-converter.html',
+  'tool/careerpath.html', 'tool/flat-pack-confidence-meter.html', 'tool/jwt-decoder.html',
+  'tool/pan-size-converter.html', 'tool/second-life-visit-supadupaman.html',
+  'tool/sl-land-tier-calculator.html', 'tool/sl-time-converter.html',
+  'tool/mrprophecy-mix-board.html', 'tool/order-of-operations-bodmas-trainer.html',
+  'tool/markdown-table-ascii-generator.html', 'tool/recipeconverter.html',
+  'tool/meetingplanner.html', 'tool/text-to-image.html', 'tool/true-scale-of-space-3d.html',
+  'tool/boxing-fight-decision-predictor.html', 'tool/boxing-judge-criteria-trainer.html',
+  'tool/boxing-punch-stat-tracker.html', 'tool/boxing-round-by-round-analyzer.html',
+  'tool/edu-music-theory.html', 'tool/flashcards.html', 'tool/geometry.html',
+  'tool/hash-checker.html', 'tool/history.html', 'tool/latex-table-maths-studio.html',
+  'tool/petcare.html', 'tool/prime-factorisation-trainer.html', 'tool/readability-score.html',
+  'tool/readingtime.html', 'tool/snowflake-crystal-lab.html'];
 const requestedPages = process.argv.slice(2);
 const pages = requestedPages.length ? requestedPages : allPages;
 if (pages.some(page => !allPages.includes(page))) throw new Error('Requested audit path is not in the fixed page list');
