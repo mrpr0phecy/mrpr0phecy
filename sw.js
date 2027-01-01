@@ -310,10 +310,9 @@ const NETWORK_PATIENCE_MS = 2500;
 // visit gets) and a subresource fail fast (503) so the page renders its error UI
 // and its retry. Nothing awaits the network forever, and nothing keeps a
 // connection after the wait is over.
-// Measured (Round 24, /home/user/r25-sweep.txt): an uncached tool page answered at
-// 3, 6 and 7.5 s loaded; 9 and 12 s showed the stall page at 8 s. 15 s lets those
-// pages load. A dead origin now shows the stall page after about 30 s (two tries),
-// instead of about 16 s.
+// Measured (Round 26, CHANGES.md): at 8 s, an uncached tool page showed the stall
+// page at 16 s (two 8 s tries) for origin delays of 9, 12, 14 and 40 s. At 15 s,
+// delays of 3 to 14 s load, and a 40 s origin shows the stall page at 30 s.
 const UNCACHED_PATIENCE_MS = 15000;
 
 // Install — precache critical assets

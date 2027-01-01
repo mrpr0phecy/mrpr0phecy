@@ -1131,3 +1131,25 @@ Cache: `CACHE_VERSION` v83 → v84, `APP_VERSION` 83 → 84; `npm run build` reb
 Checks: `verify --deep` PASSED; 959 of 959 product tests; `sw-discipline` and `service-worker` tests pass; critical CSS 89,771 B / 7,578 B deferred; first paint 15,801 B gzip HTML (was 15,640 B, +161 B from the fee note) with the budget unchanged.
 
 Not changed: the Round 25 audit findings on other pages; the `about.html` / `donate.html` company wording (owner to confirm); the "Support goes to the person" line in the panel (kept, not reviewed for brand).
+
+### Round 26 evidence (re-measured this round; the earlier measurement files were not kept)
+
+Stall sweep. Slow origin delays `/tool/` pages only. First visit to `tool/age-calculator.html` with the service worker active. Elapsed time is from navigation start.
+
+| Origin delay | 8 s limit (main) | 15 s limit (this PR) |
+|---|---|---|
+| 3 s | loads, 3.1 s | loads, 3.1 s |
+| 6 s | loads, 6.1 s | loads, 6.1 s |
+| 9 s | stall page at 16.0 s | loads, 9.1 s |
+| 12 s | stall page at 16.0 s | loads, 12.1 s |
+| 14 s | stall page at 16.0 s | loads, 14.1 s |
+| 40 s | stall page at 16.0 s | stall page at 30.0 s |
+
+The stall page at 16 s is two 8 s tries. The new message is two 15 s tries.
+
+Visible UI at 360 and 1440 px (before and after): support panel with the fee note scrolled into view, and the stall page. Screenshots are outside the repo in `/home/user/r28/`.
+
+- axe: 0 violations on the support panel at 360 and 1440 px, before and after.
+- Sideways scroll: none. `scrollWidth` equals `clientWidth` at both widths.
+- First paint: `main` 15,640 B gzip HTML; this PR 15,801 B (+161 B, the fee note). The CSS figure is 20,376 B against the 20,400 B budget, unchanged.
+- PR diff: 3,030 files. Most of them are the `?v=83` → `?v=84` cache-busting change on every tool and category page, which a cache bump requires. Content changes are `sw.js`, `index.html`, `home-core.js`, the discipline test and this file.
