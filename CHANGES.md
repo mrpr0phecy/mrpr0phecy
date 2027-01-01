@@ -1147,7 +1147,7 @@ Stall sweep. Slow origin delays `/tool/` pages only. First visit to `tool/age-ca
 
 The stall page at 16 s is two 8 s tries. The new message is two 15 s tries.
 
-Visible UI at 360 and 1440 px (before and after): support panel with the fee note scrolled into view, and the stall page. Screenshots are outside the repo in `/home/user/r28/`.
+Visible UI at 360 and 1440 px (before and after): support panel with the fee note scrolled into view, and the stall page. The screenshots were kept outside the repo and were lost when the sandbox was reset. The measured numbers above are the record.
 
 - axe: 0 violations on the support panel at 360 and 1440 px, before and after.
 - Sideways scroll: none. `scrollWidth` equals `clientWidth` at both widths.
