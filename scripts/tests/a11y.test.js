@@ -144,15 +144,35 @@ test('scrollable card regions have names and can receive keyboard focus', () => 
   }
 });
 
+test('generated plain-text reports use labelled regions rather than prohibited pre aria-labels', () => {
+  const slugs = [
+    'ai-agent-action-preflight', 'ai-agent-consent-receipt', 'ai-agent-delegation-contract',
+    'ai-agent-handoff-packet', 'ai-tool-permission-matrix',
+    'aquarium-feeding-observation-log', 'aquarium-outage-response-plan',
+    'ai-claim-citation-and-confidence-auditor', 'ai-evidence-uncertainty-ledger',
+    'ai-output-source-lineage-auditor', 'ai-permission-scope-review', 'ai-prompt-injection-triage',
+    'ai-data-memory-retention-map', 'aquarium-filter-service-history', 'aquarium-fish-care-handover',
+    'aquarium-fish-observation-log', 'aquarium-livestock-transfer-checklist',
+    'aquarium-maintenance-due-planner', 'aquarium-quarantine-setup-checklist',
+    'aquarium-water-source-change-log', 'aquarium-water-test-trend-ledger'
+  ];
+  for (const slug of slugs) {
+    const card = fs.readFileSync(path.join(ROOT, 'cards', `${slug}.html`), 'utf8');
+    assert.match(card, new RegExp(`<pre id="${slug}-output" role="region" tabindex="0" aria-label="[^"]+"`), `${slug} output must be a named focusable region`);
+  }
+});
+
 test('recently audited selects are named and chemistry inputs shrink within mobile columns', () => {
   const birding = fs.readFileSync(path.join(ROOT, 'cards', 'birding-life-list-tally.html'), 'utf8');
   const dog = fs.readFileSync(path.join(ROOT, 'cards', 'dog-safe-toxic-food-checker.html'), 'utf8');
   const chemistry = fs.readFileSync(path.join(ROOT, 'cards', 'chemistry.html'), 'utf8');
   const dreamSigns = fs.readFileSync(path.join(ROOT, 'cards', 'dream-sign-frequency-matrix.html'), 'utf8');
   const collaboration = fs.readFileSync(path.join(ROOT, 'cards', 'collaboration.html'), 'utf8');
+  const aquariumScape = fs.readFileSync(path.join(ROOT, 'cards', 'aquarium-substrate-hardscape-calculator.html'), 'utf8');
   assert.match(birding, /id="life-habitat-input" aria-label="Habitat for sighting"/);
   assert.match(dog, /id="food-filter-select" aria-label="Filter foods by safety"/);
   assert.match(dreamSigns, /id="ds-input-cat" aria-label="Dream sign category"/);
+  assert.match(aquariumScape, /id="as2-scape-style" aria-label="Hardscape stone and wood style"/);
   assert.match(collaboration, /data-task-status data-id="\$\{tpEscapeHtml\(task\.id\)\}" aria-label="Status for/);
   assert.doesNotMatch(collaboration, /onchange="tpUpdateTaskStatus\('\$\{task\.id\}'/);
   assert.match(chemistry, /grid-template-columns:minmax\(0,1fr\) minmax\(0,1fr\)/);
