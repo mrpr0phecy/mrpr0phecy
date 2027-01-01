@@ -175,7 +175,7 @@ card(
 </div>
 ''' + actions('Check immediate risk') + r'''
 <p id="STATUS" class="fs-status" role="status" aria-live="polite"></p>
-<pre id="OUT" class="fs-out" tabindex="0" aria-label="Immediate flood risk actions"></pre>
+<pre id="OUT" class="fs-out" tabindex="0" role="region" aria-label="Immediate flood risk actions"></pre>
 ''' + note('If someone is trapped or in immediate danger, call your local emergency number now. Do not enter floodwater to rescue them; tell responders exactly where they are and what is happening.'),
     r"""
   function build() {
@@ -219,7 +219,7 @@ card(
 </div>
 ''' + actions('Check the route') + r'''
 <p id="STATUS" class="fs-status" role="status" aria-live="polite"></p>
-<pre id="OUT" class="fs-out" tabindex="0" aria-label="Evacuation route decision"></pre>
+<pre id="OUT" class="fs-out" tabindex="0" role="region" aria-label="Evacuation route decision"></pre>
 ''' + note('Never drive or walk through floodwater. If the route is uncertain, choose a safe higher-ground alternative or call for help; do not test the water with your body or vehicle.'),
     r"""
   function build() {
@@ -266,7 +266,7 @@ card(
 </div>
 ''' + actions('Calculate the supply plan') + r'''
 <p id="STATUS" class="fs-status" role="status" aria-live="polite"></p>
-<pre id="OUT" class="fs-out" tabindex="0" aria-label="Flood supply plan"></pre>
+<pre id="OUT" class="fs-out" tabindex="0" role="region" aria-label="Flood supply plan"></pre>
 ''' + note('Use sealed bottled water or a supply confirmed safe by the local authority. Floodwater is not drinking water; boiling does not remove fuel, chemicals or sewage. Never use a petrol generator indoors or in a garage.'),
     r"""
   function build() {
@@ -309,7 +309,7 @@ card(
 </div>
 ''' + actions('Build the contact tree') + r'''
 <p id="STATUS" class="fs-status" role="status" aria-live="polite"></p>
-<pre id="OUT" class="fs-out" tabindex="0" aria-label="Flood contact tree"></pre>
+<pre id="OUT" class="fs-out" tabindex="0" role="region" aria-label="Flood contact tree"></pre>
 ''' + note('Keep a paper copy with you. Do not post medical details, addresses or other sensitive information publicly; share them only through a trusted channel.'),
     r"""
   function build() {
@@ -347,7 +347,7 @@ card(
 </div>
 ''' + actions('Check the water source') + r'''
 <p id="STATUS" class="fs-status" role="status" aria-live="polite"></p>
-<pre id="OUT" class="fs-out" tabindex="0" aria-label="Flood water safety decision"></pre>
+<pre id="OUT" class="fs-out" tabindex="0" role="region" aria-label="Flood water safety decision"></pre>
 ''' + note('Do not drink floodwater or use it to wash wounds. Boiling does not remove fuel, chemicals or sewage. Use sealed bottled water or a supply confirmed safe by the local authority.'),
     r"""
   function build() {
@@ -394,7 +394,7 @@ card(
 </div>
 ''' + actions('Check utility hazards') + r'''
 <p id="STATUS" class="fs-status" role="status" aria-live="polite"></p>
-<pre id="OUT" class="fs-out" tabindex="0" aria-label="Flood utility hazard actions"></pre>
+<pre id="OUT" class="fs-out" tabindex="0" role="region" aria-label="Flood utility hazard actions"></pre>
 ''' + note('If there is a gas smell, leave the area if it is safe and call the gas emergency service or emergency services from a safe location. Do not operate electrical switches.'),
     r"""
   function build() {
@@ -439,7 +439,7 @@ card(
 </div>
 ''' + actions('Prepare the handoff') + r'''
 <p id="STATUS" class="fs-status" role="status" aria-live="polite"></p>
-<pre id="OUT" class="fs-out" tabindex="0" aria-label="Flood access and medical handoff"></pre>
+<pre id="OUT" class="fs-out" tabindex="0" role="region" aria-label="Flood access and medical handoff"></pre>
 ''' + note('This is not medical advice. Do not stop or change medication or medical equipment instructions. In an emergency, contact local emergency services and tell them about powered equipment and access needs.'),
     r"""
   function build() {
@@ -474,7 +474,7 @@ card(
 </div>
 ''' + actions('Calculate the headcount') + r'''
 <p id="STATUS" class="fs-status" role="status" aria-live="polite"></p>
-<pre id="OUT" class="fs-out" tabindex="0" aria-label="Flood headcount and escalation"></pre>
+<pre id="OUT" class="fs-out" tabindex="0" role="region" aria-label="Flood headcount and escalation"></pre>
 ''' + note('Do not enter floodwater or search alone for a missing person. Tell emergency services immediately with the last known location, time and any access or medical needs.'),
     r"""
   function build() {
@@ -518,7 +518,7 @@ card(
 </div>
 ''' + actions('Build the evidence log') + r'''
 <p id="STATUS" class="fs-status" role="status" aria-live="polite"></p>
-<pre id="OUT" class="fs-out" tabindex="0" aria-label="Flood damage evidence log"></pre>
+<pre id="OUT" class="fs-out" tabindex="0" role="region" aria-label="Flood damage evidence log"></pre>
 ''' + note('Do not return until officials say it is safe. Photograph only from a safe location; do not handle contaminated items without protection. A copied log may contain sensitive information.'),
     r"""
   function build() {
@@ -556,7 +556,7 @@ card(
 </div>
 ''' + actions('Check the return gate') + r'''
 <p id="STATUS" class="fs-status" role="status" aria-live="polite"></p>
-<pre id="OUT" class="fs-out" tabindex="0" aria-label="Flood safe return decision"></pre>
+<pre id="OUT" class="fs-out" tabindex="0" role="region" aria-label="Flood safe return decision"></pre>
 ''' + note('Do not return until officials say it is safe and qualified checks are complete. Do not use water-covered electrical equipment or handle contaminated items without protection.'),
     r"""
   function build() {

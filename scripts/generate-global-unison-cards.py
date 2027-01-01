@@ -178,7 +178,7 @@ Tokyo | reviewer</textarea></div>
 </div>
 ''' + actions('Compose the unison plan') + r'''
 <p id="STATUS" class="u-status" role="status" aria-live="polite"></p>
-<pre id="OUT" class="u-out" tabindex="0" aria-label="Generated unison plan"></pre>
+<pre id="OUT" class="u-out" tabindex="0" role="region" aria-label="Generated unison plan"></pre>
 <p class="u-note">Offline planning only: this card does not discover, contact or authenticate agents. Use non-sensitive information and a channel you choose.</p>
 ''',
     r"""
@@ -228,7 +228,7 @@ Sydney | Australia/Sydney</textarea></div>
 ''' + actions('Align the regional clocks') + r'''
 <p id="STATUS" class="u-status" role="status" aria-live="polite"></p>
 <div id="TIMELINE" class="u-timeline" role="list" aria-label="Regional start and finish times"></div>
-<pre id="OUT" class="u-out" tabindex="0" aria-label="Regional clock plan"></pre>
+<pre id="OUT" class="u-out" tabindex="0" role="region" aria-label="Regional clock plan"></pre>
 <p class="u-note">The browser supplies the time-zone rules; an invalid zone is reported rather than guessed. This is a schedule, not a live connection.</p>
 ''',
     r"""
@@ -293,7 +293,7 @@ Publish | 10 | Review</textarea></div>
 ''' + actions('Calculate the parallel waves') + r'''
 <p id="STATUS" class="u-status" role="status" aria-live="polite"></p>
 <div id="WAVES" class="u-timeline" role="list" aria-label="Calculated task waves"></div>
-<pre id="OUT" class="u-out" tabindex="0" aria-label="Parallel wave schedule"></pre>
+<pre id="OUT" class="u-out" tabindex="0" role="region" aria-label="Parallel wave schedule"></pre>
 <p class="u-note">A planning model with unlimited parallel capacity, not a cluster manager. Unknown dependencies and cycles are rejected.</p>
 ''',
     r"""
@@ -355,7 +355,7 @@ card(
 </div>
 ''' + actions('Compare the shared context') + r'''
 <p id="STATUS" class="u-status" role="status" aria-live="polite"></p>
-<pre id="OUT" class="u-out" tabindex="0" aria-label="Context coverage report"></pre>
+<pre id="OUT" class="u-out" tabindex="0" role="region" aria-label="Context coverage report"></pre>
 <p class="u-note">Coverage counts unique non-stop words from the canonical brief. It cannot prove that two models understood the same meaning.</p>
 ''',
     r"""
@@ -409,7 +409,7 @@ Tokyo | reviewer | v2.3 | ja-JP</textarea></div>
 ''' + actions('Check version alignment') + r'''
 <p id="STATUS" class="u-status" role="status" aria-live="polite"></p>
 <div id="VERSION_ROWS" class="u-timeline" role="list" aria-label="Version alignment rows"></div>
-<pre id="OUT" class="u-out" tabindex="0" aria-label="Version alignment report"></pre>
+<pre id="OUT" class="u-out" tabindex="0" role="region" aria-label="Version alignment report"></pre>
 <p class="u-note">No model is queried. A matching version string does not establish identical behaviour; review before a shared run.</p>
 ''',
     r"""
@@ -453,7 +453,7 @@ card(
 </div>
 ''' + actions('Measure output drift') + r'''
 <p id="STATUS" class="u-status" role="status" aria-live="polite"></p>
-<pre id="OUT" class="u-out" tabindex="0" aria-label="Output drift report"></pre>
+<pre id="OUT" class="u-out" tabindex="0" role="region" aria-label="Output drift report"></pre>
 <p class="u-note">Token Dice similarity ignores case and punctuation. It does not judge truth, quality or meaning; numeric tokens must also match.</p>
 ''',
     r"""
@@ -499,7 +499,7 @@ Tokyo | reviewer</textarea></div>
 </div>
 ''' + actions('Build the relay') + r'''
 <p id="STATUS" class="u-status" role="status" aria-live="polite"></p>
-<pre id="OUT" class="u-out" tabindex="0" aria-label="Sequential relay plan"></pre>
+<pre id="OUT" class="u-out" tabindex="0" role="region" aria-label="Sequential relay plan"></pre>
 <p class="u-note">The card writes instructions only. It does not send messages or grant access; use a trusted channel and redact secrets.</p>
 ''',
     r"""
@@ -541,7 +541,7 @@ Tokyo | reviewer</textarea></div>
 </div>
 ''' + actions('Build the checkpoint plan') + r'''
 <p id="STATUS" class="u-status" role="status" aria-live="polite"></p>
-<pre id="OUT" class="u-out" tabindex="0" aria-label="Pause and resume plan"></pre>
+<pre id="OUT" class="u-out" tabindex="0" role="region" aria-label="Pause and resume plan"></pre>
 <p class="u-note">This is a timed plan, not a remote kill switch. Actual stopping and access control must happen in the systems running the agents.</p>
 ''',
     r"""
@@ -582,7 +582,7 @@ card(
 <p id="STATUS" class="u-status" role="status" aria-live="polite"></p>
 <div id="SCORE" class="u-score" aria-live="polite">—</div>
 <div id="READINESS_ROWS" class="u-timeline" role="list" aria-label="Readiness components"></div>
-<pre id="OUT" class="u-out" tabindex="0" aria-label="Readiness report"></pre>
+<pre id="OUT" class="u-out" tabindex="0" role="region" aria-label="Readiness report"></pre>
 <p class="u-note">Weights: context 30%, versions 25%, handoffs 25%, timing 20%. The score is a heuristic for planning, not a benchmark.</p>
 ''',
     r"""
@@ -624,7 +624,7 @@ Tokyo | reviewer</textarea></div>
 ''' + actions('Run the local rehearsal') + r'''
 <p id="STATUS" class="u-status" role="status" aria-live="polite"></p>
 <div id="CHORUS" class="u-chorus" aria-label="Scripted rehearsal chorus"></div>
-<pre id="OUT" class="u-out" tabindex="0" aria-label="Scripted rehearsal transcript"></pre>
+<pre id="OUT" class="u-out" tabindex="0" role="region" aria-label="Scripted rehearsal transcript"></pre>
 <p class="u-note">Scripted simulation only: no AI model is called and no worldwide connection is made. Replace the script with real outputs in your own trusted workflow.</p>
 ''',
     r"""

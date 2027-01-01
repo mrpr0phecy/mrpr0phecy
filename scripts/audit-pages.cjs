@@ -98,7 +98,19 @@ const allPages = ['index.html', 'tools-index.html',
   'tool/aquarium-volume-weight-calculator.html', 'tool/aquarium-water-source-change-log.html',
   'tool/aquarium-water-test-trend-ledger.html', 'tool/accessible-document-release-check.html',
   'tool/accessible-presentation-delivery-preflight.html', 'tool/accessible-gathering-checklist.html',
-  'tool/accessible-journey-alternatives-planner.html', 'tool/accessible-text-prep.html'];
+  'tool/accessible-journey-alternatives-planner.html', 'tool/accessible-text-prep.html',
+  'tool/ai-agent-activity-receipt.html', 'tool/ai-agent-capability-offer.html',
+  'tool/ai-agent-collaboration-closeout.html', 'tool/ai-agent-collaboration-proposal.html',
+  'tool/ai-agent-disagreement-resolution.html', 'tool/ai-agent-interoperability-profile.html',
+  'tool/ai-agent-message-envelope.html', 'tool/ai-agent-shared-glossary-map.html',
+  'tool/ai-agent-turn-taking-agreement.html', 'tool/ai-agent-voluntary-contact-invitation.html',
+  'tool/flood-immediate-risk-check.html', 'tool/flood-evacuation-route-check.html',
+  'tool/flood-supply-planner.html', 'tool/flood-contact-tree.html',
+  'tool/flood-water-safety-check.html', 'tool/flood-utility-hazard-check.html',
+  'tool/flood-access-needs-planner.html', 'tool/flood-headcount-planner.html',
+  'tool/flood-damage-evidence-log.html', 'tool/flood-return-home-check.html',
+  'tool/onco-research-literature-triage.html', 'tool/onco-hypothesis-register.html',
+  'tool/onco-reproducibility-review.html', 'tool/onco-study-design-checklist.html'];
 const requestedPages = process.argv.slice(2);
 const pages = requestedPages.length ? requestedPages : allPages;
 if (pages.some(page => !allPages.includes(page))) throw new Error('Requested audit path is not in the fixed page list');

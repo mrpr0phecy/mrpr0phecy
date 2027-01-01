@@ -136,7 +136,7 @@ def actions(label='Build workspace report'):
             '<button type="button" id="DOWNLOAD" class="secondary">Download .txt</button>'
             '<button type="button" id="CLEAR" class="secondary">Clear page</button></div>'
             '<p id="STATUS" class="ia-status" role="status" aria-live="polite"></p>'
-            '<pre id="OUT" class="ia-out" tabindex="0" aria-label="Generated workspace report"></pre>')
+            '<pre id="OUT" class="ia-out" tabindex="0" role="region" aria-label="Generated workspace report"></pre>')
 
 
 def note(text='Offline workspace aid. Use synthetic or properly authorised material only; nothing is uploaded or saved automatically. Do not use it to surveil, target, or identify a person. Review exports under your organisation’s rules.'):

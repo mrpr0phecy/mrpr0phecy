@@ -144,6 +144,16 @@ test('scrollable card regions have names and can receive keyboard focus', () => 
   }
 });
 
+test('every labelled preformatted output across the catalogue uses an allowed landmark role', () => {
+  const cardsDir = path.join(ROOT, 'cards');
+  for (const filename of fs.readdirSync(cardsDir).filter(name => name.endsWith('.html'))) {
+    const card = fs.readFileSync(path.join(cardsDir, filename), 'utf8');
+    for (const match of card.matchAll(/<pre\b[^>]*aria-label=["'][^"']+["'][^>]*>/gi)) {
+      assert.match(match[0], /\brole=["'][^"']+["']/i, `${filename}: labelled preformatted outputs need a valid role`);
+    }
+  }
+});
+
 test('generated plain-text reports use labelled regions rather than prohibited pre aria-labels', () => {
   const slugs = [
     'ai-agent-action-preflight', 'ai-agent-consent-receipt', 'ai-agent-delegation-contract',

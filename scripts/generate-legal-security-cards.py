@@ -215,7 +215,7 @@ def actions(label='Build report'):
             '<button type="button" id="CLEAR" class="secondary" aria-controls="OUT">Reset page</button></div>'
             '<p id="STATUS" class="ae-status" role="status" aria-live="polite"></p>'
             '<div class="ae-result"><span class="ae-result-label" aria-hidden="true">RESULT</span>'
-            '<pre id="OUT" class="ae-out" tabindex="0" aria-label="Generated result"></pre></div>')
+            '<pre id="OUT" class="ae-out" tabindex="0" role="region" aria-label="Generated result"></pre></div>')
 
 
 LEGAL_NOTE = 'Offline legal-operations planning aid, not legal advice or a determination of validity, privilege or compliance. Use synthetic or appropriately authorised information and have a qualified professional review the result.'

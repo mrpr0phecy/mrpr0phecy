@@ -165,7 +165,7 @@ card(
 </div>
 ''' + actions('Build the triage queue') + r'''
 <p id="STATUS" class="or-status" role="status" aria-live="polite"></p>
-<pre id="OUT" class="or-out" tabindex="0" aria-label="Literature triage queue"></pre>
+<pre id="OUT" class="or-out" tabindex="0" role="region" aria-label="Literature triage queue"></pre>
 ''' + note('Citation details are user-supplied and unverified. This tool does not assess treatment efficacy or replace systematic review.'),
     r"""
   function build() {
@@ -203,7 +203,7 @@ card(
 </div>
 ''' + actions('Prepare the hypothesis record') + r'''
 <p id="STATUS" class="or-status" role="status" aria-live="polite"></p>
-<pre id="OUT" class="or-out" tabindex="0" aria-label="Hypothesis record"></pre>
+<pre id="OUT" class="or-out" tabindex="0" role="region" aria-label="Hypothesis record"></pre>
 ''' + note('This is a planning record, not an official preregistration, trial approval or proof of benefit.'),
     r"""
   function build() {
@@ -243,7 +243,7 @@ card(
 </div>
 ''' + actions('Calculate checklist completion') + r'''
 <p id="STATUS" class="or-status" role="status" aria-live="polite"></p>
-<pre id="OUT" class="or-out" tabindex="0" aria-label="Reproducibility review"></pre>
+<pre id="OUT" class="or-out" tabindex="0" role="region" aria-label="Reproducibility review"></pre>
 ''' + note('A checklist is a review aid, not a certification of reproducibility or a substitute for expert review.'),
     r"""
   function build() {
@@ -288,7 +288,7 @@ card(
 </div>
 ''' + actions('Review design readiness') + r'''
 <p id="STATUS" class="or-status" role="status" aria-live="polite"></p>
-<pre id="OUT" class="or-out" tabindex="0" aria-label="Study design readiness"></pre>
+<pre id="OUT" class="or-out" tabindex="0" role="region" aria-label="Study design readiness"></pre>
 ''' + note('This does not approve a study, determine participant eligibility or provide medical advice.'),
     r"""
   function build() {
@@ -323,7 +323,7 @@ card(
 <p class="or-note">Numeric-looking columns are recognised by headers containing score, value, count, size, rate or percent. The first column is treated as the row ID.</p>
 ''' + actions('Audit the CSV') + r'''
 <p id="STATUS" class="or-status" role="status" aria-live="polite"></p>
-<pre id="OUT" class="or-out" tabindex="0" aria-label="Data quality audit"></pre>
+<pre id="OUT" class="or-out" tabindex="0" role="region" aria-label="Data quality audit"></pre>
 ''' + note('Use synthetic or fully de-identified data only. This audit does not validate scientific accuracy or determine clinical eligibility.'),
     r"""
   function parseCSV(text) {
@@ -391,7 +391,7 @@ card(
 </div>
 ''' + actions('Draft the analysis plan') + r'''
 <p id="STATUS" class="or-status" role="status" aria-live="polite"></p>
-<pre id="OUT" class="or-out" tabindex="0" aria-label="Statistical analysis plan draft"></pre>
+<pre id="OUT" class="or-out" tabindex="0" role="region" aria-label="Statistical analysis plan draft"></pre>
 ''' + note('A draft plan requires statistical and oversight review. It does not provide treatment advice or guarantee a study result.'),
     r"""
   function build() {
@@ -427,7 +427,7 @@ card(
 </div>
 ''' + actions('Prepare the review record') + r'''
 <p id="STATUS" class="or-status" role="status" aria-live="polite"></p>
-<pre id="OUT" class="or-out" tabindex="0" aria-label="Critical evidence review"></pre>
+<pre id="OUT" class="or-out" tabindex="0" role="region" aria-label="Critical evidence review"></pre>
 ''' + note('The reviewer must verify sources directly. This tool does not determine efficacy, diagnosis or treatment.'),
     r"""
   function build() {
@@ -463,7 +463,7 @@ card(
 </div>
 ''' + actions('Build the handoff packet') + r'''
 <p id="STATUS" class="or-status" role="status" aria-live="polite"></p>
-<pre id="OUT" class="or-out" tabindex="0" aria-label="Research handoff packet"></pre>
+<pre id="OUT" class="or-out" tabindex="0" role="region" aria-label="Research handoff packet"></pre>
 ''' + note('Do not include patient identifiers or secrets. The card does not transfer files or grant access.'),
     r"""
   function build() {
@@ -494,7 +494,7 @@ card(
 ''' + actions('Map the evidence gaps') + r'''
 <p id="STATUS" class="or-status" role="status" aria-live="polite"></p>
 <div id="GAP_ROWS" class="or-rows" role="list" aria-label="Evidence gap summary"></div>
-<pre id="OUT" class="or-out" tabindex="0" aria-label="Evidence gap map"></pre>
+<pre id="OUT" class="or-out" tabindex="0" role="region" aria-label="Evidence gap map"></pre>
 ''' + note('A gap map is not a systematic review or evidence of benefit. Qualified reviewers should verify sources and context.'),
     r"""
   function build() {
@@ -532,7 +532,7 @@ card(
 <div id="SCORE" class="or-score" aria-live="polite">—</div>
 ''' + actions('Calculate the planning score') + r'''
 <p id="STATUS" class="or-status" role="status" aria-live="polite"></p>
-<pre id="OUT" class="or-out" tabindex="0" aria-label="Research priority score"></pre>
+<pre id="OUT" class="or-out" tabindex="0" role="region" aria-label="Research priority score"></pre>
 ''' + note('Weights: feasibility 30%, novelty 25%, impact 25%, and 10 minus risk 20%. This is not a probability of cure, efficacy or clinical benefit.'),
     r"""
   function reading(id) {

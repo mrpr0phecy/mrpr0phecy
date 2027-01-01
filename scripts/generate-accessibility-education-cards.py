@@ -183,7 +183,7 @@ def actions(label='Build report'):
             '<button type="button" id="CLEAR" class="secondary" aria-controls="OUT">Reset page</button></div>'
             '<p id="STATUS" class="ae-status" role="status" aria-live="polite"></p>'
             '<div class="ae-result"><span class="ae-result-label" aria-hidden="true">RESULT</span>'
-            '<pre id="OUT" class="ae-out" tabindex="0" aria-label="Generated result"></pre></div>')
+            '<pre id="OUT" class="ae-out" tabindex="0" role="region" aria-label="Generated result"></pre></div>')
 
 
 def note(text='Offline planning aid. Entries stay in this page and are not saved automatically. Review before sharing; use synthetic or appropriately authorised information.'):

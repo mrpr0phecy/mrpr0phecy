@@ -132,7 +132,7 @@ def actions(label='Show the working'):
     return (f'<div class="mt-actions"><button type="button" id="BUILD">{html.escape(label)}</button>'
             '<button type="button" id="COPY" class="secondary">Copy the explanation</button></div>'
             '<p id="STATUS" class="mt-status" role="status" aria-live="polite"></p>'
-            '<pre id="OUT" class="mt-out" tabindex="0" aria-label="Worked explanation"></pre>')
+            '<pre id="OUT" class="mt-out" tabindex="0" role="region" aria-label="Worked explanation"></pre>')
 
 
 def note(text='Offline learning aid only. It shows one method, not every possible method; check the result with a teacher or textbook.'):
