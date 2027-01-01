@@ -189,6 +189,57 @@ test('recently audited selects are named and chemistry inputs shrink within mobi
   assert.match(chemistry, /id="chem-input"[^>]*style="width:100%;min-width:0;"/);
 });
 
+test('role-only control names and narrow-screen defects from the latest batch stay fixed', () => {
+  const contracts = {
+    'flash-flood-lab': ['rfl-slider-rain', 'rfl-slider-dur', 'rfl-slider-area', 'rfl-slider-inf', 'rfl-slider-slope', 'rfl-slider-amc'],
+    'linux-disk-analyzer': ['ld-total', 'ld-unit', 'ld-fs', 'ld-use', 'ld-conv-val', 'ld-conv-from'],
+    'rock-cycle-mineral-id-lab': ['rck-slider-temp', 'rck-slider-press', 'rck-slider-hard', 'rck-select-streak', 'rck-select-lustre', 'rck-select-cleavage'],
+    'sl-avatar-height-calculator': ['sl-av-ht', 'sl-av-thick', 'sl-av-fit', 'sl-av-head', 'sl-av-leg', 'sl-av-arm'],
+    'sl-mesh-upload-cost': ['sl-mesh-hi', 'sl-mesh-med', 'sl-mesh-low', 'sl-mesh-lowest', 'sl-mesh-physics', 'sl-mesh-mats'],
+    'environmental-baseline-survey': ['ebs-temp-observed', 'ebs-rh-observed', 'ebs-sound-observed', 'ebs-light-observed', 'ebs-magnetic-observed'],
+    'lunar-tide-simulator': ['tid-slider-days', 'tid-slider-mdist', 'tid-slider-sdist', 'tid-slider-amp', 'tid-slider-clock'],
+    'music-quiz': ['mq-category', 'mq-difficulty', 'mq-question-count', 'mq-timer', 'mq-sound'],
+    'number-theory': ['nt-modular-op', 'nt-sequence-type', 'nt-sequence-limit', 'nt-from-base', 'nt-to-base'],
+    'sand-dune-lab': ['dun-slider-wind', 'dun-slider-var', 'dun-slider-supply', 'dun-slider-grain', 'dun-slider-veg'],
+    'solar-system-3d-orrery': ['sol-slider-zoom', 'sol-slider-speed', 'sol-slider-tilt', 'sol-slider-scale', 'sol-slider-extra'],
+    'tsunami-runup-simulator': ['tsn-slider-mag', 'tsn-slider-depth', 'tsn-slider-dist', 'tsn-slider-slope', 'tsn-slider-speed'],
+    'daylight-room-simulator': ['dl-time', 'dl-month', 'dl-orient', 'dl-winw'],
+    'earthquake-seismograph-lab': ['eqk-slider-mag', 'eqk-slider-depth', 'eqk-slider-dist', 'eqk-slider-q'],
+    'erosion-landscape-lab': ['ero-slider-rain', 'ero-slider-k', 'ero-slider-veg', 'ero-slider-speed'],
+    'food-web-ecosystem-lab': ['fwb-slider-sun', 'fwb-slider-pred', 'fwb-slider-speed', 'fwb-slider-eff'],
+    household: ['hh-filter-category', 'hh-filter-person', 'hh-filter-status', 'hh-reminder-time'],
+    'meteor-shower-sky-lab': ['msh-slider-zhr', 'msh-slider-speed', 'msh-slider-alt', 'msh-slider-lm'],
+    'moisture-capillary-simulator': ['ml-wt', 'ml-hum', 'ml-thick', 'ml-speed'],
+    'moon-phases-eclipse-geometry': ['mpe-slider-u', 'mpe-slider-node', 'mpe-slider-tilt', 'mpe-slider-cam'],
+    'orbital-mechanics-playground': ['orb-slider-speed', 'orb-slider-dir', 'orb-select-gm', 'orb-slider-warp'],
+    'phenology-gdd-calendar-lab': ['phe-slider-lat', 'phe-slider-warm', 'phe-slider-uhi', 'phe-slider-smooth'],
+    'pipe-flow-simulator': ['pfs-dia', 'pfs-flow', 'pfs-restrict', 'pfs-visc'],
+    'planet-surface-3d-explorer': ['psx-slider-spin', 'psx-slider-tilt', 'psx-slider-sun', 'psx-slider-labels'],
+    'room-acoustics-simulator': ['ec-w', 'ec-l', 'ec-sx', 'ec-sy'],
+    'structural-beam-stress': ['sg-pos', 'sg-force', 'sg-len', 'sg-depth'],
+    'tornado-fujita-lab': ['torn-slider-cape', 'torn-slider-shear', 'torn-slider-core', 'torn-slider-rough'],
+    'volcanic-eruption-simulator': ['vol-slider-vis', 'vol-slider-gas', 'vol-slider-vent', 'vol-slider-slope'],
+    'coat-or-no-coat-weather': ['wth-temp', 'wth-wind', 'wth-opt'],
+    'energy-watt-exchange': ['we-sl-kwh', 'we-sl-mass', 'we-sl-speed'],
+    'cost-per-use-buy-or-not': ['cpu-uses', 'cpu-hours', 'cpu-joy'],
+    'bayes-chance-hall': ['bh-sl-pre', 'bh-sl-sens', 'bh-sl-spec']
+  };
+  for (const [slug, ids] of Object.entries(contracts)) {
+    const card = fs.readFileSync(path.join(ROOT, 'cards', `${slug}.html`), 'utf8');
+    for (const id of ids) assert.match(card, new RegExp(`<[^>]+id="${id}"[^>]*aria-label="[^"]+"`), `${slug} #${id} needs an accessible name`);
+  }
+  const numberTheory = fs.readFileSync(path.join(ROOT, 'cards', 'number-theory.html'), 'utf8');
+  const volcano = fs.readFileSync(path.join(ROOT, 'cards', 'volcanic-eruption-simulator.html'), 'utf8');
+  assert.match(volcano, /const pG = Math\.max\(0, Math\.min\(1, pressure \/ 100\)\)/, 'canvas ellipse radii must remain nonnegative when pressure drifts below zero');
+  assert.match(numberTheory, /id="nt-main-layout"/);
+  assert.match(numberTheory, /#nt-main-layout\{grid-template-columns:minmax\(0,1fr\)!important\}/);
+  assert.match(numberTheory, /ntQuickInput\(42\).*min-width:36px;min-height:28px/s);
+  for (const slug of ['sl-avatar-height-calculator', 'sl-mesh-upload-cost']) {
+    const card = fs.readFileSync(path.join(ROOT, 'cards', `${slug}.html`), 'utf8');
+    assert.match(card, /@media\(max-width:480px\)/, `${slug} must reduce its inset padding on phones`);
+  }
+});
+
 test('the shared voice button accessible name includes its visible label', () => {
   const boot = fs.readFileSync(path.join(ROOT, 'voice-boot.js'), 'utf8');
   const full = fs.readFileSync(path.join(ROOT, 'voice.js'), 'utf8');

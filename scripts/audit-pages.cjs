@@ -110,7 +110,21 @@ const allPages = ['index.html', 'tools-index.html',
   'tool/flood-access-needs-planner.html', 'tool/flood-headcount-planner.html',
   'tool/flood-damage-evidence-log.html', 'tool/flood-return-home-check.html',
   'tool/onco-research-literature-triage.html', 'tool/onco-hypothesis-register.html',
-  'tool/onco-reproducibility-review.html', 'tool/onco-study-design-checklist.html'];
+  'tool/onco-reproducibility-review.html', 'tool/onco-study-design-checklist.html',
+  'tool/flash-flood-lab.html', 'tool/linux-disk-analyzer.html',
+  'tool/rock-cycle-mineral-id-lab.html', 'tool/sl-avatar-height-calculator.html',
+  'tool/sl-mesh-upload-cost.html', 'tool/environmental-baseline-survey.html',
+  'tool/lunar-tide-simulator.html', 'tool/music-quiz.html', 'tool/number-theory.html',
+  'tool/sand-dune-lab.html', 'tool/solar-system-3d-orrery.html', 'tool/tsunami-runup-simulator.html',
+  'tool/daylight-room-simulator.html', 'tool/earthquake-seismograph-lab.html',
+  'tool/erosion-landscape-lab.html', 'tool/food-web-ecosystem-lab.html', 'tool/household.html',
+  'tool/meteor-shower-sky-lab.html', 'tool/moisture-capillary-simulator.html',
+  'tool/moon-phases-eclipse-geometry.html', 'tool/orbital-mechanics-playground.html',
+  'tool/phenology-gdd-calendar-lab.html', 'tool/pipe-flow-simulator.html',
+  'tool/planet-surface-3d-explorer.html', 'tool/room-acoustics-simulator.html',
+  'tool/structural-beam-stress.html', 'tool/tornado-fujita-lab.html',
+  'tool/volcanic-eruption-simulator.html', 'tool/coat-or-no-coat-weather.html',
+  'tool/energy-watt-exchange.html', 'tool/cost-per-use-buy-or-not.html', 'tool/bayes-chance-hall.html', 'tool/volcanic-eruption-simulator.html'];
 const requestedPages = process.argv.slice(2);
 const pages = requestedPages.length ? requestedPages : allPages;
 if (pages.some(page => !allPages.includes(page))) throw new Error('Requested audit path is not in the fixed page list');
