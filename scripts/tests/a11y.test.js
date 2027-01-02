@@ -318,6 +318,49 @@ test('additional quiz, time, file, and workspace controls retain contextual name
   for (const name of ['Participant local start time', 'Participant local end time', 'Participant time zone']) assert.ok(meeting.includes(`aria-label="${name}"`));
 });
 
+test('the remaining tool batch has named controls and dynamic quiz options', () => {
+  const names = {
+    'garden-task': ['gtc-filter', 'gtc-output'],
+    'speed-distance-time-calculator': ['sdtc-du', 'sdtc-su'],
+    'thermal-wall-simulator': ['tw-tin', 'tw-tout'], transposer: ['tp-semitones', 'transptp-output'],
+    trigonometry: ['angleInput', 'problemType'],
+    'voxel-monolith-3d-time-capsule': ['vm-preset-select', 'vm-history-slider'],
+    'youth-caption-generator': ['yc-mood', 'yc-ctx'], 'youth-playlist-name': ['yp-genre', 'yp-season'],
+    'ascii-text-banner-art-generator': ['atb-font-style'], 'base64-text-encoder-decoder': ['bted-file-input'],
+    birthday: ['br-filter'], 'business-writing': ['bw-output'], 'caffeine-half-life-bedtime-check': ['caf-halflife'],
+    'chord-finder': ['chord-output'], 'chord-progression': ['progression-output'], 'classical-cipher-suite': ['cip-input'],
+    'clip-short': ['cs-time-slider'], 'clock-reading-trainer': ['clk-sm'], 'community-fridge-starter-kit': ['cfrs-vols'],
+    'complex-numbers': ['cn-output'], 'constant-treasury': ['ct-sl-d'], 'cooking-time-adjuster': ['cta-time-unit'],
+    'creative-writing': ['minimalTextarea'], 'cron-expression-builder': ['csb-cron-str'], 'csv-to-json': ['cjtc-out'],
+    'edu-constellation-map': ['cm-const'], 'equation-solver': ['es-output'], 'houseplant-matchmaker': ['hpm-drama'],
+    'huffman-coding-compression': ['huf-input'], 'image-base64-data-url-converter': ['b64-file-input'],
+    'image-color-picker-palette-extractor': ['icpk-file'], 'ingredient-scaler': ['is-baker-flour'],
+    'instrument-care': ['care-last-maintenance'], 'interval-trainer': ['interval-output'],
+    'japanese-numbers-counters': ['counter-num-slider'], 'json-yaml-diff-validator': ['jyd-indent'],
+    'keyboard-event-key-code-inspector': ['keki-snippet-area'], laundry: ['laundry-filter'], 'linear-algebra': ['linearla-output'],
+    'linux-ssh-generator': ['lssh-type'], 'lucid-reality-check-trainer': ['rc-timer-interval'],
+    'markdown-live-editor': ['markdown-raw-input'], 'markdown-to-html-printer': ['mdf-theme-select'],
+    'math-practice': ['ss-output'], mealplanner: ['mp-plan-template'], 'mean-median-mode': ['stats'],
+    'meme-generator': ['memeg-file'], 'memento-mori-life-ticker': ['mmt-expect'], 'mind-map-studio': ['mmap-file'],
+    'negotiation-prep-studio': ['ngps-brief'], password: ['pw-length-slider'], 'pathfinding-algorithm-visualizer': ['pth-algo'],
+    'prime-factor-tool': ['pf-n'], 'prompt-architect': ['architected-prompt-output'], 'qr-code-reader-scanner': ['qrs-file-input'],
+    'sl-lsl-script-generator': ['sl-lsl-range'], 'sl-outfit-planner': ['sl-outfit-cat'], 'sl-prim-budget-planner': ['sl-prim-budget-range'],
+    'song-writer': ['sw-output'], 'sorting-algorithm-visualizer': ['srt-algo'], 'svg-path-optimizer-cleaner': ['spoc-output-svg'],
+    'tempo-map': ['temp-output'], 'thumbnail-generator': ['thumbgen-file'], timer: ['timer-presets'],
+    'times-tables-drill-trainer': ['ttd-ans'], travel: ['tp-currency'], 'truck-axle-weight-bridge-formula': ['axw-copy'],
+    'truck-breakdown-triage': ['bdt-copy'], 'truck-cost-per-mile': ['cpm-copy'], 'truck-grade-descent-speed': ['grd-copy'],
+    'truck-load-offer-decider': ['lod-copy'], 'truck-load-planner': ['tlp-copy'], 'truck-stopping-distance': ['stp-copy'],
+    'url-encoder-decoder': ['urlx-res'], 'uuid-generator': ['ugbg-out'], workhours: ['wh-currency'], 'youth-color-palette': ['yp-vibe']
+  };
+  for (const [slug, ids] of Object.entries(names)) {
+    const card = fs.readFileSync(path.join(ROOT, 'cards', `${slug}.html`), 'utf8');
+    for (const id of ids) assert.match(card, new RegExp(`<[^>]+id="${id}"[^>]*aria-label="[^"]+"`), `${slug} #${id} needs a name`);
+  }
+  const quiz = fs.readFileSync(path.join(ROOT, 'cards', 'quiz.html'), 'utf8');
+  assert.match(quiz, /aria-label="Answer option \$\{letters\[optionCount\]\}"/);
+  assert.match(quiz, /aria-label="Mark option \$\{letters\[optionCount\]\} as the correct answer"/);
+});
+
 test('the shared voice button accessible name includes its visible label', () => {
   const boot = fs.readFileSync(path.join(ROOT, 'voice-boot.js'), 'utf8');
   const full = fs.readFileSync(path.join(ROOT, 'voice.js'), 'utf8');
