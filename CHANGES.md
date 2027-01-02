@@ -1188,3 +1188,23 @@ Owner decisions:
 Kept from Round 27, as decided: the phone header shows four links, and the sticky search is a named landmark (axe reports 0 at 360 and 1440 px after scroll).
 
 Checks: see the deep-gate result in the PR description.
+
+## Dependabot merges, PR clean-up and colour batch — 2026-12-19
+
+Merged, one PR at a time, after checks passed:
+
+- **#232** setup-node 7.0.0 → 7.2.0 (`c0afd1ebe6`).
+- **#203** upload-artifact 7.0.1 → 7.0.2 (`94c633268d`). First merge attempt refused while `main` moved; merged on retry.
+- **#202** download-artifact 8.0.1 → 8.0.2 (`406eddda8c`).
+- **#303** `ai-board-moderation.yml`: `actions/checkout` pinned to the commit SHA `3d3c42e5…` (v7.0.1), matching the other workflows. Replaces #201, which proposed a tag pin and was closed as superseded.
+- **#304** `poetryfordew.html` night-sky edition, re-based on current main. The footer keeps the approved "no tracking ads" wording. Replaces #229. The page is still not linked from the front page or the sitemap.
+- **#305** palette batch: 149 tool cards moved from cyan/green to black and gold, colour only (`scripts/check-colour-only.py` passes against `origin/main`). Replaces #219. `ai-realistic-face-avatar` keeps its colours because main has accessibility fixes in that file.
+
+Closed as superseded, with the reason in each PR comment:
+
+- **#221** (flywheel removal): main already has no flywheel and the plain random-tool button.
+- **#224** (v55 performance branch): would roll the cache back from v84 to v55.
+
+Still open and **not merged**, because each adds new pages and needs owner approval: **#155** (28 tools, 58 new files), **#252** (7 tools, 21 new files), **#301** (chess and creative studios, 69 new files), and **#270** (futures games and preparedness tools, conflicting).
+
+Checks: 360 px and 1440 px before and after on the recoloured tool page: no console errors, no sideways overflow. The poetry page: no console errors at either width, and its inline scripts pass a syntax check.
