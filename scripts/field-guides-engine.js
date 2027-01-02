@@ -2,7 +2,10 @@
   const root = document.currentScript?.closest('[data-field-guide]') || document.querySelector('[data-field-guide]');
   if (!root) return;
   const steps = JSON.parse(root.dataset.steps);
+  const cases = JSON.parse(root.dataset.cases);
   const nav = root.querySelector('[data-nav]');
+  const caseButtons = root.querySelector('[data-case-buttons]');
+  const caseResult = root.querySelector('[data-case-result]');
   const stage = root.querySelector('[data-step]');
   const notes = root.querySelector('[data-notes]');
   const previous = root.querySelector('[data-prev]');
@@ -43,6 +46,23 @@
     previous.disabled = index === 0;
     next.disabled = index === steps.length - 1;
   }
+  cases.forEach((item, index) => {
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.textContent = item.choice;
+    button.setAttribute('aria-pressed', 'false');
+    button.addEventListener('click', () => {
+      caseButtons.querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', 'false'));
+      button.setAttribute('aria-pressed', 'true');
+      caseResult.replaceChildren();
+      const title = document.createElement('strong');
+      title.textContent = item.choice;
+      const text = document.createElement('p');
+      text.textContent = item.response;
+      caseResult.append(title, text);
+    });
+    caseButtons.append(button);
+  });
   previous.addEventListener('click', () => show(current - 1));
   next.addEventListener('click', () => show(current + 1));
   root.querySelector('[data-reset]').addEventListener('click', () => {
@@ -50,5 +70,6 @@
     show(0);
   });
   root.querySelector('[data-print]').addEventListener('click', () => window.print());
+  root.dataset.enhanced = 'true';
   show(0);
 })();

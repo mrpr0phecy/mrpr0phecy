@@ -16,8 +16,13 @@ test('twenty unique offline source-linked cards are catalogued and published',()
   assert.equal((source.match(/target="_blank"/g)||[]).length,(source.match(/rel="noopener noreferrer"/g)||[]).length,slug);
   assert(!/\b(?:fetch|XMLHttpRequest|localStorage|sessionStorage)\s*\(/.test(source),slug);
   assert(fs.readFileSync(path.join(root,'tool',slug+'.html'),'utf8').includes(`data-field-guide="${group}"`),slug);
-  const data=JSON.parse(new JSDOM(source).window.document.querySelector('.field-guide').dataset.steps);
+  const noJs=new JSDOM(source); const plain=noJs.window.document.querySelector('.field-guide');
+  assert.match(plain.querySelector('[data-step]').textContent,/Step 1 of 4/,slug);
+  assert.equal(plain.querySelectorAll('[data-reference] article').length,4,slug);
+  assert.equal(plain.querySelectorAll('.field-scenario-all p').length,3,slug);
+  const data=JSON.parse(plain.dataset.steps);
   assert.equal(data.length,4,slug);
+  noJs.window.close();
   assert(data.every(s=>s.guide.length>80&&s.question.length>15),slug);
  }
 });
@@ -26,6 +31,16 @@ test('navigation, writable notes, reset and boundaries work for every card',{ski
   const {dom,card}=mount(slug);
   assert.equal(card.querySelectorAll('[data-nav] button').length,4,slug);
   assert.equal(card.querySelectorAll('textarea').length,4,slug);
+  assert.equal(card.querySelectorAll('[data-case-buttons] button').length,3,slug);
+  assert.equal(card.querySelectorAll('[data-reference] article').length,4,slug);
+  assert.equal(card.querySelectorAll('[data-print-reference] article').length,4,slug);
+  assert.equal(card.querySelectorAll('.field-scenario-all p').length,3,slug);
+  const scenario=card.querySelector('[data-case-buttons] button');
+  scenario.click();
+  assert.equal(scenario.getAttribute('aria-pressed'),'true',slug);
+  assert(card.querySelector('[data-case-result]').textContent.length>80,slug);
+  card.querySelectorAll('[data-case-buttons] button')[1].click();
+  assert.equal(scenario.getAttribute('aria-pressed'),'false',slug);
   assert(card.querySelector('[data-prev]').disabled,slug);
   card.querySelector('[data-next]').click();
   assert.match(card.querySelector('[data-step]').textContent,/Step 2 of 4/,slug);

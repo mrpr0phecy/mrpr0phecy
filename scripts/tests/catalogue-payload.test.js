@@ -60,7 +60,8 @@ test('homepage lite catalogue round-trips every title and category inside its gz
     assert.equal(actual.title, card.title || card.name, `title preserved for ${card.name}`);
     assert.equal(actual.category, card.category || 'General', `category preserved for ${card.name}`);
   }
-  // Keep the reviewed ceiling from scripts/perf-budget.js. The 3,034-tool
-  // catalogue is 69,999 bytes gzip and remains lazy-loaded.
+  // Keep the reviewed ceiling from scripts/perf-budget.js. The combined
+  // 3,054-card catalogue remains lazy-loaded; its gzip size is 70,347 bytes
+  // with these settings and 70,206 bytes at level 9.
   assert(gzipSync(payload).byteLength <= 69 * 1024, 'the lite catalogue stays inside its 69 KiB gzip budget');
 });
