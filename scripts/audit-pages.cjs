@@ -164,7 +164,7 @@ const allPages = ['index.html', 'tools-index.html',
   'tool/truck-axle-weight-bridge-formula.html', 'tool/truck-breakdown-triage.html', 'tool/truck-cost-per-mile.html',
   'tool/truck-grade-descent-speed.html', 'tool/truck-load-offer-decider.html', 'tool/truck-load-planner.html',
   'tool/truck-stopping-distance.html', 'tool/url-encoder-decoder.html', 'tool/uuid-generator.html',
-  'tool/workhours.html', 'tool/youth-color-palette.html'];
+  'tool/workhours.html', 'tool/youth-color-palette.html', 'tool/ohms-law.html', 'tool/cat-photo-viewer.html', 'tool/dog-photo-viewer.html'];
 const requestedPages = process.argv.slice(2);
 const pages = requestedPages.length ? requestedPages : allPages;
 if (pages.some(page => !allPages.includes(page))) throw new Error('Requested audit path is not in the fixed page list');
@@ -243,8 +243,8 @@ function serve(req, res) {
             console.log(`  axe detail: ${violation.id} ${node.target.join(', ')} — ${(node.failureSummary || node.help).replace(/\\s+/g, ' ').slice(0,300)}`);
           }
         }
-        for (const msg of [...consoleErrors,...pageErrors].slice(0,2)) console.log(`  detail: ${msg.slice(0,240)}`);
-        for (const req of failedRequests.slice(0,2)) console.log(`  request: ${req}`);
+        for (const msg of [...actionableConsoleErrors,...pageErrors].slice(0,2)) console.log(`  detail: ${msg.slice(0,240)}`);
+        if (problems.length) for (const req of failedRequests.slice(0,2)) console.log(`  request: ${req}`);
       } catch(e) { failed++; console.log(`FAIL ${pathname} — ${e.message}`); }
       await page.close();
     }

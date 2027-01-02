@@ -361,6 +361,13 @@ test('the remaining tool batch has named controls and dynamic quiz options', () 
   assert.match(quiz, /aria-label="Mark option \$\{letters\[optionCount\]\} as the correct answer"/);
 });
 
+test('Ohms law validation uses an announced inline message, not console errors', () => {
+  const card = fs.readFileSync(path.join(ROOT, 'cards', 'ohms-law.html'), 'utf8');
+  assert.match(card, /id="ol-feedback" class="ol-feedback" role="status" aria-live="polite" aria-atomic="true"/);
+  assert.match(card, /feedback\.textContent = message/);
+  assert.doesNotMatch(card, /console\.error\(`❌ \$\{message\}`\)/);
+});
+
 test('the shared voice button accessible name includes its visible label', () => {
   const boot = fs.readFileSync(path.join(ROOT, 'voice-boot.js'), 'utf8');
   const full = fs.readFileSync(path.join(ROOT, 'voice.js'), 'utf8');
