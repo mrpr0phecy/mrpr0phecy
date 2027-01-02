@@ -1,0 +1,236 @@
+<!-- added: 2026-12-19 -->
+<section id="ready-tsunami-root" aria-labelledby="ready-tsunami-title" aria-describedby="ready-tsunami-desc" data-horizon="10">
+<style>
+#ready-tsunami-root{color:var(--text,#f4f1ff);font-family:var(--font-sans,Inter,system-ui,sans-serif);line-height:1.5}
+#ready-tsunami-root *{box-sizing:border-box}
+#ready-tsunami-root h2{margin:0 0 8px;color:#c4b5fd;font-size:clamp(1.3rem,3vw,1.8rem)}
+#ready-tsunami-root p{margin:0 0 12px}
+#ready-tsunami-root .ready-note{padding:10px 12px;border-left:3px solid #a78bfa;border-radius:0 8px 8px 0;background:rgba(167,139,250,.1);color:#e9d5ff;font-size:.8rem}
+#ready-tsunami-root .ready-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,180px),1fr));gap:10px;margin:12px 0}
+#ready-tsunami-root label{display:block;color:#ddd6fe;font-size:.74rem}
+#ready-tsunami-root input,#ready-tsunami-root select{width:100%;min-width:0;margin-top:5px;padding:9px;border:1px solid rgba(255,255,255,.22);border-radius:8px;background:rgba(0,0,0,.32);color:#f5f3ff;font:inherit;font-size:.84rem}
+#ready-tsunami-root button{min-height:42px;padding:10px 13px;border:1px solid #c4b5fd;border-radius:8px;background:#6d28d9;color:#fff;font:700 .82rem inherit;cursor:pointer}
+#ready-tsunami-root button.ready-secondary{background:rgba(109,40,217,.25);border-color:rgba(196,181,253,.55)}
+#ready-tsunami-root button:focus-visible,#ready-tsunami-root input:focus-visible,#ready-tsunami-root select:focus-visible{outline:3px solid #c4b5fd;outline-offset:2px}
+#ready-tsunami-root .ready-actions{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}
+#ready-tsunami-root .ready-status{min-height:1.5em;color:#d1fae5;font-size:.78rem}
+#ready-tsunami-root .ready-output{display:block;margin:0 0 12px;padding:11px 12px;border:1px solid rgba(196,181,253,.22);border-radius:8px;background:rgba(0,0,0,.18);color:#e0e7ff;font:inherit;font-size:.78rem;white-space:pre-wrap;overflow-wrap:anywhere}
+#ready-tsunami-root .ready-output:empty{display:none}
+#ready-tsunami-root .ready-sources{padding:12px 14px;border:1px solid rgba(196,181,253,.25);border-radius:10px;background:rgba(0,0,0,.12)}
+#ready-tsunami-root .ready-sources summary{cursor:pointer;color:#c4b5fd;font-weight:700}
+#ready-tsunami-root .ready-sources a{color:#fde68a}
+#ready-tsunami-root .ready-horizon{padding:8px 10px;border:1px solid rgba(196,181,253,.22);border-radius:8px;background:rgba(109,40,217,.12);color:#e9d5ff;font-size:.76rem}
+#ready-tsunami-root .ready-checklist{margin:14px 0 10px;padding:12px;border:1px solid rgba(196,181,253,.25);border-radius:10px;background:rgba(0,0,0,.12)}
+#ready-tsunami-root .ready-checklist legend{padding:0 5px;color:#c4b5fd;font-weight:700;font-size:.82rem}
+#ready-tsunami-root .ready-checks{display:grid;gap:7px;margin:8px 0}
+#ready-tsunami-root .ready-check{display:flex;align-items:flex-start;gap:8px;color:#e0e7ff;font-size:.78rem;cursor:pointer}
+#ready-tsunami-root .ready-check input{flex:none;width:18px;height:18px;margin:1px 0 0;padding:0;accent-color:#8b5cf6}
+#ready-tsunami-root .ready-check-status{min-height:1.4em;color:#d1fae5;font-size:.74rem}
+@media(max-width:520px){#ready-tsunami-root .ready-actions button{flex:1 1 100%}}
+</style>
+<h2 id="ready-tsunami-title">Tsunami Evacuation Route Planner</h2>
+<p id="ready-tsunami-desc" class="small desc">Compare route-distance and walking-speed assumptions, then build an immediate high-ground evacuation and communication checklist.</p>
+<p class="ready-horizon"><strong>Next-ten-years planning horizon</strong> · a rolling preparedness record, not a forecast. Review every six months and fully at year ten.</p>
+<p class="ready-note"><strong>Planning aid, not a prediction.</strong> Enter your own assumptions. This tool does not provide live warnings, forecast event timing, or guarantee safety. Follow current local emergency, public-health, utility or provider instructions as appropriate.</p>
+<form id="ready-tsunami-form" novalidate>
+<div class="ready-grid">
+  <div><label for="ready-tsunami-distance">Map route distance to high ground (m; planning only)</label><input id="ready-tsunami-distance" type="number" min="1" max="100000" step="any" value="500" inputmode="decimal" autocomplete="off"></div>
+  <div><label for="ready-tsunami-speed">Walking speed for arithmetic comparison (m/min)</label><input id="ready-tsunami-speed" type="number" min="1" max="200" step="any" value="80" inputmode="decimal" autocomplete="off"></div>
+  <div><label for="ready-tsunami-people">People in household</label><input id="ready-tsunami-people" type="number" min="1" max="100" step="1" value="4" inputmode="decimal" autocomplete="off"></div>
+  <div><label for="ready-tsunami-assisted">People needing mobility assistance</label><input id="ready-tsunami-assisted" type="number" min="0" max="100" step="1" value="0" inputmode="decimal" autocomplete="off"></div>
+</div>
+<div class="ready-actions">
+  <button type="button" id="ready-tsunami-compare">Calculate scenarios</button>
+  <button type="button" id="ready-tsunami-build">Build my plan</button>
+  <button type="button" class="ready-secondary" id="ready-tsunami-download">Download .txt</button>
+</div>
+</form>
+<p id="ready-tsunami-status" class="ready-status" role="status" aria-live="polite"></p>
+<pre id="ready-tsunami-comparison-output" class="ready-output" tabindex="0" aria-label="Scenario comparison"></pre>
+<pre id="ready-tsunami-plan-output" class="ready-output" tabindex="0" aria-label="Preparedness plan"></pre>
+<fieldset class="ready-checklist">
+  <legend>Local preparedness checklist</legend>
+  <div class="ready-checks">
+  <label class="ready-check"><input type="checkbox" id="ready-tsunami-check-0"> <span>High-ground evacuation route and meeting point are identified</span></label>
+  <label class="ready-check"><input type="checkbox" id="ready-tsunami-check-1"> <span>Mobility assistance and communication backup are planned</span></label>
+  <label class="ready-check"><input type="checkbox" id="ready-tsunami-check-2"> <span>Natural warning signs and official warning sources are known</span></label>
+  <label class="ready-check"><input type="checkbox" id="ready-tsunami-check-3"> <span>Go-bag is ready without delaying departure</span></label>
+  <label class="ready-check"><input type="checkbox" id="ready-tsunami-check-4"> <span>No one waits for a calculator estimate during a real warning</span></label>
+  </div>
+  <p id="ready-tsunami-check-status" class="ready-check-status" role="status" aria-live="polite"></p>
+</fieldset>
+<div class="ready-actions">
+  <button type="button" id="ready-tsunami-drill">Run tabletop drill</button>
+  <button type="button" class="ready-secondary" id="ready-tsunami-reset-checks">Reset checklist</button>
+</div>
+<pre id="ready-tsunami-drill-output" class="ready-output" tabindex="0" aria-label="Tabletop preparedness drill"></pre>
+<details class="ready-sources"><summary>Sources, assumptions &amp; limits</summary>
+<p><a href="https://www.ready.gov/tsunamis" target="_blank" rel="noopener noreferrer">Ready.gov — Tsunamis</a> — Immediate high-ground evacuation, natural signs and official warning guidance.</p>
+<p><a href="https://www.tsunami.gov/" target="_blank" rel="noopener noreferrer">NOAA Tsunami program</a> — Official tsunami information; this tool does not receive warnings.</p>
+<p><strong>Scope and uncertainty:</strong> This private planning calculator uses your entries as assumptions, not measurements. It does not provide live warnings, predict event timing or outcomes, dispatch help, certify a building or device, or guarantee safety. Follow current instructions from local emergency managers, public-health authorities, utilities and service providers. No information is uploaded or saved automatically.</p>
+<p>The base and prepared scenarios are transparent arithmetic using your inputs and labelled alternative assumptions; they are not probabilities. Any reserve is applied only as labelled. The plan is a rolling ten-year preparedness record: review at least every six months and whenever household needs, local risks or official guidance change.</p>
+</details>
+<script>
+(function () {
+  'use strict';
+  function init() {
+    var root = document.getElementById('ready-tsunami-root');
+    if (!root || root.getAttribute('data-ready')) return;
+    root.setAttribute('data-ready', 'true');
+    var $ = function (name) { return root.querySelector('#ready-tsunami-' + name); };
+    var text = function (name, value) { var node = $(name); if (node) node.textContent = value; };
+    var checks = Array.prototype.slice.call(root.querySelectorAll('.ready-check input[type="checkbox"]'));
+    var drillSteps = ["Review official warning and natural-sign instructions.", "Walk the route on a map to high ground without treating the estimate as an evacuation promise.", "Assign mobility-assistance and communication roles.", "Review what to do after reaching high ground."];
+    function number(name, low, high) {
+      var node = $(name), raw = node.value.trim(), n = Number(raw);
+      if (raw === '' || !isFinite(n) || n < low || n > high) {
+        throw new Error('Enter a value from ' + low + ' to ' + high + ' for ' + name + '.');
+      }
+      return n;
+    }
+    function integer(name, low, high) {
+      var n = number(name, low, high);
+      if (Math.floor(n) !== n) throw new Error('Enter a whole number for ' + name + '.');
+      return n;
+    }
+    function choice(name, allowed) {
+      var value = $(name).value;
+      if (allowed.indexOf(value) < 0) throw new Error('Choose a valid option for ' + name + '.');
+      return value;
+    }
+    function fmt(n) {
+      return (Math.round(n * 100) / 100).toLocaleString('en-GB', { maximumFractionDigits: 2 });
+    }
+    function supply(people, days, water, portions, buffer) {
+      var baseWater = people * days * water;
+      var basePortions = people * days * portions;
+      var factor = 1 + buffer / 100;
+      return {
+        baseWater: baseWater, basePortions: basePortions,
+        preparedWater: baseWater * factor, preparedPortions: basePortions * factor
+      };
+    }
+    function makeResult(base, prepared, plan) {
+      plan.push('Review this living plan every six months and revisit it as household needs, local risks and official guidance change over the coming ten years.');
+      return {
+        comparison: 'BASE SCENARIO\n' + base.join('\n') + '\n\nPREPARED SCENARIO\n' + prepared.join('\n'),
+        plan: plan.join('\n')
+      };
+    }
+    function calculate() {
+    var distance = number('distance', 1, 100000);
+    var speed = number('speed', 1, 200);
+    var people = integer('people', 1, 100);
+    var assisted = integer('assisted', 0, 100);
+    if (assisted > people) throw new Error('People needing assistance cannot exceed household size.');
+    var normalTime = distance / speed;
+    var slowerTime = distance / (speed * 0.8);
+    return makeResult(
+      ['Arithmetic route comparison only — NOT an evacuation time: ' + fmt(normalTime) + ' min',
+       'Household members: ' + people + '; needing mobility assistance: ' + assisted],
+      ['Slower arithmetic comparison (80% speed; not evacuation guidance): ' + fmt(slowerTime) + ' min',
+       'These figures are not evacuation times or safety guarantees; leave immediately when warned or when natural signs occur'],
+      ['TSUNAMI EVACUATION PLAN',
+       '1. If you receive an official tsunami warning or see natural signs, leave immediately for high ground as far inland as possible.',
+       '2. Do not wait for this estimate or for a phone alert. Follow local emergency managers and marked evacuation routes.',
+       '3. If an earthquake happens first, Drop, Cover and Hold On; when shaking stops, evacuate if official warnings or natural signs require it.',
+       '4. Help ' + assisted + ' household member(s) who need mobility assistance without delaying your own safe departure.',
+       '5. Use text messages or other available channels to contact family; save calls for emergencies.',
+       '6. Avoid floodwater, damaged buildings and downed power lines after the event.']
+    );
+    }
+    function checkLabel(box, index) {
+      var label = box.closest('label');
+      return label ? label.textContent.replace(/\s+/g, ' ').trim() : 'Checklist item ' + (index + 1);
+    }
+    function checklistStatus() {
+      var done = checks.filter(function (box) { return box.checked; }).length;
+      text('check-status', done + ' of ' + checks.length + ' checklist items complete. State stays in this page only.');
+      return done;
+    }
+    function planWithChecklist(result) {
+      var lines = [result.plan, '', 'LOCAL CHECKLIST — review with your household:'];
+      checks.forEach(function (box, index) {
+        lines.push('[' + (box.checked ? 'x' : ' ') + '] ' + checkLabel(box, index));
+      });
+      lines.push('', 'Ten-year review horizon: set six-month review dates and a full review at year ten.');
+      return lines.join('\n');
+    }
+    function compare() {
+      try {
+        var result = calculate();
+        text('comparison-output', result.comparison);
+        text('status', 'Scenario comparison calculated locally from your assumptions; not a forecast.');
+        checklistStatus();
+      } catch (error) {
+        text('comparison-output', '');
+        text('status', error.message);
+      }
+    }
+    function buildPlan() {
+      try {
+        var result = calculate();
+        text('plan-output', planWithChecklist(result));
+        text('status', 'Plan generated locally. Review it with your household and current official guidance.');
+        checklistStatus();
+      } catch (error) {
+        text('plan-output', '');
+        text('status', error.message);
+      }
+    }
+    function runDrill() {
+      try {
+        calculate();
+        var lines = ['TABLETOP DRILL — PAPER EXERCISE, NOT A LIVE WARNING'];
+        drillSteps.forEach(function (step, index) { lines.push((index + 1) + '. ' + step); });
+        lines.push('', 'Checklist progress: ' + checks.filter(function (box) { return box.checked; }).length + ' of ' + checks.length + ' complete.');
+        lines.push('In a real event, follow official instructions immediately; never delay evacuation for this drill or a calculator estimate.');
+        text('drill-output', lines.join('\n'));
+        text('status', 'Tabletop drill generated locally; it is not a live warning or safety certification.');
+      } catch (error) {
+        text('drill-output', '');
+        text('status', error.message);
+      }
+    }
+    function resetChecks() {
+      checks.forEach(function (box) { box.checked = false; });
+      checklistStatus();
+      text('drill-output', '');
+      text('status', 'Checklist reset. Your calculator inputs and sources were not changed.');
+    }
+    function download() {
+      buildPlan();
+      var content = $('plan-output').textContent;
+      if (!content) return;
+      try {
+        var blob = new Blob([content], { type: 'text/plain;charset=utf-8' });
+        var url = URL.createObjectURL(blob);
+        var link = document.createElement('a');
+        link.href = url;
+        link.download = 'ready-tsunami-evacuation-planner-plan.txt';
+        root.appendChild(link);
+        link.click();
+        link.remove();
+        setTimeout(function () { URL.revokeObjectURL(url); }, 0);
+        text('status', 'Plan downloaded locally with the current checklist; review it before use.');
+      } catch (error) {
+        text('status', 'Download is unavailable in this browser. Select the plan text to copy it.');
+      }
+    }
+    $('form').addEventListener('submit', function (event) { event.preventDefault(); compare(); });
+    $('compare').addEventListener('click', compare);
+    $('build').addEventListener('click', buildPlan);
+    $('drill').addEventListener('click', runDrill);
+    $('reset-checks').addEventListener('click', resetChecks);
+    $('download').addEventListener('click', download);
+    checks.forEach(function (box) { box.addEventListener('change', checklistStatus); });
+    checklistStatus();
+  }
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', init, { once: true });
+  } else {
+    init();
+  }
+})();
+</script>
+</section>
