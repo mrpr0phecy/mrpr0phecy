@@ -183,8 +183,10 @@ test('the by-product page is indexable, source-linked, caveated and cross-linked
   const home = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8');
   assert.match(farming, /href="farm-byproducts\.html"/);
   assert.match(guides, /href="farm-byproducts\.html"/);
-  assert.equal((guides.match(/class="gcard"/g) || []).length, 14);
-  assert.match(guides, /Guides · 14 practical, source-linked explainers/);
+  // The curated index now includes the learning hub and the later guides.
+  assert.equal((guides.match(/class="gcard"/g) || []).length, 21);
+  assert.match(guides, /Guides &amp; learning paths · 21 practical routes/);
+  assert.match(guides, /href="guides\/learning-paths\.html"/);
   assert.match(sitemap, /href="farm-byproducts\.html"/);
   assert.match(sitemapXml, /<loc>https:\/\/www\.themostusefulsiteintheworld\.com\/farm-byproducts\.html<\/loc>/);
   assert.doesNotMatch(home, /farm-byproducts|by-product discovery/i, 'the home page stays a list-only catalogue');

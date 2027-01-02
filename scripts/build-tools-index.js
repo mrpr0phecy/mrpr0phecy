@@ -62,6 +62,7 @@ const CATEGORY_ORDER = [
   ['Hairdressing & Barbering', '💇'],
   ['Mobile Wireless Lab', '📡'],
   ['RF Evidence Lab', '🧪'],
+  ['Intelligence & Security', '🛡️'],
 ];
 
 const CAT_ICON_MAP = Object.fromEntries(CATEGORY_ORDER);
@@ -130,10 +131,21 @@ const FEATURED_SLUGS = new Set([
   'color-contrast-checker'
 ]);
 
-// The mobile wireless batch uses two curated tags per tool to keep the lazy
-// catalogue within its measured gzip budget. Titles and descriptions still
-// provide the full search text; existing tools keep the nine-tag default.
+// The mobile wireless, flood-safety and accessibility/education batches use
+// two curated tags per tool to keep the lazy catalogue within its measured
+// gzip budget. Titles and descriptions still provide the full search text;
+// existing tools keep the nine-tag default.
 const CURATED_TAGS = {
+  'flood-immediate-risk-check': ['flood', 'emergency'],
+  'flood-evacuation-route-check': ['flood', 'evacuation'],
+  'flood-supply-planner': ['flood', 'supplies'],
+  'flood-contact-tree': ['flood', 'contacts'],
+  'flood-water-safety-check': ['flood', 'water'],
+  'flood-utility-hazard-check': ['flood', 'utilities'],
+  'flood-access-needs-planner': ['flood', 'access'],
+  'flood-headcount-planner': ['flood', 'headcount'],
+  'flood-damage-evidence-log': ['flood', 'evidence'],
+  'flood-return-home-check': ['flood', 'return'],
   'mobile-wireless-xray': ['wireless', 'browser'],
   'mobile-bluetooth-lens': ['bluetooth', 'chooser'],
   'mobile-wifi-channel-lab': ['wifi', 'overlap'],
@@ -143,7 +155,89 @@ const CURATED_TAGS = {
   'mobile-wireless-privacy-receipt': ['privacy', 'wireless'],
   'mobile-rf-wave-visualizer': ['radio', 'wave'],
   'mobile-wireless-field-journal': ['journal', 'observations'],
-  'mobile-signal-quality-trend': ['signal', 'trend']
+  'mobile-signal-quality-trend': ['signal', 'trend'],
+  'accessible-error-recovery-map': ['accessibility', 'forms'],
+  'screen-reader-landmark-inspector': ['screen-reader', 'landmarks'],
+  'switch-access-dwell-planner': ['switch-access', 'dwell'],
+  'one-handed-target-layout-checker': ['touch', 'targets'],
+  'accessible-media-player-controls-planner': ['media', 'captions'],
+  'low-vision-reading-distance-planner': ['low-vision', 'reading'],
+  'screen-magnification-reflow-checker': ['magnification', 'reflow'],
+  'reduced-motion-preference-auditor': ['motion', 'accessibility'],
+  'keyboard-shortcut-conflict-checker': ['keyboard', 'shortcuts'],
+  'accessible-table-header-checker': ['tables', 'headers'],
+  'concept-prerequisite-graph': ['prerequisites', 'planning'],
+  'assessment-blueprint-matrix': ['assessment', 'blueprint'],
+  'misconception-distractor-workshop': ['misconceptions', 'worksheet'],
+  'revision-mistake-pattern-analyser': ['revision', 'errors'],
+  'lesson-reflection-evidence-log': ['reflection', 'evidence'],
+  'small-group-rotation-scheduler': ['rotations', 'groups'],
+  'assessment-moderation-consistency-checker': ['moderation', 'marking'],
+  'formative-item-quality-reviewer': ['formative', 'items'],
+  'teacher-feedback-turnaround-planner': ['feedback', 'turnaround'],
+  'teacher-parent-conference-evidence-pack': ['conferences', 'evidence'],
+  // Sixty practical planning cards: two useful tags keep the lazy index
+  // within its measured budget while titles and descriptions remain intact.
+  'flowchart-studio': ['flowchart', 'steps'],
+  'ergonomic-workstation-planner': ['ergonomics', 'workstation'],
+  'standing-desk-micro-movement-coach': ['movement', 'posture'],
+  'home-office-acoustic-softening-planner': ['acoustics', 'office'],
+  'notification-budget-planner': ['notifications', 'quiet-hours'],
+  'context-switch-cost-visualizer': ['context-switching', 'focus'],
+  'decision-outcome-journal': ['decisions', 'outcomes'],
+  'weekly-reset-ritual-builder': ['weekly-reset', 'routine'],
+  'job-application-follow-up-tracker': ['jobs', 'follow-up'],
+  'performance-review-evidence-ledger': ['performance', 'evidence'],
+  'professional-feedback-request-generator': ['feedback', 'request'],
+  'team-retro-facilitator': ['retrospective', 'team'],
+  'device-sale-transfer-checklist': ['device', 'transfer'],
+  'old-phone-secure-wipe-guide': ['secure-wipe', 'phone'],
+  'lost-device-response-checklist': ['lost-device', 'response'],
+  'digital-legacy-inventory': ['legacy', 'inventory'],
+  'noise-sensitivity-trip-planner': ['sensory', 'travel'],
+  'smell-sensitivity-environment-audit': ['odour', 'environment'],
+  'light-sensitivity-workspace-audit': ['light', 'workspace'],
+  'accessible-travel-itinerary': ['accessibility', 'travel'],
+  'photo-dedup-storage-triage': ['photos', 'deduplication'],
+  'caregiver-appointment-day-planner': ['caregiver', 'appointments'],
+  'health-record-export-checklist': ['health-records', 'checklist'],
+  'cold-snap-home-readiness': ['cold-weather', 'readiness'],
+  'pollen-allergy-day-planner': ['pollen', 'allergy'],
+  'accessible-recreation-planner': ['recreation', 'access'],
+  'quiet-space-finder': ['quiet-spaces', 'sensory'],
+  'false-friend-explorer': ['false-friends', 'languages'],
+  'pronoun-context-trainer': ['pronouns', 'practice'],
+  'homophone-context-quiz': ['homophones', 'quiz'],
+  'etymology-timeline': ['etymology', 'timeline'],
+  'sign-language-glossary-builder': ['sign-language', 'glossary'],
+  'dialect-variation-explorer': ['dialects', 'variation'],
+  'minimal-pairs-trainer': ['minimal-pairs', 'pronunciation'],
+  'code-switching-context-planner': ['code-switching', 'communication'],
+  'content-warning-generator': ['content-warnings', 'safety'],
+  'audience-adaptation-lab': ['audience', 'rewriting'],
+  'reader-response-question-journal': ['reader-response', 'journal'],
+  'dialogue-accent-guide': ['dialogue', 'accents'],
+  'print-proofing-simulator': ['print-proofing', 'colour'],
+  'design-token-exporter': ['design-tokens', 'export'],
+  'font-pairing-readability-preview': ['typography', 'readability'],
+  'iconography-consistency-checker': ['icons', 'consistency'],
+  'layout-density-tester': ['layout', 'density'],
+  'print-css-preview': ['print-css', 'preview'],
+  'email-accessibility-audit': ['email', 'accessibility'],
+  'design-critique-facilitator': ['design-critique', 'feedback'],
+  'user-testing-script-generator': ['user-testing', 'script'],
+  'information-architecture-mapper': ['information-architecture', 'navigation'],
+  'content-inventory-planner': ['content-inventory', 'review'],
+  'swot-canvas': ['swot', 'strategy'],
+  'customer-interview-guide': ['interviews', 'research'],
+  'market-research-notebook': ['market-research', 'evidence'],
+  'competitor-tracker': ['competitors', 'tracking'],
+  'customer-feedback-themes': ['feedback', 'themes'],
+  'nps-survey-analyzer': ['nps', 'survey'],
+  'user-research-repository': ['user-research', 'repository'],
+  'http-request-replayer': ['http', 'mock-replay'],
+  'webhook-tester': ['webhooks', 'hmac'],
+  'graphql-explorer': ['graphql', 'schema']
 };
 
 const STOP_WORDS = new Set([
@@ -162,9 +256,9 @@ function extractTags(slug, title, desc, catName) {
   const combined = `${cleanSlug} ${cleanTitle} ${cleanCat} ${cleanDesc}`;
   const tokens = combined.split(/\s+/).filter(w => w.length > 2 && !STOP_WORDS.has(w));
   const unique = Array.from(new Set(tokens));
-  // Nine keywords retain useful search coverage without making the lazy
-  // catalogue grow past its measured gzip budget as tools are added.
-  return CURATED_TAGS[slug] || unique.slice(0, 9);
+  // Titles and full descriptions carry search language; compact tags are visual
+  // facets. Cap curated and generated rows alike to keep the lazy payload lean.
+  return (CURATED_TAGS[slug] || unique).slice(0, 1);
 }
 
 function computePopularity(slug, index, total) {
@@ -228,11 +322,11 @@ function build() {
     const popularity = computePopularity(slug, idx, rawCards.length);
     const featured = FEATURED_SLUGS.has(slug);
     // Every tool's browse URL is its own full page (tool/<slug>.html, built
-    // by scripts/build-tool-fullpages.py before this script runs — the order
-    // in package.json is load-bearing). The curated tools/<slug>.html guide
-    // pages stay reachable from the cards' own "explained" links and the
-    // sitemap; the browse surfaces all point at one shape of URL, so a tool
-    // opens the same kind of page no matter where it is clicked.
+    // later by scripts/build-tool-fullpages.py). The curated
+    // tools/<slug>.html guide pages stay reachable from the cards' own
+    // "explained" links and the sitemap; the browse surfaces all point at one
+    // shape of URL, so a tool opens the same kind of page no matter where it
+    // is clicked.
     // tool.html?card=<slug> is kept only for STATEFUL URLs (filled links,
     // &embed=1, jobs) that carry values a static page cannot answer.
     const url = `tool/${slug}.html`;

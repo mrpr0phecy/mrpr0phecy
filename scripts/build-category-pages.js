@@ -40,7 +40,7 @@ const CAT_BLURBS = {
   'Home & DIY': 'Precision calculators and guides for paint coverage, tiling area, concrete volume, timber sizing, and electrical wiring. Practical mathematics for home improvement and construction.',
   'Wellbeing & Community': 'Self-guided tools for box breathing, grounding exercises, grief support, mindfulness, and community care. Private, respectful utilities designed for daily mental wellness.',
   'Arcade': 'Browser games and drills: board games, Sudoku, Scrabble scoring, map and flag quizzes, and the rhythm, lyric and beat games from the studio.',
-  'AI & Autonomous Agents': 'Interactive prompt engineering sandboxes, agent pattern simulators, RAG calculators, and large language model token budgeters. 100% private in-browser AI experimentation.',
+  'AI & Autonomous Agents': 'Interactive prompt engineering sandboxes, agent pattern simulators, RAG calculators, and large language model token budgeters. Browser-based experiments; network behavior is identified per tool.',
   'Astronomy & Space': 'Stargazing tools, telescope magnification calculators, lunar phase calendars, satellite pass predictors, and orbital mechanics simulators for astronomy enthusiasts.',
   'Rocketry & Propulsion': 'Model-rocket stability and ballast, thrust-curve analysis, launch-rail and wind checks, apogee and ejection-delay planning, parachute sizing and drift, nozzle and propellant comparisons, multi-stage delta-v, re-entry heating and a 2-D ascent simulator — every assumption stated.',
   'Cats & Feline Care': 'Feline calorie and portion calculators, life-stage and age conversion, a searchable poison and household-hazard checker with UK helplines, queen pregnancy and kitten timelines, and a litter-tray planner built on the AAFP/ISFM n+1 and sizing rules.',
@@ -53,7 +53,7 @@ const CAT_BLURBS = {
   '5D Futures Lab': 'Ten offline 20-year what-if strategy games spanning climate, pandemics, food, water, biodiversity, AI, cyber, energy, conflict and public-claim analysis, with primary sources and explicit uncertainty.',
   'Interactive Art & Living Worlds': 'Generative algorithmic art, cellular automata, chaotic pendulums, particle sandboxes, and evolving digital ecosystems running live in your browser.',
   'Mind-Blowing Demos': 'Showcase physics engines, fractal explorers, gravitational N-body simulators, optical illusions, and mesmerizing visual science experiments.',
-  'Algorithms & Computer Science': 'Regular expression testers, binary bitwise tools, Big-O complexity explorers, hash generators, Base64 encoders, and data structure visualizers.',
+  'Algorithms & Computer Science': 'Free browser tools for CSV cleaning and joins, time-series checks, algorithms with inspectable witnesses, numerical methods, regular expressions, data structures and developer utilities.',
   'SaaS & Business Killers': 'The free browser utilities that expensive SaaS subscriptions charge for: PDF utilities, invoice builders, CSV parsers, barcode generators, and favicon makers.',
   'Survival & Emergency Readiness': 'Disaster supply checklists, water purification calculations, emergency rationing planners, and first-principles readiness guides for unexpected situations.',
   'Aquatics & Fishkeeping': 'Aquarium volume calculators, CO2 drop checker charts, heater wattage sizing, stocking compatibility guides, and water parameter trackers for aquarists.',
@@ -66,7 +66,7 @@ const CAT_BLURBS = {
   'Sports': 'Scorekeepers, bracket generators, fantasy sports calculators, referee criteria guides, decathlon point tallies, and sports analytics tools.',
   'Writing & Language': 'Word counters, character limit checkers, readability score analyzers, grammar trainers, pinyin converters, and distraction-free writing environments.',
   'Productivity & Lifestyle': 'Secure password generators, study timers, unit pricing comparators, time zone converters, and daily decision matrixes to streamline your life.',
-  'Virtual Worlds & Gaming': 'Dice rollers, character stat sheets, procedural dungeon generators, virtual world coordinate converters, and retro gaming utilities.',
+  'Virtual Worlds & Gaming': 'Dice rollers, character stat sheets, procedural dungeon generators, virtual world coordinate converters, retro gaming utilities, and a practical Roblox Studio level-design toolkit with repeatable parts, railings, bridges, respawn pads, checkpoints, lighting and playtesting.',
   'Horror & Paranormal': 'Creator-ready horror props, offline EVP timecode review, honest magnetometer readings, staged photo and radar effects, sound design, cue sequencing, and a permission-first night-shoot safety planner. Effects are fictional; no tool claims to detect or contact spirits.',
   'Halloween': 'Ten tools for the night itself: a trick-or-treat route and sunset planner, candy quantities, a pumpkin carve timer with candle and airflow checks, costume weather guidance, fog and decoration power budgets, a night-visibility check, haunted-house throughput and queueing, purée-to-pie scaling, and a five-beat spooky story generator. Seasonal, offline, and honest about its assumptions.',
   'Field Investigation & Evidence': 'Evidence-first field utilities for permitted paranormal research: controlled-condition protocols, environmental baselines, manual room maps, timestamped observations, blind EVP review, neutral witness statements, instrument reference checks, file-integrity hashes, alternative-explanation reviews, and reproducible reports. These tools document measurements; they do not detect or prove ghosts.',
@@ -80,6 +80,20 @@ const CAT_BLURBS = {
   'Hairdressing & Barbering': 'Offline colour-mix calculations, client consultations, chemical service history, haircut measurements, service costing, stock reorder planning, sanitisation logs, aftercare summaries, training records and salon checklists.',
   'Mobile Wireless Lab': 'Offline mobile-phone wireless awareness tools: browser-visible connection hints, consent-based Bluetooth selection, Wi-Fi channel simulation, cellular-generation comparison, radio spectrum and wave visualisations, local connection history, privacy receipts, field journals and signal-trend logs. Live scanning limitations are stated clearly.',
   'RF Evidence Lab': 'Offline public-disclosure comparison, RF unit and far-field estimators, measurement-quality checks, local evidence records and an identifier-free ADS-B snapshot viewer. Educational only; no covert scanning, person tracking or unsupported claims.',
+  'Intelligence & Security': 'Offline defensive analyst workspace aids for authorised notes, source provenance, chronology, requirements coverage, confidence, risk and information-handling review. Synthetic or authorised material only; no surveillance, targeting or automatic verification.',
+};
+
+// Long-form companions are linked from the category hero, where a crawler and
+// a no-JavaScript visitor can follow them without waiting for explore.js.
+const CAT_GUIDES = {
+  'Algorithms & Computer Science': {
+    slug: 'web-coding-essentials',
+    label: 'Web coding essentials guide'
+  },
+  'Virtual Worlds & Gaming': {
+    slug: 'roblox-studio-level-design',
+    label: 'Roblox Studio level-design workflow guide'
+  }
 };
 
 function esc(str) {
@@ -101,10 +115,20 @@ function catIcon(iconId, cls) {
 
 function renderCategoryPage(cat, allCategories, tools, totalSiteTools) {
   const catTools = tools.filter(t => t.category === cat.slug || t.categoryName === cat.name);
-  const blurb = CAT_BLURBS[cat.name] || 'Explore our collection of free, high-speed browser tools. No ads, no registrations, no server latency.';
+  const blurb = CAT_BLURBS[cat.name] || 'Explore this collection of free browser tools. Most calculations run locally; network behavior is identified per tool.';
   const pageTitle = `${catTools.length} Free ${cat.name} Tools — The Most Useful Site in the World`;
-  const metaDesc = `Explore ${catTools.length} free ${cat.name} tools, calculators, generators and simulators. 100% private in-browser computation with no sign-ups or ads.`;
+  const metaDesc = `Explore ${catTools.length} free ${cat.name} tools, calculators, generators and simulators. Most calculations run locally; network behavior is identified per tool. No sign-ups or tracking ads.`;
   const canonical = `${SITE}/categories/${cat.slug}.html`;
+  const guide = CAT_GUIDES[cat.name];
+  const guideHtml = guide ? `<a href="../guides/${esc(guide.slug)}.html" class="search-hint">
+          <span>📖</span>
+          <span>${esc(guide.label)}</span>
+        </a>` : '';
+  const dataGuideHtml = cat.name === 'Algorithms & Computer Science'
+    ? `<a href="../guides/data-workbench.html" class="search-hint">
+          <span>📊</span>
+          <span>CSV & time-series workflow: clean, join and check a forecast</span>
+        </a>` : '';
 
   const itemList = {
     '@context': 'https://schema.org',
@@ -425,6 +449,12 @@ function renderCategoryPage(cat, allCategories, tools, totalSiteTools) {
           <span>🔍</span>
           <span>Search & filter ${catTools.length} ${esc(cat.name)} tools on interactive homepage</span>
         </a>
+        ${guideHtml}
+        ${dataGuideHtml}
+        <a href="../guides/learning-paths.html" class="search-hint">
+          <span>🧭</span>
+          <span>Learning path: choose a goal and check the result</span>
+        </a>
       </div>
     </section>
 
@@ -450,7 +480,7 @@ ${toolRowsHtml}
       </div>
 
       <p class="list-note" style="margin-top:16px;">
-        Looking for something else? <a href="../tools.html" style="color:var(--accent);">Filter all ${totalSiteTools} tools →</a>
+        Looking for something else? <a href="../tools.html" style="color:var(--accent);text-decoration:underline;">Filter all ${totalSiteTools} tools →</a>
       </p>
     </section>
 
@@ -465,7 +495,7 @@ ${otherCategoriesHtml}
   <footer>
     <div class="container">
       <p><a href="../index.html">All ${totalSiteTools} tools</a> · <a href="../about.html">About</a> · <a href="../press.html">Press</a> · <a href="../tools.html">Index</a> · <a href="../popular.html">Popular</a> · <a href="../new.html">New</a> · <a href="../use-case.html">Use case</a> · <a href="../help.html">Help</a> · <a href="../changelog.html">Changelog</a> · <a href="../embed.html">Embed</a> · <a href="../sitemap.html">Sitemap</a> · <a href="../blog/">Blog</a> · <a href="../donate.html">Donate</a> · <a href="../sponsor.html">Sponsor</a></p>
-      <p style="font-size:0.78rem;opacity:0.7;">Free client-side browser tools. No tracking, no paywalls, no login required.</p>
+      <p style="font-size:0.78rem;opacity:0.7;">Free browser tools. Most calculations run locally; network behavior is identified per tool. No paywalls or login required. <a href="../guides/learning-paths.html">Learning paths</a></p>
     </div>
   </footer>
 

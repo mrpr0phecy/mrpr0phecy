@@ -1,0 +1,101 @@
+<section id="dev-json-path-root">
+<style>
+#dev-json-path-root{color:var(--text,#d6d6d6);font-family:var(--font-sans,system-ui,sans-serif);line-height:1.55}
+#dev-json-path-root *{box-sizing:border-box}
+#dev-json-path-root h2{margin:0 0 8px;color:var(--text,#f8fafc);font-size:clamp(1.35rem,3vw,1.8rem)}
+#dev-json-path-root .panel{padding:18px;border:1px solid rgba(212,175,55,.28);border-radius:16px;background:linear-gradient(145deg,rgba(255,255,255,.045),rgba(255,255,255,.015))}
+#dev-json-path-root label{display:block;margin-bottom:5px;color:var(--text-secondary,#a3a3a3);font-size:.78rem}
+#dev-json-path-root textarea,#dev-json-path-root input{width:100%;min-width:0;padding:10px;border:1px solid rgba(255,255,255,.18);border-radius:9px;background:rgba(0,0,0,.32);color:var(--text,#f8fafc);font:inherit}
+#dev-json-path-root textarea{min-height:180px;resize:vertical;font:.82rem/1.55 ui-monospace,SFMono-Regular,Menlo,monospace}
+#dev-json-path-root .path{margin-top:12px}
+#dev-json-path-root button{margin-top:12px;padding:9px 13px;border:1px solid rgba(255,215,0,.45);border-radius:9px;background:rgba(255,215,0,.1);color:var(--accent,#ffd700);font:700 .78rem inherit;cursor:pointer}
+#dev-json-path-root textarea:focus-visible,#dev-json-path-root input:focus-visible,#dev-json-path-root button:focus-visible{outline:3px solid var(--accent,#ffd700);outline-offset:2px}
+#dev-json-path-root pre{max-height:360px;margin:14px 0 0;padding:14px;overflow:auto;border:1px solid rgba(255,255,255,.1);border-radius:10px;background:rgba(0,0,0,.3);color:var(--accent,#ffd700);white-space:pre-wrap;overflow-wrap:anywhere;font:.78rem/1.55 ui-monospace,monospace}
+#dev-json-path-root .status{margin:10px 0 0;color:var(--text-secondary,#a3a3a3);font-size:.8rem}
+#dev-json-path-root .note{margin:10px 0 0;color:var(--text-secondary,#a3a3a3);font-size:.78rem}
+</style>
+<h2 id="dev-json-path-extractor-title">JSON Path Extractor</h2>
+<p id="dev-json-path-extractor-desc" class="desc">Pull one value out of JSON with a simple dot path.</p>
+<div class="panel">
+  <label for="dev-json-path-input">JSON input</label>
+  <textarea id="dev-json-path-input" rows="9" spellcheck="false">{"user":{"name":"Ada","roles":["admin","author"]}}</textarea>
+  <div class="path"><label for="dev-json-path-query">Path</label><input id="dev-json-path-query" type="text" value="user.name" spellcheck="false"></div>
+  <button type="button" id="dev-json-path-extract">Extract value</button>
+  <p class="status" id="dev-json-path-status" role="status">Use dots for keys and numbers for array indexes.</p>
+  <pre id="dev-json-path-output" aria-live="polite">-- Extracted value will appear here.</pre>
+  <button type="button" data-copy-target="dev-json-path-output">Copy result</button>
+  <p class="note">Examples: user.name, user.roles.0, or user.roles[0]. Nothing is sent anywhere.</p>
+</div>
+<script>
+(function () {
+  'use strict';
+  function init() {
+    var root = document.getElementById('dev-json-path-root');
+    if (!root || root.getAttribute('data-ready')) return;
+    root.setAttribute('data-ready', 'true');
+    var $ = function (id) { return root.querySelector('#' + id); };
+    function extract() {
+      try {
+        var raw = $('dev-json-path-input').value.trim();
+        if (!raw) throw new Error('Paste some JSON first.');
+        var value = JSON.parse(raw);
+        var path = $('dev-json-path-query').value.trim().replace(/\[(\d+)\]/g, '.$1').replace(/^\$\.?/, '');
+        if (!path) throw new Error('Enter a path such as user.name.');
+        var parts = path.split('.').filter(function (part) { return part !== ''; });
+        for (var i = 0; i < parts.length; i++) {
+          var part = parts[i];
+          if (value === null || typeof value !== 'object') throw new Error('Cannot continue through "' + part + '".');
+          var key = Array.isArray(value) ? Number(part) : part;
+          if (Array.isArray(value) && !/^\d+$/.test(part)) throw new Error('Array index "' + part + '" is not a number.');
+          if (!Object.prototype.hasOwnProperty.call(value, key)) throw new Error('Path not found at "' + part + '".');
+          value = value[key];
+        }
+        var output = typeof value === 'string' ? value : JSON.stringify(value, null, 2);
+        $('dev-json-path-output').textContent = output === undefined ? 'undefined' : output;
+        $('dev-json-path-status').textContent = 'Found at ' + path + '.';
+      } catch (error) {
+        $('dev-json-path-output').textContent = error.message;
+        $('dev-json-path-status').textContent = 'Check the JSON and path, then try again.';
+      }
+    }
+    $('dev-json-path-extract').addEventListener('click', extract);
+    extract();
+    setupCopy(root);
+  }
+
+  function setupCopy(root) {
+    var button = root.querySelector('[data-copy-target]');
+    if (!button) return;
+    button.addEventListener('click', function () {
+      var output = document.getElementById(button.getAttribute('data-copy-target'));
+      var text = output.textContent;
+      function done(ok) {
+        button.textContent = ok ? 'Copied ✓' : 'Select and copy';
+        setTimeout(function () { button.textContent = 'Copy result'; }, 1600);
+      }
+      function fallback() {
+        var area = document.createElement('textarea');
+        area.value = text;
+        area.setAttribute('readonly', '');
+        area.style.position = 'fixed';
+        area.style.opacity = '0';
+        document.body.appendChild(area);
+        area.focus();
+        area.select();
+        var ok = document.execCommand && document.execCommand('copy');
+        document.body.removeChild(area);
+        done(!!ok);
+      }
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(text).then(function () { done(true); }, fallback);
+      } else fallback();
+    });
+  }
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', init, { once: true });
+  } else {
+    init();
+  }
+})();
+</script>
+</section>

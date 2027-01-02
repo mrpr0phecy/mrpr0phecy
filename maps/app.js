@@ -934,7 +934,7 @@
       var welcome = make('div', 'mm-welcome');
       welcome.appendChild(make('span', 'mm-eyebrow', 'A calmer way to navigate'));
       welcome.appendChild(make('h3', null, 'Where are you going?'));
-      welcome.appendChild(make('p', 'mm-welcome-copy', 'Search for a place, tap the map, or start with a shortcut. No account, no ads, and the useful maths works offline.'));
+      welcome.appendChild(make('p', 'mm-welcome-copy', 'Search for a place, tap the map, or start with a shortcut. No account, no tracking ads, and the useful maths works offline.'));
 
       var quick = make('div', 'mm-quick-actions');
       var quickItems = [
@@ -2060,7 +2060,7 @@
     var box = $('mm-info-body');
     if (!box) return;
     clear(box);
-    box.appendChild(make('p', null, 'MostUsefulMaps is part of The Most Useful Site in the World. It is free, needs no account, and shows no ads. The maths — distances, bearings, area, Plus Codes, OS grid references, geohash, Maidenhead locators, UTM, sun times, time zones — runs on your device and works with the network off.'));
+    box.appendChild(make('p', null, 'MostUsefulMaps is part of The Most Useful Site in the World. It is free, needs no account, and shows no tracking ads. The maths — distances, bearings, area, Plus Codes, OS grid references, geohash, Maidenhead locators, UTM, sun times, time zones — runs on your device and works with the network off.'));
 
     box.appendChild(make('h2', null, 'Where the data comes from'));
     var providers = MM.providers.describe();

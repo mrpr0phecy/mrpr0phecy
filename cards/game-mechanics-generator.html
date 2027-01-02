@@ -1,0 +1,131 @@
+<section id="game-mechanics-root">
+<style>
+#game-mechanics-root{color:var(--text,#d6d6d6);font-family:var(--font-sans,system-ui,sans-serif);line-height:1.55}
+#game-mechanics-root *{box-sizing:border-box}
+#game-mechanics-root h2{margin:0 0 8px;color:var(--text,#f8fafc);font-size:clamp(1.35rem,3vw,1.8rem)}
+#game-mechanics-root .panel{padding:18px;border:1px solid rgba(212,175,55,.28);border-radius:16px;background:linear-gradient(145deg,rgba(255,255,255,.045),rgba(255,255,255,.015))}
+#game-mechanics-root .controls{display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:10px}
+#game-mechanics-root label{display:block;margin-bottom:5px;color:var(--text-secondary,#a3a3a3);font-size:.76rem}
+#game-mechanics-root input,#game-mechanics-root select,#game-mechanics-root textarea{width:100%;min-width:0;margin-top:4px;padding:9px;border:1px solid rgba(255,255,255,.18);border-radius:9px;background:rgba(0,0,0,.32);color:var(--text,#f8fafc);font:inherit}
+#game-mechanics-root textarea{min-height:130px;resize:vertical;font:.82rem/1.55 ui-monospace,SFMono-Regular,Menlo,monospace}
+#game-mechanics-root button{margin-top:12px;padding:9px 13px;border:1px solid rgba(255,215,0,.45);border-radius:9px;background:rgba(255,215,0,.1);color:var(--accent,#ffd700);font:700 .78rem inherit;cursor:pointer}
+#game-mechanics-root input:focus-visible,#game-mechanics-root select:focus-visible,#game-mechanics-root textarea:focus-visible,#game-mechanics-root button:focus-visible,#game-mechanics-root a:focus-visible{outline:3px solid var(--accent,#ffd700);outline-offset:2px}
+#game-mechanics-root pre{max-height:440px;margin:14px 0 0;padding:14px;overflow:auto;border:1px solid rgba(255,255,255,.1);border-radius:10px;background:rgba(0,0,0,.3);color:var(--accent,#ffd700);white-space:pre-wrap;overflow-wrap:anywhere;font:.76rem/1.55 ui-monospace,monospace}
+#game-mechanics-root .status,#game-mechanics-root .note{margin:10px 0 0;color:var(--text-secondary,#a3a3a3);font-size:.78rem}
+#game-mechanics-root a{color:var(--accent,#ffd700)}
+</style>
+<h2 id="game-mechanics-generator-title">Game Mechanics Generator</h2>
+<p id="game-mechanics-generator-desc" class="desc">Turn familiar board-game rules or a custom ruleset into a reusable mechanics blueprint for your next creation.</p>
+<div class="panel">
+  <div class="controls">
+    <div><label for="game-mechanics-preset">Starting ruleset</label><select id="game-mechanics-preset"><option value="roblox-obby">Roblox obby</option><option value="chess">Chess</option><option value="checkers">Checkers</option><option value="connect-four">Connect Four</option><option value="backgammon">Backgammon</option><option value="mancala">Mancala</option><option value="dominoes">Dominoes</option><option value="ludo">Ludo</option><option value="nine-mens-morris">Nine Men’s Morris</option><option value="othello">Othello / Reversi</option><option value="snakes-ladders">Snakes &amp; Ladders</option><option value="yahtzee">Yahtzee</option><option value="custom">Custom ruleset</option></select></div>
+    <div><label for="game-mechanics-type">Mechanic focus</label><select id="game-mechanics-type"><option value="spawn">Spawn and checkpoints</option><option value="collectible">Collectibles</option><option value="hazard">Hazards</option><option value="moving-platform">Moving platforms</option><option value="turn-based">Turn-based play</option><option value="custom">Custom mechanic</option></select></div>
+    <div><label for="game-mechanics-difficulty">Difficulty</label><select id="game-mechanics-difficulty"><option value="easy">Easy</option><option value="medium" selected>Medium</option><option value="hard">Hard</option></select></div>
+    <div><label for="game-mechanics-players">Players</label><input id="game-mechanics-players" type="number" value="2" min="1" max="20" step="1"></div>
+    <div><label for="game-mechanics-name">Blueprint name</label><input id="game-mechanics-name" type="text" value="" placeholder="My Roblox creation" maxlength="80"></div>
+  </div>
+  <label for="game-mechanics-notes">Rules or creation notes</label>
+  <textarea id="game-mechanics-notes" spellcheck="false">Create an obby with a spawn, three checkpoints, collectible coins and a final exit.</textarea>
+  <button type="button" id="game-mechanics-generate">Generate blueprint</button>
+  <p class="status" id="game-mechanics-status" role="status">Creates a design blueprint locally; it does not run a game.</p>
+  <pre id="game-mechanics-output" aria-live="polite">-- Mechanics blueprint will appear here.</pre>
+  <button type="button" data-copy-target="game-mechanics-output">Copy blueprint</button>
+  <p class="note">All 11 preset adaptations draw on the playable games in <a href="tool/jjs-toolblox.html">jj’s ToolBlox</a>, including <a href="tool/boardgame-chess.html">Chess</a> and <a href="tool/boardgame-connect-four.html">Connect Four</a>. Review the blueprint before implementing it in Roblox Studio.</p>
+</div>
+<script>
+(function () {
+  'use strict';
+  function init() {
+    var root = document.getElementById('game-mechanics-root');
+    if (!root || root.getAttribute('data-ready')) return;
+    root.setAttribute('data-ready', 'true');
+    var $ = function (id) { return root.querySelector('#' + id); };
+    var presets = {
+      'roblox-obby': { name: 'Roblox obby', source: 'Roblox obstacle course', mechanics: ['Spawn point', 'Checkpoints', 'Collectible coins', 'Gap jumps', 'Respawn pad'], rules: 'Keep the route readable, give players a safe spawn and make every checkpoint recoverable.', implementation: 'Use the Level Layout Planner and Obby Gap Calculator before adding gameplay scripts.' },
+      'chess': { name: 'Chess adaptation', source: 'Chess', mechanics: ['8×8 board', 'Turn-based movement', 'Check and checkmate', 'Castling and pawn promotion'], rules: 'Preserve legal movement and turn order; simplify only the rules you intentionally want to change.', implementation: 'Represent the board as a grid and validate every move before changing state.' },
+      'checkers': { name: 'Checkers adaptation', source: 'Checkers', mechanics: ['Dark-square board', 'Diagonal movement', 'Captures', 'King promotion'], rules: 'Keep diagonal movement, mandatory captures and promotion rules explicit.', implementation: 'Use a grid with side and piece state; test captures before adding special rules.' },
+      'connect-four': { name: 'Connect Four adaptation', source: 'Connect Four', mechanics: ['Vertical grid', 'Drop-and-settle pieces', 'Turn order', 'Four-in-a-row win check'], rules: 'Pieces settle downward and the first connected line of four wins.', implementation: 'Validate the column, animate the drop and check all four directions after each move.' },
+      'backgammon': { name: 'Backgammon adaptation', source: 'Backgammon', mechanics: ['Two players', 'Dice-driven movement', 'Bear off', 'Hitting and re-entry'], rules: 'Use dice to determine legal moves and make hitting/re-entry rules clear.', implementation: 'Separate dice state from board state so every legal move can be reviewed.' },
+      'mancala': { name: 'Mancala adaptation', source: 'Mancala', mechanics: ['Two rows of pits', 'Sowing counters', 'Extra turn', 'Capture and win condition'], rules: 'Sow counters in order and apply the chosen extra-turn and capture rules consistently.', implementation: 'Model each pit as a counter total and test a complete round before adding AI.' },
+      'dominoes': { name: 'Dominoes adaptation', source: 'Dominoes', mechanics: ['Tile matching', 'Boneyard draws', 'Blocked-turn handling', 'Lowest hand score'], rules: 'Match open ends, draw when blocked and score the remaining hand consistently.', implementation: 'Represent each tile by its two ends and validate every placement before scoring.' },
+      'ludo': { name: 'Ludo adaptation', source: 'Ludo', mechanics: ['2–4 players', 'Four tokens per player', 'Dice-driven entry', 'Captures and home race'], rules: 'Use a roll of six to enter and keep captures, safe squares and the home race explicit.', implementation: 'Track each token’s track position separately and test a complete four-token turn.' },
+      'nine-mens-morris': { name: 'Nine Men’s Morris adaptation', source: 'Nine Men’s Morris', mechanics: ['24-point board', 'Placement and movement', 'Mill formation', 'Piece removal'], rules: 'Place and slide pieces to form mills; remove an opponent piece when a mill is formed.', implementation: 'Model board points and adjacency separately so placement, movement and mills use the same rules.' },
+      'othello': { name: 'Othello adaptation', source: 'Othello / Reversi', mechanics: ['8×8 grid', 'Legal disc placement', 'Flip opponent discs', 'Most discs wins'], rules: 'Only place on a legal flank and flip every bracketed opponent disc in all directions.', implementation: 'Validate directions before changing the grid and recalculate legal moves after each placement.' },
+      'snakes-ladders': { name: 'Snakes & Ladders adaptation', source: 'Snakes & Ladders', mechanics: ['100-square track', 'Dice movement', 'Ladders and snakes', 'First to square 100'], rules: 'Move by dice, follow the chosen ladder or snake and race to square 100.', implementation: 'Keep the dice result separate from the square transition so both can be tested.' },
+      'yahtzee': { name: 'Yahtzee adaptation', source: 'Yahtzee', mechanics: ['Five dice', 'Up to three rolls', '13 scoring categories', 'Highest total wins'], rules: 'Roll up to three times, keep chosen dice and score each category only once.', implementation: 'Model the current roll, held dice and used categories as separate state.' }
+    };
+    function generate() {
+      try {
+        var presetKey = $('game-mechanics-preset').value;
+        var preset = presets[presetKey];
+        var notes = $('game-mechanics-notes').value.trim();
+        var players = Number($('game-mechanics-players').value);
+        if (!isFinite(players) || Math.round(players) !== players || players < 1 || players > 20) throw new Error('Use a whole number of players from 1 to 20.');
+        if (presetKey === 'custom' && !notes) throw new Error('Describe your custom rules before generating a blueprint.');
+        var focus = $('game-mechanics-type').value;
+        var blueprint = {
+          name: $('game-mechanics-name').value.trim() || (preset ? preset.name : 'Custom game mechanics'),
+          format: 'reusable-game-mechanics-blueprint',
+          sourceGame: preset ? preset.source : 'Custom ruleset',
+          difficulty: $('game-mechanics-difficulty').value,
+          players: players,
+          mechanicFocus: focus,
+          mechanics: preset ? preset.mechanics : [focus],
+          rules: notes || preset.rules,
+          implementationNotes: preset ? preset.implementation : 'Define the win condition, player state and failure recovery before writing code.',
+          reviewRequired: 'This is a design blueprint, not a playable game or production-ready script.'
+        };
+        $('game-mechanics-output').textContent = JSON.stringify(blueprint, null, 2);
+        $('game-mechanics-status').textContent = 'Blueprint generated locally from ' + blueprint.sourceGame + '.';
+      } catch (error) {
+        $('game-mechanics-output').textContent = error.message;
+        $('game-mechanics-status').textContent = error.message;
+      }
+    }
+    var notesField = $('game-mechanics-notes'), presetField = $('game-mechanics-preset');
+    var initialNotes = notesField.value, lastPreset = presetField.value;
+    presetField.addEventListener('change', function () {
+      var previous = presets[lastPreset], next = presets[presetField.value];
+      var previousRules = previous ? previous.rules : '';
+      if (!notesField.value.trim() || notesField.value === initialNotes || notesField.value === previousRules) {
+        notesField.value = next ? next.rules : '';
+      }
+      lastPreset = presetField.value;
+      generate();
+    });
+    root.querySelectorAll('input, select, textarea').forEach(function (control) {
+      control.addEventListener('change', generate);
+    });
+    $('game-mechanics-generate').addEventListener('click', generate);
+    generate();
+    setupCopy(root);
+  }
+  function setupCopy(root) {
+    var button = root.querySelector('[data-copy-target]');
+    if (!button) return;
+    button.addEventListener('click', function () {
+      var output = document.getElementById(button.getAttribute('data-copy-target'));
+      var text = output.textContent;
+      function done(ok) {
+        button.textContent = ok ? 'Copied ✓' : 'Select and copy';
+        setTimeout(function () { button.textContent = 'Copy blueprint'; }, 1600);
+      }
+      function fallback() {
+        var area = document.createElement('textarea');
+        area.value = text; area.setAttribute('readonly', ''); area.style.position = 'fixed'; area.style.opacity = '0';
+        document.body.appendChild(area); area.focus(); area.select();
+        var ok = document.execCommand && document.execCommand('copy');
+        document.body.removeChild(area); done(!!ok);
+      }
+      if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(text).then(function () { done(true); }, fallback);
+      else fallback();
+    });
+  }
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', init, { once: true });
+  } else {
+    init();
+  }
+})();
+</script>
+</section>

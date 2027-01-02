@@ -198,7 +198,7 @@ GUIDES = [
             ('JSON vs YAML vs TOML',
              'YAML is JSON\'s indentation-based cousin, popular for config files (Kubernetes, GitHub Actions, Ansible). TOML is the newer alternative, designed to be unambiguous and easy to parse (Rust\'s Cargo, Python\'s pyproject.toml). JSON is the most portable, the most widely supported, and the one most APIs use. If you control the format, pick the one your tooling supports; if you are sending data over the wire, JSON is the default.'),
             ('What this site gives you',
-             'A JSON beautifier and validator that highlights errors inline. A JSON/YAML studio for converting between formats. A diff tool for comparing two JSON structures. All three run in your browser, none of them upload your data anywhere.'),
+             'A JSON beautifier and validator that highlights errors inline. A JSON/YAML studio for converting between formats. A diff tool for comparing two JSON structures. These tools process content in your browser; check each tool’s network and privacy notice before pasting sensitive data.'),
         ],
         'faqs': [
             ('Is JSON a programming language?',
@@ -208,7 +208,7 @@ GUIDES = [
             ('Why do APIs use JSON?',
              'JSON is text, so it travels over any network. It is small (less verbose than XML). It is unambiguous to parse. Almost every programming language has a JSON parser in its standard library. It maps directly to the data structures most apps use.'),
             ('Is JSON safe to paste into a random web tool?',
-             'Not always. Online JSON formatters can log or leak your data. The JSON tools on this site run entirely in your browser — no network requests are made — so it is safe to paste sensitive payloads.'),
+             'Not always. Online JSON formatters can log or leak your data. Check the individual tool’s network and privacy notice before pasting sensitive payloads.'),
         ],
     },
     {
@@ -330,7 +330,7 @@ GUIDES = [
             ('Key and tuning',
              'The key tells you which notes are in the piece. A is the most common tuning reference; an orchestra tunes to A = 440 Hz by default. The free tuner on this site listens to your instrument and tells you whether each note is sharp, flat, or in tune. The free BPM tapper tells you the tempo. The free chord builder tells you which notes are in a chord so you can play one. None of them require you to read music.'),
             ('What this site gives you',
-             'A BPM tapper, a tuner, a metronome, a chord builder, and a scale visualiser. All free, all in your browser, none of them upload your audio anywhere. The BPM tapper uses the Web Audio API to listen to your microphone; the rest are visual or input-based and never touch your mic.'),
+             'A BPM tapper, a tuner, a metronome, a chord builder, and a scale visualiser. These tools run in your browser; microphone use and any network behavior are identified in each tool.'),
         ],
         'faqs': [
             ('What is a normal BPM?',
@@ -396,7 +396,7 @@ GUIDES = [
             ('Business emails',
              'A business email should fit on one screen. If the recipient has to scroll, you have written a memo, not an email. The first sentence is the ask. The second sentence is why. The third sentence (if needed) is the supporting fact. The closing sentence is the next step. The free email template generator on this site will scaffold this for common scenarios — chasing an invoice, declining a meeting, escalating a blocker.'),
             ('What this site gives you',
-             'A cover letter builder, a resume builder, an email template generator, a grammar checker, a paraphrasing tool, a proofreading and style checker, and a readability scorer. All of them run in your browser; none of them upload your draft anywhere.'),
+             'A cover letter builder, a resume builder, an email template generator, a grammar checker, a paraphrasing tool, a proofreading and style checker, and a readability scorer. These tools run in your browser; check each tool’s network and privacy notice before entering a draft or other sensitive text.'),
         ],
         'faqs': [
             ('How long should a cover letter be?',
@@ -430,7 +430,7 @@ GUIDES = [
             ('When to use which',
              'Box breathing: general stress, before a difficult conversation, after a shock. 4-7-8: acute anxiety, panic, racing thoughts at bedtime. 5-4-3-2-1: full panic attack, dissociation, flashback. None of these techniques are substitutes for professional mental-health support, and if you find yourself needing them often, the next step is a conversation with a GP.'),
             ('What this site gives you',
-             'A box-breathing coach with a visual square and audio cues. A 4-7-8 coach. A 5-4-3-2-1 grounding walkthrough. A grief companion (separate, because grief is not a technique). A lucid-dreaming planner. All free, all in your browser, none of them upload your data anywhere.'),
+             'A box-breathing coach with a visual square and audio cues. A 4-7-8 coach. A 5-4-3-2-1 grounding walkthrough. A grief companion (separate, because grief is not a technique). A lucid-dreaming planner. These tools run in your browser; check each tool’s network and privacy notice before entering personal or health information.'),
         ],
         'faqs': [
             ('How fast does box breathing work?',
@@ -654,7 +654,7 @@ footer{{border-top:1px solid var(--border-light);margin-top:50px;padding:24px 0;
 
 <div class="tools-block">
   <h2>🛠️ What this site gives you for {h.escape(guide["category"])}</h2>
-  <p style="color: var(--text-secondary); font-size: .94rem; margin: 0 0 12px;">Free, browser-side tools related to this topic. No sign-ups, no tracking, no ads.</p>
+  <p style="color: var(--text-secondary); font-size: .94rem; margin: 0 0 12px;">Free browser tools related to this topic. No sign-ups or tracking ads. Most calculations run locally; network behavior is identified per tool.</p>
   <div class="tools-grid">
     {tool_cards}
   </div>
@@ -667,8 +667,9 @@ footer{{border-top:1px solid var(--border-light);margin-top:50px;padding:24px 0;
 </div>
 
 <div class="related-guides">
-  <h3>📚 More definitive guides</h3>
+  <h3>📚 Guides &amp; learning paths</h3>
   <ul>
+    <li><a href="../guides/learning-paths.html">Choose a goal: learning paths and the result-checking method</a></li>
     <li><a href="../guides/mortgage.html">How mortgages really work</a></li>
     <li><a href="../guides/bmi.html">What BMI actually measures</a></li>
     <li><a href="../guides/compound-interest.html">Why compound growth is magic</a></li>
@@ -686,7 +687,7 @@ footer{{border-top:1px solid var(--border-light);margin-top:50px;padding:24px 0;
 
 <div class="cta">
   <p style="margin:0 0 12px;color:#fff;font-size:1rem;font-weight:700;">Open the catalogue</p>
-  <a href="../index.html">🔲 Browse all 562 tools</a>
+  <a href="../index.html">🔲 Browse all {len(CARDS)} tools</a>
   <a class="alt" href="../tools.html">📚 Full index</a>
   <a class="alt" href="../use-case.html">🎯 By use case</a>
   <a class="alt" href="../popular.html">⭐ Most popular</a>
@@ -698,7 +699,7 @@ footer{{border-top:1px solid var(--border-light);margin-top:50px;padding:24px 0;
 </article></main>
 
 <footer><div class="wrap">
-  <p><a href="../index.html">All 562 tools</a>·<a href="../about.html">About</a>·<a href="../press.html">Press</a>·<a href="../tools.html">Index</a>·<a href="../popular.html">Popular</a>·<a href="../new.html">New</a>·<a href="../use-case.html">Use case</a>·<a href="../help.html">Help</a>·<a href="../changelog.html">Changelog</a>·<a href="../embed.html">Embed</a>·<a href="../sitemap.html">Sitemap</a>·<a href="../blog/">Blog</a>·<a href="../donate.html">Donate</a>·<a href="../sponsor.html">Sponsor</a>·<a href="../listen.html">Music</a></p>
+  <p><a href="../index.html">All {len(CARDS)} tools</a>·<a href="../about.html">About</a>·<a href="../press.html">Press</a>·<a href="../tools.html">Index</a>·<a href="../popular.html">Popular</a>·<a href="../new.html">New</a>·<a href="../use-case.html">Use case</a>·<a href="../help.html">Help</a>·<a href="../changelog.html">Changelog</a>·<a href="../embed.html">Embed</a>·<a href="../sitemap.html">Sitemap</a>·<a href="../blog/">Blog</a>·<a href="../donate.html">Donate</a>·<a href="../sponsor.html">Sponsor</a>·<a href="../listen.html">Music</a></p>
 </div></footer>
 
 </body></html>'''
@@ -715,122 +716,47 @@ for g in GUIDES:
         f.write(out)
     print(f'Wrote {path} ({len(out)} bytes)')
 
-# Now build the guides index
-guides_index = '''<!DOCTYPE html>
-<html lang="en">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0' stop-color='%23ffd400'/%3E%3Cstop offset='1' stop-color='%23ff9500'/%3E%3C/linearGradient%3E%3C/defs%3E%3Ccircle cx='16' cy='16' r='13' fill='none' stroke='url(%23g)' stroke-width='5'/%3E%3Ccircle cx='16' cy='16' r='6' fill='none' stroke='url(%23g)' stroke-width='3'/%3E%3C/svg%3E">
-<title>Guides — The Most Useful Site in the World</title>
-<meta name="description" content="Definitive, math-honest guides on the topics the site\'s tools calculate. 12 long-form guides covering mortgages, BMI, compound interest, passwords, JSON, regex, colour, images, music, astronomy, writing, and wellbeing.">
-<meta name="robots" content="index, follow">
-<link rel="canonical" href="https://www.themostusefulsiteintheworld.com/guides/">
-<link rel="alternate" type="application/rss+xml" title="The Most Useful Site in the World — RSS feed" href="feed.xml">
-<meta name="theme-color" content="#0a0f14">
-<meta property="og:type" content="website">
-<meta property="og:site_name" content="The Most Useful Site in the World">
-<meta property="og:title" content="Guides — The Most Useful Site in the World">
-<meta property="og:description" content="Definitive, math-honest guides on the topics the site\'s tools calculate.">
-<meta property="og:url" content="https://www.themostusefulsiteintheworld.com/guides/">
-<meta property="og:image" content="https://www.themostusefulsiteintheworld.com/og-tools.png">
-<meta name="twitter:card" content="summary_large_image">
-<meta name="twitter:title" content="Guides — The Most Useful Site in the World">
-<meta name="twitter:description" content="Definitive, math-honest guides on the topics the site\'s tools calculate.">
-<meta name="twitter:image" content="https://www.themostusefulsiteintheworld.com/og-tools.png">
-<script type="application/ld+json">{"@context": "https://schema.org", "@type": "CollectionPage", "name": "Guides", "description": "12 definitive guides covering the topics the site\'s tools calculate.", "url": "https://www.themostusefulsiteintheworld.com/guides/"}</script>
-<style>
-*{margin:0;padding:0;box-sizing:border-box}
-:root{--accent:#2dd4ff;--text:#e6faff;--text-secondary:rgba(230,250,255,.7);--bg-primary:#0a0f14;--bg-secondary:#141e28;--border-light:rgba(255,255,255,.08);--gold:#ffd700;--success:#39ff14}
-body{background:var(--bg-primary);color:var(--text);line-height:1.7;font-family:'Inter',system-ui,-apple-system,'Segoe UI',sans-serif;overflow-x:hidden}
-a{color:inherit}
-.wrap{max-width:1100px;margin:0 auto;padding:0 20px}
-.topbar{border-bottom:1px solid var(--border-light);padding:13px 0;background:rgba(10,15,20,.9);position:sticky;top:0;z-index:100;-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px)}
-.topbar .wrap{display:flex;justify-content:space-between;align-items:center;gap:14px;max-width:1180px}
-.topbar a{text-decoration:none;font-weight:800;font-size:.9rem}.topbar .back{color:var(--text-secondary);font-weight:600;font-size:.85rem}.topbar .back:hover{color:var(--text)}
-.hero{padding:60px 0 30px;text-align:center;background:radial-gradient(ellipse 60% 50% at 50% 0%, rgba(45,212,255,0.08), transparent 70%)}
-.hero h1{font-size:clamp(2rem,4.6vw,3rem);font-weight:900;letter-spacing:-.025em;line-height:1.1;background:linear-gradient(135deg, #fff 20%, var(--accent) 80%);-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;margin-bottom:10px}
-.hero p{color:var(--text-secondary);font-size:1.05rem;max-width:680px;margin:0 auto}
-.eyebrow{display:inline-block;font-size:.68rem;font-weight:800;letter-spacing:.18em;text-transform:uppercase;color:var(--accent);border:1px solid rgba(45,212,255,.34);background:rgba(45,212,255,.07);padding:5px 12px;border-radius:100px;margin-bottom:14px}
-.intro{background:linear-gradient(135deg, rgba(255,215,0,0.06), transparent);border:1px solid rgba(255,215,0,.25);border-left:3px solid var(--gold);border-radius:0 12px 12px 0;padding:18px 22px;margin:24px 0;color:#d4e7ee;font-size:1rem;line-height:1.65}
-.intro strong{color:#fff}
-.guides-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(320px,1fr));gap:14px;margin:24px 0 30px}
-.gcard{background:var(--bg-secondary);border:1px solid var(--border-light);border-radius:14px;padding:22px 24px;text-decoration:none;color:inherit;display:block;transition:all .2s;position:relative;overflow:hidden}
-.gcard::before{content:'';position:absolute;top:0;left:0;right:0;height:3px;background:linear-gradient(90deg, var(--accent), var(--success));opacity:.5;transition:opacity .2s}
-.gcard:hover{border-color:var(--accent);background:rgba(45,212,255,0.04);text-decoration:none;color:inherit;transform:translateY(-3px);box-shadow:0 12px 28px rgba(0,0,0,.4)}
-.gcard:hover::before{opacity:1}
-.gcard .eyebrow-card{display:inline-block;font-size:.66rem;font-weight:800;letter-spacing:.12em;text-transform:uppercase;color:var(--accent);margin-bottom:8px;padding:3px 8px;background:rgba(45,212,255,0.1);border-radius:8px;border:1px solid rgba(45,212,255,.18)}
-.gcard h2{margin:0 0 8px;font-size:1.15rem;font-weight:800;color:#fff;line-height:1.3}
-.gcard p{margin:0 0 10px;font-size:.92rem;color:var(--text-secondary);line-height:1.6}
-.gcard .read{font-size:.8rem;font-weight:600;color:var(--accent)}
-.cta{margin:50px 0;padding:26px;border-radius:16px;background:linear-gradient(135deg, rgba(45,212,255,.08), rgba(255,215,0,.04));border:1px solid rgba(45,212,255,.2);text-align:center}
-.cta a{display:inline-flex;align-items:center;gap:8px;padding:11px 22px;border-radius:100px;background:var(--accent);color:#04141c;font-weight:800;font-size:.93rem;text-decoration:none;transition:all .2s;margin:4px}
-.cta a:hover{transform:translateY(-2px);box-shadow:0 8px 24px rgba(45,212,255,.4);text-decoration:none;color:#04141c}
-.cta a.alt{background:transparent;border:1px solid var(--border-light);color:#e6faff}.cta a.alt:hover{background:rgba(255,255,255,.08);box-shadow:none}
-footer{border-top:1px solid var(--border-light);margin-top:50px;padding:24px 0;text-align:center;color:var(--text-secondary);font-size:.85rem}footer a{text-decoration:none;margin:0 8px}footer a:hover{color:var(--text)}
-@media(prefers-reduced-motion:reduce){*{transition:none!important}}
-</style>
-</head>
-<body>
+# The guide catalogue is curated across several hand-written pages.  Keep
+# guides/index.html as the canonical index and derive the root-level alias from
+# it.  In particular, do not restore the old embedded 12-guide/562-tool index:
+# that would discard newer guides and the learning paths.
+import re
 
-<div class="topbar"><div class="wrap">
-  <a href="index.html">🛠️ The Most Useful Site in the World</a>
-  <a class="back" href="index.html">← Back to the tools</a>
-</div></div>
 
-<header class="hero">
-  <div class="wrap">
-    <div class="eyebrow">📚 Guides · 12 definitive, math-honest explainers</div>
-    <h1>Read this before you search again</h1>
-    <p>The 12 guides below cover the topics the site\'s tools calculate. Each one is the "definitive source" on a single question — long enough to be useful, short enough to read in 10 minutes, with the math written out and the assumptions named.</p>
-  </div>
-</header>
+def _with_current_tool_count(document):
+    count = str(len(CARDS))
+    document = re.sub(r'(Browse all )\d+(?= tools)', r'\g<1>' + count, document)
+    document = re.sub(r'(All )\d+(?= tools)', r'\g<1>' + count, document)
+    return document
 
-<main class="wrap">
 
-<div class="intro">
-  <strong>Why these guides exist.</strong> The internet used to have a million small useful tools, and most of them were on a personal homepage. The modern search results for "calculate mortgage" or "what\'s my BMI" are dominated by sites that exist to harvest an email address, sign you up for a newsletter, or sell your output as a lead to a lender. There is no business model here. There is no newsletter, no lead form, no upsell, no pop-up. The whole point of the site is that the calculation is the product. These guides are the same: the answer is the answer; the math is the math; if the math has a known limitation, the page says so.
-</div>
+def _root_index_urls(document):
+    """Translate relative URLs from guides/index.html to guides.html."""
+    attribute = re.compile(r'(\b(?:href|src)=)([\"\'])(.*?)\2')
 
-<div class="guides-grid">'''
+    def replace(match):
+        prefix, quote, url = match.groups()
+        if url.startswith('../'):
+            url = url[3:]
+        elif not url.startswith(('#', '?', '/', 'http://', 'https://', 'mailto:', 'data:')):
+            # Bare HTML links in the nested index are guide cards.  Root-level
+            # page links already use ../ and were handled above.
+            if url.endswith('.html') and '/' not in url:
+                url = 'guides/' + url
+        return prefix + quote + url + quote
 
-for g in GUIDES:
-    guides_index += f'''
-    <a class="gcard" href="guides/{g["slug"]}.html">
-      <span class="eyebrow-card">{g["eyebrow"]}</span>
-      <h2>{g["title"]}</h2>
-      <p>{g["short_desc"]}</p>
-      <span class="read">Read the guide →</span>
-    </a>'''
+    return attribute.sub(replace, document)
 
-guides_index += '''
-</div>
 
-<div class="cta">
-  <p style="margin:0 0 14px;color:#fff;font-size:1.1rem;font-weight:800;">Or go straight to the tools</p>
-  <a href="index.html">🔲 Browse all 562 tools</a>
-  <a class="alt" href="tools.html">📚 Full index</a>
-  <a class="alt" href="use-case.html">🎯 By use case</a>
-  <a class="alt" href="popular.html">⭐ Most popular</a>
-  <a class="alt" href="new.html">🆕 Just added</a>
-  <a class="alt" href="embed.html">🔌 Embed any tool</a>
-  <a class="alt" href="blog/">📖 Blog</a>
-  <a class="alt" href="donate.html">☕ Donate</a>
-</div>
-
-</main>
-
-<footer><div class="wrap">
-  <p><a href="index.html">All 562 tools</a>·<a href="about.html">About</a>·<a href="press.html">Press</a>·<a href="tools.html">Index</a>·<a href="popular.html">Popular</a>·<a href="new.html">New</a>·<a href="use-case.html">Use case</a>·<a href="help.html">Help</a>·<a href="changelog.html">Changelog</a>·<a href="embed.html">Embed</a>·<a href="sitemap.html">Sitemap</a>·<a href="blog/">Blog</a>·<a href="donate.html">Donate</a>·<a href="sponsor.html">Sponsor</a>·<a href="listen.html">Music</a></p>
-</div></footer>
-
-</body></html>'''
-
-with open(os.path.join(ROOT, 'guides.html'), 'w') as f:
-    f.write(guides_index)
-print(f'Wrote guides.html ({len(guides_index)} bytes)')
-
-# Also add guides/ alias (some pages link to /guides/, some to /guides.html)
-import shutil
-shutil.copyfile(os.path.join(ROOT, 'guides.html'), os.path.join(ROOT, 'guides', 'index.html'))
-print('Wrote guides/index.html')
+nested_index_path = os.path.join(ROOT, 'guides', 'index.html')
+if not os.path.exists(nested_index_path):
+    raise SystemExit('guides/index.html is required as the canonical guide catalogue')
+with open(nested_index_path, encoding='utf-8') as f:
+    nested_index = _with_current_tool_count(f.read())
+with open(nested_index_path, 'w', encoding='utf-8') as f:
+    f.write(nested_index)
+root_index = _root_index_urls(nested_index)
+with open(os.path.join(ROOT, 'guides.html'), 'w', encoding='utf-8') as f:
+    f.write(root_index)
+print(f'Wrote guides.html from the canonical {len(CARDS)}-tool guide index')
+print('Preserved guides/index.html; both indexes now share the same guide catalogue')

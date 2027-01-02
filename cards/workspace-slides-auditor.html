@@ -1,0 +1,108 @@
+<section id="workspace-slides-auditor-root">
+<style>
+#workspace-slides-auditor-root{color:var(--text,#d6d6d6);font-family:var(--font-sans,system-ui,sans-serif);line-height:1.55}
+#workspace-slides-auditor-root *{box-sizing:border-box}
+#workspace-slides-auditor-root h2{margin:0 0 8px;color:var(--text,#f8fafc);font-size:clamp(1.35rem,3vw,1.8rem)}
+#workspace-slides-auditor-root .wsa-panel{padding:18px;border:1px solid rgba(212,175,55,.28);border-radius:16px;background:linear-gradient(145deg,rgba(255,255,255,.045),rgba(255,255,255,.015))}
+#workspace-slides-auditor-root label{display:block;margin-bottom:5px;color:var(--text-secondary,#a3a3a3);font-size:.78rem}
+#workspace-slides-auditor-root textarea{width:100%;min-width:0;margin-top:4px;padding:12px;border:1px solid rgba(255,255,255,.18);border-radius:9px;background:rgba(0,0,0,.32);color:var(--text,#f8fafc);font:.8rem/1.6 ui-monospace,SFMono-Regular,Menlo,monospace;resize:vertical}
+#workspace-slides-auditor-root textarea{min-height:250px}
+#workspace-slides-auditor-root button{margin:12px 6px 0 0;padding:9px 13px;border:1px solid rgba(255,215,0,.45);border-radius:9px;background:rgba(255,215,0,.1);color:var(--accent,#ffd700);font:700 .78rem inherit;cursor:pointer}
+#workspace-slides-auditor-root button.wsa-secondary{border-color:rgba(255,255,255,.18);background:rgba(255,255,255,.04);color:var(--text,#d6d6d6)}
+#workspace-slides-auditor-root textarea:focus-visible,#workspace-slides-auditor-root button:focus-visible{outline:3px solid var(--accent,#ffd700);outline-offset:2px}
+#workspace-slides-auditor-root .wsa-metrics{display:flex;flex-wrap:wrap;gap:7px;margin:12px 0}
+#workspace-slides-auditor-root .wsa-metric{padding:6px 9px;border:1px solid rgba(255,255,255,.12);border-radius:8px;background:rgba(255,255,255,.035);color:var(--text-secondary,#a3a3a3);font-size:.75rem}
+#workspace-slides-auditor-root pre{max-height:480px;margin:12px 0 0;padding:14px;overflow:auto;border:1px solid rgba(255,255,255,.1);border-radius:10px;background:rgba(0,0,0,.3);color:var(--accent,#ffd700);white-space:pre-wrap;overflow-wrap:anywhere;font:.76rem/1.55 ui-monospace,monospace}
+#workspace-slides-auditor-root .wsa-status,#workspace-slides-auditor-root .wsa-note{margin:10px 0 0;color:var(--text-secondary,#a3a3a3);font-size:.78rem}
+</style>
+<h2 id="workspace-slides-auditor-title">Slide Deck Readability Auditor</h2>
+<p id="workspace-slides-auditor-desc" class="desc">Paste a slide outline for a Google Slides–style deck and get per-slide word counts, density flags, missing-title checks and a copyable review report.</p>
+<div class="wsa-panel">
+  <label for="wsa-input">Slide outline — separate slides with a line containing ---</label>
+  <textarea id="wsa-input" spellcheck="false" placeholder="# Slide title&#10;- First point&#10;Note: optional speaker note&#10;---&#10;# Next slide&#10;- Next point"></textarea>
+  <button type="button" id="wsa-analyze">Analyze deck</button>
+  <button type="button" class="wsa-secondary" id="wsa-sample">Load sample</button>
+  <button type="button" class="wsa-secondary" id="wsa-clear">Clear</button>
+  <button type="button" class="wsa-secondary" id="wsa-copy">Copy report</button>
+  <button type="button" class="wsa-secondary" id="wsa-download">Download .txt</button>
+  <p class="wsa-status" id="wsa-status" role="status">Load the sample or paste a slide outline to begin.</p>
+  <div class="wsa-metrics" id="wsa-metrics" aria-label="Deck metrics"></div>
+  <pre id="wsa-output" aria-live="polite">Your slide review report will appear here.</pre>
+  <p class="wsa-note">Use <code># Title</code> for a slide title and <code>Note:</code> for speaker notes. This is an independent readability helper, not affiliated with Google, and it does not open or modify your presentation. Word-count guidance is a prompt for review, not a hard presentation rule.</p>
+</div>
+<script>
+(function () {
+  'use strict';
+  var SAMPLE = '# Quarterly review\n- Revenue grew this quarter\n- Retention improved\n- Three products shipped\nNote: keep this to two minutes\n---\n- This slide has no title and several dense points\n- Add another detail here\n- Add one more detail here\n- Add a final detail here\n- Add another final detail\n- Add one last detail\n- Add a seventh detail\n- Add an eighth detail\n- This deliberately long slide keeps adding context so the auditor can demonstrate its density warning for projected presentations\n---\n# Next steps\n- Assign owners\n- Schedule the next review';
+  function init() {
+    var root = document.getElementById('workspace-slides-auditor-root');
+    if (!root || root.getAttribute('data-ready')) return;
+    root.setAttribute('data-ready', 'true');
+    var $ = function (id) { return root.querySelector('#wsa-' + id); };
+    var input = $('input'), output = $('output'), status = $('status'), metrics = $('metrics');
+    function words(text) { var m = String(text || '').trim().match(/\S+/g); return m ? m.length : 0; }
+    function parseDeck(raw) {
+      return raw.split(/^\s*---\s*$/m).map(function (chunk, index) {
+        var lines = chunk.split(/\r?\n/).map(function (line) { return line.trim(); }).filter(Boolean);
+        var titleLine = lines.filter(function (line) { return /^#\s+/.test(line); })[0] || '';
+        var title = titleLine.replace(/^#\s+/, '').trim();
+        var notes = lines.filter(function (line) { return /^Note:/i.test(line); }).length;
+        var content = lines.filter(function (line) { return !/^#\s+/.test(line) && !/^Note:/i.test(line); });
+        var bullets = content.filter(function (line) { return /^([-*•]|\d+[.)])\s+/.test(line); }).length;
+        return { number: index + 1, title: title, notes: notes, words: words(content.join(' ')), bullets: bullets, longLines: content.filter(function (line) { return line.length > 140; }).length, empty: !content.length && !title };
+      });
+    }
+    function analyze() {
+      try {
+        var raw = input.value;
+        if (!raw.trim()) throw new Error('Paste a slide outline or load the sample first.');
+        if (raw.length > 200000) throw new Error('Please analyze 200,000 characters or fewer at a time.');
+        var slides = parseDeck(raw), issues = [], totalWords = 0, dense = 0;
+        slides.forEach(function (slide) {
+          totalWords += slide.words;
+          if (slide.empty) issues.push('Slide ' + slide.number + ' is empty.');
+          if (!slide.title) issues.push('Slide ' + slide.number + ' has no # title.');
+          if (slide.words > 80) { dense++; issues.push('Slide ' + slide.number + ' has ' + slide.words + ' words; consider splitting or simplifying it.'); }
+          if (slide.bullets > 6) issues.push('Slide ' + slide.number + ' has ' + slide.bullets + ' bullets; consider splitting the list.');
+          if (slide.longLines) issues.push('Slide ' + slide.number + ' has ' + slide.longLines + ' very long line(s); check how they will wrap on a projector.');
+        });
+        var average = slides.length ? Math.round(totalWords / slides.length) : 0, reading = Math.max(1, Math.ceil(totalWords / 150));
+        var metricData = [slides.length + ' slides', totalWords + ' words', average + ' avg words / slide', dense + ' dense slide(s)', reading + ' min present'];
+        metrics.textContent = '';
+        metricData.forEach(function (text) { var span = document.createElement('span'); span.className = 'wsa-metric'; span.textContent = text; metrics.appendChild(span); });
+        var lines = ['SLIDE DECK REVIEW', '', 'Slides: ' + slides.length + ' · Total words: ' + totalWords + ' · Average: ' + average + ' words / slide', 'Estimated presentation time: ' + reading + ' min at 150 words per minute', '', 'PER-SLIDE SUMMARY'];
+        slides.forEach(function (slide) { lines.push('Slide ' + slide.number + ': ' + (slide.title || 'Untitled') + ' · ' + slide.words + ' words · ' + slide.bullets + ' bullets · ' + slide.notes + ' speaker note(s)'); });
+        lines.push('', 'CHECKS');
+        if (issues.length) issues.forEach(function (issue) { lines.push('⚠ ' + issue); }); else lines.push('✓ No automated readability flags found.');
+        lines.push('', 'REVIEW BEFORE PRESENTING', 'Separate multiple slides with --- on its own line. Check font size, contrast, reading order, alt text for meaningful images, and whether each slide has one clear message. This tool does not inspect visual design or modify your deck.');
+        output.textContent = lines.join('\n');
+        status.textContent = 'Deck analyzed · ' + (issues.length ? issues.length + ' readability flag(s) to review.' : 'no automated readability flags.');
+      } catch (error) {
+        output.textContent = error.message; status.textContent = error.message; metrics.textContent = '';
+      }
+    }
+    function copyReport() {
+      var text = output.textContent;
+      function done(ok) { status.textContent = ok ? 'Report copied to the clipboard.' : 'Clipboard unavailable; the report is selected for manual copying.'; }
+      function fallback() { var area = document.createElement('textarea'); area.value = text; area.setAttribute('readonly', ''); area.style.position = 'fixed'; area.style.opacity = '0'; document.body.appendChild(area); area.focus(); area.select(); var ok = document.execCommand && document.execCommand('copy'); document.body.removeChild(area); done(!!ok); }
+      if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(text).then(function () { done(true); }, fallback); else fallback();
+    }
+    function downloadReport() {
+      try { var blob = new Blob([output.textContent], { type: 'text/plain;charset=utf-8' }), url = URL.createObjectURL(blob), a = document.createElement('a'); a.href = url; a.download = 'slide-deck-review.txt'; document.body.appendChild(a); a.click(); a.remove(); setTimeout(function () { URL.revokeObjectURL(url); }, 1000); status.textContent = 'Report download started'; } catch (error) { status.textContent = 'Download is unavailable; copy the report instead.'; }
+    }
+    $('analyze').addEventListener('click', analyze);
+    $('sample').addEventListener('click', function () { input.value = SAMPLE; analyze(); });
+    $('clear').addEventListener('click', function () { input.value = ''; output.textContent = 'Your slide review report will appear here.'; metrics.textContent = ''; status.textContent = 'Cleared. Paste a slide outline to begin.'; input.focus(); });
+    $('copy').addEventListener('click', copyReport);
+    $('download').addEventListener('click', downloadReport);
+    input.addEventListener('input', analyze);
+    input.value = SAMPLE; analyze();
+  }
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', init, { once: true });
+  } else {
+    init();
+  }
+})();
+</script>
+</section>

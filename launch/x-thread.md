@@ -10,11 +10,11 @@
 
 > **1/8**
 >
-> I spent 2 years building a site with 1,963 free browser-side tools.
+> I spent 2 years building a site with 3,032 free browser-side tools.
 >
 > Mortgage calculator. BMI. Compound interest. Password generator. BPM tapper. JSON formatter. Eyepiece calculator. Invoice generator. Sleep cycle planner. Colour contrast checker.
 >
-> 1,200+ more. All free. All in the browser. No accounts, no display ads, no upsell.
+> 1,200+ more. All free. All in the browser. No accounts, no tracking ads, no upsell.
 >
 > Here\'s how ↓
 >
@@ -24,8 +24,8 @@
 >
 > The architecture is intentionally boring.
 >
-> • 1,963 separate card files, one per tool
-> • 1 JSON file with an entry for each of the 1,963 cards
+> • 3,032 separate card files, one per tool
+> • 1 JSON file with an entry for each of the 3,032 cards
 > • 1 home page that reads the JSON
 > • 1 build script that regenerates the sitemap, RSS, and embed page from the JSON
 >
@@ -67,7 +67,7 @@
 >
 > The numbers.
 >
-> 1,963 tools. A repo of about 92 MB <!-- historical-size -->. £8/month hosting. £34.50 in donations over 9 months. 12 long-form guides. 3 blog posts. 1 person, evenings and weekends, in Luton, UK.
+> 3,032 tools. A repo of about 92 MB <!-- historical-size -->. £8/month hosting. £34.50 in donations over 9 months. 12 long-form guides. 3 blog posts. 1 person, evenings and weekends, in Luton, UK.
 >
 > The site is not a startup. It is a hobby that has grown.
 
@@ -87,7 +87,7 @@
 
 ## Tweaks for Bluesky
 
-Bluesky\'s character limit is the same as X (300), so the thread works as-is. The tone is already technical and link-friendly. One change: Bluesky audiences skew more toward open-source and indie-web, so lead with the "no display ads" or the "open source" tweet if you want to pick a different tweet #1.
+Bluesky\'s character limit is the same as X (300), so the thread works as-is. The tone is already technical and link-friendly. One change: Bluesky audiences skew more toward open-source and indie-web, so lead with the "no tracking ads" or the "open source" tweet if you want to pick a different tweet #1.
 
 ## Tweaks for Mastodon
 

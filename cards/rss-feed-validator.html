@@ -1,0 +1,128 @@
+<section id="rss-feed-validator-root" aria-labelledby="rss-feed-validator-title">
+<style>
+#rss-feed-validator-root{color:var(--text,#e6faff);font-family:var(--font-sans,system-ui,-apple-system,"Segoe UI",sans-serif);line-height:1.55;color-scheme:dark}
+#rss-feed-validator-root *{box-sizing:border-box}
+#rss-feed-validator-root h2{margin:0 0 8px;color:var(--accent,#ffd700);font-size:clamp(1.35rem,3vw,1.8rem)}
+#rss-feed-validator-root .u-muted{color:var(--text-secondary,rgba(230,250,255,.7));font-size:.86rem}
+#rss-feed-validator-root .u-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin:12px 0}
+#rss-feed-validator-root .u-field{min-width:0;max-width:100%}
+#rss-feed-validator-root label{display:block;margin-bottom:5px;color:var(--text-secondary,rgba(230,250,255,.7));font-size:.8rem;font-weight:650}
+#rss-feed-validator-root input,#rss-feed-validator-root textarea,#rss-feed-validator-root select{width:100%;min-width:0;max-width:100%;min-height:44px;padding:10px 12px;border:1px solid var(--border-light,rgba(255,255,255,.14));border-radius:8px;background:#070f18;color:var(--text,#e6faff);font:inherit;font-size:.84rem}
+#rss-feed-validator-root textarea{min-height:120px;resize:vertical;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:.8rem;line-height:1.5}
+#rss-feed-validator-root input:focus-visible,#rss-feed-validator-root textarea:focus-visible,#rss-feed-validator-root select:focus-visible,#rss-feed-validator-root button:focus-visible{outline:2px solid var(--accent,#ffd700);outline-offset:3px}
+#rss-feed-validator-root .u-actions{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}
+#rss-feed-validator-root button{min-height:44px;padding:9px 14px;border:1px solid var(--accent,#ffd700);border-radius:8px;background:rgba(255,255,255,.05);color:var(--accent,#ffd700);font:inherit;font-size:.82rem;font-weight:750;cursor:pointer}
+#rss-feed-validator-root button.u-secondary{border-color:var(--border-light,rgba(255,255,255,.18));background:rgba(255,255,255,.04);color:var(--text,#e6faff)}
+#rss-feed-validator-root .u-status{min-height:1.5em;margin:8px 0;color:var(--text-secondary,rgba(230,250,255,.7));font-size:.82rem}
+#rss-feed-validator-root .u-output{max-height:440px;margin:10px 0 0;padding:13px;overflow:auto;border:1px solid var(--border-light,rgba(255,255,255,.14));border-radius:9px;background:#070f18;color:var(--text,#e6faff);white-space:pre-wrap;overflow-wrap:anywhere;font:.78rem/1.55 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
+#rss-feed-validator-root .u-note{padding:10px 12px;margin:12px 0;border-left:3px solid var(--accent,#ffd700);border-radius:0 8px 8px 0;background:rgba(255,255,255,.035);color:var(--text-secondary,rgba(230,250,255,.7));font-size:.82rem}
+@media(max-width:640px){#rss-feed-validator-root .u-grid{grid-template-columns:1fr}}
+@media(prefers-reduced-motion:reduce){#rss-feed-validator-root *{scroll-behavior:auto!important;transition:none!important;animation:none!important}}
+</style>
+<h2 id="rss-feed-validator-title">📡 RSS &amp; Atom Feed Validator</h2>
+<p id="rss-feed-validator-desc" class="u-muted desc">Check pasted RSS or Atom XML for feed structure, required fields, duplicate identifiers, and invalid dates. XML is parsed locally without fetching the feed.</p>
+<div class="u-field"><label for="rss-feed-validator-input">RSS or Atom XML</label><textarea id="rss-feed-validator-input" data-clear maxlength="200000" spellcheck="false" placeholder="Paste an RSS 2.0 or Atom feed here."></textarea></div>
+<p class="u-note">This checks structure and consistency, not feed availability or publisher authenticity. XML parsing does not retrieve linked resources.</p>
+<div class="u-actions">
+  <button type="button" id="rss-feed-validator-run">Validate feed</button>
+  <button type="button" class="u-secondary" id="rss-feed-validator-sample">Load sample</button>
+  <button type="button" class="u-secondary" id="rss-feed-validator-clear">Clear</button>
+</div>
+<p id="rss-feed-validator-status" class="u-status" role="status" aria-live="polite">Paste XML, then choose Validate feed.</p>
+<pre id="rss-feed-validator-output" class="u-output" tabindex="0" aria-label="Result">Run the validator to see feed findings.</pre>
+<script>
+(function () {
+  'use strict';
+  function init() {
+    var root = document.getElementById('rss-feed-validator-root');
+    if (!root || root.getAttribute('data-rss-feed-validator-ready') === 'true') return;
+    root.setAttribute('data-rss-feed-validator-ready', 'true');
+    var $ = function (name) { return root.querySelector('#rss-feed-validator-' + name); };
+    var output = $('output'), status = $('status');
+    var emptyText = "Run the validator to see feed findings.";
+    var emptyStatus = "Paste XML, then choose Validate feed.";
+    function show(text, message) { output.textContent = text; status.textContent = message; }
+    function clearFields() {
+      var fields = root.querySelectorAll('[data-clear]');
+      for (var i = 0; i < fields.length; i++) {
+        var field = fields[i], fallback = field.getAttribute('data-default');
+        if (field.tagName === 'SELECT') {
+          if (fallback !== null) field.value = fallback;
+          else field.selectedIndex = 0;
+        } else field.value = fallback === null ? '' : fallback;
+      }
+    }
+
+    function direct(parent, name) {
+      if (!parent) return null;
+      for (var i = 0; i < parent.childNodes.length; i++) {
+        var node = parent.childNodes[i];
+        if (node.nodeType === 1 && node.localName === name) return node;
+      }
+      return null;
+    }
+    function text(node) { return node ? (node.textContent || '').trim() : ''; }
+    function run() {
+      var raw = $('input').value;
+      if (!raw.trim()) { show('Paste an RSS or Atom feed.', 'XML input is required.'); return; }
+      var doc;
+      try { doc = new DOMParser().parseFromString(raw, 'application/xml'); }
+      catch (error) { show('The XML could not be parsed.', 'Check the feed markup and try again.'); return; }
+      if (doc.getElementsByTagName('parsererror').length) { show('The XML is not well-formed.', 'Fix the parser error before validating the feed.'); return; }
+      var root = doc.documentElement, kind = (root.localName || '').toLowerCase(), issues = [], entries = [], title = '', identifiers = Object.create(null);
+      if (kind === 'rss') {
+        var channel = direct(root, 'channel');
+        if (!channel) { show('The RSS channel is missing.', 'Add a channel element.'); return; }
+        title = text(direct(channel, 'title'));
+        entries = channel.getElementsByTagName('item');
+        if (!text(direct(channel, 'link'))) issues.push('Channel link is missing.');
+        if (!text(direct(channel, 'description'))) issues.push('Channel description is missing.');
+        for (var i = 0; i < entries.length; i++) {
+          var item = entries[i], itemTitle = text(direct(item, 'title')), itemLink = text(direct(item, 'link'));
+          var guid = text(direct(item, 'guid')), date = text(direct(item, 'pubDate'));
+          if (!itemTitle) issues.push('Item ' + (i + 1) + ': title is missing.');
+          if (!itemLink && !guid) issues.push('Item ' + (i + 1) + ': both link and guid are missing.');
+          if (guid) { if (identifiers[guid]) issues.push('Item ' + (i + 1) + ': duplicate guid "' + guid + '"'); else identifiers[guid] = true; }
+          if (date && isNaN(Date.parse(date))) issues.push('Item ' + (i + 1) + ': pubDate is not a recognized date.');
+        }
+      } else if (kind === 'feed') {
+        title = text(direct(root, 'title'));
+        entries = root.getElementsByTagName('entry');
+        var ids = Object.create(null);
+        for (var j = 0; j < entries.length; j++) {
+          var entry = entries[j], entryTitle = text(direct(entry, 'title')), id = text(direct(entry, 'id'));
+          var updated = text(direct(entry, 'updated')), linkNode = direct(entry, 'link');
+          if (!entryTitle) issues.push('Entry ' + (j + 1) + ': title is missing.');
+          if (!id) issues.push('Entry ' + (j + 1) + ': id is missing.');
+          else if (ids[id]) issues.push('Entry ' + (j + 1) + ': duplicate id "' + id + '"'); else ids[id] = true;
+          if (!updated || isNaN(Date.parse(updated))) issues.push('Entry ' + (j + 1) + ': updated is missing or invalid.');
+          if (!linkNode && !id) issues.push('Entry ' + (j + 1) + ': no link or id.');
+        }
+      } else { show('This is not an RSS or Atom feed.', 'Expected an rss or feed root element.'); return; }
+      if (!title) issues.push('Feed title is missing.');
+      var lines = ['FEED STRUCTURE CHECK', 'Format: ' + (kind === 'rss' ? 'RSS' : 'Atom'), 'Title: ' + (title || 'not supplied'),
+        'Entries/items: ' + entries.length, 'Issues: ' + issues.length, ''];
+      if (issues.length) { lines.push('FINDINGS'); issues.forEach(function (item) { lines.push('- ' + item); }); }
+      else lines.push('No structural issues found in the recognized fields. Availability and authenticity were not tested.');
+      show(lines.join('\n'), issues.length ? 'Review the feed findings.' : 'Feed structure check complete.');
+    }
+    function sample() {
+      $('input').value = '<rss version="2.0"><channel><title>Example feed</title><link>https://example.com</link><description>Demo</description><item><title>One</title><guid>same</guid><pubDate>Wed, 01 Jan 2026 00:00:00 GMT</pubDate></item><item><title>Two</title><guid>same</guid></item></channel></rss>';
+      run();
+    }
+
+    function clear() { clearFields(); if (typeof reset === 'function') reset(); show(emptyText, emptyStatus); }
+    $('run').addEventListener('click', run);
+    $('sample').addEventListener('click', sample);
+    $('clear').addEventListener('click', clear);
+    clear();
+  }
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', function () {
+      if (!document.getElementById('rss-feed-validator-root')) return;
+      init();
+    }, { once: true });
+  } else { init(); }
+})();
+</script>
+</section>

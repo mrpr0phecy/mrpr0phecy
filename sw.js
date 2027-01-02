@@ -213,27 +213,44 @@
 // throws TypeError (WebKit/Safari); ?v=-stamped shell assets serve cache-first
 // from STATIC_CACHE instead of revalidating all 9 files every 10 minutes; and
 // navigationPreload enables in activate() with the full uncached budget.
-const CACHE_VERSION = 'v52-2026-10-23';
+// v75: current homepage markup, styles and shared catalogue assets.
+// It is only needed when a visitor opens the saved-tools toolbox, so freshFast
+// caches it on demand. This removes a 62 KB second transfer from first visits
+// while preserving current-title lookup and repeat/offline use after first load.
+// v73: explore.js ranks a search by relevance (the best title match first)
+// until the visitor picks a sort. Old precached explore.js must be replaced.
+// v74: the hero's two removed shortcuts (Start here, Most used) now sit in the
+// catalogue header, and the home stylesheet gains the matching .section-jumps rule.
+// v75: the 'no ads' claims now read 'no tracking ads' (ad-free means no tracking
+// ads, since the homepage sponsor slot is labelled and carries no tracking scripts);
+// where analytics loads, 'no display ads' avoids the banned 'no tracking' phrase.
+// v76: the hero facts line keeps each fact whole (non-breaking spaces), so the
+// trust strip no longer strands single words on a line of its own.
+// v81: refresh the list/search assets for task-aware, zero-result recovery.
+const CACHE_VERSION = 'v84-2026-12-31';
 const STATIC_CACHE = `static-${CACHE_VERSION}`;
 const CARDS_CACHE = `cards-${CACHE_VERSION}`;
 const RUNTIME_CACHE = `runtime-${CACHE_VERSION}`;
+// Explicitly saved offline kits live in their own bounded store. They are
+// never part of the automatic catalogue warm-up and are only removed by the
+// user (or when this store exceeds its cap below).
+const KIT_CACHE = 'mp-workspace-kits-v1';
+const KIT_CACHE_LIMIT = 40;
+let activeKit = '';
 
-// Only what the fetch handler serves out of STATIC_CACHE: index.html (the
-// offline navigation fallback) and the lite catalogue (the grid). Anything
-// else cached here would never be read — the handler would keep serving the
-// RUNTIME_CACHE copy — and precaching it costs a second download per install.
-//
-// These two are fetched with cache:'reload', so they are always a fresh
-// download at install time.
+// Only what the fetch handler must have before it can control the page:
+// index.html, the offline navigation fallback. The lite catalogue is fetched
+// only when the toolbox is opened and is then cached by freshFast(); fetching
+// it here adds 62 KB to every first visit for a feature most visitors do not
+// use. It remains current and available offline after its first successful load.
+// This URL is fetched with cache:'reload', so the fallback is fresh at install.
 const PRECACHE_URLS = [
-    './index.html',
-    './cards/cards-lite.json'
+    './index.html'
 ];
 
-// The page's own code and stylesheets — the two home sheets, the risk notices,
-// and the four files the list layer is made of (explore.css, explore.js,
-// toolbox.js, home-core.js) — cached in the same store the fetch handler
-// serves them from, WITHOUT cache:'reload'. They are the reason a
+// The page's own code and stylesheets — the home sheets, risk notices, shared
+// list engine, and optional homepage enhancements — are cached in the same
+// store the fetch handler serves them from, WITHOUT cache:'reload'. They are the reason a
 // first visit followed by an offline visit used to render an unstyled page
 // with no cards: the browser fetched them before the worker controlled the
 // page, so nothing had stored them for the worker to serve.
@@ -257,12 +274,27 @@ const PRECACHE_ASSETS = [
     `./explore.js?v=${PAGE_VERSION}`,
     `./toolbox.js?v=${PAGE_VERSION}`,
     `./home-core.js?v=${PAGE_VERSION}`,
+    `./answer-desk.js?v=${PAGE_VERSION}`,
+    `./intent-finder.js?v=${PAGE_VERSION}`,
+    `./start-shelf.js?v=${PAGE_VERSION}`,
+    `./start-shelf.css?v=${PAGE_VERSION}`,
+    `./catalogue-tour.js?v=${PAGE_VERSION}`,
+    `./catalogue-tour.css?v=${PAGE_VERSION}`,
+    `./intent-finder.css?v=${PAGE_VERSION}`,
+    `./search-assist.js?v=${PAGE_VERSION}`,
+    `./search-assist.css?v=${PAGE_VERSION}`,
+    `./compare-tools.js?v=${PAGE_VERSION}`,
+    `./compare-tools.css?v=${PAGE_VERSION}`,
     // Warm the shared tool frame at install/idle, not on the first tool click.
     `./tool-page.css?v=${PAGE_VERSION}`
 ];
 // Pathnames the handler must serve from STATIC_CACHE, where they are precached.
 const PAGE_ASSET_PATHS = ['/home.css', '/home-deferred.css', '/risk-notices.js',
-                          '/explore.css', '/toolbox.css', '/explore.js', '/toolbox.js', '/home-core.js', '/tool-page.css'];
+                          '/explore.css', '/toolbox.css', '/explore.js', '/toolbox.js', '/home-core.js', '/answer-desk.js',
+                          '/intent-finder.js', '/start-shelf.js', '/start-shelf.css', '/intent-finder.css',
+                          '/catalogue-tour.js', '/catalogue-tour.css',
+                          '/search-assist.js', '/search-assist.css', '/compare-tools.js',
+                          '/compare-tools.css', '/tool-page.css'];
 
 // GitHub Pages serves max-age=600, so a copy younger than this is exactly as
 // fresh as the browser's own HTTP cache entry.
@@ -278,7 +310,10 @@ const NETWORK_PATIENCE_MS = 2500;
 // visit gets) and a subresource fail fast (503) so the page renders its error UI
 // and its retry. Nothing awaits the network forever, and nothing keeps a
 // connection after the wait is over.
-const UNCACHED_PATIENCE_MS = 8000;
+// Measured (Round 26, CHANGES.md): at 8 s, an uncached tool page showed the stall
+// page at 16 s (two 8 s tries) for origin delays of 9, 12, 14 and 40 s. At 15 s,
+// delays of 3 to 14 s load, and a 40 s origin shows the stall page at 30 s.
+const UNCACHED_PATIENCE_MS = 15000;
 
 // Install — precache critical assets
 self.addEventListener('install', (event) => {
@@ -290,7 +325,7 @@ self.addEventListener('install', (event) => {
             try {
                 const names = await caches.keys();
                 await Promise.all(names
-                    .filter(k => ![STATIC_CACHE, CARDS_CACHE, RUNTIME_CACHE].includes(k))
+                    .filter(k => ![STATIC_CACHE, CARDS_CACHE, RUNTIME_CACHE, KIT_CACHE].includes(k))
                     .map(k => caches.delete(k).catch(() => {})));
             } catch (e) { /* nothing to clean */ }
             const cache = await caches.open(STATIC_CACHE).catch(() => null);
@@ -324,7 +359,7 @@ self.addEventListener('activate', (event) => {
             try {
                 const keys = await caches.keys();
                 await Promise.all(
-                    keys.filter(k => ![STATIC_CACHE, CARDS_CACHE, RUNTIME_CACHE].includes(k))
+                    keys.filter(k => ![STATIC_CACHE, CARDS_CACHE, RUNTIME_CACHE, KIT_CACHE].includes(k))
                         .map(k => caches.delete(k).catch(() => {}))
                 );
             } catch (e) { /* no old stores to drop */ }
@@ -353,7 +388,7 @@ self.addEventListener('message', (event) => {
         const report = async () => {
             const sizes = {};
             try {
-                for (const name of [STATIC_CACHE, CARDS_CACHE, RUNTIME_CACHE]) {
+                for (const name of [STATIC_CACHE, CARDS_CACHE, RUNTIME_CACHE, KIT_CACHE]) {
                     const c = await openCache(name);
                     sizes[name] = c ? (await c.keys()).length : -1;
                 }
@@ -469,8 +504,31 @@ function route(event) {
     // entry for next time. Offline falls back to the cached page, then to the
     // cached index. tool.html therefore no longer needs its own branch.
     if (req.mode === 'navigate') {
+        // An offline kit is the one navigation allowed to prefer its explicit
+        // local copy. Ordinary navigations still use navigateFast(), including
+        // its online freshness guarantee and cached-index-only-if-offline rule.
+        if (url.searchParams.get('workspaceKit') === '1' && url.searchParams.get('kit')) {
+            event.respondWith(kitNavigation(req, url, event));
+            return;
+        }
+        activeKit = '';
         const preload = event.preloadResponse ? event.preloadResponse.catch(() => null) : null;
         event.respondWith(navigateFast(req, preload, event));
+        return;
+    }
+
+    // Explicit non-navigation kit assets use the separate KIT_CACHE. Kit
+    // navigations were routed above so they can apply the offline-only rule.
+    if (url.searchParams.get('workspaceKit') === '1' && url.searchParams.get('kit')) {
+        event.respondWith(cacheFirst(req, KIT_CACHE, undefined, event));
+        return;
+    }
+
+    // While an explicitly opened kit is active, its local assets win over the
+    // ordinary runtime cache. The fallback remains the normal freshness path
+    // if a kit asset was not saved; no automatic catalogue warm-up is added.
+    if (activeKit && self.navigator && self.navigator.onLine === false) {
+        event.respondWith(kitAsset(req, url, event));
         return;
     }
 
@@ -510,6 +568,51 @@ function route(event) {
 
     // Default: stale-while-revalidate
     event.respondWith(staleWhileRevalidate(req, RUNTIME_CACHE, event));
+}
+
+// ------------------------------------------------------- explicit offline kits
+// The workbench writes these entries itself with Cache Storage. Keeping the
+// store separate means an ordinary visit never gets an old kit substituted for
+// a fresh page. `activeKit` is set only by a kit navigation and is cleared by
+// the next ordinary navigation.
+function kitRequest(url, mode) {
+    const copy = new URL(url.href);
+    if (mode === 'plain') {
+        copy.searchParams.delete('workspaceKit');
+        copy.searchParams.delete('kit');
+    } else if (mode === 'path') {
+        copy.search = '';
+    } else if (mode === 'marked') {
+        copy.searchParams.set('workspaceKit', '1');
+        copy.searchParams.set('kit', activeKit);
+    }
+    return new Request(copy.href, { credentials: 'same-origin' });
+}
+
+async function kitNavigation(request, url, event) {
+    activeKit = url.searchParams.get('kit') || '';
+    const cache = await openCache(KIT_CACHE);
+    const candidates = [request, kitRequest(url, 'plain'), kitRequest(url, 'path')];
+    for (const candidate of candidates) {
+        const hit = await matchQuietly(cache, candidate);
+        if (hit) { stats.cacheHits++; return hit; }
+    }
+    if (self.navigator && self.navigator.onLine === false) return stallPage();
+    activeKit = '';
+    const preload = event.preloadResponse ? event.preloadResponse.catch(() => null) : null;
+    return navigateFast(request, preload, event);
+}
+
+async function kitAsset(request, url, event) {
+    const cache = await openCache(KIT_CACHE);
+    const candidates = [request, kitRequest(url, 'path'), kitRequest(url, 'marked'), kitRequest(url, 'plain')];
+    for (const candidate of candidates) {
+        const hit = await matchQuietly(cache, candidate);
+        if (hit) { stats.cacheHits++; return hit; }
+    }
+    // A partially cached kit remains usable online and fails honestly offline;
+    // it does not silently turn into the home page or another tool.
+    return freshFast(request, RUNTIME_CACHE, event);
 }
 
 // ------------------------------------------------------------ never a cause
@@ -776,12 +879,14 @@ async function store(cacheName, request, response) {
     }
     const n = (storedSincePrune.get(cacheName) || 0) + 1;
     storedSincePrune.set(cacheName, n);
-    if (n < PRUNE_EVERY) return;
+    const ceiling = cacheName === KIT_CACHE ? KIT_CACHE_LIMIT : MAX_ENTRIES;
+    const pruneEvery = cacheName === KIT_CACHE ? 1 : PRUNE_EVERY;
+    if (n < pruneEvery) return;
     storedSincePrune.set(cacheName, 0);
     try {
         const keys = await cache.keys();
-        if (!keys || keys.length <= MAX_ENTRIES) return;
-        const excess = keys.length - MAX_ENTRIES;
+        if (!keys || keys.length <= ceiling) return;
+        const excess = keys.length - ceiling;
         for (let i = 0; i < excess; i++) {
             const entry = keys[i];
             await cache.delete(Array.isArray(entry) ? entry[0] : entry);
@@ -1010,11 +1115,11 @@ function stallPage() {
     return new Response(
         '<!doctype html><html lang="en"><head><meta charset="utf-8">'
         + '<meta name="viewport" content="width=device-width,initial-scale=1">'
-        + '<title>This did not load \u2014 try again</title></head>'
+        + '<title>This is taking too long \u2014 try again</title></head>'
         + '<body style="font:16px/1.6 system-ui,sans-serif;margin:24px">'
-        + '<p><strong>This page did not load, and it is not your connection.</strong></p>'
+        + '<p><strong>This page is taking too long to load.</strong></p>'
         + '<p>The request timed out twice. Everything already opened here still works.</p>'
-        + '<p><a href="">Try again</a> &middot; <a href="./">Go to the front page</a></p>'
+        + '<p><a href="">Try again</a> &middot; <a href="/">Go to the front page</a></p>'
         + '</body></html>',
         { status: 504, statusText: 'Gateway Timeout',
           headers: { 'content-type': 'text/html; charset=utf-8' } });

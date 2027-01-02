@@ -27,7 +27,7 @@
   </div>
 
   <div style="background:rgba(14,21,37,0.85);border:1px solid rgba(0,255,204,0.3);border-radius:14px;padding:20px;margin-bottom:14px;">
-    <div id="uksdc-out" style="font-size:1.15rem;font-weight:900;color:#e6faff;line-height:1.6;"></div>
+    <div id="uksdc-out" role="status" aria-live="polite" style="font-size:1.15rem;font-weight:900;color:#e6faff;line-height:1.6;"></div>
     <div id="uksdc-breakdown" style="font-size:0.84rem;color:var(--muted);line-height:1.8;margin-top:12px;"></div>
     <div id="uksdc-eff" style="font-size:0.80rem;color:rgba(230,250,255,0.6);margin-top:8px;"></div>
   </div>
@@ -91,10 +91,17 @@
   }
 
   window.uksdcRun = function () {
-    var price = Math.max(0, parseFloat(el('uksdc-price').value) || 0);
+    var priceInput = el('uksdc-price');
+    var price = priceInput.value.trim() === '' || priceInput.validity.badInput ? NaN : Number(priceInput.value);
     var type = el('uksdc-type').value;
     var out = el('uksdc-out'), bd = el('uksdc-breakdown'), eff = el('uksdc-eff');
     out.textContent = ''; bd.textContent = ''; eff.textContent = '';
+    if (!Number.isFinite(price) || price <= 0) {
+      priceInput.setAttribute('aria-invalid', 'true');
+      out.textContent = 'Enter a valid purchase price greater than £0.';
+      return;
+    }
+    priceInput.removeAttribute('aria-invalid');
 
     var result, label;
     if (type === 'ftb' && price > 500000) {
@@ -157,6 +164,7 @@
   };
 
   el('uksdc-go').addEventListener('click', window.uksdcRun);
+  el('uksdc-price').addEventListener('input', window.uksdcRun);
   el('uksdc-price').addEventListener('keydown', function (e) { if (e.key === 'Enter') window.uksdcRun(); });
   el('uksdc-type').addEventListener('change', window.uksdcRun);
   window.uksdcRun();

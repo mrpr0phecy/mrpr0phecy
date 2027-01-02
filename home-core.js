@@ -34,7 +34,7 @@
   // index.html's ?v= and sw.js's CACHE_VERSION: a page must never run against
   // another deploy's script, and the service worker's precache list carries the
   // same number.
-  const APP_VERSION = 52;
+  const APP_VERSION = 84;
 
   // Three blacks, no hue: the page is black, gold and #555555, and a background
   // theme only decides how far toward grey the canvas is allowed to drift.
@@ -291,7 +291,7 @@
       var n = window.mpExplore.rows().length;
       status.textContent = n
         ? (n === 1 ? '1 match — Enter to open it' : n + ' matches — Enter to see them')
-        : 'No matches — try a shorter word';
+        : 'No matches — try a shorter or different word';
     }
     /* ===== SOLVE MATCHER ===== */
     // Pure: a query and the generated intents (intents.json) in, a tool.html
@@ -388,22 +388,38 @@
       status.appendChild(tail);
     }
 
+    var timerOwner = boxes[0];
+    function isCurrent(value) {
+      var q = String(value == null ? '' : value).trim();
+      return boxes.some(function (box) { return box.value.trim() === q; });
+    }
+    function cancelApply() {
+      boxes.forEach(function (box) {
+        clearTimeout(box._mpTimer);
+        box._mpTimer = null;
+      });
+    }
     var apply = function (value, scroll) {
+      if (!isCurrent(value)) return;
       if (window.mpExplore) {
         var pending = window.mpExplore.filter(value, { quiet: !scroll });
-        if (pending && typeof pending.then === 'function') pending.then(function () { report(value); });
-        else report(value);
+        if (pending && typeof pending.then === 'function') pending.then(function () { if (isCurrent(value)) report(value); });
+        else if (isCurrent(value)) report(value);
       } else {
-        // No engine (script blocked): the honest answer is the plain index,
-        // pre-filtered by nothing — never a filter that silently does nothing.
-        var dir = 'tools.html';
-        if (value) location.href = dir + '?q=' + encodeURIComponent(value);
+        // Without the engine, stay put while typing; Enter is the explicit
+        // request to use the plain directory.
+        if (status) status.textContent = value ? 'Press Enter to search the full directory' : '';
+        if (scroll && value) directory(value);
       }
       if (clearBtn) clearBtn.style.display = value ? 'block' : 'none';
     };
 
     document.addEventListener('mp:explore-ready', function () {
       if (boxes[0] && boxes[0].value.trim()) report(boxes[0].value);
+    });
+    /* A spelling or broader-search button sets the box inside explore.js, so the status would keep saying "No matches". */
+    document.addEventListener('click', function (e) {
+      if (e.target.closest && e.target.closest('[data-xp-suggest]') && boxes[0]) setTimeout(function () { apply(boxes[0].value, false); }, 0);
     });
 
     boxes.forEach(function (box) {
@@ -413,11 +429,15 @@
         if (clearBtn) clearBtn.style.display = value ? 'block' : 'none';
         updateChipStates(value.trim());
         solveLoad();
-        clearTimeout(box._mpTimer);
+        // Share one timer across both fields to avoid stale queries.
+        cancelApply();
         // 80 ms, the list's own filter delay: filtering is a lookup into a
         // pre-sorted, memoised list now, so the wait only has to absorb a
         // burst of keystrokes, not pay for a sort.
-        box._mpTimer = setTimeout(function () { apply(value, false); }, 80);
+        timerOwner._mpTimer = setTimeout(function () {
+          timerOwner._mpTimer = null;
+          apply(value, false);
+        }, 80);
       });
       box.addEventListener('keydown', function (e) {
         if (e.key !== 'Enter') return;
@@ -427,7 +447,7 @@
         // Enter on a single unambiguous match goes straight to the tool; that is
         // the whole point of a launcher. Filter first: rows() reflects the
         // last debounced keystroke, not what was just typed.
-        clearTimeout(box._mpTimer);
+        cancelApply();
         // A parsed query is a better answer than a filtered list: same tool,
         // and the numbers are already in it. intents.json loads on the first
         // keystroke, so this is set long before Enter on any typed query.
@@ -450,8 +470,13 @@
               if (rows.length <= 8) notify(rows.length + ' matches below — j/k to move, Enter to open');
             }
           };
-          if (pending && typeof pending.then === 'function') pending.then(function () { report(value); openMatch(); });
-          else { report(value); openMatch(); }
+          var finish = function () {
+            if (!isCurrent(value)) return;
+            report(value);
+            openMatch();
+          };
+          if (pending && typeof pending.then === 'function') pending.then(finish);
+          else finish();
           return;
         }
         apply(value, true);
@@ -459,6 +484,7 @@
     });
 
     if (clearBtn) clearBtn.addEventListener('click', function () {
+      cancelApply();
       boxes.forEach(function (b) { b.value = ''; });
       if (window.mpExplore) window.mpExplore.clear();
       if (status) status.textContent = '';
@@ -505,35 +531,71 @@
   // that already exist on the page.
   function setupPopularChips() {
     var chips = document.querySelectorAll('.popular-chip');
-    if (!chips.length) return;
-    var boxes = ['tool-search', 'stickySearchInput'].map(function (id) { return document.getElementById(id); }).filter(Boolean);
+    var intents = document.querySelectorAll('.intent-choices a');
+    if (!chips.length && !intents.length) return;
+    var boxes = ['tool-search', 'stickySearchInput'].map(function (id) {
+      return document.getElementById(id);
+    }).filter(Boolean);
     var clearBtn = document.getElementById('mainSearchClear');
-    chips.forEach(function (chip) {
-      if (chip.id === 'heroSurpriseBtn') return;
-      chip.addEventListener('click', function (e) {
-        var q = chip.getAttribute('data-query') || chip.textContent.trim();
-        if (!q) return;
-        e.preventDefault();
-        boxes.forEach(function (b) { b.value = q; });
-        if (clearBtn) clearBtn.style.display = q ? 'block' : 'none';
-        updateChipStates(q);
-        if (window.mpExplore) {
-          window.mpExplore.filter(q);
-          // The chip lives in the hero, above the browse chrome. After a
-          // filter the browse section hides itself (syncOtherInputs), but the
-          // viewport is still at the top — bring the results into view.
+    function search(q) {
+      if (!q) return;
+      boxes.forEach(function (b) {
+        clearTimeout(b._mpTimer);
+        b._mpTimer = null;
+        b.value = q;
+      });
+      if (clearBtn) clearBtn.style.display = 'block';
+      updateChipStates(q);
+      if (window.mpExplore) {
+        // Filter quietly, then scroll once after the catalogue is ready.
+        var scrollToResults = function () {
+          if (boxes.some(function (b) { return b.value.trim() !== q; })) return;
           var section = document.getElementById('all-tools-section');
           if (section && typeof section.scrollIntoView === 'function') {
             var reduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
             try { section.scrollIntoView({ behavior: reduced ? 'auto' : 'smooth', block: 'start' }); } catch (e) { try { section.scrollIntoView(); } catch (e2) {} }
           }
-          if (typeof window.gtag === 'function') window.gtag('event', 'popular_chip', { query: q });
-        } else {
-          // No engine (script blocked or still loading): the honest answer is
-          // the full index, pre-filtered by the query, rather than a filter
-          // that silently does nothing.
-          location.href = 'tools.html?q=' + encodeURIComponent(q);
-        }
+        };
+        var pending = window.mpExplore.filter(q, { quiet: true });
+        if (pending && typeof pending.then === 'function') pending.then(scrollToResults);
+        else scrollToResults();
+        if (typeof window.gtag === 'function') window.gtag('event', 'popular_chip', { query: q });
+      } else {
+        location.href = 'tools.html?q=' + encodeURIComponent(q);
+      }
+    }
+    chips.forEach(function (chip) {
+      if (chip.id === 'heroSurpriseBtn') return;
+      chip.addEventListener('click', function (event) {
+        var q = chip.getAttribute('data-query') || chip.textContent.trim();
+        if (!q) return;
+        event.preventDefault();
+        search(q);
+      });
+    });
+    // Intent links open the task-specific finder; if it is unavailable, keep
+    // the ordinary catalogue search as the honest fallback.
+    var intentLoader = null;
+    intents.forEach(function (link) {
+      link.addEventListener('click', function (event) {
+        // Keep native new-tab, download and modified-click behaviour. The
+        // enhancement is only for an ordinary, unmodified primary click.
+        if (event.defaultPrevented || event.button > 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+        var intent = '';
+        try { intent = new URL(link.href, location.href).searchParams.get('q') || ''; } catch (e) {}
+        if (!intent) return;
+        event.preventDefault();
+        if (window.mpIntentFinder) { window.mpIntentFinder.open(intent, link); return; }
+        if (!intentLoader) intentLoader = new Promise(function (resolve, reject) {
+          var script = document.createElement('script');
+          script.src = 'intent-finder.js?v=' + APP_VERSION;
+          script.onload = function () { resolve(window.mpIntentFinder || null); };
+          script.onerror = reject;
+          document.head.appendChild(script);
+        });
+        intentLoader.then(function (api) {
+          if (api) api.open(intent, link); else location.href = link.href;
+        }).catch(function () { location.href = link.href; });
       });
     });
   }
@@ -605,9 +667,9 @@
   }
 
   function setupSurpriseButtons() {
-    /* The home page's own band (00 / Random) joins the hero chip and the
-       sticky bar: one picker, three buttons, so they cannot disagree. */
-    ['heroSurpriseBtn', 'stickySurpriseBtn', 'randomToolBtn'].forEach(function (id) {
+    /* The discovery band, sticky bar and optional legacy hero control share
+       one picker, so any surviving entry point behaves consistently. */
+    ['stickySurpriseBtn', 'randomToolBtn'].forEach(function (id) {
       var btn = document.getElementById(id);
       if (btn) btn.addEventListener('click', function (e) {
         e.preventDefault();
@@ -658,8 +720,19 @@
     var closeAll = function (except) {
       panels.forEach(function (panel) {
         if (panel === except || !panel.classList.contains('open')) return;
-        panel.classList.remove('open');
-        panel.setAttribute('aria-hidden', 'true');
+        if (panel.id === 'toolbox' && window.mpToolbox && typeof window.mpToolbox.close === 'function') {
+          // The new fallback panel owns focus.
+          window.mpToolbox.close(false);
+        } else {
+          panel.classList.remove('open');
+          panel.setAttribute('aria-hidden', 'true');
+        }
+        if (panel.id === 'toolbox') {
+          document.querySelectorAll('[popovertarget="toolbox"], [data-toolbox-toggle], [data-xp-toolbox]').forEach(function (opener) {
+            opener.setAttribute('aria-expanded', 'false');
+            opener.classList.remove('xp-open');
+          });
+        }
       });
     };
     document.querySelectorAll('[popovertarget]').forEach(function (btn) {
@@ -668,6 +741,12 @@
         if (!panel) return;
         var willOpen = !panel.classList.contains('open');
         closeAll(panel);
+        // Route fallback toolbox toggles through its open/close API.
+        if (panel.id === 'toolbox' && window.mpToolbox) {
+          if (willOpen) window.mpToolbox.open();
+          else window.mpToolbox.close();
+          return;
+        }
         panel.classList.toggle('open', willOpen);
         panel.setAttribute('aria-hidden', String(!willOpen));
       });
@@ -685,26 +764,6 @@
       if (panel && typeof panel.hidePopover === 'function' && panel.hasAttribute('popover')) { try { panel.hidePopover(); } catch (e) {} }
       else if (panel) { panel.classList.remove('open'); panel.setAttribute('aria-hidden', 'true'); }
     });
-
-    // The £1,000 sponsor-a-tool card expands in place; it is one of the two
-    // real revenue paths the site has, so it must never be a dead click.
-    var premium = document.getElementById('premiumSponsorship');
-    var details = document.getElementById('premiumDetails');
-    if (premium && details) {
-      premium.addEventListener('click', function (e) {
-        if (e.target.closest('a')) return;
-        var open = details.style.display !== 'block';
-        details.style.display = open ? 'block' : 'none';
-        premium.setAttribute('aria-expanded', String(open));
-        if (open && typeof window.gtag === 'function') window.gtag('event', 'sponsor_card_open', {});
-      });
-      premium.setAttribute('role', 'button');
-      premium.setAttribute('tabindex', '0');
-      premium.setAttribute('aria-expanded', 'false');
-      premium.addEventListener('keydown', function (e) {
-        if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); premium.click(); }
-      });
-    }
 
     // A gift opener on a page nobody donates from is decoration; counting the
     // clicks is how the donate copy gets better instead of being rewritten on

@@ -12,7 +12,7 @@ One GitHub Pages site serving **two unrelated products** from one domain:
 
 | | Product | Entry point |
 |---|---|---|
-| **A** | **The Most Useful Site In The World** — 1963 self-contained browser tools | `index.html` |
+| **A** | **The Most Useful Site In The World** — 3032 self-contained browser tools | `index.html` |
 | **B** | **MrProphecy** — the owner's music project | `listen.html` |
 
 **They are kept separate deliberately** (owner instruction): no music players,
@@ -35,9 +35,19 @@ index.html              Product A: tool catalogue (search/filter UI)
 home-core.js            Home-page chrome: theme, panels, search bridge, deep links, sw registration
 explore.js / explore.css  the list engine + its styles (rows, toolbar, empty state, sponsor slot)
 toolbox.js              the visitor's saved list (slugs) and the ＋ buttons
+voice-boot.js           ~6 KB always-present shim + floating Listen button; loads
+                        voice.js (~70 KB) on demand — the site-wide speech layer
+voice-model/            our own TTS artefact: CC0 Piper weights (16.6 MB), phoneme
+                        table, CMU dictionary, MIT phonemizer, manifest — the
+                        `local` provider speaks with these. See voice-model/README.md
+vendor/ort/             onnxruntime-web 1.18.0 (MIT), pinned: the last release with
+                        a single-threaded WASM build, which GitHub Pages can run
+scripts/train-voice/    the fine-tune/export recipe, the artefact checker, the
+                        hash-checked vendor scripts and the consent checklist for
+                        making the voice genuinely ours
 cards/
   cards-lite.json       generated critical-path tier: [name, title, category]
-  cards.json            generated full index of all 1963 tools (descriptions feed search)
+  cards.json            generated full index of all 3032 tools (descriptions feed search)
   <tool>.html           1312 fragments — NOT full documents
 generate-cards-json.js  rebuilds cards.json + cards-lite.json from cards/
 ai.html                 Lantern: standalone on-device AI (own name, mark, palette; no
@@ -91,7 +101,7 @@ tool (half-drawn cards, clicks landing before listeners exist, phones out of
 memory), and each way lost a visitor. What is left is a page that links:
 
 - first paint waits for nothing but its own chrome;
-- `tool.html` fails the same way for all 1,963 tools, and
+- `tool.html` fails the same way for all 3,032 tools, and
   `scripts/check-tool-graph.py` proves every link into it lands on a real tool;
 - filtering, sorting, keyboard nav, density and the toolbox are properties of a
   *list*, and were impossible while the catalogue's first job was executing;
@@ -167,7 +177,7 @@ Two mount shapes:
   Rows are already in the served HTML; the engine decorates them in place and
   filters by hiding. The two large directories use a **per-group** progressive
   reveal: each category shows its first 60 and "Show 60 more" extends every one
-  (a global "first 60" would empty most of the 44 categories). Category hubs
+  (a global "first 60" would empty most of the 46 categories). Category hubs
   set `data-explore-reveal="all"`, so every tool in the focused category remains
   visible after the enhancer runs rather than looking like a truncated page.
 
@@ -210,6 +220,77 @@ It stores **slugs**, nothing else:
 - **Nothing leaves the device** — no account, no sync, no upload. Export exists
   because clearing browser data clears the toolbox; say so rather than syncing it.
 
+### The voice system — one speech layer
+
+Every spoken tool on the site goes through `window.VoiceSystem`, so a visitor
+hears the same voices everywhere and a tool never has to pick a voice itself.
+
+- **`voice-boot.js`** (~6 KB, always present, deferred): the shim and the
+  floating **Listen** button. The first `speak()`/`open()` loads `voice.js`
+  on demand, so the engine is never on the first screen and never downloaded
+  by a visit that does not ask for it. If it cannot load, `speak()` falls back
+  to raw `speechSynthesis`.
+- **`voice.js`** (~70 KB, loaded on demand): four providers behind one API —
+  `device` (the browser's own voices, ranked so a neural/enhanced/Siri/Azure
+  voice wins over a robotic one), `local` (our own trained voice, see below),
+  and `elevenlabs` / `cartesia` (opt-in neural voices; the key lives in
+  `localStorage['vs-settings-v1']` and is sent only to the chosen provider).
+  Before any voice, `normaliseText` renders currency,
+  dates, times, ordinals, units, percentages, phone digits and abbreviations;
+  `splitSegments` keeps utterances short; a queue plays them in order and
+  emits `boundary`/`segment`/`state`/`end` for follow-along and lip sync.
+- **Off by default.** `autoRead` is forced off; nothing speaks until a visitor
+  enables the Listen control or a tool is used for its own sake. The panel
+  labels the speech as synthesised.
+- **Cards call it, they do not ship it.** A card that needs speech calls
+  `window.VoiceSystem.speak(text, {lang, rate})` and nothing else. There is no
+  per-card `speechSynthesis` path: `voice-boot.js` is on every tool page before
+  any card script can run, and its own fallback covers a failed engine load, so
+  a second route in a card would be dead code with a second set of
+  consequences — a different voice than the one chosen, and a fallback that
+  bypasses the panel's "our voice is unavailable" message. Twenty-two cards
+  carried one until 2026-12-24; `scripts/check-card-voice.py` (gate check "card
+  voice routing") now fails on any card that grows another.
+  `cards/text-to-speech.html` (the Voice Studio) is the one exempt card and the
+  one card that exposes the whole engine: engine, voice, persona, speed, pitch,
+  volume, follow-along. It has to enumerate and drive the platform's own voices
+  to compare them against ours; its references are capped in the guard.
+- `mpnews.html` and `opensourcenews.html` route their narration queues through
+  the same system, keeping their own per-anchor rate/pitch/volume.
+
+#### Our own voice (`local`)
+
+The one provider that is not someone else's: a neural model served from this
+origin and run on the device. It ships for real — `voice-model/` holds the
+public-domain Piper voice `en_US-joe-medium` (16.6 MB int8, CC0), the MIT
+`@piper-plus/g2p` phonemizer and a 3.7 MB CMU pronunciation dictionary, with
+`vendor/ort/` holding onnxruntime-web 1.18.0. No key, no per-request fee, no
+request leaves the device, and it works offline once cached.
+
+`manifest.json` is the contract: `engine` selects the graph adapter (`piper` or
+`kokoro`), and an unknown value is refused by name rather than discovered as a
+runtime `TypeError`. Text becomes phoneme ids on the main thread (dictionary +
+rules, then BOS/PAD/EOS encoding); a long-lived `Blob` worker owns the one ONNX
+session and returns raw PCM, which the engine wraps as a WAV. The runtime is
+loaded with `importScripts`, not `eval` — a classic script's top-level `var ort`
+only becomes a global when it runs *as* a script.
+
+Nothing is downloaded unless a visitor picks **Ours**; the whole stack is about
+31 MB, warmed into Cache Storage (`mp-voice-model-v1`) at the moment they choose
+it. A missing or broken artefact rejects loudly and leaves nothing "playing".
+Because that is a real download, the provider note links to
+`voice-samples/index.html` — six short clips rendered by the shipped model, so
+the choice can be made on sound rather than on a description. The link is
+shown only while **Ours** is selected.
+
+**The timbre is not exclusive** — CC0 is public domain, so anyone may use it.
+That is the trade for a voice with no licence review, no attribution obligation
+and no vendor able to change the terms or switch it off. Replacing it with a
+voice that is genuinely ours is `scripts/train-voice/`; the consent rules are in
+`scripts/train-voice/consent-and-licence.md` — a synthesised voice is the
+speaker's, and the grant must be written before any recording. Every licence and
+hash is in `voice-model/NOTICES.md`.
+
 ### Generated first screen — do not hand-edit
 
 `HOME-FEATURED` (12 rows), `HOME-TRENDING` (8) and `HOME-CATEGORIES` (29 links)
@@ -226,10 +307,11 @@ drift. Everything below the fold is `[data-explore="json"]`, an empty container.
 | `home.css` | about 75 KB (18,121 B gzip) | first paint — render-blocking on purpose |
 | `home-deferred.css` | about 7.5 KB | containers hidden at first paint; applied after it (13 KB gzip for the pair) |
 | `explore.css` | about 23.5 KB | the list layer, shared with four other page types, plus the home shelves' arrow buttons |
-| `toolbox.css` | about 11 KB | the toolbox panel and its ＋ buttons — split out of explore.css so the tool pages can load the panel without the list layer |
+| `toolbox.css` | about 14 KB | the toolbox panel, its ＋ buttons and optional accessibility presentation aids — split out of explore.css so the tool pages can load the panel without the list layer |
 | `explore.js` | about 76 KB | list engine: fetch, filter, sort, reveal, keyboard, URL state; the shelves' wheel/drag/arrow controller |
-| `toolbox.js` | about 33 KB | saved list, ＋ buttons, panel; lite-tier fetch on intent |
+| `toolbox.js` | about 46 KB | saved list, ＋ buttons, panel, lite-tier fetch on intent and the local accessibility profile |
 | `home-core.js` | about 44 KB | theme, panels, search bridge, deep links, service worker |
+| `voice-boot.js` | about 6 KB (2.4 KB gzip) | deferred on every page; the Listen button and the shim that loads the engine on first use — never on the first-paint budget |
 
 `window.mpExplore` / `window.mpToolbox` are the public seams: `home-core.js`
 calls `mpExplore.filter()` for the hero search; `mpExplore` calls
@@ -278,7 +360,7 @@ A card is an **HTML fragment** — no `<!doctype>`, `<html>`, `<head>` or `<body
 ```
 
 1. **Fragment only.** A nested full document breaks the shell's layout.
-2. **IDs must be globally unique across all 1963 cards** (one shared DOM). Use a
+2. **IDs must be globally unique across all 3032 cards** (one shared DOM). Use a
    short per-tool prefix (`b3js-`, `cwf-`, `mytl-`) on every element — a
    collision silently makes another tool misbehave.
 3. **Inline styles** plus the CSS variables in §5; there is no per-card stylesheet.
@@ -323,36 +405,37 @@ reads `tools-index.json` for the category hub links it writes into `index.html`.
 `title` and `description` are scraped from `#<prefix>-title` and
 `#<prefix>-desc`; a card missing them shows up blank in the catalogue.
 
-### Categories (1963 tools)
+### Categories (3032 tools)
 
 Derived from `cards/cards.json` — regenerate rather than hand-edit.
 
 | Count | Category | | Count | Category |
 |---|---|---|---|---|
-| 214 | Productivity & Lifestyle | | 21 | Aquatics & Fishkeeping |
-| 212 | Science & Engineering | | 20 | Birdwatching & Ornithology |
-| 121 | Finance & Money | | 20 | Trucking & Freight |
-| 110 | Writing & Language | | 18 | Legal & Professional |
-| 98 | Wellbeing & Community | | 17 | Mind-Blowing Demos |
-| 91 | Algorithms & Computer Science | | 15 | Anime & Otaku Culture |
-| 85 | Mathematics | | 15 | Cats & Feline Care |
-| 85 | SaaS & Business Killers | | 15 | Natural Remedies & Herbs |
-| 74 | Interactive Art & Living Worlds | | 13 | Lucid Dreaming & Sleep |
-| 65 | Music & Audio | | 11 | Dogs & Canine Care |
-| 64 | Home & DIY | | 11 | RF Evidence Lab |
-| 62 | AI & Autonomous Agents | | 10 | 5D Futures Lab |
-| 57 | Sports | | 10 | Christmas Kitchen |
-| 50 | Astronomy & Space | | 10 | Education & Teaching |
-| 49 | Health & Fitness | | 10 | Fire & Rescue Service |
-| 46 | Culinary & Food Science | | 10 | Hairdressing & Barbering |
-| 41 | Survival & Emergency Readiness | | 10 | Horror & Paranormal |
-| 41 | Virtual Worlds & Gaming | | 10 | Mobile Wireless Lab |
+| 345 | Algorithms & Computer Science | | 32 | Intelligence & Security |
+| 301 | Productivity & Lifestyle | | 25 | Field Investigation & Evidence |
+| 225 | Science & Engineering | | 23 | Reading & Learning |
+| 186 | Wellbeing & Community | | 22 | Halloween |
+| 140 | Finance & Money | | 22 | Trucking & Freight |
+| 135 | Writing & Language | | 21 | Aquatics & Fishkeeping |
+| 131 | Museum & Collection | | 20 | Birdwatching & Ornithology |
+| 130 | Interactive Art & Living Worlds | | 17 | Mind-Blowing Demos |
+| 127 | Mathematics | | 15 | Anime & Otaku Culture |
+| 103 | SaaS & Business Killers | | 15 | Cats & Feline Care |
+| 99 | Home & DIY | | 15 | Natural Remedies & Herbs |
+| 95 | AI & Autonomous Agents | | 13 | Lucid Dreaming & Sleep |
+| 86 | Health & Fitness | | 12 | Veterinary Practice |
+| 85 | Survival & Emergency Readiness | | 11 | Dogs & Canine Care |
+| 72 | Music & Audio | | 11 | RF Evidence Lab |
+| 70 | Virtual Worlds & Gaming | | 10 | 5D Futures Lab |
+| 68 | Sports | | 10 | Christmas Kitchen |
+| 62 | Legal & Professional | | 10 | Fire & Rescue Service |
+| 53 | Culinary & Food Science | | 10 | Hairdressing & Barbering |
+| 50 | Astronomy & Space | | 10 | Horror & Paranormal |
+| 44 | Accessibility & Assistive Tools | | 10 | Mobile Wireless Lab |
 | 37 | Arcade | | 10 | Plumbing & Drainage |
-| 31 | Museum & Collection | | 10 | Reading & Learning |
-| 22 | Field Investigation & Evidence | | 10 | Rocketry & Propulsion |
-| 22 | Halloween | | 10 | Veterinary Practice |
+| 34 | Education & Teaching | | 10 | Rocketry & Propulsion |
 
-Total: 1963 tools in 44 categories.
+Total: 3032 tools in 46 categories.
 
 ## 4. Product B — MrProphecy music
 
@@ -573,7 +656,7 @@ The 12 language pages are an **hreflang cluster**: each lists all twelve
 siblings plus `en` and `x-default` → `listen.html`. Add a language in all
 thirteen pages or Google treats them as duplicates competing with each other.
 
-`sitemap.xml` lists all indexable pages (1,963 cards included) and is built by
+`sitemap.xml` lists each indexable page under the canonical URL it declares; each card's full page `tool/<slug>.html` is listed, and the `cards/` fragments are not (they have no head). It is built by
 `python3 scripts/build-sitemap.py` **from git, not the working tree**, so a
 sparse checkout cannot silently drop the card pages. URLs are percent-encoded —
 some `images/` filenames contain spaces. `scan-seo.py` scans every root `*.html`;
@@ -682,7 +765,7 @@ bridge, never a fresh `getElementById`** (the old page looked for
 nothing and `/` threw). The list is the only result surface; a query also steps
 the browse sections aside.
 
-**`tools-index.json` is about 900 KB and every list's data.** It is compact
+**`tools-index.json` is about 1.2 MB and every list's data.** It is compact
 JSON, with the full public schema preserved; indentation belongs in source,
 not in a downloaded browser payload. The home page fetches it when the visitor
 reaches the list; the static pages already contain its output and never fetch
@@ -756,7 +839,7 @@ for about a minute) and every six hours; failure modes are pinned by
 
 ## 9. Current state
 
-1963 tools in `cards/` across 44 categories, one shared DOM, every derived
+3032 tools in `cards/` across 46 categories, one shared DOM, every derived
 surface regenerated by `npm run build`. Gate: `npm run verify`; `verify:deep`
 for shared infrastructure. CI runs the fast gate on PRs and pushes, and the deep
 gate on `main` (the deploy) and nightly. Local validation: AGENTS.md §1.
@@ -826,7 +909,7 @@ are missing. Run it before and after anything that touches the first screen.
 
 The home page's first section is one button: *Pick a random tool*. It replaced a
 fidget-spinner dial on 2026-10-23 at the owner's request. The dial's angle was
-the catalogue index (one turn walked all 1,963 tools), and that idea was the
+the catalogue index (one turn walked all 3,032 tools), and that idea was the
 reason it cost what it did: a 19 KB canvas instrument fetched on intent, 4.5 KB
 of CSS and a resting SVG, all to answer "give me something I did not come for".
 

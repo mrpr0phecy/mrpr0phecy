@@ -122,6 +122,7 @@ function inferSpec(tool, cardEntry, standalonePaths) {
   let runs = false;
   let formula = null;
   let sources = [];
+  let reviewed = '';
   let scanError = null;
   try {
     const fragPath = path.join(ROOT, cardEntry && cardEntry.path ? cardEntry.path : `cards/${slug}.html`);
@@ -167,6 +168,11 @@ function inferSpec(tool, cardEntry, standalonePaths) {
         .replace(/&#(\d+);/g, (_, n) => String.fromCodePoint(Number(n)))
         .replace(/&frac(\d)(\d);/g, (_, a, b) => VULGAR_FRACTION[a + b] || a + '/' + b)
         .replace(/&([a-z]+);/gi, (whole, e) => ENTITIES[e] || ENTITIES[e.toLowerCase()] || whole);
+      // A visible source-review date is evidence about the method, whereas
+      // `updated` below is the catalogue record's update date. Keep them
+      // separate instead of presenting the latter as a source review.
+      const reviewM = visible.match(/\bLast reviewed\s*:?\s*(\d{4}-\d{2}-\d{2})\b/i);
+      if (reviewM) reviewed = reviewM[1];
       const formulaM = visible.match(/[A-Z][^<]{0,60}=[^<]{0,80}(?:÷|×|\*|\/|\+|-)/);
       if (formulaM) formula = formulaM[0].replace(/<[^>]+>/g,' ').replace(/\s+/g,' ').trim().slice(0, 180);
       // Sources: href to who/nih/irs/nhs/fca/gov
@@ -174,7 +180,7 @@ function inferSpec(tool, cardEntry, standalonePaths) {
       const hrefRe = /href=["'](https?:\/\/[^"']+)["']/gi;
       while ((m = hrefRe.exec(html)) !== null) {
         const u = m[1];
-        if (/who\.int|nih\.gov|irs\.gov|nhs\.uk|fca\.org\.uk|\.gov(\.uk)?\//i.test(u) && !sources.includes(u)) sources.push(u);
+        if (/who\.int|nih\.gov|irs\.gov|nhs\.uk|fca\.org\.uk|metmuseum\.org|britishmuseum\.org|cdli\.earth|whc\.unesco\.org|smarthistory\.org|oxfordre\.com|sagepub\.com|nature\.com|icom\.museum|smithsonian\.edu|iranicaonline\.org|mpg\.de|classics\.ox\.ac\.uk|science\.org|wrap\.ngo|rhs\.org\.uk|food\.gov\.uk|ready\.gov|cdli\.(?:mpiwg-berlin\.mpg\.de|ucla\.edu)|\.gov(\.uk)?\//i.test(u) && !sources.includes(u)) sources.push(u);
       }
       sources = sources.slice(0, 4);
     }
@@ -259,6 +265,7 @@ function inferSpec(tool, cardEntry, standalonePaths) {
     prefill,
     formula: formula || 'Interactive browser tool — no single closed-form formula (see description).',
     sources,
+    ...(reviewed ? { reviewed } : {}),
     tags: tool.tags || [],
     popularity: tool.popularity || 0,
     featured: !!tool.featured,
@@ -314,6 +321,7 @@ function manifestText(index, specs) {
       prefill: s.prefill,
       formula: s.formula,
       sources: s.sources,
+      ...(s.reviewed ? { reviewed: s.reviewed } : {}),
       tags: s.tags,
       popularity: s.popularity,
       featured: s.featured,

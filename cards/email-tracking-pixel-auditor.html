@@ -1,0 +1,125 @@
+<section id="email-tracking-pixel-auditor-root" aria-labelledby="email-tracking-pixel-auditor-title">
+<style>
+#email-tracking-pixel-auditor-root{color:var(--text,#e6faff);font-family:var(--font-sans,system-ui,-apple-system,"Segoe UI",sans-serif);line-height:1.55;color-scheme:dark}
+#email-tracking-pixel-auditor-root *{box-sizing:border-box}
+#email-tracking-pixel-auditor-root h2{margin:0 0 8px;color:var(--accent,#ffd700);font-size:clamp(1.35rem,3vw,1.8rem)}
+#email-tracking-pixel-auditor-root .u-muted{color:var(--text-secondary,rgba(230,250,255,.7));font-size:.86rem}
+#email-tracking-pixel-auditor-root .u-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin:12px 0}
+#email-tracking-pixel-auditor-root .u-field{min-width:0;max-width:100%}
+#email-tracking-pixel-auditor-root label{display:block;margin-bottom:5px;color:var(--text-secondary,rgba(230,250,255,.7));font-size:.8rem;font-weight:650}
+#email-tracking-pixel-auditor-root input,#email-tracking-pixel-auditor-root textarea,#email-tracking-pixel-auditor-root select{width:100%;min-width:0;max-width:100%;min-height:44px;padding:10px 12px;border:1px solid var(--border-light,rgba(255,255,255,.14));border-radius:8px;background:#070f18;color:var(--text,#e6faff);font:inherit;font-size:.84rem}
+#email-tracking-pixel-auditor-root textarea{min-height:120px;resize:vertical;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:.8rem;line-height:1.5}
+#email-tracking-pixel-auditor-root input:focus-visible,#email-tracking-pixel-auditor-root textarea:focus-visible,#email-tracking-pixel-auditor-root select:focus-visible,#email-tracking-pixel-auditor-root button:focus-visible{outline:2px solid var(--accent,#ffd700);outline-offset:3px}
+#email-tracking-pixel-auditor-root .u-actions{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}
+#email-tracking-pixel-auditor-root button{min-height:44px;padding:9px 14px;border:1px solid var(--accent,#ffd700);border-radius:8px;background:rgba(255,255,255,.05);color:var(--accent,#ffd700);font:inherit;font-size:.82rem;font-weight:750;cursor:pointer}
+#email-tracking-pixel-auditor-root button.u-secondary{border-color:var(--border-light,rgba(255,255,255,.18));background:rgba(255,255,255,.04);color:var(--text,#e6faff)}
+#email-tracking-pixel-auditor-root .u-status{min-height:1.5em;margin:8px 0;color:var(--text-secondary,rgba(230,250,255,.7));font-size:.82rem}
+#email-tracking-pixel-auditor-root .u-output{max-height:440px;margin:10px 0 0;padding:13px;overflow:auto;border:1px solid var(--border-light,rgba(255,255,255,.14));border-radius:9px;background:#070f18;color:var(--text,#e6faff);white-space:pre-wrap;overflow-wrap:anywhere;font:.78rem/1.55 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
+#email-tracking-pixel-auditor-root .u-note{padding:10px 12px;margin:12px 0;border-left:3px solid var(--accent,#ffd700);border-radius:0 8px 8px 0;background:rgba(255,255,255,.035);color:var(--text-secondary,rgba(230,250,255,.7));font-size:.82rem}
+@media(max-width:640px){#email-tracking-pixel-auditor-root .u-grid{grid-template-columns:1fr}}
+@media(prefers-reduced-motion:reduce){#email-tracking-pixel-auditor-root *{scroll-behavior:auto!important;transition:none!important;animation:none!important}}
+</style>
+<h2 id="email-tracking-pixel-auditor-title">🛡️ Email Tracking Pixel Auditor</h2>
+<p id="email-tracking-pixel-auditor-desc" class="u-muted desc">Inspect pasted HTML email for likely tracking pixels, hidden images, remote resources, missing alt text, and unsafe links. Parsing is inert and local; no image or link is opened.</p>
+<div class="u-field"><label for="email-tracking-pixel-auditor-input">HTML email source</label><textarea id="email-tracking-pixel-auditor-input" data-clear maxlength="200000" spellcheck="false" placeholder="Paste the HTML email source here. Use a synthetic example where possible."></textarea></div>
+<p class="u-note">Heuristic review only. A small or hidden image is not automatically a tracker, and a normal image is not proof of safety. DOMParser does not execute the pasted document; this tool does not fetch its resources.</p>
+<div class="u-actions">
+  <button type="button" id="email-tracking-pixel-auditor-run">Audit HTML email</button>
+  <button type="button" class="u-secondary" id="email-tracking-pixel-auditor-sample">Load sample</button>
+  <button type="button" class="u-secondary" id="email-tracking-pixel-auditor-clear">Clear</button>
+</div>
+<p id="email-tracking-pixel-auditor-status" class="u-status" role="status" aria-live="polite">Paste HTML email, then choose Audit HTML email.</p>
+<pre id="email-tracking-pixel-auditor-output" class="u-output" tabindex="0" aria-label="Result">Run the audit to see image and link findings.</pre>
+<script>
+(function () {
+  'use strict';
+  function init() {
+    var root = document.getElementById('email-tracking-pixel-auditor-root');
+    if (!root || root.getAttribute('data-email-tracking-pixel-auditor-ready') === 'true') return;
+    root.setAttribute('data-email-tracking-pixel-auditor-ready', 'true');
+    var $ = function (name) { return root.querySelector('#email-tracking-pixel-auditor-' + name); };
+    var output = $('output'), status = $('status');
+    var emptyText = "Run the audit to see image and link findings.";
+    var emptyStatus = "Paste HTML email, then choose Audit HTML email.";
+    function show(text, message) { output.textContent = text; status.textContent = message; }
+    function clearFields() {
+      var fields = root.querySelectorAll('[data-clear]');
+      for (var i = 0; i < fields.length; i++) {
+        var field = fields[i], fallback = field.getAttribute('data-default');
+        if (field.tagName === 'SELECT') {
+          if (fallback !== null) field.value = fallback;
+          else field.selectedIndex = 0;
+        } else field.value = fallback === null ? '' : fallback;
+      }
+    }
+
+    function run() {
+      var raw = $('input').value;
+      if (!raw.trim()) { show('Paste an HTML email to audit.', 'HTML email is required.'); return; }
+      var doc;
+      try { doc = new DOMParser().parseFromString(raw, 'text/html'); }
+      catch (error) { show('The HTML could not be parsed.', 'Check the pasted markup and try again.'); return; }
+      var images = doc.querySelectorAll('img');
+      var likely = [], unsafe = [], remote = 0, missingAlt = 0;
+      function info(value) {
+        try {
+          var u = new URL(value, 'https://relative.invalid');
+          return { host: u.hostname || 'relative', protocol: u.protocol, href: u.href };
+        } catch (error) { return { host: 'invalid', protocol: '', href: '' }; }
+      }
+      for (var i = 0; i < images.length; i++) {
+        var img = images[i], src = img.getAttribute('src') || '';
+        var width = parseInt(img.getAttribute('width'), 10), height = parseInt(img.getAttribute('height'), 10);
+        var style = (img.getAttribute('style') || '').toLowerCase();
+        var parsed = info(src), tiny = img.hasAttribute('hidden') || width === 0 || height === 0 ||
+          (width > 0 && width <= 2) || (height > 0 && height <= 2) ||
+          /(?:width|height)\s*:\s*(?:0|1|2)(?:px)?/.test(style) ||
+          /display\s*:\s*none|visibility\s*:\s*hidden/.test(style);
+        var known = /track|pixel|beacon|utm_|email/i.test(parsed.href);
+        if (/^(?:https?:)?\/\//i.test(src.trim())) remote++;
+        if (tiny || known) likely.push({ index: i + 1, host: parsed.host, tiny: tiny, known: known });
+        if (parsed.protocol === 'javascript:') unsafe.push('image ' + (i + 1) + ' uses a javascript: URL');
+        if (!img.getAttribute('alt')) missingAlt++;
+      }
+      var otherRemote = doc.querySelectorAll('script[src],iframe[src],source[src],video[src],audio[src],embed[src],object[data],input[src],link[href]');
+      for (var r = 0; r < otherRemote.length; r++) {
+        var resource = otherRemote[r].getAttribute('src') || otherRemote[r].getAttribute('data') || otherRemote[r].getAttribute('href') || '';
+        if (/^(?:https?:)?\/\//i.test(resource.trim())) remote++;
+      }
+      var anchors = doc.querySelectorAll('a[href]');
+      for (var j = 0; j < anchors.length; j++) {
+        if (info(anchors[j].getAttribute('href') || '').protocol === 'javascript:') unsafe.push('link ' + (j + 1) + ' uses a javascript: URL');
+      }
+      var lines = ['HTML EMAIL AUDIT', 'Images: ' + images.length, 'Remote image/resource references: ' + remote,
+        'Images with missing/empty alt text: ' + missingAlt, 'Likely tracking/hidden images: ' + likely.length,
+        'Unsafe javascript: URLs: ' + unsafe.length, ''];
+      if (likely.length) {
+        lines.push('LIKELY TRACKING OR HIDDEN IMAGES');
+        likely.forEach(function (item) { lines.push('- image ' + item.index + ' · ' + item.host + ' · ' + (item.tiny ? 'tiny/hidden' : 'tracking-like URL')); });
+        lines.push('');
+      }
+      if (unsafe.length) { lines.push('UNSAFE URLS'); unsafe.forEach(function (item) { lines.push('- ' + item); }); lines.push(''); }
+      if (!images.length) lines.push('No img elements were found. Remote script, iframe, media, and unsafe-link checks still apply.');
+      lines.push('LIMIT', 'This is a local heuristic audit, not a deliverability or security guarantee. Review the original message and its sender.');
+      show(lines.join('\n'), likely.length || unsafe.length ? 'Review the flagged items before sending.' : 'Audit complete; review the findings.');
+    }
+    function sample() {
+      $('input').value = '<img src="https://example.com/pixel.gif" width="1" height="1" alt="">\n<img src="https://example.com/logo.png" width="120" height="40" alt="Example logo">\n<a href="javascript:alert(1)">Unsafe link</a>';
+      run();
+    }
+
+    function clear() { clearFields(); if (typeof reset === 'function') reset(); show(emptyText, emptyStatus); }
+    $('run').addEventListener('click', run);
+    $('sample').addEventListener('click', sample);
+    $('clear').addEventListener('click', clear);
+    clear();
+  }
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', function () {
+      if (!document.getElementById('email-tracking-pixel-auditor-root')) return;
+      init();
+    }, { once: true });
+  } else { init(); }
+})();
+</script>
+</section>

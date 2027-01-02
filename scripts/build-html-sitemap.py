@@ -76,7 +76,7 @@ MACHINE_READABLE = [
     (".well-known/security.txt", "Security disclosure address and expiry."),
     ("robots.txt", "Crawler rules (explicit allow for major AI crawlers)."),
     ("cards/cards.json", "Complete tool catalogue as JSON."),
-    ("cards/cards-lite.json", "Name/title/category only — the fast tier the home page boots from."),
+    ("cards/cards-lite.json", "Name/title/category only — the fast tier the toolbox and tool pages read."),
     ("tools-index.json", "Catalogue with categories and tags, for directories."),
     ("api/tools.json", "The same index under the /api/ path agents are told to use."),
     ("related.json", "Computed related-tools map, one entry per tool."),

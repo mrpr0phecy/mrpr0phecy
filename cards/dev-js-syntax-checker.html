@@ -1,0 +1,91 @@
+<section id="dev-js-syntax-root">
+<style>
+#dev-js-syntax-root{color:var(--text,#d6d6d6);font-family:var(--font-sans,system-ui,sans-serif);line-height:1.55}
+#dev-js-syntax-root *{box-sizing:border-box}
+#dev-js-syntax-root h2{margin:0 0 8px;color:var(--text,#f8fafc);font-size:clamp(1.35rem,3vw,1.8rem)}
+#dev-js-syntax-root .panel{padding:18px;border:1px solid rgba(212,175,55,.28);border-radius:16px;background:linear-gradient(145deg,rgba(255,255,255,.045),rgba(255,255,255,.015))}
+#dev-js-syntax-root label{display:block;margin-bottom:5px;color:var(--text-secondary,#a3a3a3);font-size:.78rem}
+#dev-js-syntax-root textarea{width:100%;min-width:0;min-height:190px;padding:10px;border:1px solid rgba(255,255,255,.18);border-radius:9px;background:rgba(0,0,0,.32);color:var(--text,#f8fafc);font:.82rem/1.55 ui-monospace,SFMono-Regular,Menlo,monospace;resize:vertical}
+#dev-js-syntax-root button{margin-top:12px;padding:9px 13px;border:1px solid rgba(255,215,0,.45);border-radius:9px;background:rgba(255,215,0,.1);color:var(--accent,#ffd700);font:700 .78rem inherit;cursor:pointer}
+#dev-js-syntax-root textarea:focus-visible,#dev-js-syntax-root button:focus-visible{outline:3px solid var(--accent,#ffd700);outline-offset:2px}
+#dev-js-syntax-root pre{max-height:360px;margin:14px 0 0;padding:14px;overflow:auto;border:1px solid rgba(255,255,255,.1);border-radius:10px;background:rgba(0,0,0,.3);color:var(--accent,#ffd700);white-space:pre-wrap;overflow-wrap:anywhere;font:.78rem/1.55 ui-monospace,monospace}
+#dev-js-syntax-root .status{margin:10px 0 0;color:var(--text-secondary,#a3a3a3);font-size:.8rem}
+#dev-js-syntax-root .note{margin:10px 0 0;color:var(--text-secondary,#a3a3a3);font-size:.78rem}
+</style>
+<h2 id="dev-js-syntax-checker-title">JavaScript Syntax Checker</h2>
+<p id="dev-js-syntax-checker-desc" class="desc">Check JavaScript syntax locally without running the code.</p>
+<div class="panel">
+  <label for="dev-js-syntax-input">JavaScript input</label>
+  <textarea id="dev-js-syntax-input" rows="10" spellcheck="false">const greeting = "Hello";
+console.log(greeting);</textarea>
+  <button type="button" id="dev-js-syntax-check">Check syntax</button>
+  <p class="status" id="dev-js-syntax-status" role="status">Your code will be parsed but never executed.</p>
+  <pre id="dev-js-syntax-output" aria-live="polite">-- Syntax result will appear here.</pre>
+  <button type="button" data-copy-target="dev-js-syntax-output">Copy result</button>
+  <p class="note">This checks function-body syntax. ES module import/export syntax needs a module-aware parser.</p>
+</div>
+<script>
+(function () {
+  'use strict';
+  function init() {
+    var root = document.getElementById('dev-js-syntax-root');
+    if (!root || root.getAttribute('data-ready')) return;
+    root.setAttribute('data-ready', 'true');
+    var $ = function (id) { return root.querySelector('#' + id); };
+    function check() {
+      var source = $('dev-js-syntax-input').value;
+      if (!source.trim()) {
+        $('dev-js-syntax-output').textContent = 'Paste some JavaScript first.';
+        $('dev-js-syntax-status').textContent = 'The input is empty.';
+        return;
+      }
+      try {
+        new Function(source);
+        $('dev-js-syntax-output').textContent = 'Syntax OK. No code was executed.';
+        $('dev-js-syntax-status').textContent = 'The JavaScript parsed successfully.';
+      } catch (error) {
+        $('dev-js-syntax-output').textContent = 'Syntax error: ' + error.message;
+        $('dev-js-syntax-status').textContent = 'Review the reported syntax error.';
+      }
+    }
+    $('dev-js-syntax-check').addEventListener('click', check);
+    check();
+    setupCopy(root);
+  }
+
+  function setupCopy(root) {
+    var button = root.querySelector('[data-copy-target]');
+    if (!button) return;
+    button.addEventListener('click', function () {
+      var output = document.getElementById(button.getAttribute('data-copy-target'));
+      var text = output.textContent;
+      function done(ok) {
+        button.textContent = ok ? 'Copied ✓' : 'Select and copy';
+        setTimeout(function () { button.textContent = 'Copy result'; }, 1600);
+      }
+      function fallback() {
+        var area = document.createElement('textarea');
+        area.value = text;
+        area.setAttribute('readonly', '');
+        area.style.position = 'fixed';
+        area.style.opacity = '0';
+        document.body.appendChild(area);
+        area.focus();
+        area.select();
+        var ok = document.execCommand && document.execCommand('copy');
+        document.body.removeChild(area);
+        done(!!ok);
+      }
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(text).then(function () { done(true); }, fallback);
+      } else fallback();
+    });
+  }
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', init, { once: true });
+  } else {
+    init();
+  }
+})();
+</script>
+</section>

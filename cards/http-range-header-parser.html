@@ -1,0 +1,109 @@
+<section id="http-range-header-parser-root" aria-labelledby="http-range-header-parser-title">
+<style>
+#http-range-header-parser-root{color:var(--text,#e6faff);font-family:var(--font-sans,system-ui,-apple-system,"Segoe UI",sans-serif);line-height:1.55;color-scheme:dark}
+#http-range-header-parser-root *{box-sizing:border-box}
+#http-range-header-parser-root h2{margin:0 0 8px;color:var(--accent,#ffd700);font-size:clamp(1.35rem,3vw,1.8rem)}
+#http-range-header-parser-root .u-muted{color:var(--text-secondary,rgba(230,250,255,.7));font-size:.86rem}
+#http-range-header-parser-root .u-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin:12px 0}
+#http-range-header-parser-root .u-field{min-width:0;max-width:100%}
+#http-range-header-parser-root label{display:block;margin-bottom:5px;color:var(--text-secondary,rgba(230,250,255,.7));font-size:.8rem;font-weight:650}
+#http-range-header-parser-root input,#http-range-header-parser-root textarea,#http-range-header-parser-root select{width:100%;min-width:0;max-width:100%;min-height:44px;padding:10px 12px;border:1px solid var(--border-light,rgba(255,255,255,.14));border-radius:8px;background:#070f18;color:var(--text,#e6faff);font:inherit;font-size:.84rem}
+#http-range-header-parser-root textarea{min-height:120px;resize:vertical;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:.8rem;line-height:1.5}
+#http-range-header-parser-root input:focus-visible,#http-range-header-parser-root textarea:focus-visible,#http-range-header-parser-root select:focus-visible,#http-range-header-parser-root button:focus-visible{outline:2px solid var(--accent,#ffd700);outline-offset:3px}
+#http-range-header-parser-root .u-actions{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}
+#http-range-header-parser-root button{min-height:44px;padding:9px 14px;border:1px solid var(--accent,#ffd700);border-radius:8px;background:rgba(255,255,255,.05);color:var(--accent,#ffd700);font:inherit;font-size:.82rem;font-weight:750;cursor:pointer}
+#http-range-header-parser-root button.u-secondary{border-color:var(--border-light,rgba(255,255,255,.18));background:rgba(255,255,255,.04);color:var(--text,#e6faff)}
+#http-range-header-parser-root .u-status{min-height:1.5em;margin:8px 0;color:var(--text-secondary,rgba(230,250,255,.7));font-size:.82rem}
+#http-range-header-parser-root .u-output{max-height:440px;margin:10px 0 0;padding:13px;overflow:auto;border:1px solid var(--border-light,rgba(255,255,255,.14));border-radius:9px;background:#070f18;color:var(--text,#e6faff);white-space:pre-wrap;overflow-wrap:anywhere;font:.78rem/1.55 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
+#http-range-header-parser-root .u-note{padding:10px 12px;margin:12px 0;border-left:3px solid var(--accent,#ffd700);border-radius:0 8px 8px 0;background:rgba(255,255,255,.035);color:var(--text-secondary,rgba(230,250,255,.7));font-size:.82rem}
+@media(max-width:640px){#http-range-header-parser-root .u-grid{grid-template-columns:1fr}}
+@media(prefers-reduced-motion:reduce){#http-range-header-parser-root *{scroll-behavior:auto!important;transition:none!important;animation:none!important}}
+</style>
+<h2 id="http-range-header-parser-title">↔️ HTTP Range Header Parser</h2>
+<p id="http-range-header-parser-desc" class="u-muted desc">Validate a bytes Range header against a resource size, normalize each range, and detect overlaps. The calculation is local and no resource is downloaded.</p>
+<div class="u-grid">
+  <div class="u-field"><label for="http-range-header-parser-input">Range header value</label><textarea id="http-range-header-parser-input" data-clear rows="4" maxlength="10000" spellcheck="false" placeholder="bytes=0-99,200-499"></textarea></div>
+  <div class="u-field"><label for="http-range-header-parser-size">Total resource size (bytes)</label><input id="http-range-header-parser-size" data-clear type="number" min="0" step="1" placeholder="1000"></div>
+</div>
+<p class="u-note">Overlapping ranges are reported rather than silently merged. The total is the sum of the supplied ranges, not a deduplicated download size.</p>
+<div class="u-actions">
+  <button type="button" id="http-range-header-parser-run">Parse byte ranges</button>
+  <button type="button" class="u-secondary" id="http-range-header-parser-sample">Load sample</button>
+  <button type="button" class="u-secondary" id="http-range-header-parser-clear">Clear</button>
+</div>
+<p id="http-range-header-parser-status" class="u-status" role="status" aria-live="polite">Enter a Range header and size, then choose Parse byte ranges.</p>
+<pre id="http-range-header-parser-output" class="u-output" tabindex="0" aria-label="Result">Run the parser to see normalized ranges.</pre>
+<script>
+(function () {
+  'use strict';
+  function init() {
+    var root = document.getElementById('http-range-header-parser-root');
+    if (!root || root.getAttribute('data-http-range-header-parser-ready') === 'true') return;
+    root.setAttribute('data-http-range-header-parser-ready', 'true');
+    var $ = function (name) { return root.querySelector('#http-range-header-parser-' + name); };
+    var output = $('output'), status = $('status');
+    var emptyText = "Run the parser to see normalized ranges.";
+    var emptyStatus = "Enter a Range header and size, then choose Parse byte ranges.";
+    function show(text, message) { output.textContent = text; status.textContent = message; }
+    function clearFields() {
+      var fields = root.querySelectorAll('[data-clear]');
+      for (var i = 0; i < fields.length; i++) {
+        var field = fields[i], fallback = field.getAttribute('data-default');
+        if (field.tagName === 'SELECT') {
+          if (fallback !== null) field.value = fallback;
+          else field.selectedIndex = 0;
+        } else field.value = fallback === null ? '' : fallback;
+      }
+    }
+
+    function run() {
+      var raw = $('input').value.trim(), sizeText = $('size').value.trim();
+      if (!raw) { show('Paste a Range header value.', 'Range input is required.'); return; }
+      var size = Number(sizeText);
+      if (!sizeText || !Number.isSafeInteger(size) || size < 0) { show('Enter a valid resource size.', 'Use a non-negative whole number of bytes.'); return; }
+      var match = /^bytes\s*=\s*([\s\S]+)$/i.exec(raw);
+      if (!match) { show('Expected a bytes= range header.', 'Example: bytes=0-99,200-499'); return; }
+      var ranges = [], issues = [];
+      match[1].split(',').forEach(function (spec, index) {
+        var part = spec.trim(), range = /^(\d*)-(\d*)$/.exec(part);
+        if (!range || (!range[1] && !range[2])) { issues.push('range ' + (index + 1) + ': expected start-end, start-, or -suffix'); return; }
+        var start, end, length;
+        if (!range[1]) {
+          var suffix = Number(range[2]);
+          if (!Number.isSafeInteger(suffix) || suffix <= 0 || suffix > size) { issues.push('range ' + (index + 1) + ': invalid suffix length'); return; }
+          start = size - suffix; end = size - 1; length = suffix;
+        } else {
+          start = Number(range[1]); end = range[2] ? Number(range[2]) : size - 1;
+          if (!Number.isSafeInteger(start) || !Number.isSafeInteger(end) || start < 0 || end < start) { issues.push('range ' + (index + 1) + ': invalid start/end'); return; }
+          if (start >= size || end >= size) { issues.push('range ' + (index + 1) + ': exceeds resource size'); return; }
+          length = end - start + 1;
+        }
+        for (var i = 0; i < ranges.length; i++) if (start <= ranges[i].end && ranges[i].start <= end) { issues.push('range ' + (index + 1) + ': overlaps range ' + (i + 1)); break; }
+        ranges.push({ start: start, end: end, length: length });
+      });
+      var total = ranges.reduce(function (sum, range) { return sum + range.length; }, 0);
+      var lines = ['HTTP RANGE PARSE', 'Resource size: ' + size + ' bytes', 'Valid ranges: ' + ranges.length, 'Issues: ' + issues.length, ''];
+      ranges.forEach(function (range, index) { lines.push('range ' + (index + 1) + ': ' + range.start + '-' + range.end + ' · ' + range.length + ' bytes'); });
+      lines.push('', 'Sum of range lengths: ' + total + ' bytes');
+      if (issues.length) { lines.push('', 'ISSUES'); issues.forEach(function (item) { lines.push('- ' + item); }); }
+      show(lines.join('\n'), issues.length ? 'Review the range issues.' : 'Range header parsed successfully; no download was made.');
+    }
+    function sample() {
+      $('input').value = 'bytes=0-99,200-499'; $('size').value = '1000'; run();
+    }
+
+    function clear() { clearFields(); if (typeof reset === 'function') reset(); show(emptyText, emptyStatus); }
+    $('run').addEventListener('click', run);
+    $('sample').addEventListener('click', sample);
+    $('clear').addEventListener('click', clear);
+    clear();
+  }
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', function () {
+      if (!document.getElementById('http-range-header-parser-root')) return;
+      init();
+    }, { once: true });
+  } else { init(); }
+})();
+</script>
+</section>

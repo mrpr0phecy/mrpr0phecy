@@ -17,6 +17,7 @@ import sys
 ROOT = Path(__file__).resolve().parent.parent
 PAGE = ROOT / "new.html"
 CARDS = ROOT / "cards" / "cards.json"
+SW = ROOT / "sw.js"
 SITE = "https://www.themostusefulsiteintheworld.com"
 
 
@@ -25,6 +26,12 @@ def esc(value) -> str:
 
 
 def build(source: str, cards: list[dict]) -> str:
+    sw = SW.read_text(encoding="utf-8")
+    version_match = re.search(r"CACHE_VERSION\s*=\s*'v(\d+)-", sw)
+    if not version_match:
+        raise SystemExit("build-new-page.py: sw.js has no CACHE_VERSION = 'vN-date'")
+    asset_version = version_match.group(1)
+    source = re.sub(r"((?:explore\.css|toolbox\.css|toolbox\.js)\?v=)\d+", rf"\g<1>{asset_version}", source)
     dated = [c for c in cards if c.get("added")]
     dated.sort(key=lambda c: (str(c["added"]), c["name"]), reverse=True)
     if not dated:
@@ -51,9 +58,9 @@ def build(source: str, cards: list[dict]) -> str:
 
     hero = f'''<header class="hero">
   <div class="wrap">
-    <div class="eyebrow">✦ Just landed · {len(dated)} new tools</div>
+    <div class="eyebrow">✦ Just landed · {len(dated)} new tools</div><!-- historical-count: dated archive, not sitewide total -->
     <h1>Newly added tools</h1>
-    <p>Explore local privacy and productivity utilities, higher-dimensional visual explorations, and parametric 3D studios with downloadable meshes. Every tool runs locally in your browser.</p>
+    <p>Explore the newest additions, from local browser utilities and visual studios to research-led Sumerian history tools. Each listing links to its own standalone tool page.</p>
   </div>
 </header>'''
     start = source.index('<header class="hero">')
@@ -62,8 +69,8 @@ def build(source: str, cards: list[dict]) -> str:
 
     changelog = f'''<div class="changelog">
     <h3>✦ What was added (December 2026)</h3>
-    <p>{len(dated)} tools are now dated in the catalogue, including local utilities, visual explorations, parametric 3D studios, and game-design tools.</p>
-    <p>Each card keeps its own category and runs locally in your browser. No uploads, accounts or third-party rendering libraries are required.</p>
+    <p>{len(dated)} tools are dated in the catalogue, including a ten-tool Sumerian-history collection covering chronology, city contexts, cuneiform, mathematics, Ur III records, textual tradition and source evaluation.</p><!-- historical-count: dated archive, not sitewide total -->
+    <p>Historical dates and interpretations are approximate and source-linked; the interactive calculations use visitor-entered assumptions where historical measures are uncertain.</p>
   </div>'''
     start = source.index('<div class="changelog">')
     end = source.index('</div>', start) + len('</div>')

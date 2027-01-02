@@ -1,0 +1,120 @@
+<section id="email-address-list-parser-root" aria-labelledby="email-address-list-parser-title">
+<style>
+#email-address-list-parser-root{color:var(--text,#e6faff);font-family:var(--font-sans,system-ui,-apple-system,"Segoe UI",sans-serif);line-height:1.55;color-scheme:dark}
+#email-address-list-parser-root *{box-sizing:border-box}
+#email-address-list-parser-root h2{margin:0 0 8px;color:var(--accent,#ffd700);font-size:clamp(1.35rem,3vw,1.8rem)}
+#email-address-list-parser-root .u-muted{color:var(--text-secondary,rgba(230,250,255,.7));font-size:.86rem}
+#email-address-list-parser-root .u-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin:12px 0}
+#email-address-list-parser-root .u-field{min-width:0;max-width:100%}
+#email-address-list-parser-root label{display:block;margin-bottom:5px;color:var(--text-secondary,rgba(230,250,255,.7));font-size:.8rem;font-weight:650}
+#email-address-list-parser-root input,#email-address-list-parser-root textarea,#email-address-list-parser-root select{width:100%;min-width:0;max-width:100%;min-height:44px;padding:10px 12px;border:1px solid var(--border-light,rgba(255,255,255,.14));border-radius:8px;background:#070f18;color:var(--text,#e6faff);font:inherit;font-size:.84rem}
+#email-address-list-parser-root textarea{min-height:120px;resize:vertical;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:.8rem;line-height:1.5}
+#email-address-list-parser-root input[type="file"]{padding:8px}
+#email-address-list-parser-root input:focus-visible,#email-address-list-parser-root textarea:focus-visible,#email-address-list-parser-root select:focus-visible,#email-address-list-parser-root button:focus-visible{outline:2px solid var(--accent,#ffd700);outline-offset:3px}
+#email-address-list-parser-root .u-actions{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}
+#email-address-list-parser-root button{min-height:44px;padding:9px 14px;border:1px solid var(--accent,#ffd700);border-radius:8px;background:rgba(255,255,255,.05);color:var(--accent,#ffd700);font:inherit;font-size:.82rem;font-weight:750;cursor:pointer}
+#email-address-list-parser-root button.u-secondary{border-color:var(--border-light,rgba(255,255,255,.18));background:rgba(255,255,255,.04);color:var(--text,#e6faff)}
+#email-address-list-parser-root .u-status{min-height:1.5em;margin:8px 0;color:var(--text-secondary,rgba(230,250,255,.7));font-size:.82rem}
+#email-address-list-parser-root .u-output{max-height:440px;margin:10px 0 0;padding:13px;overflow:auto;border:1px solid var(--border-light,rgba(255,255,255,.14));border-radius:9px;background:#070f18;color:var(--text,#e6faff);white-space:pre-wrap;overflow-wrap:anywhere;font:.78rem/1.55 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
+#email-address-list-parser-root .u-note{padding:10px 12px;margin:12px 0;border-left:3px solid var(--accent,#ffd700);border-radius:0 8px 8px 0;background:rgba(255,255,255,.035);color:var(--text-secondary,rgba(230,250,255,.7));font-size:.82rem}
+@media(max-width:640px){#email-address-list-parser-root .u-grid{grid-template-columns:1fr}}
+@media(prefers-reduced-motion:reduce){#email-address-list-parser-root *{scroll-behavior:auto!important;transition:none!important;animation:none!important}}
+</style>
+<h2 id="email-address-list-parser-title">✉️ Email Address List Parser</h2>
+<p id="email-address-list-parser-desc" class="u-muted desc">Split a comma-separated email address list while respecting quoted display names and angle brackets. Reports malformed addresses and invalid domains locally.</p>
+<div class="u-grid"><div class="u-field"><label for="email-address-list-parser-input">Email address list</label><textarea id="email-address-list-parser-input" data-clear spellcheck="false" placeholder="Paste addresses such as Name &lt;name@example.test&gt;." ></textarea></div></div>
+<p class="u-note">This is a syntax heuristic, not deliverability, DNS, spam, or sender-authentication verification. Use example addresses rather than real personal data.</p>
+<div class="u-actions">
+  <button type="button" id="email-address-list-parser-run">Parse addresses</button>
+  <button type="button" class="u-secondary" id="email-address-list-parser-sample">Load sample</button>
+  <button type="button" class="u-secondary" id="email-address-list-parser-clear">Clear</button>
+</div>
+<p id="email-address-list-parser-status" class="u-status" role="status" aria-live="polite">Paste an address list, then choose Parse addresses.</p>
+<pre id="email-address-list-parser-output" class="u-output" tabindex="0" aria-label="Result">Run the parser to see parsed addresses and issues.</pre>
+<script>
+(function () {
+  'use strict';
+  function init() {
+    var root = document.getElementById('email-address-list-parser-root');
+    if (!root || root.getAttribute('data-email-address-list-parser-ready') === 'true') return;
+    root.setAttribute('data-email-address-list-parser-ready', 'true');
+    var $ = function (name) { return root.querySelector('#email-address-list-parser-' + name); };
+    var output = $('output'), status = $('status');
+    var emptyText = "Run the parser to see parsed addresses and issues.";
+    var emptyStatus = "Paste an address list, then choose Parse addresses.";
+    function show(text, message) { output.textContent = text; status.textContent = message; }
+    function clearFields() {
+      var fields = root.querySelectorAll('[data-clear]');
+      for (var i = 0; i < fields.length; i++) {
+        var field = fields[i], fallback = field.getAttribute('data-default');
+        if (field.type === 'checkbox' || field.type === 'radio') field.checked = fallback === 'true';
+        else if (field.tagName === 'SELECT') {
+          if (fallback !== null) field.value = fallback;
+          else field.selectedIndex = 0;
+        } else field.value = fallback === null ? '' : fallback;
+      }
+    }
+
+    function splitList(raw) {
+      var parts = [], start = 0, quote = false, escaped = false, angle = 0, comment = 0;
+      for (var i = 0; i < raw.length; i++) {
+        var c = raw.charAt(i);
+        if (quote) {
+          if (escaped) escaped = false;
+          else if (c === '\\') escaped = true;
+          else if (c === '"') quote = false;
+        } else if (c === '"') quote = true;
+        else if (c === '<') angle++;
+        else if (c === '>' && angle > 0) angle--;
+        else if (c === '(') comment++;
+        else if (c === ')' && comment > 0) comment--;
+        else if (c === ',' && !angle && !comment) { parts.push(raw.slice(start, i)); start = i + 1; }
+      }
+      parts.push(raw.slice(start));
+      return { parts: parts, unclosed: quote || angle > 0 || comment > 0 };
+    }
+    function parseAddress(raw) {
+      var text = raw.trim(), display = '', address = text, match = text.match(/^(.*?)<([^<>]+)>$/);
+      if (match) { display = match[1].trim(); address = match[2].trim(); }
+      else if (text.indexOf('<') >= 0 || text.indexOf('>') >= 0) return { error: 'malformed angle-bracket address' };
+      if (display.charAt(0) === '"' && display.charAt(display.length - 1) === '"') display = display.slice(1, -1).replace(/\\(.)/g, '$1');
+      if (!/^[^\s@<>]+@[^\s@<>]+$/.test(address) || !/^[^\s@]+\.[^\s@]+$/.test(address.split('@')[1] || '')) return { error: 'invalid address syntax', display: display };
+      return { display: display, address: address };
+    }
+    function run() {
+      var raw = $('input').value;
+      if (!raw.trim()) { show('Paste an email address list to parse.', 'Address list is required.'); return; }
+      var split = splitList(raw), parsed = [], issues = [];
+      if (split.unclosed) issues.push('unclosed quote, comment, or angle bracket');
+      for (var i = 0; i < split.parts.length; i++) {
+        if (!split.parts[i].trim()) { issues.push('empty address at position ' + (i + 1)); continue; }
+        var item = parseAddress(split.parts[i]);
+        if (item.error) issues.push('address ' + (i + 1) + ': ' + item.error);
+        else parsed.push(item);
+      }
+      var out = ['EMAIL ADDRESS LIST', 'Addresses: ' + split.parts.length, 'Valid: ' + parsed.length, 'Issues: ' + issues.length, ''];
+      parsed.forEach(function (item, index) { out.push('- ' + (item.display ? item.display + ' ' : '') + '<' + item.address + '>'); });
+      if (issues.length) out.push('', issues.map(function (x) { return '- ' + x; }).join('\n'));
+      out.push('', 'Syntax review only; no network or deliverability check was made.');
+      show(out.join('\n'), issues.length ? 'Review the address findings.' : 'Address list parsed locally.');
+    }
+    function sample() {
+      $('input').value = '"Doe, Jane" <jane@example.test>, john@example.test, bad@';
+      run();
+    }
+
+    function clear() { clearFields(); if (typeof reset === 'function') reset(); show(emptyText, emptyStatus); }
+    $('run').addEventListener('click', run);
+    $('sample').addEventListener('click', sample);
+    $('clear').addEventListener('click', clear);
+    clear();
+  }
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', function () {
+      if (!document.getElementById('email-address-list-parser-root')) return;
+      init();
+    }, { once: true });
+  } else { init(); }
+})();
+</script>
+</section>

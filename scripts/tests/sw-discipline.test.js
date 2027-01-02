@@ -29,7 +29,7 @@ const STATIC_CACHE = 'mp-static-v1';
 const RUNTIME_CACHE = 'mp-runtime-v1';
 const FRESH_WINDOW_MS = 600000;
 const NETWORK_PATIENCE_MS = 2500;
-const UNCACHED_PATIENCE_MS = 8000;
+const UNCACHED_PATIENCE_MS = 15000;
 const STUCK_LIMIT = 3;
 const COOLOFF_MS = 600000;
 const COOLOFF_KEY = './mp-worker-disarmed';
@@ -157,7 +157,7 @@ const CASES = [
     ['fetch-signal', (t) => t.replace('fetch(request, { signal: ctl.signal })', 'fetch(request)')],
     ['cache-guarded', (t) => t.replace('function clearBacklog() { backlog.length = 0; }',
         'function clearBacklog() { backlog.length = 0; }\nasync function bare(name) { return await caches.open(name); }')],
-    ['finite-waits', (t) => t.replace('const UNCACHED_PATIENCE_MS = 8000;', 'const UNCACHED_PATIENCE_MS = Infinity;')],
+    ['finite-waits', (t) => t.replace('const UNCACHED_PATIENCE_MS = 15000;', 'const UNCACHED_PATIENCE_MS = Infinity;')],
     ['no-index-swap', (t) => t.replace(`        if (self.navigator && self.navigator.onLine === false) return cachedIndex();
         return stallPage();`, '        return cachedIndex();')],
     ['wrapped-dispatch', (t) => t.replace(

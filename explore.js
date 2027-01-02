@@ -9,7 +9,7 @@
       `tools-index.json`: filter box, category facets, sort, density, "show
       more", keyboard navigation. The catalogue is only in the DOM as far as
       the visitor has asked for it, which is why the homepage now opens in one
-      paint instead of mounting 1,963 tools.
+      paint instead of mounting 3,032 tools.
 
    2. `data-explore="static"` — tools.html and the category pages. The rows
       are already real links in the served HTML (crawlers and no-JS visitors
@@ -31,7 +31,8 @@
 (function () {
   'use strict';
 
-  var PAGE_SIZE = 60;
+  // Phones show 40 rows a page: 60 rows is about 8,000 px at 360 px.
+  var PAGE_SIZE = window.matchMedia && window.matchMedia('(max-width: 600px)').matches ? 40 : 60;
   // The catalogue fetch is allowed this long for headers AND body: a download
   // that stalls — the headers arrive, the body never follows — must surface
   // the error UI, not "Searching the catalogue…" forever. The worker bounds
@@ -52,6 +53,8 @@
     q: '',
     cat: '',
     sort: 'az',
+    // Set once the visitor picks a sort; until then a search is ranked by relevance.
+    sortChosen: false,
     shown: PAGE_SIZE,
     // Category hubs are already complete static pages. They opt out of the
     // 60-row progressive reveal used by the two very large directories, so a
@@ -95,6 +98,23 @@
   }
   function norm(s) { return String(s == null ? '' : s).toLowerCase(); }
 
+  function canonicalQuery(q) {
+    /* Question and request words drop out so "find my missing values" can
+       search for "missing values"; a query
+       made only of them is kept as typed. Plain spaces, no lookbehind (old phones). */
+    var base = norm(q).replace(/\?/g, ' ').replace(/\s+/g, ' ').trim().replace(/\bhow old\b/g, 'age calculator');
+    var s = base.replace(/(^|\s)(how|much|many|do|i|am|a|an|the|to|from|between|two|in|of|for|is|can|what|find|show|me|my|please)(?=\s|$)/g, ' ')
+      .replace(/\s+/g, ' ').trim() || base;
+    return s
+      .replace(/\b(?:percent|percentage)\s+off\b/g, 'discount')
+      .replace(/\bold\b/g, 'age')
+      .replace(/\bdates\b/g, 'date')
+      .replace(/\b(?:take[\s-]?home\s+pay|pay\s*checks?|pay\s*slips?|net\s+pay)\b/g, 'salary')
+      .replace(/\bbody\s+mass\s+index\b/g, 'bmi')
+      .replace(/\bsales\s+tax\b/g, 'vat')
+      .replace(/\bwireless\s+password\b/g, 'wi-fi password');
+  }
+
   /* Spotlight-style hits: wrap each query word in the already-escaped title.
      Words shorter than 2 letters are noise and skipped. Escape first so a
      search for `<` cannot inject markup. */
@@ -113,7 +133,7 @@
     return out;
   }
   function queryWords() {
-    var q = norm(state.q).trim();
+    var q = canonicalQuery(state.q);
     return q ? q.split(/\s+/).filter(function (w) { return w.length > 1; }) : [];
   }
 
@@ -162,21 +182,11 @@
     };
   }
 
-  /* --------------------------------------------------------- sticky chrome --
-     The toolbar parks directly under whatever sticky chrome the host page puts
-     above it: the home page's command bar, tools.html's topbar, the category
-     pages' topbar. Every host page used to hard-code that offset in its own
-     stylesheet (60 px, 52 px, 72 px, 8 px — four numbers, three of them wrong
-     at some width, and the category toolbar sat *under* its own topbar on a
-     phone). This measures the real thing instead and republishes it as
-     `--xp-sticky-h`, which explore.css's `.xp-bar` consumes.
-
-     Recomputed on resize and once on mount, not on every scroll frame: the
-     chrome this measures (a topbar, a table of contents) does not move once
-     the page has been laid out. The one piece of chrome that DOES change with
-     scroll is the home page's command bar, and the home page owns that
-     offset itself (home-core.js publishes its height once and toggles a
-     class), so this pass deliberately ignores it. */
+  /* ------------------------------------------------------------ sticky chrome --
+     The toolbar parks under whatever chrome the host page puts above it. The offset
+     is measured and published as `--xp-sticky-h` (hosts used to hard-code four
+     different numbers, three wrong at some widths). Recomputed on resize and mount,
+     not per scroll frame; the home page's command bar is owned by home-core.js. */
   var publishedSticky = '';
   function measureStickyOffset() {
     var h = 0;
@@ -210,7 +220,7 @@
 
   /* ---------------------------------------------------- scroll affordance --
      The facet row is the one control on the site that is wider than the screen
-     at every size — 1,963 tools over 44 categories, in a strip that scrolls
+     at every size — 3,032 tools over 46 categories, in a strip that scrolls
      sideways. A row that just ends at the right edge reads as "that is all of
      them". So the row publishes where it is in its own scroll (data-overflow =
      start | middle | end) and the stylesheet fades whichever edge still has
@@ -229,30 +239,8 @@
 
   var FADE_ROWS = '[data-xp-facets], .xp-facets, .popular-chips, .toc-inner, nav.toc, .hero-jumps, #featured, #trending';
 
-  /* --------------------------------------------------------- shelf controls --
-     The home page's two shelves (#featured, #trending) are horizontal strips
-     wherever they are wider than the window. A thumb swipes them and a
-     trackpad pushes them sideways, but a mouse has no gesture for "right":
-     the wheel scrolls the page vertically, the overlay scrollbar is only
-     drawn while scrolling, and so six of the eight Most-used tools were
-     unreachable for anyone holding one. The row looked cut off rather than
-     scrollable.
-
-     Three ways in, and none of them changes the layout:
-
-       * the wheel becomes a sideways scroll while the shelf still has room in
-         that direction, and gives the page its scroll back at either end — a
-         wheel event is only cancelled when it actually moved the shelf, so a
-         shelf that cannot move can never trap the page;
-       * pressing and dragging scrolls the row, and the click that ends a drag
-         is swallowed so a drag never opens the card it finished on;
-       * a pair of edge buttons, created here rather than in the served HTML,
-         appear on hover and on keyboard focus and disable at the ends. They
-         cost the first paint nothing and are hidden on touch-only screens,
-         where the swipe is already the better gesture.
-
-     Arrow keys scroll the row while focus is inside it (a focused card is a
-     link, and nothing native happens on Left/Right there). */
+  /* Horizontal shelves add desktop wheel/drag controls and keyboard arrows;
+     touch users retain native swipe scrolling. */
   var SHELVES = '#featured, #trending';
 
   function shelfMax(el) { return Math.max(0, el.scrollWidth - el.clientWidth); }
@@ -698,6 +686,22 @@
     return out.slice();
   }
 
+  /* Search order, used only until a sort is chosen: a whole-phrase title match
+     first, then whole words in the name over fragments, then tags. */
+  function relevanceScore(row, q, words) {
+    var tokens = (norm(row.title) + ' ' + norm(String(row.slug || '').replace(/-/g, ' '))).split(/[^a-z0-9]+/).filter(Boolean);
+    var named = ' ' + tokens.join(' ') + ' ', tags = norm((row.tags || []).join(' ')), score = 0, all = true;
+    if (named.indexOf(' ' + q.split(/[^a-z0-9]+/).filter(Boolean).join(' ') + ' ') !== -1) score += 300;
+    for (var i = 0; i < words.length; i++) {
+      var w = words[i];
+      if (tokens.indexOf(w) !== -1) score += 20;
+      else if (named.indexOf(w) !== -1) score += 8;
+      else all = false;
+      if (tags.indexOf(w) !== -1) score += 6;
+    }
+    return all ? score + 150 : score;
+  }
+
   function visible() {
     /* Memoised on everything the answer depends on. One keystroke used to
        compute this three times (the zero-result log, the render, and the hero
@@ -705,14 +709,24 @@
     var q = norm(state.q).trim();
     var memo = visible.memo;
     if (memo && memo.rows === state.rows && memo.len === state.rows.length &&
-        memo.q === q && memo.cat === state.cat && memo.sort === state.sort) return memo.out;
-    var words = q ? q.split(/\s+/).filter(Boolean) : [];
+        memo.q === q && memo.cat === state.cat && memo.sort === state.sort &&
+        memo.extra === state.extra && memo.chosen === state.sortChosen) return memo.out;
+    var searchQ = canonicalQuery(q);
+    var words = searchQ ? searchQ.split(/\s+/).filter(Boolean) : [];
     var cat = state.cat;
     var out = sorted(state.rows).filter(function (r) {
       if (cat && r.catName !== cat) return false;
-      return matches(r, q, words);
+      if (state.extra && !state.extra(r)) return false;
+      return matches(r, searchQ, words);
     });
-    visible.memo = { rows: state.rows, len: state.rows.length, q: q, cat: cat, sort: state.sort, out: out };
+    if (searchQ && !state.sortChosen) {
+      out = out.map(function (row, idx) {
+        return { row: row, idx: idx, score: relevanceScore(row, searchQ, words), len: (row.title || '').length };
+      }).sort(function (a, b) { return (b.score - a.score) || (a.len - b.len) || (a.idx - b.idx); })
+        .map(function (x) { return x.row; });
+    }
+    visible.memo = { rows: state.rows, len: state.rows.length, q: q, cat: cat, sort: state.sort,
+      extra: state.extra, chosen: state.sortChosen, out: out };
     return out;
   }
 
@@ -748,6 +762,7 @@
       '</div>' +
       '<span class="xp-count" id="xp-count" role="status" aria-live="polite" aria-atomic="true"></span>' +
       '</div>' +
+      '<div class="xp-compare-tray" data-xp-compare-tray hidden><p data-xp-compare-status role="status" aria-live="polite"></p><div data-xp-compare-items></div><button type="button" class="xp-btn xp-gold" data-xp-compare-open disabled>Compare tools</button><button type="button" class="xp-btn" data-xp-compare-clear>Clear</button></div>' +
       (state.mode === 'json'
         ? '<div class="xp-facets" role="group" aria-label="Filter by category" data-xp-facets></div>'
         : '') +
@@ -770,22 +785,83 @@
   }
 
   /* ---------------------------------------------------------------- rows */
+  function previewButton(title) {
+    var expanded = !document.body.classList.contains('xp-compact');
+    return '<button type="button" class="xp-icon" data-xp-details aria-expanded="' + expanded + '" title="' + (expanded ? 'Hide preview' : 'Show preview') + '" aria-label="' + (expanded ? 'Hide preview for ' : 'Show preview for ') + esc(title) + '">' + (expanded ? '▾' : '▸') + '</button>';
+  }
+
+  function ensurePreviewContext(desc) {
+    if (!desc || desc.querySelector('.xp-preview-context')) return;
+    var note = document.createElement('span');
+    note.className = 'xp-preview-context';
+    note.textContent = 'Browser-based. Check how it handles data before sensitive use.';
+    desc.insertBefore(note, desc.querySelector('.xp-meta'));
+  }
+
+  function compareButton(row) {
+    var selected = !!(window.mpCompare && window.mpCompare.has(row.slug));
+    var full = !!(window.mpCompare && window.mpCompare.count() >= 3 && !selected);
+    return '<button type="button" class="xp-icon" data-xp-compare="' + esc(row.slug) + '" data-xp-title="' + esc(row.title) + '" aria-pressed="' + selected + '"' + (full ? ' disabled' : '') + ' title="' + (selected ? 'Remove from comparison' : 'Compare this tool') + '" aria-label="' + (selected ? 'Remove ' : 'Add ') + esc(row.title) + ' ' + (selected ? 'from' : 'to') + ' comparison">↔</button>';
+  }
+
+  var searchAssistPromise = null;
+  function loadSearchAssist(query) {
+    if (!query) return;
+    function render() {
+      if (window.mpSearchAssist && !visible().length && state.q) window.mpSearchAssist.render(els.empty || els.list, state.q, state.rows);
+    }
+    if (window.mpSearchAssist) { render(); return; }
+    if (!searchAssistPromise) {
+      var source = document.querySelector('script[src*="explore.js"]');
+      var url = new URL('search-assist.js', source ? source.src : location.href);
+      if (source) url.search = new URL(source.src).search;
+      searchAssistPromise = new Promise(function (resolve) {
+        var script = document.createElement('script'); script.src = url.href;
+        script.onload = resolve; script.onerror = resolve; document.head.appendChild(script);
+      });
+    }
+    searchAssistPromise.then(render);
+  }
+
+  var compareLoadPromise = null;
+  function loadCompareTools() {
+    if (window.mpCompare) return Promise.resolve(window.mpCompare);
+    if (compareLoadPromise) return compareLoadPromise;
+    var script = document.querySelector('script[src*="explore.js"]');
+    var url = new URL('compare-tools.js', script ? script.src : location.href);
+    if (script) url.search = new URL(script.src).search;
+    compareLoadPromise = new Promise(function (resolve, reject) {
+      var node = document.createElement('script');
+      node.src = url.href;
+      node.onload = function () { resolve(window.mpCompare || null); };
+      node.onerror = function () { compareLoadPromise = null; reject(new Error('Comparison tools could not load')); };
+      document.head.appendChild(node);
+    });
+    return compareLoadPromise;
+  }
+
+  function displayTitle(title) {
+    return String(title || '').replace(/^[^\w\s]+\s+/u, '');
+  }
+
   function rowHTML(row, i) {
     var inBox = window.mpToolbox ? window.mpToolbox.has(row.slug) : false;
     var words = queryWords();
     var tags = row.tags.slice(0, 4).map(function (t) { return '<span class="xp-tag">#' + esc(t) + '</span>'; }).join(' ');
     return '<li class="xp-row" data-slug="' + esc(row.slug) + '" data-index="' + i + '" data-cat="' + esc(row.catName) + '">' +
       '<a class="xp-open" href="' + esc(row.url) + '" data-xp-open title="' + esc(row.title) + '">' +
-      '<span class="xp-title">' + highlight(row.title, words) + '</span>' +
+      '<span class="xp-title">' + highlight(displayTitle(row.title), words) + '</span>' +
       '<span class="xp-cat">' + esc(row.catName) + '</span>' +
       '</a>' +
       '<div class="xp-actions">' +
-      '<button type="button" class="xp-icon" data-xp-details aria-expanded="false" title="Description and details" aria-label="Show details for ' + esc(row.title) + '">▸</button>' +
-      '<button type="button" class="xp-icon' + (inBox ? ' xp-in' : '') + '" data-toolbox-add="' + esc(row.slug) + '" aria-pressed="' + inBox + '" title="Add to my toolbox" aria-label="Add ' + esc(row.title) + ' to your toolbox">＋</button>' +
+      previewButton(row.title) +
+      '<button type="button" class="xp-icon' + (inBox ? ' xp-in' : '') + '" data-toolbox-add="' + esc(row.slug) + '" data-toolbox-label="' + esc(row.title) + '" aria-pressed="' + inBox + '" title="' + (inBox ? 'Remove from my toolbox' : 'Save to my toolbox') + '" aria-label="' + (inBox ? 'Remove ' + esc(row.title) + ' from' : 'Save ' + esc(row.title) + ' to') + ' your toolbox">' + (inBox ? '✓' : '＋') + '</button>' +
+      compareButton(row) +
       '</div>' +
       '<p class="xp-desc">' + esc(row.desc) +
+      '<span class="xp-preview-context">Browser-based. Check how it handles data before sensitive use.</span>' +
       '<span class="xp-meta">' + (row.updated ? '<span>updated ' + esc(row.updated) + '</span>' : '') + tags +
-      ' <a href="' + esc(row.url) + '" style="color:var(--xp-accent,#2dd4ff);">Open ' + esc(row.title) + ' →</a>' +
+      ' <a href="' + esc(row.url) + '" style="color:var(--xp-accent,#ffd700);">Open ' + esc(row.title) + ' →</a>' +
       '</span></p>' +
       '</li>';
   }
@@ -808,13 +884,14 @@
       var html = '';
       for (var i = 0; i < shown; i++) html += rowHTML(list[i], i);
       els.list.innerHTML = html || '<li class="xp-row"><div class="xp-empty">' +
-        '<strong>Nothing matches that.</strong><br>Try ' +
+        '<strong>No exact matches.</strong><br>Try a broader phrase, or search for ' +
         '<button type="button" class="xp-btn" data-xp-suggest="calculator">calculator</button> ' +
         '<button type="button" class="xp-btn" data-xp-suggest="converter">converter</button> ' +
         '<button type="button" class="xp-btn" data-xp-suggest="timer">timer</button> ' +
-        'or <a href="tools-index.html" style="color:var(--xp-accent,#2dd4ff);">browse the directory</a>.' +
+        'or <a href="tools-index.html" style="color:var(--xp-accent,#ffd700);">browse the directory</a>.' +
         '</div></li>';
       resetCurrent();
+      if (!list.length && state.q) loadSearchAssist(state.q);
     }
     paintKey = key;
     paintCount = shown;
@@ -854,20 +931,11 @@
      Category hubs opt out of the progressive reveal with
      `data-explore-reveal="all"`; their complete category stays visible after
      the shared enhancer runs. */
+  var staticEmptyQuery = null;
   function renderStatic(list) {
-    /* Static lists hold every row the generator wrote (1,338 links for
-       crawlers, for find-in-page, for a broken script). The two large
-       directories lay out only as many as the visitor has asked for;
-       `display:none` subtrees skip layout, so those indexes paint at the speed
-       of their first screen while still containing the whole catalogue.
-       Category hubs are smaller, focused pages, so they deliberately reveal
-       all of their rows.
-
-       The reveal is *per group*, not global: tools.html is one section per
-       category with a TOC pointing at those headings, so a global "first 60 by
-       title" would leave most categories empty and a handful overflowing.
-       Within each category the list is A–Z, which is what the sort control
-       says it does. */
+    /* Static lists hold every generated row (1,338 links, for crawlers and find-in-page).
+       The two large directories lay out only the rows the visitor has asked for; category
+       hubs reveal all their rows. The reveal is per category group, A–Z within each. */
     if (state.appliedSort !== state.sort) orderStatic();
 
     var groups = state.staticGroups;
@@ -904,7 +972,18 @@
         (groups.length > 1 ? ' in each category' : '');
       if (els.more.textContent !== moreText) els.more.textContent = moreText;
     }
-    if (els.empty && els.empty.hidden !== (list.length > 0)) els.empty.hidden = list.length > 0;
+    if (els.empty) {
+      if (els.empty.hidden !== (list.length > 0)) els.empty.hidden = list.length > 0;
+      // The static directory keeps its rows in the DOM, so its empty state is
+      // a sibling rather than a generated list item. Reset stale suggestions
+      // when the query changes; load the same lazy helper as the home list.
+      if (!list.length && state.q && staticEmptyQuery !== state.q) {
+        staticEmptyQuery = state.q;
+        els.empty.innerHTML = '<strong>No exact matches.</strong><br>Try a shorter or different phrase, or ' +
+          '<a href="/tools.html" style="color:var(--xp-accent,#ffd700);">search all tools</a>.';
+        loadSearchAssist(state.q);
+      }
+    }
     if (els.count) {
       var countHTML = list.length === state.rows.length
         ? '<strong>' + fmt(state.rows.length) + '</strong> tools' +
@@ -940,6 +1019,12 @@
       var inBox = window.mpToolbox.has(btn.getAttribute('data-toolbox-add'));
       if (btn.classList.contains('xp-in') !== inBox) btn.classList.toggle('xp-in', inBox);
       if (btn.getAttribute('aria-pressed') !== String(inBox)) btn.setAttribute('aria-pressed', String(inBox));
+      var label = btn.getAttribute('data-toolbox-label');
+      if (label) {
+        btn.setAttribute('aria-label', (inBox ? 'Remove ' + label + ' from' : 'Save ' + label + ' to') + ' your toolbox');
+        btn.title = inBox ? 'Remove from my toolbox' : 'Save to my toolbox';
+        btn.textContent = inBox ? '✓' : '＋';
+      }
     });
   }
 
@@ -969,7 +1054,7 @@
       var params = new URLSearchParams(location.search);
       if (params.get('q')) state.q = params.get('q');
       if (params.get('cat')) state.cat = resolveCategory(params.get('cat'));
-      if (params.get('sort') && SORTS[params.get('sort')]) state.sort = params.get('sort');
+      if (params.get('sort') && SORTS[params.get('sort')]) { state.sort = params.get('sort'); state.sortChosen = true; }
     } catch (e) {}
   }
 
@@ -1046,6 +1131,17 @@
     if (known) select.value = state.cat;
   }
 
+  // The text the visitor has typed into any search box. It can be ahead of the
+  // engine: the box's filter timer (80 ms) queues it only after a pause.
+  function liveSearchText() {
+    var ids = ['tool-search', 'stickySearchInput', 'mainSearchInput'];
+    for (var i = 0; i < ids.length; i++) {
+      var el = document.getElementById(ids[i]);
+      if (el && el.value && el.value.trim()) return el.value;
+    }
+    return '';
+  }
+
   function syncOtherInputs(value) {
     ['tool-search', 'stickySearchInput', 'mainSearchInput'].forEach(function (id) {
       var el = document.getElementById(id);
@@ -1056,7 +1152,7 @@
     // The featured list, trending list and category grid stay on the page
     // while you filter. Hiding them made search feel like the whole site had
     // collapsed to one box — the shelves are how people discover the other
-    // 1,963 tools they did not type.
+    // 3,032 tools they did not type.
   }
 
   function focusInput() {
@@ -1086,12 +1182,21 @@
     var rows = navigableRows();
     if (!rows.length) return;
     var next = Math.max(0, Math.min(rows.length - 1, state.current + delta));
-    if (currentElement === rows[next]) return;
-    if (currentElement) currentElement.classList.remove('xp-current');
+    var row = rows[next];
     state.current = next;
-    var row = rows[state.current];
-    currentElement = row;
-    row.classList.add('xp-current');
+    if (currentElement !== row) {
+      if (currentElement) currentElement.classList.remove('xp-current');
+      currentElement = row;
+      row.classList.add('xp-current');
+    }
+    // The gold row is a visual cue, but a screen reader needs to hear the
+    // actual link too. Move focus on keyboard navigation instead of leaving
+    // it on the filter or on the page body while j/k changes the selection.
+    var link = row.querySelector('[data-xp-open], a[href]');
+    if (link && typeof link.focus === 'function') {
+      try { link.focus({ preventScroll: true }); }
+      catch (e) { link.focus(); }
+    }
     // Instant. Smooth scrolling on every j/k press queues animations and
     // makes a launcher feel late.
     try { row.scrollIntoView({ block: 'nearest', behavior: 'auto' }); }
@@ -1125,11 +1230,18 @@
     // and `.xp-collapsed` tucks it away. Either way the button means "show me
     // more about this row" and it works.
     var compact = document.body.classList.contains('xp-compact');
-    var expanded = compact ? !row.classList.contains('xp-open-row') : row.classList.contains('xp-collapsed');
-    row.classList.toggle('xp-open-row', compact ? expanded : row.classList.contains('xp-open-row'));
-    row.classList.toggle('xp-collapsed', compact ? false : !expanded);
+    var expanded = btn ? btn.getAttribute('aria-expanded') !== 'true' :
+      (compact ? !row.classList.contains('xp-open-row') : !row.classList.contains('xp-collapsed'));
+    row.classList.toggle('xp-open-row', compact && expanded);
+    row.classList.toggle('xp-collapsed', !compact && !expanded);
+    if (expanded) ensurePreviewContext(desc);
     if (btn) {
+      var savedLabel = row.querySelector('[data-toolbox-label]');
+      var titleEl = row.querySelector('.xp-title');
+      var title = savedLabel ? savedLabel.getAttribute('data-toolbox-label') : (titleEl ? titleEl.textContent.trim() : 'this tool');
       btn.setAttribute('aria-expanded', String(expanded));
+      btn.setAttribute('aria-label', (expanded ? 'Hide preview for ' : 'Show preview for ') + title);
+      btn.title = expanded ? 'Hide preview' : 'Show preview';
       btn.textContent = expanded ? '▾' : '▸';
     }
   }
@@ -1175,7 +1287,7 @@
       setQuery(e.target.value);
     });
     els.bar.addEventListener('change', function (e) {
-      if (e.target.id === 'xp-sort') { state.sort = e.target.value; resetShown(); render(); pushState(); }
+      if (e.target.id === 'xp-sort') { state.sort = e.target.value; state.sortChosen = true; resetShown(); render(); pushState(); }
       if (e.target.id === 'xp-cat') { setCategory(e.target.value); }
     });
     els.bar.addEventListener('click', function (e) {
@@ -1198,6 +1310,21 @@
       var row = e.target.closest('.xp-row');
       if (!row) return;
       if (e.target.closest('[data-toolbox-add]')) return;   // toolbox.js owns that
+      var compare = e.target.closest('[data-xp-compare]');
+      if (compare) {
+        if (!window.mpCompare) {
+          e.preventDefault();
+          var slug = compare.getAttribute('data-xp-compare');
+          var item = state.rows.filter(function (candidate) { return candidate.slug === slug; })[0];
+          loadCompareTools().then(function (api) { if (api && item) api.toggle(item); }).catch(function () {
+            var tray = document.querySelector('[data-xp-compare-tray]');
+            var status = document.querySelector('[data-xp-compare-status]');
+            if (tray) tray.hidden = false;
+            if (status) status.textContent = 'Comparison could not load. Try selecting the tool again.';
+          });
+        }
+        return;
+      }
       if (e.target.closest('[data-xp-details]')) { toggleDetails(row); return; }
       var a = e.target.closest('[data-xp-open]');
       if (a) {
@@ -1294,9 +1421,11 @@
       els.list = container;
       var empty = document.createElement('div');
       empty.className = 'xp-empty';
+      empty.setAttribute('role', 'status');
+      empty.setAttribute('aria-live', 'polite');
       empty.hidden = true;
-      empty.innerHTML = '<strong>Nothing matches that.</strong><br>Try a shorter word, or ' +
-        '<a href="index.html" style="color:var(--xp-accent,#2dd4ff);">search the whole catalogue</a>.';
+      empty.innerHTML = '<strong>No exact matches.</strong><br>Try a shorter or different phrase, or ' +
+        '<a href="index.html" style="color:var(--xp-accent,#ffd700);">search the whole catalogue</a>.';
       container.parentNode.insertBefore(empty, container.nextSibling);
       els.empty = empty;
     }
@@ -1345,6 +1474,7 @@
         // Validate before touching any state: a truncated or malformed
         // response (a captive portal's HTML, a half-written cache entry) must
         // land in fail() with the page exactly as it was, not half-mounted.
+        if (state.catalogueTransform) data = state.catalogueTransform(data);
         if (!data || !Array.isArray(data.tools) || !data.tools.length || !Array.isArray(data.categories)) {
           throw new Error('catalogue payload is malformed');
         }
@@ -1368,6 +1498,11 @@
         paintCount = -1;
         if (queuedQuery == null) applyFromUrl();
         else state.q = queuedQuery;
+        // Typing during the catalogue fetch lives only in the boxes until the
+        // filter timer queues it. Without this, the empty engine state was
+        // written over the visitor's words: on a fast connection "BMI" showed
+        // as "I" or as nothing. The text already in the box is the query.
+        if (!state.q) state.q = liveSearchText();
         wire();
         setDensity(savedDensity());
         render();
@@ -1391,12 +1526,12 @@
         paintKey = '';
         paintCount = -1;
         bar.innerHTML = '<span class="xp-count">The full list could not load here. ' +
-          '<a href="tools-index.html" style="color:var(--xp-accent,#2dd4ff);">Open the plain directory →</a></span>';
+          '<a href="tools-index.html" style="color:var(--xp-accent,#ffd700);">Open the plain directory →</a></span>';
         if (els.list) {
           els.list.innerHTML = '<li class="xp-row"><div class="xp-empty">' +
             '<strong>The list could not load.</strong><br>Check your connection, then ' +
             '<button type="button" class="xp-btn" data-xp-retry>try again</button> or ' +
-            '<a href="tools-index.html" style="color:var(--xp-accent,#2dd4ff);">browse the plain directory</a>.' +
+            '<a href="tools-index.html" style="color:var(--xp-accent,#ffd700);">browse the plain directory</a>.' +
             '</div></li>';
         }
       }
@@ -1413,7 +1548,7 @@
         var clearTimer = function () { if (timer) { clearTimeout(timer); timer = null; } };
         catalogueLoading = true;
         catalogueFailed = false;
-        loading = fetch('tools-index.json', ctrl ? { signal: ctrl.signal } : undefined)
+        loading = fetch(state.catalogueUrl || 'tools-index.json', ctrl ? { signal: ctrl.signal } : undefined)
           .then(function (r) { return r.ok ? r.json() : Promise.reject(new Error('HTTP ' + r.status)); })
           .then(function (data) { clearTimer(); finish(data); })
           .catch(function (err) {
@@ -1469,23 +1604,12 @@
       });
       if (wantsNow()) return loadCatalogue();
       bar.innerHTML = '<span class="xp-count">The full list loads as you reach it.</span>';
-      /* Nothing is fetched until the visitor is close to the list, or asks for
-         it. That is the whole bandwidth decision, and it is measured: the
-         home page is 501 KB over the wire with the catalogue fetched at idle
-         and 253 KB without it, and on a throttled phone (4x CPU, 1.6 Mbps)
-         the difference is 3.2 s of load and 776 ms of blocked main thread
-         against 761 ms and almost none. 210 KB of JSON is 42% of the page to
-         fill a section four screens down that most visits never reach.
-
-         An earlier revision fetched at idle with a 600 ms bound, because the
-         700 px observer below could leave the box visibly empty for a second
-         or two. The fix for that is a *wider* margin, not an eager fetch: at
-         1500 px the download starts a screen and a half before the section
-         can be seen, so it is either ready on arrival or has the same head
-         start it used to get. The intent listeners above (search focus,
-         pointer, popular chips) and wantsNow() (a shared ?q= link) still
-         start it immediately for anyone who is actually looking for it.
-         Deduped by loadCatalogue's own `loading`. */
+      /* Nothing is fetched until the visitor is near the list or asks for it. Measured on a
+   throttled phone (4x CPU, 1.6 Mbps): the home page is 501 KB over the wire with the
+   catalogue fetched at idle (3.2 s load, 776 ms blocked) and 253 KB without it (761 ms,
+   almost none). The 1500 px observer margin starts the download a screen and a half
+   early; the intent listeners and wantsNow() start it at once for anyone looking for it.
+   Deduped by loadCatalogue's `loading`. */
       var section = document.getElementById('all-tools-section') || container;
       var begin = function () { loadCatalogue(); };
       var io = null;
@@ -1610,11 +1734,11 @@
       if (!li.querySelector('[data-toolbox-add]')) {
         var actions = document.createElement('div');
         actions.className = 'xp-actions';
-        actions.innerHTML =
-          '<button type="button" class="xp-icon" data-xp-details aria-expanded="false" title="Description" aria-label="Show details for ' + esc(item.row.title) + '">▸</button>' +
-          '<button type="button" class="xp-icon" data-toolbox-add="' + esc(item.row.slug) + '" aria-pressed="false" title="Add to my toolbox" aria-label="Add ' + esc(item.row.title) + ' to your toolbox">＋</button>';
+        actions.innerHTML = previewButton(item.row.title) +
+          '<button type="button" class="xp-icon" data-toolbox-add="' + esc(item.row.slug) + '" data-toolbox-label="' + esc(item.row.title) + '" aria-pressed="false" title="Save to my toolbox" aria-label="Save ' + esc(item.row.title) + ' to your toolbox">＋</button>';
         li.appendChild(actions);
       }
+      ensurePreviewContext(li.querySelector('.xp-desc'));
       li.setAttribute('data-index', String(idx));
     });
     syncToolboxButtons();
@@ -1677,11 +1801,15 @@
     if (clear) clear.style.display = q ? 'block' : 'none';
     if (window.mpExplore) {
       e.preventDefault();
-      window.mpExplore.filter(q);
-      var section = document.getElementById('all-tools-section');
-      if (section && typeof section.scrollIntoView === 'function') {
-        smoothScroll(section, 'start');
-      }
+      // Match home-core's chip path: filter quietly, then perform one scroll
+      // after the catalogue is ready instead of starting two animations.
+      var pending = window.mpExplore.filter(q, { quiet: true });
+      var scrollToResults = function () {
+        var section = document.getElementById('all-tools-section');
+        if (section && typeof section.scrollIntoView === 'function') smoothScroll(section, 'start');
+      };
+      if (pending && typeof pending.then === 'function') pending.then(scrollToResults);
+      else scrollToResults();
     }
   });
 

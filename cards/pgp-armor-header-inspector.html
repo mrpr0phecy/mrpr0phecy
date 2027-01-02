@@ -1,0 +1,110 @@
+<section id="pgp-armor-header-inspector-root" aria-labelledby="pgp-armor-header-inspector-title">
+<style>
+#pgp-armor-header-inspector-root{color:var(--text,#e6faff);font-family:var(--font-sans,system-ui,-apple-system,"Segoe UI",sans-serif);line-height:1.55;color-scheme:dark}
+#pgp-armor-header-inspector-root *{box-sizing:border-box}
+#pgp-armor-header-inspector-root h2{margin:0 0 8px;color:var(--accent,#ffd700);font-size:clamp(1.35rem,3vw,1.8rem)}
+#pgp-armor-header-inspector-root .u-muted{color:var(--text-secondary,rgba(230,250,255,.7));font-size:.86rem}
+#pgp-armor-header-inspector-root .u-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin:12px 0}
+#pgp-armor-header-inspector-root .u-field{min-width:0;max-width:100%}
+#pgp-armor-header-inspector-root label{display:block;margin-bottom:5px;color:var(--text-secondary,rgba(230,250,255,.7));font-size:.8rem;font-weight:650}
+#pgp-armor-header-inspector-root input,#pgp-armor-header-inspector-root textarea,#pgp-armor-header-inspector-root select{width:100%;min-width:0;max-width:100%;min-height:44px;padding:10px 12px;border:1px solid var(--border-light,rgba(255,255,255,.14));border-radius:8px;background:#070f18;color:var(--text,#e6faff);font:inherit;font-size:.84rem}
+#pgp-armor-header-inspector-root textarea{min-height:120px;resize:vertical;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:.8rem;line-height:1.5}
+#pgp-armor-header-inspector-root input[type="file"]{padding:8px}
+#pgp-armor-header-inspector-root input:focus-visible,#pgp-armor-header-inspector-root textarea:focus-visible,#pgp-armor-header-inspector-root select:focus-visible,#pgp-armor-header-inspector-root button:focus-visible{outline:2px solid var(--accent,#ffd700);outline-offset:3px}
+#pgp-armor-header-inspector-root .u-actions{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}
+#pgp-armor-header-inspector-root button{min-height:44px;padding:9px 14px;border:1px solid var(--accent,#ffd700);border-radius:8px;background:rgba(255,255,255,.05);color:var(--accent,#ffd700);font:inherit;font-size:.82rem;font-weight:750;cursor:pointer}
+#pgp-armor-header-inspector-root button.u-secondary{border-color:var(--border-light,rgba(255,255,255,.18));background:rgba(255,255,255,.04);color:var(--text,#e6faff)}
+#pgp-armor-header-inspector-root .u-status{min-height:1.5em;margin:8px 0;color:var(--text-secondary,rgba(230,250,255,.7));font-size:.82rem}
+#pgp-armor-header-inspector-root .u-output{max-height:440px;margin:10px 0 0;padding:13px;overflow:auto;border:1px solid var(--border-light,rgba(255,255,255,.14));border-radius:9px;background:#070f18;color:var(--text,#e6faff);white-space:pre-wrap;overflow-wrap:anywhere;font:.78rem/1.55 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
+#pgp-armor-header-inspector-root .u-note{padding:10px 12px;margin:12px 0;border-left:3px solid var(--accent,#ffd700);border-radius:0 8px 8px 0;background:rgba(255,255,255,.035);color:var(--text-secondary,rgba(230,250,255,.7));font-size:.82rem}
+@media(max-width:640px){#pgp-armor-header-inspector-root .u-grid{grid-template-columns:1fr}}
+@media(prefers-reduced-motion:reduce){#pgp-armor-header-inspector-root *{scroll-behavior:auto!important;transition:none!important;animation:none!important}}
+</style>
+<h2 id="pgp-armor-header-inspector-title">🧾 PGP Armor Header Inspector</h2>
+<p id="pgp-armor-header-inspector-desc" class="u-muted desc">Inspect PGP ASCII-armor boundaries, headers and checksum markers. Reports malformed or duplicate headers without attempting cryptographic verification.</p>
+<div class="u-grid"><div class="u-field"><label for="pgp-armor-header-inspector-input">PGP ASCII-armor block</label><textarea id="pgp-armor-header-inspector-input" data-clear spellcheck="false" placeholder="Paste a PGP armor block." ></textarea></div></div>
+<p class="u-note">This is a text-format inspection only. It does not decrypt, verify, import, or trust a PGP key or message.</p>
+<div class="u-actions">
+  <button type="button" id="pgp-armor-header-inspector-run">Inspect block</button>
+  <button type="button" class="u-secondary" id="pgp-armor-header-inspector-sample">Load sample</button>
+  <button type="button" class="u-secondary" id="pgp-armor-header-inspector-clear">Clear</button>
+</div>
+<p id="pgp-armor-header-inspector-status" class="u-status" role="status" aria-live="polite">Paste PGP armor, then choose Inspect block.</p>
+<pre id="pgp-armor-header-inspector-output" class="u-output" tabindex="0" aria-label="Result">Run the inspector to see armor headers and findings.</pre>
+<script>
+(function () {
+  'use strict';
+  function init() {
+    var root = document.getElementById('pgp-armor-header-inspector-root');
+    if (!root || root.getAttribute('data-pgp-armor-header-inspector-ready') === 'true') return;
+    root.setAttribute('data-pgp-armor-header-inspector-ready', 'true');
+    var $ = function (name) { return root.querySelector('#pgp-armor-header-inspector-' + name); };
+    var output = $('output'), status = $('status');
+    var emptyText = "Run the inspector to see armor headers and findings.";
+    var emptyStatus = "Paste PGP armor, then choose Inspect block.";
+    function show(text, message) { output.textContent = text; status.textContent = message; }
+    function clearFields() {
+      var fields = root.querySelectorAll('[data-clear]');
+      for (var i = 0; i < fields.length; i++) {
+        var field = fields[i], fallback = field.getAttribute('data-default');
+        if (field.type === 'checkbox' || field.type === 'radio') field.checked = fallback === 'true';
+        else if (field.tagName === 'SELECT') {
+          if (fallback !== null) field.value = fallback;
+          else field.selectedIndex = 0;
+        } else field.value = fallback === null ? '' : fallback;
+      }
+    }
+
+    function run() {
+      var raw = $('input').value;
+      if (!raw.trim()) { show('Paste a PGP armor block to inspect.', 'Armor source is required.'); return; }
+      var lines = raw.replace(/\r\n?/g, '\n').split('\n'), begin = -1, end = -1, armorType = '', headers = [], issues = [], checksum = false, inHeaders = false;
+      for (var i = 0; i < lines.length; i++) {
+        var text = lines[i].trim(), beginMatch = text.match(/^-----BEGIN (PGP [A-Z0-9 ]+)-----$/), endMatch = text.match(/^-----END (PGP [A-Z0-9 ]+)-----$/);
+        if (beginMatch && begin < 0) { begin = i; armorType = beginMatch[1]; inHeaders = true; continue; }
+        if (begin < 0) continue;
+        if (endMatch) { end = i; if (endMatch[1] !== armorType) issues.push('line ' + (i + 1) + ': begin/end armor types differ'); inHeaders = false; break; }
+        if (i <= begin) continue;
+        if (!text) { if (inHeaders) inHeaders = false; continue; }
+        if (inHeaders) {
+          var match = text.match(/^([A-Za-z0-9-]+):\s*(.*)$/);
+          if (!match) issues.push('line ' + (i + 1) + ': malformed armor header');
+          else {
+            var name = match[1].toLowerCase();
+            if (headers.some(function (x) { return x.name === name; })) issues.push('line ' + (i + 1) + ': duplicate armor header: ' + match[1]);
+            headers.push({ name: name, label: match[1] });
+          }
+        } else if (text.charAt(0) === '=') {
+          checksum = true;
+          if (!/^=[A-Za-z0-9+/]{4}$/.test(text)) issues.push('line ' + (i + 1) + ': malformed checksum marker');
+        }
+      }
+      if (begin < 0) issues.push('PGP BEGIN boundary is missing');
+      if (begin >= 0 && end < 0) issues.push('PGP END boundary is missing');
+      var out = ['PGP ARMOR INSPECTION', 'Armor type: ' + (armorType || '(not found)'), 'Headers: ' + headers.length, 'Checksum: ' + (checksum ? 'present' : 'missing'), 'Issues: ' + issues.length, ''];
+      if (headers.length) out.push('Header names: ' + headers.map(function (x) { return x.label; }).join(', '));
+      if (issues.length) out.push('', issues.map(function (x) { return '- ' + x; }).join('\n'));
+      else out.push('No common armor-structure issues found.');
+      out.push('', 'No cryptographic verification was performed.');
+      show(out.join('\n'), issues.length ? 'Review the PGP armor findings.' : 'Armor structure inspected locally.');
+    }
+    function sample() {
+      $('input').value = '-----BEGIN PGP PUBLIC KEY BLOCK-----\nVersion: Example\nComment: synthetic\n\nabc123\n=abcd\n-----END PGP PUBLIC KEY BLOCK-----';
+      run();
+    }
+
+    function clear() { clearFields(); if (typeof reset === 'function') reset(); show(emptyText, emptyStatus); }
+    $('run').addEventListener('click', run);
+    $('sample').addEventListener('click', sample);
+    $('clear').addEventListener('click', clear);
+    clear();
+  }
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', function () {
+      if (!document.getElementById('pgp-armor-header-inspector-root')) return;
+      init();
+    }, { once: true });
+  } else { init(); }
+})();
+</script>
+</section>

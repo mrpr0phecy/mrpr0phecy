@@ -71,21 +71,22 @@ here that pays without you selling anything to anyone.
 
 **Do this first. It costs nothing and the site work is already done.**
 
-### The site now generates watch hours itself
+### YouTube is an audience channel, not a watch-hour machine
 
-Watch time from **embedded** YouTube players counts toward the 4,000-hour
-threshold, as long as the video is public. Two pages are built around that:
+`radio.html` and `thisorthat.html` are for people who genuinely choose to listen
+or play. They must never be designed, described, or promoted as a way to
+manufacture YPP eligibility. Do not ask visitors to leave a tab running, offer
+rewards for watch time, autoplay hidden players, or count on embedded playback
+being treated as eligible public watch hours. YouTube says engagement must
+reflect authentic user intent and can exclude artificial or incentivized
+activity; embeds themselves are not automatically invalid, but the purpose and
+implementation matter. Build for the listener's experience, not a metric.
 
-- **`radio.html`** — one click plays all 47 tracks back to back via the YouTube
-  IFrame API. A visitor who leaves the tab open generates continuous, genuine
-  watch time. Ten people leaving it on for an hour is ten watch hours.
-- **`thisorthat.html`** — a voting game where watching is how you play. Twelve
-  rounds, two videos each, ending in a shareable personal top 5.
-
-This is legitimate: real people choosing to watch real videos on a real player.
-It is not a bot, not hidden, not muted, not automated. **Do not** be tempted to
-"improve" it with autoplaying hidden players — that is invalid traffic, YouTube
-filters it out, and it puts the channel at risk.
+The radio may continue to the next track after a listener deliberately presses
+play; make playback controls clear and easy to stop. `thisorthat.html` should
+remain a genuine voting game, not a disguised watch-time funnel. Recheck current
+YouTube Partner Program and invalid-traffic guidance before making eligibility
+or earnings claims. See the research note in `docs/ETHICAL-INCOME-PLAN.md`.
 
 ---
 
@@ -166,7 +167,7 @@ now — all of them unchanged in kind, none of them new in number:
 The traffic logic is unchanged and worth repeating: donations convert at
 0.01–0.1% and sponsorships need a number to quote, so **the list pages are
 larger traffic surfaces than the old home grid was** — they are the pages that
-rank (the index, the directory, 44 category hubs) and the pages a visitor can
+rank (the index, the directory, 46 category hubs) and the pages a visitor can
 land on from a search result. Making them better lists is the traffic work;
 this section is only where the money sits inside it.
 

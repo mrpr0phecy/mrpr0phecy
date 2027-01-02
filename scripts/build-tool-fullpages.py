@@ -53,10 +53,12 @@ The card is inlined, but two things are rewritten:
   touched; only real markup attributes.
 - a card's `cards/<slug>.html` link (raw fragment) becomes the full page.
 
-Nothing here leaves the device: no analytics on these pages (they are the
-catalogue, Product A), no third-party scripts, no cookies. The only runtime
-requests are the card's own (offline by rule) plus toolbox.js's lazy
-cards-lite.json lookup, which the list pages already make.
+These pages do not load the site's analytics. Runtime requests still depend on
+the inlined card and shared assets: a reviewed set of cards loads CDN libraries,
+fetches live data, or sends input to a third-party service. Those exceptions are
+classified by scripts/check-egress.py and must be disclosed by the relevant
+card. toolbox.js may also make a same-origin cards-lite.json lookup. See
+help.html#privacy for the visitor-facing explanation.
 """
 from __future__ import annotations
 
@@ -65,8 +67,10 @@ import html
 import json
 import os
 import re
+import runpy
 import sys
 import unicodedata
+from urllib.parse import parse_qsl, urlencode, urlsplit
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SITE = "https://www.themostusefulsiteintheworld.com"
@@ -130,6 +134,58 @@ def truncate(text: str, limit: int) -> str:
         return text
     cut = text[:limit].rsplit(" ", 1)[0].rstrip(",;:. ")
     return cut + "…"
+
+
+def learning_example(spec: dict, slug: str) -> str:
+    """Return a relative filled-shell URL only for this tool's own example.
+
+    Specs are build inputs, but their URLs are still untrusted markup data.
+    Never turn an arbitrary scheme/host into a link on a canonical page.
+    """
+    prefill = spec.get("prefill")
+    if not isinstance(prefill, dict):
+        return ""
+    example = prefill.get("example")
+    if not isinstance(example, str):
+        return ""
+    parsed = urlsplit(example)
+    if (parsed.scheme != "https" or parsed.netloc != urlsplit(SITE).netloc
+            or parsed.path != "/tool.html"):
+        return ""
+    original_query = parse_qsl(parsed.query, keep_blank_values=True)
+    identifiers = [value for key, value in original_query if key in {"card", "t"}]
+    if identifiers != [slug]:
+        return ""
+    query = [(key, value) for key, value in original_query if key not in {"card", "t"}]
+    return "../tool.html?" + urlencode([("card", slug)] + query)
+
+
+def learning_panel(spec: dict, slug: str) -> str:
+    """A native details panel: useful without JS and without another request."""
+    # Keep deliberate line breaks; tp-formula renders them with pre-wrap.
+    raw_formula = spec.get("formula")
+    formula = raw_formula.strip() if isinstance(raw_formula, str) else ""
+    # "Interactive …" is a description of the card, not a formula or lesson.
+    if formula.startswith("Interactive"):
+        formula = ""
+    example = learning_example(spec, slug)
+    if not formula and not example:
+        return ""
+    hint = "Formula or method and a worked example" if formula and example else (
+        "Formula or method" if formula else "Ready-made example")
+    parts = ['<details class="tool-learning tp-learn">',
+             f'<summary><span>Learn the idea</span><span class="tp-learn-hint">{esc(hint)}</span></summary>',
+             '<div class="tp-learn-body">']
+    if formula:
+        parts += ['<div class="tp-learn-section"><h2>Formula or method</h2>',
+                  f'<p class="tp-formula">{esc(formula)}</p></div>']
+    if example:
+        parts += ['<p class="tp-example"><a href="' + esc(example) +
+                  '">Try a worked example <span aria-hidden="true">→</span></a>'
+                  '<span class="tp-example-note">Opens with your values already filled in</span></p>']
+    parts += ['</div></details>']
+    return "\n".join(parts)
+
 
 # --------------------------------------------------------------------------
 # Card fragment handling
@@ -303,12 +359,12 @@ def boot_script(slug: str, title: str, category: str) -> str:
   window.showContributionsPanel = function () {
     location.href = '../index.html#contributionsPanel';
   };
-  /* '/' goes to the catalogue search, as on the list pages. */
+  /* '/' goes to the static catalogue search, as on the list pages. */
   document.addEventListener('keydown', function (e) {
     if (e.ctrlKey || e.metaKey || e.altKey) return;
     var t = e.target;
     if (t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.tagName === 'SELECT' || t.isContentEditable)) return;
-    if (e.key === '/') { e.preventDefault(); location.href = '../index.html'; }
+    if (e.key === '/') { e.preventDefault(); location.href = '../tools.html'; }
   });
 })();
 </script>"""
@@ -371,6 +427,11 @@ def render_page(tool: dict, fragment: str, ctx: dict) -> str:
     pn_prev = pn((prev + ".html") if prev else None, f"← Previous in {cat}", ctx["by_name"].get(prev), False)
     pn_next = pn((nxt + ".html") if nxt else None, f"Next in {cat} →", ctx["by_name"].get(nxt), True)
 
+    spec = (ctx.get("specs") or {}).get(slug, {})
+    learn = learning_panel(spec, slug)
+    save_slot = (f'<div class="tool-learning tp-current-actions" data-toolbox-row="{esc(slug)}">'
+                 f'<span class="xp-title tp-sr">{esc(title)}</span></div>')
+
     grid = ""
     for r in related:
         rt = ctx["by_name"].get(r)
@@ -418,6 +479,7 @@ def render_page(tool: dict, fragment: str, ctx: dict) -> str:
      print/onload swap index.html uses for home-deferred.css. -->
 <link rel="stylesheet" href="../toolbox.css?v={v}" media="print" onload="this.media='all';this.onload=null">
 <link rel="stylesheet" href="../tool-page.css?v={v}">
+<link rel="stylesheet" href="../tool-learning.css?v={v}">
 </head>
 <body>
 {MARKER}
@@ -425,7 +487,7 @@ def render_page(tool: dict, fragment: str, ctx: dict) -> str:
 <nav class="tp-nav" aria-label="Site">
   <div class="tp-nav-in">
     <a class="tp-brand" href="../index.html" aria-label="The Most Useful Site in the World — home"><img class="tp-mark" src="../logo-mark.svg" alt="" width="22" height="22"><span>The Most Useful Site in The World</span></a>
-    <form class="tp-search" role="search" action="../index.html" method="get">
+    <form class="tp-search" role="search" action="../tools.html" method="get">
       <label class="tp-sr" for="tp-q">Search all {ctx['count']} tools</label>
       <input id="tp-q" type="search" name="q" placeholder="Search {ctx['count']} tools" autocomplete="off">
     </form>
@@ -446,6 +508,8 @@ def render_page(tool: dict, fragment: str, ctx: dict) -> str:
   <div class="card tp-tool" id="tool-root">
 {inline_fragment(fragment)}
   </div>
+  {save_slot}
+{learn}
   <nav class="tp-pn" aria-label="More tools in {esc(cat)}">
     {pn_prev}
     {pn_next}
@@ -459,10 +523,14 @@ def render_page(tool: dict, fragment: str, ctx: dict) -> str:
 </main>
 <footer class="tp-foot">
   <p class="tp-foot-links">{FOOT_LINKS.replace('__COUNT__', str(ctx['count']))}</p>
-  <p class="tp-foot-note">No ads · no accounts · no sign-ups · no paywalls · this tool runs entirely in your browser</p>
+  <p class="tp-foot-note">No tracking ads · no accounts · no sign-ups · no paywalls · <a href="../help.html#privacy">Privacy &amp; network behaviour</a> · <a href="../guides/learning-paths.html">Learning paths</a></p>
 </footer>
 <script defer src="../risk-notices.js?v={v}"></script>
+<script defer src="../workspace-tool-boot.js?v={v}"></script>
 <script defer src="../toolbox.js?v={v}"></script>
+<!-- voice-boot.js is a ~6 KB shim plus the floating Listen button; it loads
+     voice.js on demand, so the engine is never on a tool page's first screen. -->
+<script defer src="../voice-boot.js?v={v}"></script>
 {boot_script(slug, title, cat)}
 </body>
 </html>
@@ -471,6 +539,25 @@ def render_page(tool: dict, fragment: str, ctx: dict) -> str:
 # --------------------------------------------------------------------------
 # Context: ordering, previous/next, related
 # --------------------------------------------------------------------------
+def data_workbench_groups() -> dict[str, frozenset[str]]:
+    """Read the same three generator manifests that own the CSV cards.
+
+    A broad Algorithms category can otherwise pad a time-series forecast's
+    related rail with unrelated knapsack/parsing tools. The five computed
+    related.json links stay first; the remaining slots stay in the relevant
+    workbench family. No handwritten slug list to become stale.
+    """
+    groups = []
+    for generator in ("generate-table-workbench-cards.py",
+                      "generate-time-series-cards.py",
+                      "generate-data-quality-cards.py"):
+        manifest = runpy.run_path(os.path.join(ROOT, "scripts", generator))["T"]
+        groups.append(frozenset(row[0] for row in manifest))
+    if len(set().union(*groups)) != sum(map(len, groups)):
+        raise ValueError("CSV workbench generators must own distinct slugs")
+    return {slug: group for group in groups for slug in group}
+
+
 def load_context(tools: list[dict]) -> dict:
     by_name = {t["name"]: t for t in tools}
     cat_tools: dict[str, list[dict]] = {}
@@ -494,6 +581,7 @@ def load_context(tools: list[dict]) -> dict:
     except (OSError, json.JSONDecodeError):
         related_raw = {}
 
+    workbench_families = data_workbench_groups()
     related: dict[str, list[str]] = {}
     for t in tools:
         slug = t["name"]
@@ -502,13 +590,23 @@ def load_context(tools: list[dict]) -> dict:
         picked = [s for s in ranked if s in by_name and s != slug][:8]
         if len(picked) < 8:
             skip = set(picked) | {slug, *prev_next.get(slug, (None, None))}
-            for candidate in cat_tools.get(cat, []):
+            family = workbench_families.get(slug)
+            # Keep the general category fallback for all other tools. For
+            # workbenches, recommend neighbours-of-neighbours first, then
+            # stable peers from the same generated family rather than an
+            # arbitrary alphabetic tool in the 328-item Algorithms shelf.
+            if family:
+                pool = [s for neighbour in ranked for s in related_raw.get(neighbour, []) if s in family]
+                pool += sorted(family)
+            else:
+                pool = [candidate["name"] for candidate in cat_tools.get(cat, [])]
+            for c in pool:
                 if len(picked) >= 8:
                     break
-                c = candidate["name"]
-                if c in skip or c in picked:
+                if c not in by_name or c in skip:
                     continue
                 picked.append(c)
+                skip.add(c)
         related[slug] = picked
 
     return {
@@ -585,6 +683,14 @@ def main() -> int:
 
     tools = load_inputs()
     ctx = load_context(tools)
+    specs = {}
+    for tool in tools:
+        slug = tool["name"]
+        spec_path = os.path.join(ROOT, "api", "tools", slug + ".json")
+        if os.path.exists(spec_path):
+            with open(spec_path, encoding="utf-8") as fh:
+                specs[slug] = json.load(fh)
+    ctx["specs"] = specs
     os.makedirs(OUT_DIR, exist_ok=True)
 
     drifted, written, missing = [], 0, []

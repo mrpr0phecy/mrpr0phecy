@@ -1,7 +1,7 @@
 # MostUsefulMaps
 
 `maps.html` at the domain root. A world map built on open data and open-source
-code, in the same spirit as the rest of Product A: no account, no ads, no API
+code, in the same spirit as the rest of Product A: no account, no tracking ads, no API
 keys, no per-request costs, and every calculation it can do locally, it does
 locally.
 

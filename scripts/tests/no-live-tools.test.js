@@ -66,14 +66,15 @@ assert.ok(index.includes('popovertarget="toolbox"') && index.includes('id="toolb
 const sw = read('sw.js');
 const cacheVersion = (sw.match(/CACHE_VERSION\s*=\s*'v(\d+)-/) || [])[1];
 assert.ok(cacheVersion, 'sw.js must declare CACHE_VERSION as vN-date');
-for (const asset of ['explore.css', 'explore.js', 'toolbox.js', 'home-core.js',
-                     'home.css', 'home-deferred.css', 'risk-notices.js']) {
+for (const asset of ['explore.css', 'explore.js', 'toolbox.js', 'home-core.js', 'answer-desk.js',
+                     'catalogue-tour.js', 'catalogue-tour.css', 'home.css', 'home-deferred.css', 'risk-notices.js']) {
   assert.ok(index.includes(`${asset}?v=${cacheVersion}`),
     `${asset} must be loaded with ?v=${cacheVersion} — an unversioned asset is served from another deploy's cache`);
   assert.ok(fs.existsSync(path.join(ROOT, asset)), `${asset} is linked but not in the repository`);
 }
-assert.ok(sw.includes(`/explore.css`) && sw.includes(`/toolbox.js`),
-  'sw.js must precache the list layer, or a returning visitor gets a 503 for it');
+assert.ok(sw.includes(`/explore.css`) && sw.includes(`/toolbox.js`) && sw.includes(`/answer-desk.js`) &&
+          sw.includes(`/catalogue-tour.js`) && sw.includes(`/catalogue-tour.css`),
+  'sw.js must precache the list layer and optional home enhancements, or a returning visitor gets a 503 for them');
 
 // ---- 5. what was removed stays removed --------------------------------------
 for (const gone of ['home-app.js', 'home-features.js', 'discovery-app.js']) {

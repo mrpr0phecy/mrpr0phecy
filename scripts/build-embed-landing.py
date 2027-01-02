@@ -63,7 +63,7 @@ FEATURED_SLUGS = [
 # make the change reviewable.
 PRICES = [("Free embed", "0", ["All {total} tools, any site",
                                 "Small credit line (required)",
-                                "No ads, no accounts, no paywalls"],
+                                "No display ads, no accounts, no paywalls"],
            "Copy a snippet above", "#top", True),
           ("Single tool", "99", ["One tool, one site",
                                  "Credit line removed",

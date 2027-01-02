@@ -56,6 +56,16 @@ test('stamp duty: additional property under £40,000 owes nothing', { skip }, ()
   assert.match(text(w, 'uksdc-out'), /SDLT due: £0(?![0-9,])/);
   input(w, 'uksdc-price', 300000); w.uksdcRun();
   assert.match(text(w, 'uksdc-out'), /SDLT due: £20,000(?![0-9,])/);
+  for (const invalid of ['', 'not-a-number', -1, 0]) {
+    input(w, 'uksdc-price', invalid);
+    assert.match(text(w, 'uksdc-out'), /Enter a valid purchase price/);
+    assert.equal(text(w, 'uksdc-breakdown'), '');
+    assert.equal(text(w, 'uksdc-eff'), '');
+    assert.equal(w.document.getElementById('uksdc-price').getAttribute('aria-invalid'), 'true');
+  }
+  input(w, 'uksdc-price', 30000);
+  assert.match(text(w, 'uksdc-out'), /SDLT due: £0(?![0-9,])/);
+  assert.equal(w.document.getElementById('uksdc-price').hasAttribute('aria-invalid'), false);
 });
 
 test('eGFR card marks the Cockcroft-Gault band when it differs from eGFR', { skip }, () => {

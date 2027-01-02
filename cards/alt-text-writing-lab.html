@@ -1,0 +1,63 @@
+<!-- added: 2026-12-23 -->
+<section id="alt-text-writing-lab-root" aria-labelledby="alt-text-writing-lab-title">
+<style>
+#alt-text-writing-lab-root{color:var(--text,#ecf3f7);font:inherit;line-height:1.55;max-width:100%}
+#alt-text-writing-lab-root *{box-sizing:border-box}
+#alt-text-writing-lab-root h2{margin:0 0 8px;color:var(--accent,#ffd700)}
+#alt-text-writing-lab-root .atwl-muted{color:var(--text-secondary,#b5c7d0);font-size:.9rem}
+#alt-text-writing-lab-root .atwl-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+#alt-text-writing-lab-root .atwl-field{min-width:0}
+#alt-text-writing-lab-root label{display:block;font-weight:700;font-size:.86rem;margin:0 0 4px}
+#alt-text-writing-lab-root select,#alt-text-writing-lab-root input,#alt-text-writing-lab-root textarea{width:100%;min-width:0;padding:10px;border:1px solid #647e8b;border-radius:9px;background:var(--surface,#162835);color:inherit;font:inherit}
+#alt-text-writing-lab-root textarea{min-height:80px;resize:vertical}
+#alt-text-writing-lab-root .atwl-actions{display:flex;flex-wrap:wrap;gap:9px;margin:12px 0}
+#alt-text-writing-lab-root button{min-height:44px;border-radius:9px;border:1px solid #c4a632;background:#4a3b14;color:#fff;padding:9px 14px;font:inherit;font-weight:700;cursor:pointer}
+#alt-text-writing-lab-root :focus-visible{outline:3px solid #ffda47;outline-offset:2px}
+#alt-text-writing-lab-root .atwl-box{padding:12px;border:1px solid #647e8b;border-radius:9px;background:var(--surface,#162835);white-space:pre-wrap;overflow-wrap:anywhere;min-height:56px}
+#alt-text-writing-lab-root .atwl-code{font: .82rem/1.5 ui-monospace,monospace}
+@media(max-width:650px){#alt-text-writing-lab-root .atwl-grid{grid-template-columns:1fr}}
+</style>
+<h2 id="alt-text-writing-lab-title">Alt Text Writing Lab</h2>
+<p class="atwl-muted">Write useful alternative text with context, not an AI guess about what an image contains. Decide what a person needs from the image, then copy the text or an escaped HTML attribute. Decorative images need empty alt text, not missing alt text. Nothing is uploaded or saved.</p>
+<div class="atwl-grid">
+<div class="atwl-field"><label for="alt-text-writing-lab-kind">Image's role</label><select id="alt-text-writing-lab-kind"><option value="informative">Informative image</option><option value="functional">Clickable image / button</option><option value="chart">Chart or diagram</option><option value="decorative">Purely decorative</option></select></div>
+<div class="atwl-field"><label for="alt-text-writing-lab-context">What does the surrounding text already explain?</label><input id="alt-text-writing-lab-context" maxlength="180" placeholder="Avoid repeating the caption" autocomplete="off"></div>
+<div class="atwl-field"><label for="alt-text-writing-lab-essential">Essential visual information</label><textarea id="alt-text-writing-lab-essential" maxlength="350" placeholder="Only what matters in this context"></textarea></div>
+<div class="atwl-field"><label for="alt-text-writing-lab-purpose">Action or key takeaway</label><textarea id="alt-text-writing-lab-purpose" maxlength="220" placeholder="Button: what happens? Chart: what trend matters?"></textarea></div>
+<div class="atwl-field" style="grid-column:1/-1"><label for="alt-text-writing-lab-visible">Important visible words or numbers (optional)</label><input id="alt-text-writing-lab-visible" maxlength="180" placeholder="Only if not already supplied nearby" autocomplete="off"></div>
+</div>
+<p id="alt-text-writing-lab-hint" class="atwl-muted" role="status" aria-live="polite"></p>
+<p><strong>Draft alt text</strong> <span id="alt-text-writing-lab-count" class="atwl-muted"></span></p>
+<div id="alt-text-writing-lab-output" class="atwl-box" aria-live="polite"></div>
+<div class="atwl-actions"><button type="button" id="alt-text-writing-lab-copy">Copy alt text</button><button type="button" id="alt-text-writing-lab-copy-attribute">Copy HTML alt attribute</button></div>
+<p><strong>HTML attribute preview</strong></p><div id="alt-text-writing-lab-attribute" class="atwl-box atwl-code"></div>
+<p class="atwl-muted">Review the draft against the actual image. Put complex chart data or extended explanations in nearby content, not solely in alt text. There is no universal character limit; concise and complete is the goal. The context field is for your review and is not inserted into the alt text.</p>
+<script>
+(function(){
+'use strict';
+function init(){var root=document.getElementById('alt-text-writing-lab-root');if(!root||root.dataset.ready)return;root.dataset.ready='1';
+  var $=function(id){return root.querySelector('#alt-text-writing-lab-'+id);};
+  function trim(id){return $(id).value.trim().replace(/\s+/g,' ');}
+  function render(){var kind=$('kind').value,essential=trim('essential'),purpose=trim('purpose'),visible=trim('visible'),draft='',hint='';
+    if(kind==='decorative'){hint='Use alt="" only when this image adds no information or action beyond nearby content. If it conveys meaning, change the image role.';}
+    else if(kind==='functional'){draft=purpose;if(!purpose)hint='Describe the destination or action, not just how the icon looks.';if(essential&&purpose)hint='Visual details are usually unnecessary for a button; check whether the action alone is enough.';}
+    else if(kind==='chart'){draft=[essential,purpose].filter(Boolean).join('. ');if(!purpose)hint='State the main takeaway; provide full data or a longer description nearby.';}
+    else{draft=essential;if(!essential)hint='Describe the essential information in the image for this page.';}
+    if(kind!=='decorative'&&visible){draft+=(draft?'. ':'')+'Visible text: '+visible;}
+    draft=draft.trim();
+    $('hint').textContent=hint||'Check that the draft is accurate, relevant, and does not duplicate nearby text.';
+    $('output').textContent=draft|| (kind==='decorative'?'(empty alt text)':'(write a draft above)');
+    $('count').textContent=kind==='decorative'?'0 characters':draft.length+' characters';
+    $('copy').disabled=$('copy-attribute').disabled=!draft&&kind!=='decorative';
+    $('attribute').textContent='alt="'+draft.replace(/&/g,'&amp;').replace(/"/g,'&quot;').replace(/</g,'&lt;').replace(/>/g,'&gt;')+'"';
+    return draft;
+  }
+  root.querySelectorAll('input,textarea,select').forEach(function(el){el.addEventListener('input',render);el.addEventListener('change',render);});
+  function copy(text){if(!navigator.clipboard||!navigator.clipboard.writeText){$('hint').textContent='Copy unavailable; select the preview text instead.';return;}navigator.clipboard.writeText(text).then(function(){if(document.getElementById('alt-text-writing-lab-root'))$('hint').textContent='Copied. Review before publishing.';},function(){if(document.getElementById('alt-text-writing-lab-root'))$('hint').textContent='Copy unavailable; select the preview text instead.';});}
+  $('copy').addEventListener('click',function(){copy(render());});
+  $('copy-attribute').addEventListener('click',function(){render();copy($('attribute').textContent);});render();
+}
+if (document.readyState === 'loading') { document.addEventListener('DOMContentLoaded', init, {once:true}); } else { init(); }
+})();
+</script>
+</section>

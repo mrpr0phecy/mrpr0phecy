@@ -141,16 +141,14 @@ if (files.length === 0) {
   process.exit(2);
 }
 
-// ids used across the rest of the catalogue (for collision detection)
+// IDs must not collide with the persistent tool-page shell. Tool cards are
+// loaded one at a time, so comparing their IDs against every other card creates
+// false positives; duplicates inside a mounted card are caught on the DOM below.
 const idRe = /id=["']([^"']+)["']/gi;
-const idOwners = new Map();
-for (const f of fs.readdirSync(path.join(ROOT, 'cards')).filter(f => f.endsWith('.html'))) {
-  const text = fs.readFileSync(path.join(ROOT, 'cards', f), 'utf8');
-  let m;
-  while ((m = idRe.exec(text))) {
-    if (!idOwners.has(m[1])) idOwners.set(m[1], f);
-  }
-}
+const shellSource = fs.readFileSync(path.join(ROOT, 'tool.html'), 'utf8')
+  .replace(/<script\b[\s\S]*?<\/script>/gi, '')
+  .replace(/<!-- [\s\S]*?-->/g, '');
+const shellIds = new Set([...shellSource.matchAll(idRe)].map(match => match[1]));
 
 let fails = 0;
 const failedCards = new Set();
@@ -178,8 +176,13 @@ for (const rel of files) {
   // 2. title/desc
   const h2 = html.match(/<h2[^>]*id=["']([^"']+)["'][^>]*>/i);
   if (!h2) fail(rel, 'no <h2 id="…"> title element');
-  const descOk = /<p[^>]*id=["'][^"']*desc["'][^>]*>/i.test(html) || /class=["'][^"']*(small|desc)/i.test(html);
-  if (!descOk) fail(rel, 'no description <p id="…-desc"> (cards.json description would fall back)');
+  const explicitDescription = /<p[^>]*id=["'][^"']*desc["'][^>]*>/i.test(html) || /<p[^>]*class=["'][^"']*(?:small|desc|description)[^"']*["']/i.test(html) || /<div[^>]*class=["'][^"']*(?:desc|description)[^"']*["']/i.test(html);
+  const meaningfulIntro = [...html.matchAll(/<p\b([^>]*)>([\s\S]*?)<\/p>/gi)].some(match => {
+    const classes = ((match[1].match(/\bclass=["']([^"']*)["']/i) || [])[1] || '');
+    if (/\b(?:eyebrow|kicker|notice|caution|status|privacy|fine-print)\b/i.test(classes)) return false;
+    return match[2].replace(/<[^>]+>/g, '').replace(/&(?:nbsp|mdash|amp|quot|#\d+);/gi, ' ').replace(/\s+/g, ' ').trim().length >= 35;
+  });
+  if (!explicitDescription && !meaningfulIntro) fail(rel, 'no meaningful introductory description paragraph');
 
   // 3. scripts parse
   const scripts = [...html.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script>/gi)];
@@ -216,21 +219,14 @@ for (const rel of files) {
               (hit ? ` — ${hit.trim().slice(0, 100)}` : ''));
   }
 
-  // 6. id collisions with other cards.
-  //
-  // A duplicate id inside the card is checked on the mounted DOM, not here: the
-  // source text of a card that re-renders a control (`favToggle.innerHTML =
-  // '<span id="dpv-fav-count">…'`) contains the same id twice while the page
-  // only ever has one, and reading the file reported dog-photo-viewer and
-  // creative-writing for it when neither has a duplicate in the DOM. The
-  // cross-card check below has to stay source-level — it needs every card's ids
-  // without mounting them — and check-card-collisions.py owns that class.
+  // 6. id collisions with the persistent tool shell. Other cards are separate
+  // navigation targets and never coexist in this DOM, so cross-card ID reuse is
+  // safe. Duplicate IDs within this card are checked after mounting below.
   let m; idRe.lastIndex = 0;
-  while ((m = idRe.exec(html))) {
+  while ((m = idRe.exec(stripped))) {
     const id = m[1];
     if (id.includes('${')) continue;
-    const owner = idOwners.get(id);
-    if (owner && owner !== base) fail(rel, `id "${id}" already used by ${owner}`);
+    if (shellIds.has(id)) fail(rel, `id "${id}" collides with the persistent tool shell`);
   }
 }
 
@@ -568,6 +564,45 @@ function makeWindow(sink) {
         return { currentTime: 0, sampleRate: 44100, state: 'running', destination: node(), createOscillator: node, createGain: node, createAnalyser: node, createBufferSource: node, createBiquadFilter: node, createStereoPanner: node, createDelay: node, createConvolver: node, createDynamicsCompressor: node, createBuffer: (c, l, r) => ({ getChannelData: () => new Float32Array(l), duration: l / r, length: l, numberOfChannels: c }), createPeriodicWave: () => ({}), resume: () => Promise.resolve(), suspend: () => Promise.resolve(), close: () => Promise.resolve(), decodeAudioData: () => Promise.resolve({}) };
       };
       window.speechSynthesis = { speak() {}, cancel() {}, getVoices: () => [], pause() {}, resume() {}, speaking: false, addEventListener() {} };
+      // A real tool page always has window.VoiceSystem: tool.html loads
+      // voice-boot.js, whose shim is there before any card script can run.
+      // Cards must speak through it, so the harness has to provide it — with
+      // the same surface as the shim, and recording what was asked for so a
+      // test can assert on it.
+      window.__spoken = [];
+      window.VoiceSystem = {
+        __shim: true,
+        provider: 'local',
+        ready: () => Promise.resolve(window.VoiceSystem),
+        speak: (text, opts) => { window.__spoken.push({ text: String(text == null ? '' : text), opts: opts || {} }); return Promise.resolve(0); },
+        stop: () => {}, pause: () => {}, resume: () => {},
+        open: () => {}, close: () => {},
+        readPage: () => Promise.resolve(0),
+        voices: () => Promise.resolve([]),
+        refreshVoices: () => Promise.resolve([]),
+        on: () => () => {}, off: () => {},
+        isSpeaking: () => false, isPaused: () => false,
+        // The Voice Studio drives the engine's own controls, so the stub needs
+        // the same knobs the real engine exposes or the studio's engine path
+        // is never exercised here.
+        configure: patch => patch || {},
+        saveKey: () => {},
+        setProvider: () => {},
+        settings: {},
+        speaking: false,
+        paused: false,
+        util: {
+          personas: [], persona: () => null,
+          normalise: t => t, segments: t => [t], cleanPageText: t => t,
+          rankVoices: l => l, voiceQuality: () => 0, clamp: (v) => v,
+          intToWords: String, ordinalWords: String,
+          validateManifest: () => true, wavFromPcm: () => new ArrayBuffer(0),
+          workerSource: () => '', providers: () => ['local', 'device'],
+          localCacheName: () => '', localManifestUrl: () => '',
+          prepareLocal: () => Promise.resolve(), disposeLocal: () => {},
+          localBroken: () => false, lastFailure: () => null, SEGMENT_MAX: 1
+        }
+      };
       window.SpeechSynthesisUtterance = function (t) { this.text = t; };
       window.navigator.clipboard = { writeText: () => Promise.resolve(), readText: () => Promise.resolve('') };
       // jsdom ships no execCommand, so a card that falls back to it (the

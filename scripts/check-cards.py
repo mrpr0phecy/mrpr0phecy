@@ -8,10 +8,10 @@ Failures (exit 1 if any):
     the catalogue shell layout
   * category missing/empty
   * index.html "Search <N>" claim != number of cards
-  * sitemap.xml missing any card path
+  * sitemap.xml missing any card's tool/ page, or listing a cards/ fragment
 
 Warnings (never fail):
-  * duplicate element IDs across cards (cards share one DOM)
+  * duplicate element IDs inside one card fragment (template scripts and comments excluded)
   * JSON entries whose category isn't in the known category set
 
 Works on a sparse checkout (only reads cards/, cards/cards.json, index.html,
@@ -52,6 +52,8 @@ KNOWN_CATEGORIES = {
     "Hairdressing & Barbering",
     "Mobile Wireless Lab",
     "RF Evidence Lab",
+    "Intelligence & Security",
+    "Accessibility & Assistive Tools",
 }
 
 fails: list[str] = []
@@ -121,25 +123,27 @@ for f in sorted(on_disk):
                      f"— cards must be fragments")
 
 # ---------------------------------------------------------------- 4. ID scope
-# Only real id attributes count: data-* attributes (data-id) are scoped by
-# convention, and ${...} template literals never appear in the DOM -
-# flagging either buries genuine static duplicates in noise.
+# Cards are fragments shown one at a time in the tool shell, so repeated ids
+# across different files are harmless. Catch duplicates in the same rendered
+# fragment; ignore script templates and comments because they are not DOM.
 id_re = re.compile(r'(?<![\w-])id=["\']([^"\']+)["\']', re.I)
-seen: dict[str, str] = {}
 for f in sorted(on_disk):
     try:
         with open(os.path.join(CARDS, f), encoding="utf-8", errors="replace") as fh:
             text = fh.read()
     except OSError:
         continue
+    text = re.sub(r"(?is)<script\b.*?</script>", "", text)
+    text = re.sub(r"(?is)<!--.*?-->", "", text)
+    seen_in_card: set[str] = set()
     for m in id_re.finditer(text):
         iid = m.group(1)
         if '${' in iid:
             continue
-        if iid in seen and seen[iid] != f:
-            warns.append(f"duplicate id '{iid}' in {seen[iid]} and {f}")
+        if iid in seen_in_card:
+            warns.append(f"duplicate id '{iid}' within {f}")
         else:
-            seen.setdefault(iid, f)
+            seen_in_card.add(iid)
 
 # ---------------------------------------------------------------- 5. counts
 count_claim = None
@@ -157,11 +161,15 @@ elif count_claim != len(index):
 if os.path.exists(SITEMAP_PATH):
     with open(SITEMAP_PATH, encoding="utf-8", errors="replace") as f:
         sitemap = f.read()
+    # Each card's full page (tool/<slug>.html) must be listed. The cards/ fragments
+    # are not listed: they have no head and duplicate the tool pages (round 6).
     missing_sitemap = [f for f in sorted(on_disk)
-                       if os.path.join("cards", f) not in sitemap]
+                       if os.path.join("tool", f) not in sitemap]
     if missing_sitemap:
-        fails.append(f"{len(missing_sitemap)} cards absent from sitemap.xml "
-                     f"(first: {missing_sitemap[0]})")
+        fails.append(f"{len(missing_sitemap)} cards whose tool page is absent from sitemap.xml "
+                     f"(first: tool/{missing_sitemap[0]})")
+    if "/cards/" in sitemap:
+        fails.append("sitemap.xml lists a cards/ fragment; list the tool/ page instead")
 else:
     warns.append("sitemap.xml missing (regenerate per ARCHITECTURE.md §6)")
 
