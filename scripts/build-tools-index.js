@@ -32,6 +32,7 @@ const CATEGORY_ORDER = [
   ['Lucid Dreaming & Sleep', '🌙'],
   ['Culinary & Food Science', '🍳'],
   ['Christmas Kitchen', '❄'],
+  ['5D Futures Lab', '🎲'],
   ['Interactive Art & Living Worlds', '🎨'],
   ['Mind-Blowing Demos', '🤯'],
   ['Algorithms & Computer Science', '🖥️'],

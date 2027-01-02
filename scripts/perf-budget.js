@@ -168,7 +168,11 @@ const FILE_BUDGETS = {
     // One more KiB buys their searchable titles; this catalogue stays deferred.
     // 2,980 cards with eleven offline history workbenches: 68,741 B gzip
     // (up 355 B from 2,969 cards). Still lazy-loaded; first-screen ceilings unchanged.
-    'cards/cards-lite.json': 68 * 1024,
+    // 3,032 cards after merging ten futures games and ten preparedness planners:
+    // 69,673 B gzip at level 9 (69,811 B with the test's default settings).
+    // The extra 1 KiB covers those twenty lazy-loaded entries; first-paint and
+    // first-screen ceilings are unchanged.
+    'cards/cards-lite.json': 69 * 1024,
 };
 
 // ---------------------------------------------------------------------------
